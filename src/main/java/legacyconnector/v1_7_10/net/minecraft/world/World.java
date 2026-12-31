@@ -109,6 +109,9 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
     }
 
     public int getUniqueDataId(String key) {
+        if ("map".equals(key) && mcc$homeLevel() instanceof ServerLevel s) {
+            return org.kylebeep.legacyconnector.core.MapNumbers.next(s, n -> loadItemData(legacyconnector.v1_7_10.net.minecraft.world.storage.MapData.class, "map_" + n) != null);
+        }
         return mcc$get$mapStorage(this).getUniqueDataId(key);
     }
 

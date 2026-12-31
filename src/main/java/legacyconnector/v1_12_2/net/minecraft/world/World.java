@@ -3912,6 +3912,9 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     public int getUniqueDataId(String key) {
+        if ("map".equals(key) && mcc$givenStorage == null && mcc$full() instanceof ServerLevel s) {
+            return org.kylebeep.legacyconnector.core.MapNumbers.next(s, n -> loadData(legacyconnector.v1_12_2.net.minecraft.world.storage.MapData.class, "map_" + n) != null);
+        }
         return getMapStorage().getUniqueDataId(key);
     }
 

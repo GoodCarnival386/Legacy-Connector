@@ -31,8 +31,15 @@ public class ItemMap extends ItemMapBase {
         return org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.fromModern(made);
     }
 
+    /** The data a mod gave the world itself under the map's number ({@code World.setData("map_<n>", data)}); null for the game's own maps, which are the modern ones. */
+    private static MapData mcc$own(int number, World worldIn) {
+        return worldIn != null && worldIn.loadData(MapData.class, "map_" + number) instanceof MapData own ? own : null;
+    }
+
     /** The data of map {@code mapId} (null when there is no such map). */
     public static MapData loadMapData(int mapId, World worldIn) {
+        MapData own = mcc$own(mapId, worldIn);
+        if (own != null) return own;
         var level = worldIn == null ? null : worldIn.mcc$level();
         if (level == null) return null;
         var id = new net.minecraft.world.level.saveddata.maps.MapId(mapId);
@@ -43,19 +50,22 @@ public class ItemMap extends ItemMapBase {
     /** The data of the map a stack shows (null when the map has none yet). */
     public MapData getMapData(ItemStack stack, World worldIn) {
         var level = worldIn == null ? null : worldIn.mcc$level();
-        if (level == null || stack == null || stack.isEmpty()) return null;
+        if (stack == null || stack.isEmpty()) return null;
+        // the game's own item shows the modern map; one a mod set is its only when there is no modern one of the number (older worlds counted the two apart)
+        MapData own = mcc$vanillaModern == null || level == null ? mcc$own(stack.getMetadata(), worldIn) : null;
+        if (own != null || level == null) return own;
         var m = modern(stack);
         var data = net.minecraft.world.item.MapItem.getSavedData(m, level);
         if (data == null && mcc$vanillaModern == null && level instanceof net.minecraft.server.level.ServerLevel server) {
             // 1.12.2 made the map of a stack that had none: scale 3, around the spawn point
             var spawn = server.getSharedSpawnPos();
             data = net.minecraft.world.level.saveddata.maps.MapItemSavedData.createFresh(spawn.getX(), spawn.getZ(), (byte) 3, false, false, server.dimension());
-            var made = server.getFreeMapId();
+            var made = new net.minecraft.world.level.saveddata.maps.MapId(worldIn.getUniqueDataId("map"));
             server.setMapData(made, data);
             stack.setItemDamage(made.id());
             return MapData.mcc$of(made.key(), data);
         }
-        if (data == null) return null;
+        if (data == null) return mcc$own(stack.getMetadata(), worldIn);
         var id = m.get(net.minecraft.core.component.DataComponents.MAP_ID);
         return MapData.mcc$of(id == null ? "map_" + stack.mcc$rawDamage() : id.key(), data);
     }
@@ -70,23 +80,11 @@ public class ItemMap extends ItemMapBase {
     public void updateMapData(World worldIn, legacyconnector.v1_12_2.net.minecraft.entity.Entity viewer, MapData data) {
         var level = worldIn == null ? null : worldIn.mcc$level();
         if (level == null || viewer == null || viewer.mcc$entity == null || data == null) return;
-        if (data.mcc$live == null && !(data.mapName != null && data.mapName.startsWith("map_"))) {
+        if (data.mcc$live == null) {
             org.kylebeep.legacyconnector.v1_12_2.bridge.Maps1122.scan(level, viewer.mcc$entity, data);
             return;
         }
-        var modern = data.mcc$live != null ? data.mcc$live
-                : net.minecraft.world.item.MapItem.getSavedData(new net.minecraft.world.level.saveddata.maps.MapId(mcc$idOf(data)), level);
-        if (modern != null) ((net.minecraft.world.item.MapItem) net.minecraft.world.item.Items.FILLED_MAP).update(level, viewer.mcc$entity, modern);
-    }
-
-    private static int mcc$idOf(MapData data) {
-        String name = data.mapName;
-        int i = name == null ? -1 : name.lastIndexOf('_');
-        try {
-            return i < 0 ? 0 : Integer.parseInt(name.substring(i + 1));
-        } catch (NumberFormatException e) {
-            return 0;
-        }
+        ((net.minecraft.world.item.MapItem) net.minecraft.world.item.Items.FILLED_MAP).update(level, viewer.mcc$entity, data.mcc$live);
     }
 
     /** A map stack tracked by its holder (the modern map item ticks the tracking itself). */
@@ -155,6 +153,17 @@ public class ItemMap extends ItemMapBase {
 
     /** Gives a map new data that many steps larger (or smaller) around the same place. */
     protected static void scaleMap(ItemStack stack, World worldIn, int scale) {
+        MapData own = mcc$own(stack.getMetadata(), worldIn);
+        if (own != null) {
+            MapData made = mcc$renumber(stack, worldIn);
+            made.scale = (byte) Math.max(0, Math.min(4, own.scale + scale));
+            made.trackingPosition = own.trackingPosition;
+            made.calculateMapCenter(own.xCenter, own.zCenter, made.scale);
+            made.dimension = own.dimension;
+            made.markDirty();
+            worldIn.setData(made.mapName, made);
+            return;
+        }
         var old = mcc$modernData(stack, worldIn);
         if (old == null) return;
         byte size = (byte) Math.max(0, Math.min(4, old.scale + scale));
@@ -164,6 +173,18 @@ public class ItemMap extends ItemMapBase {
 
     /** Gives a map new data of the same place and scale that shows the players. */
     protected static void enableMapTracking(ItemStack stack, World worldIn) {
+        MapData own = mcc$own(stack.getMetadata(), worldIn);
+        if (own != null) {
+            MapData made = mcc$renumber(stack, worldIn);
+            made.trackingPosition = true;
+            made.xCenter = own.xCenter;
+            made.zCenter = own.zCenter;
+            made.scale = own.scale;
+            made.dimension = own.dimension;
+            made.markDirty();
+            worldIn.setData(made.mapName, made);
+            return;
+        }
         var old = mcc$modernData(stack, worldIn);
         if (old == null) return;
         // the centre lies on the grid of its scale, so the game's factory gives the same one back
@@ -174,6 +195,12 @@ public class ItemMap extends ItemMapBase {
     private static net.minecraft.world.level.saveddata.maps.MapItemSavedData mcc$modernData(ItemStack stack, World worldIn) {
         var level = worldIn == null ? null : worldIn.mcc$level();
         return level instanceof net.minecraft.server.level.ServerLevel ? net.minecraft.world.item.MapItem.getSavedData(modern(stack), level) : null;
+    }
+
+    /** Empty data of a mod's under a number of its own, which the stack has from now on. */
+    private static MapData mcc$renumber(ItemStack stack, World worldIn) {
+        stack.setItemDamage(worldIn.getUniqueDataId("map"));
+        return new MapData("map_" + stack.getMetadata());
     }
 
     private static void mcc$renumber(ItemStack stack, World worldIn, net.minecraft.world.level.saveddata.maps.MapItemSavedData data) {
