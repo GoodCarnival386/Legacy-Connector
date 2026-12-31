@@ -403,7 +403,7 @@ public final class EventBridge1710 {
             boolean handlers = wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.event.entity.player.FillBucketEvent.class);
             if (!handlers && !empty) return;
             var from = player.getEyePosition();
-            var to = from.add(player.getViewVector(1.0F).scale(player.blockInteractionRange()));
+            var to = from.add(player.getViewVector(1.0F).scale(legacyconnector.v1_7_10.net.minecraft.item.Item.mcc$reach(player(player))));
             // 1.7.10's trace (World.rayTraceBlocks with stopOnLiquid for an empty bucket): mod fluid blocks have no modern fluid state, so the
             // modern fluid clip went through them and the handlers were asked about the block below the oil or fuel
             World world = World.mcc$wrap(level);
@@ -510,7 +510,6 @@ public final class EventBridge1710 {
         });
         gameBus.addListener((net.neoforged.neoforge.event.level.BlockDropsEvent e) -> {
             var p = e.getPos();
-            Shears1710.addDrops(e);
             if (!wants(forge(), BlockEvent.HarvestDropsEvent.class)) return;
             var drops = harvested(e.getLevel(), p, e.getState(), e.getDrops().stream().map(net.minecraft.world.entity.item.ItemEntity::getItem).toList(),
                     e.getBreaker(), e.getTool());
@@ -764,6 +763,13 @@ public final class EventBridge1710 {
         gameBus.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, (LevelEvent.Load e) -> {
             if (e.getLevel() instanceof net.minecraft.server.level.ServerLevel sl
                     && sl.getChunkSource().getGenerator() instanceof org.kylebeep.legacyconnector.v1_7_10.dimension.LegacyChunkGenerator g) g.bind(sl);
+        });
+        // which folder the mods get for a dimension is decided while a new one has no files yet (SaveFolders), whenever they ask first
+        gameBus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (LevelEvent.Load e) -> {
+            if (!(e.getLevel() instanceof net.minecraft.server.level.ServerLevel sl)) return;
+            Integer id = org.kylebeep.legacyconnector.v1_7_10.dimension.LegacyDimensions.idOf(sl.dimension().location());
+            if (id != null && !org.kylebeep.legacyconnector.v1_7_10.dimension.LegacyDimensions.placeholderId(id)
+                    && World.mcc$wrap(sl) instanceof legacyconnector.v1_7_10.net.minecraft.world.WorldServer w) w.getChunkSaveLocation();
         });
         org.kylebeep.legacyconnector.core.WeatherStep.register(gameBus, new OwnWeather1710());
         gameBus.addListener((LevelEvent.Load e) -> worldEvent(e.getLevel(), WorldEvent.Load::new));

@@ -235,7 +235,7 @@ public final class LegacyJarTransformer {
         if (patcher == null) return;
         for (String name : names) {
             seen.run();
-            // multi-release copies (META-INF/versions/N/...) never reached LaunchWrapper's coremods, and the translated jar is not multi-release
+            // a multi-release jar's copy for this Java is here under the class's own name (MultiReleaseCopies), as a class loader hands it to a coremod
             if (!name.startsWith("META-INF/")) c.classes.computeIfPresent(name, (n, bytes) -> patcher.patch(jar, n, bytes));
         }
     }
@@ -351,13 +351,12 @@ public final class LegacyJarTransformer {
     /** {@code foreignLetters}: one flag, set when the jar's obfuscated names are another release's. */
     private record Contents(Map<String, byte[]> classes, Map<String, byte[]> other, Manifest manifest, List<String> notes, boolean[] foreignLetters) {}
 
-    private static final String VERSIONED = "META-INF/versions/";
-
     private static Contents read(LegacyJar jar) throws IOException {
         Map<String, byte[]> classes = new LinkedHashMap<>();
         Map<String, byte[]> other = new LinkedHashMap<>();
         Manifest manifest = null;
         try (ZipFile zip = new ZipFile(jar.existing().toFile())) {
+            MultiReleaseCopies copies = MultiReleaseCopies.of(zip);
             Enumeration<? extends ZipEntry> entries = zip.entries();
             while (entries.hasMoreElements()) {
                 ZipEntry e = entries.nextElement();
@@ -371,10 +370,11 @@ public final class LegacyJarTransformer {
                     // A library bundled inside the mod (IC2's EJML): its classes join the mod's own, as if it had
                     // been put on the classpath by the mod's coremod. The file itself stays: a mod may open or unpack it.
                     other.put(name, data);
+                    MultiReleaseCopies its = MultiReleaseCopies.of(data);
                     try (java.util.zip.ZipInputStream nested = new java.util.zip.ZipInputStream(new ByteArrayInputStream(data))) {
                         for (ZipEntry n; (n = nested.getNextEntry()) != null; ) {
-                            String nn = n.getName();
-                            if (n.isDirectory() || nn.startsWith("META-INF/") && !nn.startsWith("META-INF/services/")) continue;
+                            String nn = its.nameOf(n.getName());
+                            if (nn == null || n.isDirectory() || nn.startsWith("META-INF/") && !nn.startsWith("META-INF/services/")) continue;
                             byte[] bytes = nested.readAllBytes();
                             if (nn.endsWith(".class") && ClassRefs.isClassFile(bytes)) classes.putIfAbsent(nn.substring(0, nn.length() - 6), bytes);
                             else if (nn.startsWith(SERVICES)) other.merge(nn, bytes, LegacyJarTransformer::joinProviders);
@@ -383,15 +383,16 @@ public final class LegacyJarTransformer {
                     }
                     continue;
                 }
+                // every copy for a later Java stays a file; the one this Java takes is the class, instead of the file outside the folder
+                if (MultiReleaseCopies.isCopy(name)) other.put(name, data);
+                name = copies.nameOf(name);
+                if (name == null) continue;
                 if (name.equals(JarFile.MANIFEST_NAME)) {
                     manifest = new Manifest(new ByteArrayInputStream(data));
                 } else if (name.endsWith(".class") && name.startsWith("java/")) {
                     // a stray class in the JDK's own package tree (JEI 1.12.2 ships java/mezz/jei/config/Tags): Java 8 never loaded it, but
                     // the module layer refuses to define such a package at all and the game does not start
                     continue;
-                } else if (name.startsWith(VERSIONED) && name.endsWith(".class")) {
-                    // a multi-release jar's copy for a later Java: Java 8, which ran these versions of the game, loaded the class outside this folder
-                    other.put(name, data);
                 } else if (name.endsWith(".class") && misfiledClass(name, data)) {
                     // a class file kept as data under assets/ or data/ (TFC Florae carries the TFC classes it replaces there): its internal name is
                     // not its path, so no class loader would load it from here; it stays a resource the mod reads
@@ -510,13 +511,16 @@ public final class LegacyJarTransformer {
     /**
      * The bundled classes of a library the game ships that the game's release of it does not have and the mod's code names, itself or through another such
      * class: on 1.7.10's class path they loaded beside the library. A whole bundled library also holds inner parts the game's release did without; nobody
-     * asks for those. Empty where the game's copy cannot be looked at.
+     * asks for those, and one the layer has another class for is that class ({@link LegacyRemapper#standIn}): its calls lead there. Empty where the game's
+     * copy cannot be looked at.
      */
-    private java.util.Set<String> missingFromTheGame(Map<String, byte[]> classes) {
+    private java.util.Set<String> missingFromTheGame(Map<String, byte[]> classes, LegacyRemapper remapper) {
         java.util.Set<String> missing = new java.util.HashSet<>();
         Map<String, Boolean> visible = new java.util.HashMap<>();
         for (String name : classes.keySet()) {
             if (!isProvidedLibrary(name)) continue;
+            String other = remapper.standIn(name);
+            if (other != null && (!isProvidedLibrary(other) || gameHas(other))) continue;
             for (var mark : LIBRARY_MARKS.entrySet()) {
                 if (name.startsWith(mark.getKey()) && visible.computeIfAbsent(mark.getValue(), this::gameHas) && !gameHas(name)) missing.add(name);
             }
@@ -557,7 +561,7 @@ public final class LegacyJarTransformer {
         // patches one in com.typesafe.config.impl) would split the package with that module: its few classes go, a full shaded copy stays.
         // (Any legacy version: OpenComputers 1.7.10 patches it the same way.) The loader puts the dropped ones into its library copy (BundledLibraries).
         List<String> partial = partialLibraryCopies(classes.keySet());
-        java.util.Set<String> missingFromTheGame = missingFromTheGame(classes);
+        java.util.Set<String> missingFromTheGame = missingFromTheGame(classes, remapper);
         for (String name : List.copyOf(classes.keySet())) {
             if (missingFromTheGame.contains(name)) {
                 // in a package of the jar's own: the library's packages are the game's module's
@@ -667,21 +671,28 @@ public final class LegacyJarTransformer {
     private static java.util.Set<String> classNames(LegacyJar jar) throws IOException {
         java.util.Set<String> names = new java.util.HashSet<>();
         try (ZipFile zip = new ZipFile(jar.existing().toFile())) {
+            MultiReleaseCopies copies = MultiReleaseCopies.of(zip);
             Enumeration<? extends ZipEntry> entries = zip.entries();
             while (entries.hasMoreElements()) {
                 ZipEntry e = entries.nextElement();
                 if (e.isDirectory()) continue;
                 String name = e.getName();
                 if (name.matches("(?i)(.*/)?(lib|libs|libraries)/[^/]+\\.jar")) {
-                    try (InputStream in = zip.getInputStream(e); java.util.zip.ZipInputStream nested = new java.util.zip.ZipInputStream(in)) {
+                    byte[] library;
+                    try (InputStream in = zip.getInputStream(e)) {
+                        library = in.readAllBytes();
+                    }
+                    MultiReleaseCopies its = MultiReleaseCopies.of(library);
+                    try (java.util.zip.ZipInputStream nested = new java.util.zip.ZipInputStream(new ByteArrayInputStream(library))) {
                         for (ZipEntry n; (n = nested.getNextEntry()) != null; ) {
-                            String nn = n.getName();
-                            if (!n.isDirectory() && nn.endsWith(".class") && !nn.startsWith("META-INF/")) names.add(nn.substring(0, nn.length() - 6));
+                            String nn = its.nameOf(n.getName());
+                            if (nn != null && !n.isDirectory() && nn.endsWith(".class") && !nn.startsWith("META-INF/")) names.add(nn.substring(0, nn.length() - 6));
                         }
                     }
                     continue;
                 }
-                if (!name.endsWith(".class") || name.startsWith("java/") || name.startsWith(VERSIONED)) continue;
+                name = copies.nameOf(name);
+                if (name == null || !name.endsWith(".class") || name.startsWith("java/")) continue;
                 if (name.startsWith("assets/") || name.startsWith("data/")) {
                     byte[] data;
                     try (InputStream in = zip.getInputStream(e)) {
@@ -1674,7 +1685,8 @@ public final class LegacyJarTransformer {
         if (in != null) {
             for (var e : in.getMainAttributes().entrySet()) {
                 String key = e.getKey().toString();
-                // Legacy loader hooks are meaningless (and some actively harmful) on modern FML.
+                // Legacy loader hooks are meaningless (and some actively harmful) on modern FML. Multi-Release: the copy for this Java already is the
+                // class (MultiReleaseCopies); with the line the game would take the untranslated file over it.
                 if (key.startsWith("FML") || key.equals("TweakClass") || key.equals("TweakOrder") || key.equals("MixinConfigs")
                         || key.equals("Main-Class") || key.equals("Class-Path") || key.equals("ContainedDeps")
                         || key.equals("Automatic-Module-Name") || key.equals("Multi-Release")) {

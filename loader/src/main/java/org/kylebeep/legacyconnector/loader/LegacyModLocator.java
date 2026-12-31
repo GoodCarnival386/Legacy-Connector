@@ -1665,6 +1665,8 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             for (var e : audits.entrySet()) {
                 var audit = e.getValue().join();
                 if (audit == null) continue;
+                // read from the link report, which is cached beside the translation, before the audit's own lines follow it
+                org.kylebeep.legacyconnector.loader.transform.UnfinishedMembers.addTo(audit.whole(), e.getKey().version, outcomes.get(e.getKey()), audit.audit());
                 outcomes.computeIfPresent(e.getKey(), (jar, text) -> text + audit.text());
                 AUDIT_SIDECARS.put(e.getKey(), audit.whole());
             }
@@ -2232,6 +2234,8 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         return crossVersion.fingerprint() + "|fmlIds=" + new java.util.TreeMap<>(LegacyModDecl.fmlIds()) + "|" + SideBySide.current().fingerprint()
                 + "|fallbackLibs=" + org.kylebeep.legacyconnector.loader.transform.Mc1201Tables.fallbackRootsKey() + "|hostedRoots=" + LegacyVersion.hostedRootsKey()
                 + "|oldTextures=" + org.kylebeep.legacyconnector.loader.resource.OldGameTextures.enabled()
+                // a multi-release jar's classes are the copies for the running Java (MultiReleaseCopies)
+                + "|java=" + java.util.jar.JarFile.runtimeVersion().feature()
                 // the files of an add-on are renamed by these pairs too, and it does not ask for them
                 + "|unitNamespaces=" + LoaderFlags.UNIT_NAMESPACES_1122.get("");
     }
@@ -3627,6 +3631,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                         o.addProperty("mc", e.getKey().version.id());
                         o.add("mods", modsJson(e.getKey()));
                         o.add("audit", e.getValue().getAsJsonObject("audit"));
+                        if (e.getValue().has("unfinished")) o.add("unfinished", e.getValue().get("unfinished"));
                         all.add(o);
                     });
             Files.writeString(file, new com.google.gson.Gson().toJson(all), StandardCharsets.UTF_8);

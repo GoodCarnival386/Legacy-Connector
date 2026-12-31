@@ -348,7 +348,17 @@ public final class MiscCompat {
         return net.minecraft.core.registries.Registries.elementsDirPath(type.registryKey());
     }
 
+    /** In a class of its own: this one is loaded before the game's classes may be. */
+    private static final class OwnStacks {
+        static final ClassValue<java.util.Optional<java.lang.invoke.MethodHandle>>
+                DEFAULT = OwnMethods1201.own("getDefaultInstance", ItemStack.class),
+                CHECK = OwnMethods1201.own("verifyComponentsAfterLoad", void.class, ItemStack.class);
+    }
+
     public static boolean isEdible(Item item) {
+        // a stack of an item that overrides neither has exactly the item's components: none is built to ask them
+        if (OwnStacks.DEFAULT.get(item.getClass()).isEmpty() && OwnStacks.CHECK.get(item.getClass()).isEmpty())
+            return item.components().has(net.minecraft.core.component.DataComponents.FOOD);
         return item.getDefaultInstance().has(net.minecraft.core.component.DataComponents.FOOD);
     }
 
@@ -679,6 +689,7 @@ public final class MiscCompat {
             whole.remove("id");
             whole.remove("Count");
             whole.remove("count");
+            whole.remove(ItemStackNbt.WRITTEN);
             buf.writeNbt(whole.isEmpty() ? null : whole);
         }
         return buf;
@@ -1724,6 +1735,22 @@ public final class MiscCompat {
     }
 
     /**
+     * What the trigger's own {@code getId()} answers. The method is public by its interface, but its class need not be, and the game called it through the
+     * interface: it is opened here. Null, with a warning, when there is none or it fails.
+     */
+    static ResourceLocation ownTriggerId(net.minecraft.advancements.CriterionTrigger<?> trigger) {
+        var log = org.slf4j.LoggerFactory.getLogger("LegacyConnector");
+        try {
+            ResourceLocation id = Round5Compat.triggerId(trigger);
+            if (id != null) return id;
+            log.warn("Advancement trigger {} has no id of its own: it is registered under its class name", trigger.getClass().getName());
+        } catch (RuntimeException | LinkageError e) {
+            log.warn("Advancement trigger {} could not tell its id: it is registered under its class name", trigger.getClass().getName(), e);
+        }
+        return null;
+    }
+
+    /**
      * {@code CriteriaTriggers.register(trigger)}: the trigger carried its id ({@code getId()}); 1.21.1 registers by name. The registry may be frozen when a mod
      * registers in common setup, as in {@link #registerLate}.
      */
@@ -1732,10 +1759,9 @@ public final class MiscCompat {
         String name;
         ResourceLocation kept = Round19Compat.TRIGGER_IDS.remove(trigger);   // a vanilla trigger built with its 1.20.1 id
         if (kept != null) name = kept.toString();
-        else try {
-            name = String.valueOf(Declared.publicMethod(trigger.getClass(), "getId").invoke(trigger));
-        } catch (ReflectiveOperationException | RuntimeException | NoClassDefFoundError e) {
-            name = trigger.getClass().getName().toLowerCase(java.util.Locale.ROOT).replace('.', '_').replace('$', '_');
+        else {
+            ResourceLocation own = ownTriggerId(trigger);
+            name = own != null ? own.toString() : trigger.getClass().getName().toLowerCase(java.util.Locale.ROOT).replace('.', '_').replace('$', '_');
         }
         net.minecraft.core.Registry registry = BuiltInRegistries.TRIGGER_TYPES;
         // a side-by-side library copy: the native build registers the same ids (maybe later, from its deferred register); the copy keeps its trigger unregistered
