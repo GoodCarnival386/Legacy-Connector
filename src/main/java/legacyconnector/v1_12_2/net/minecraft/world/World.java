@@ -2078,7 +2078,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
                 if (written != null) return written;
             }
             var cell = chunk != null ? chunk.getNoiseBiome(qx, qy, qz) : acc().getNoiseBiome(qx, qy, qz);
-            return org.kylebeep.legacyconnector.v1_12_2.dimension.LegacyBiomeSource1122.exact(level, cell, p.getX(), p.getZ());
+            return org.kylebeep.legacyconnector.v1_12_2.dimension.LegacyBiomeSource1122.exact(level, chunk, cell, p.getX(), p.getZ());
         } catch (RuntimeException e) {
             return null;
         }

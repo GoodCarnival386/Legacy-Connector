@@ -671,9 +671,9 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
     public byte[] getBiomeArray() {
         if (blockBiomeArray != null) return blockBiomeArray;
         // a loaded server chunk: writing into the array changes the world's biomes
-        if (access instanceof net.minecraft.world.level.chunk.LevelChunk chunk && chunk.getLevel() instanceof net.minecraft.server.level.ServerLevel level
-                && level.getServer().isSameThread()) {
-            return org.kylebeep.legacyconnector.v1_12_2.bridge.ChunkBiomes1122.array(level, chunk, this::mcc$readBiomes);
+        if (access instanceof net.minecraft.world.level.chunk.LevelChunk chunk && chunk.getLevel() instanceof net.minecraft.server.level.ServerLevel level) {
+            return level.getServer().isSameThread() ? org.kylebeep.legacyconnector.v1_12_2.bridge.ChunkBiomes1122.array(level, chunk, this::mcc$readBiomes)
+                    : mcc$readBiomes(); // for another thread to read; kept, it would hide what the chunk gets later
         }
         blockBiomeArray = mcc$readBiomes();
         return blockBiomeArray;
@@ -688,7 +688,8 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
                 for (int j = 0; j < 16; j++) {
                     int y = Math.max(access.getMinBuildHeight(), Math.min(access.getMaxBuildHeight() - 1, mcc$lightHeight(access, i, j)));
                     var holder = access.getNoiseBiome(((x << 4) + i) >> 2, y >> 2, ((z << 4) + j) >> 2);
-                    var legacy = server == null ? null : org.kylebeep.legacyconnector.v1_12_2.dimension.LegacyBiomeSource1122.exact(server, holder, (x << 4) + i, (z << 4) + j);
+                    var legacy = server == null ? null : org.kylebeep.legacyconnector.v1_12_2.dimension.LegacyBiomeSource1122.exact(server,
+                            (net.minecraft.world.level.chunk.LevelChunk) access, holder, (x << 4) + i, (z << 4) + j);
                     if (legacy == null) legacy = org.kylebeep.legacyconnector.v1_12_2.bridge.BiomeBridge1122.legacy(holder);
                     out[j << 4 | i] = (byte) (legacy == null ? -1 : legacyconnector.v1_12_2.net.minecraft.world.biome.Biome.getIdForBiome(legacy));
                 }
@@ -699,7 +700,12 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
 
     public void setBiomeArray(byte[] biomes) {
         if (biomes == null || biomes.length != 256) return;
-        if (access instanceof net.minecraft.world.level.chunk.LevelChunk chunk && chunk.getLevel() instanceof net.minecraft.server.level.ServerLevel) {
+        if (access instanceof net.minecraft.world.level.chunk.LevelChunk chunk && chunk.getLevel() instanceof net.minecraft.server.level.ServerLevel level) {
+            if (!level.getServer().isSameThread()) {
+                byte[] copy = biomes.clone();
+                level.getServer().execute(() -> setBiomeArray(copy));
+                return;
+            }
             byte[] current = getBiomeArray();
             if (current != biomes) System.arraycopy(biomes, 0, current, 0, 256);
         } else {
