@@ -349,6 +349,27 @@ class ReadUnderAModsMonitorTest {
         assertFalse(reads(chunks, () -> ((legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityChest) world.getTileEntity(15, 64, 5)).adjacentChestXPos != null));
     }
 
+    private static final net.minecraft.core.Holder.Reference<net.minecraft.world.level.material.Fluid> WATER = net.minecraft.world.level.material.Fluids.WATER.builtInRegistryHolder();
+    private java.util.List<net.minecraft.tags.TagKey<net.minecraft.world.level.material.Fluid>> tagsOfWater;
+
+    /** The game knows water by its tag, which comes with the data packs. */
+    @org.junit.jupiter.api.BeforeEach
+    void waterIsWater() throws Exception {
+        tagsOfWater = WATER.tags().toList();
+        bind(java.util.List.of(net.minecraft.tags.FluidTags.WATER));
+    }
+
+    @org.junit.jupiter.api.AfterEach
+    void asBefore() throws Exception {
+        bind(tagsOfWater);
+    }
+
+    private static void bind(java.util.List<net.minecraft.tags.TagKey<net.minecraft.world.level.material.Fluid>> tags) throws Exception {
+        var bind = net.minecraft.core.Holder.Reference.class.getDeclaredMethod("bindTags", java.util.Collection.class);
+        bind.setAccessible(true);
+        bind.invoke(WATER, tags);
+    }
+
     /** Water freezes at its edge first: the land beside it is looked for on all four sides. */
     private static ChunkInTheMaking pond() throws Exception {
         var cold = net.minecraft.core.Holder.direct(new net.minecraft.world.level.biome.Biome.BiomeBuilder().hasPrecipitation(true).temperature(0F).downfall(.5F)
@@ -379,7 +400,7 @@ class ReadUnderAModsMonitorTest {
         var chunks = ChunkInTheMaking.of(Biomes.OCEAN).ofItsChunks();
         chunks.level.withWorldData();
         chunks.blocks.put(EDGE, Blocks.CACTUS.defaultBlockState());
-        chunks.blocks.put(EDGE.below(), Blocks.SAND.defaultBlockState());
+        chunks.blocks.put(EDGE.below(), Blocks.CACTUS.defaultBlockState()); // (sand is told by its tag, which no test has bound)
         for (var side : Direction.Plane.HORIZONTAL) chunks.blocks.put(EDGE.relative(side), Blocks.AIR.defaultBlockState());
         var looks = new java.util.ArrayList<BlockPos>();
         org.kylebeep.legacyconnector.Allocated.set(chunks.level, net.minecraft.server.level.ServerLevel.class, "blockTicks",
