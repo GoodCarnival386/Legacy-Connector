@@ -82,6 +82,59 @@ class CapsContainerDefaultTest {
         assertFalse(Caps1201.superBlockEntityGetCapability(box, ForgeCapabilities.ITEM_HANDLER, null).isPresent());
     }
 
+    /** Forge's container kept one handle and ended it in {@code invalidateCaps()}: a pipe that keeps it hears that the container is gone. */
+    @Test
+    void theHandleOfAContainerEndsWithIt() {
+        Box box = new Box(BlockPos.ZERO, Blocks.STRUCTURE_VOID.defaultBlockState());
+        var handle = Caps1201.getCapability(box, ForgeCapabilities.ITEM_HANDLER, null);
+        org.junit.jupiter.api.Assertions.assertSame(handle, Caps1201.getCapability(box, ForgeCapabilities.ITEM_HANDLER, null));
+        boolean[] told = {false};
+        handle.addListener(h -> told[0] = true);
+        Caps1201.invalidate(box);
+        org.junit.jupiter.api.Assertions.assertTrue(told[0]);
+        assertFalse(handle.isPresent());
+        org.junit.jupiter.api.Assertions.assertTrue(Caps1201.getCapability(box, ForgeCapabilities.ITEM_HANDLER, null).isPresent());
+    }
+
+    @Test
+    void theHandlesOfTheGamesOwnContainersEndToo() {
+        var barrel = new net.minecraft.world.level.block.entity.BarrelBlockEntity(BlockPos.ZERO, Blocks.BARREL.defaultBlockState());
+        java.util.function.Supplier<Object> asked = () -> new net.neoforged.neoforge.items.wrapper.InvWrapper(barrel);
+        var handle = Caps1201.handed(barrel, ForgeCapabilities.ITEM_HANDLER, null, true, asked);
+        org.junit.jupiter.api.Assertions.assertSame(handle, Caps1201.handed(barrel, ForgeCapabilities.ITEM_HANDLER, null, true, asked));
+        Object[] next = {null};
+        handle.addListener(h -> next[0] = Caps1201.handed(barrel, ForgeCapabilities.ITEM_HANDLER, null, true, () -> null));
+        Caps1201.invalidate(barrel);
+        assertFalse(handle.isPresent());
+        org.junit.jupiter.api.Assertions.assertSame(legacyconnector.v1_20_1.net.minecraftforge.common.util.LazyOptional.empty(), next[0], "its listener asks again");
+    }
+
+    /** A chest that becomes half of a double one hands out another inventory; a client's level is not told, so the block's state says it. */
+    @Test
+    void aChestsHandleEndsWhenItBecomesADouble() {
+        var single = Blocks.CHEST.defaultBlockState();
+        var chest = new net.minecraft.world.level.block.entity.ChestBlockEntity(BlockPos.ZERO, single);
+        var handle = Caps1201.handed(chest, ForgeCapabilities.ITEM_HANDLER, null, true, Object::new);
+        chest.setBlockState(single.setValue(net.minecraft.world.level.block.ChestBlock.TYPE, net.minecraft.world.level.block.state.properties.ChestType.LEFT));
+        var now = Caps1201.handed(chest, ForgeCapabilities.ITEM_HANDLER, null, true, Object::new);
+        org.junit.jupiter.api.Assertions.assertNotSame(handle, now);
+        assertFalse(handle.isPresent());
+        org.junit.jupiter.api.Assertions.assertTrue(now.isPresent());
+    }
+
+    /** Another mod's block may answer with a new wrapper each time: every handle stays good until the block goes. */
+    @Test
+    void theHandlesOfAnotherModsBlockAllEndWithIt() {
+        Box box = new Box(BlockPos.ZERO, Blocks.STRUCTURE_VOID.defaultBlockState());
+        var first = Caps1201.handed(box, ForgeCapabilities.ENERGY, null, false, Object::new);
+        var second = Caps1201.handed(box, ForgeCapabilities.ENERGY, null, false, Object::new);
+        org.junit.jupiter.api.Assertions.assertNotSame(first, second);
+        org.junit.jupiter.api.Assertions.assertTrue(first.isPresent() && second.isPresent());
+        Caps1201.invalidate(box);
+        assertFalse(first.isPresent() || second.isPresent());
+        assertFalse(Caps1201.handed(box, ForgeCapabilities.ENERGY, null, false, () -> null).isPresent());
+    }
+
     /** A block entity as the layer's mixin makes it: it carries its record itself. */
     static class HeldBox extends Box implements Caps1201.Holder1201 {
         private Object caps;
