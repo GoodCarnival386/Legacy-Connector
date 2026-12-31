@@ -9,7 +9,8 @@ import java.util.Map;
 /**
  * The order in which threads work with one mod generator: one of them alone ("write"), or several lanes beside each other ("read"), first come first served.
  * It knows who has it and {@link LegacyModLocks} knows who waits for it, so a ring through a mod's turn is seen and the thread that wants the turn gives way.
- * No wait here ends by the clock, which would let the speed of the computer choose the land.
+ * A wait ends by the clock, which lets the speed of the computer choose the land, only behind somebody who has waited for a chunk for five seconds: that
+ * chunk may be the one the waiting thread makes.
  */
 public final class GeneratorLock {
     /** How often a thread in line looks for a ring. */

@@ -9,7 +9,8 @@ import java.util.concurrent.locks.ReentrantLock;
 /**
  * One thread at a time for something that generation workers share, however long the one before takes: a time limit would let the speed of the computer choose
  * what is built. While the holder waits for a chunk the others take turns ({@link #lent}), as with the mods' locks; a thread the holder waits for in a ring goes
- * on without. Only the server thread waits a few seconds at most: the holder may want it for something no lock shows.
+ * on without. By the clock a wait ends only for the server thread, after a few seconds, since the holder may want it for something no lock shows, and behind a
+ * holder who has waited for a chunk for five seconds, since that chunk may be the one the waiting thread makes.
  */
 public final class RingLock extends ReentrantLock {
     private static final long LOOK_MILLIS = 50;
