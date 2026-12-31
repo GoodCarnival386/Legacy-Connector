@@ -302,6 +302,10 @@ public final class CoremodSites1122 {
     public static final Site FURNACE_INPUT = CoremodSites.site("furnace input", new Class<?>[] {ITEM_STACK},
             "net/minecraft/tileentity/TileEntityFurnace.func_94041_b(ILnet/minecraft/item/ItemStack;)Z#after:iload 1").returns(boolean.class);
 
+    /** TileEntityFurnace.isItemFuel, first thing: a hook decides what counts as fuel for the fuel slot. Value: the stack. */
+    public static final Site FURNACE_FUEL = CoremodSites.site("furnace fuel", new Class<?>[] {ITEM_STACK},
+            "net/minecraft/tileentity/TileEntityFurnace.func_145954_b(Lnet/minecraft/item/ItemStack;)Z#head", "net/minecraft/tileentity/TileEntityFurnace.func_145954_b(Lnet/minecraft/item/ItemStack;)Z#after:aload 0").returns(boolean.class);
+
     /** ItemChorusFruit.onItemUseFinish, before the teleport: a hook answering true took the teleport over. Values: the world, the eater. */
     public static final Site CHORUS_EATEN = CoremodSites.site("chorus fruit eaten", new Class<?>[] {WORLD, LIVING},
             "net/minecraft/item/ItemChorusFruit.func_77654_b(Lnet/minecraft/item/ItemStack;Lnet/minecraft/world/World;Lnet/minecraft/entity/EntityLivingBase;)Lnet/minecraft/item/ItemStack;#after:aload 3")
@@ -549,6 +553,16 @@ public final class CoremodSites1122 {
     public static boolean shulkerAllows(net.minecraft.world.item.ItemStack stack, boolean value) {
         if (!SHULKER_INSERT.listed() || !SHULKER_INSERT.active()) return value;
         return SHULKER_INSERT.replace(value, Stacks1122.view(stack)) instanceof Boolean b ? b : value;
+    }
+
+    /** {@link #FURNACE_FUEL} for a modern stack. */
+    public static Boolean furnaceFuel(net.minecraft.world.item.ItemStack stack) {
+        return FURNACE_FUEL.listed() && FURNACE_FUEL.active() ? FURNACE_FUEL.ends(Stacks1122.view(stack)) : null;
+    }
+
+    /** {@link #FURNACE_FUEL}: the hook's word on the stack, or null to ask the burn time. */
+    public static Boolean furnaceFuel(legacyconnector.v1_12_2.net.minecraft.item.ItemStack stack) {
+        return FURNACE_FUEL.listed() && FURNACE_FUEL.active() ? FURNACE_FUEL.ends(stack) : null;
     }
 
     /** {@link #FURNACE_INPUT} for a modern stack. */

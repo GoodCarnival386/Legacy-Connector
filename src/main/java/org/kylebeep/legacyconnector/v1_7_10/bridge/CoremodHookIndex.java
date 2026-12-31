@@ -11,7 +11,7 @@ import java.util.Set;
 
 /**
  * The hook list the loader wrote ({@code coremod-hooks-<mc>.txt}, one line per hook call: key, owner, name, descriptor, combine op, stored field,
- * earlier key, the coremod's list it depends on), indexed by place key, and which place takes which hook.
+ * earlier key, the coremod's list it depends on, what a boolean method returns because of it), indexed by place key, and which place takes which hook.
  *
  * <p>The seventh column is the key the loader's instruction diff gave before it moved an insertion to the instruction the transformer really put it
  * after. Places written against that earlier key keep their hook through it, unless a place asks for the hook's real key: then the hook runs there
@@ -37,7 +37,8 @@ final class CoremodHookIndex {
         String[] p = line.split("\t");
         if (p.length < 4) return;
         String site = p[0].replaceFirst("@\\d+$", "");
-        CoremodSites.Listed l = new CoremodSites.Listed(site, p[1], p[2], p[3], p.length > 4 ? p[4] : "");
+        CoremodSites.Listed l = new CoremodSites.Listed(site, p[1], p[2], p[3], p.length > 4 ? p[4] : "",
+                p.length > 8 ? p[8] : "");
         if (p.length > 7 && !p[7].isEmpty()) listing.put(l, p[7]);
         listed.computeIfAbsent(site, k -> new ArrayList<>()).add(l);
         exact.computeIfAbsent(p[0], k -> new ArrayList<>()).add(l);

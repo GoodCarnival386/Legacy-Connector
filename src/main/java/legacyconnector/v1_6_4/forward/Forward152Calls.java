@@ -134,7 +134,7 @@ public final class Forward152Calls {
     /** {@code skull.setSkullType(type, ownerName)}: the type and, for a player head, the owner whose skin it shows. */
     public static void setSkullType(legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntitySkull skull, int type, String owner) {
         skull.func_152107_a(type);
-        if (owner != null && !owner.isEmpty()) skull.func_152106_a(new com.mojang.authlib.GameProfile(null, owner));
+        if (owner != null && !owner.isEmpty()) skull.func_152106_a(org.kylebeep.legacyconnector.compat.jdk.GameProfileCompat.named(owner));
     }
 
     /** {@code entity.getSpeedModifier()}: the movement speed multiplier, 1.0 for a creature without a speed effect (1.7.10 keeps it in the attribute). */

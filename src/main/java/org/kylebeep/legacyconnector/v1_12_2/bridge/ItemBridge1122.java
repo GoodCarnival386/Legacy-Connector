@@ -252,6 +252,7 @@ public final class ItemBridge1122 {
         for (int i = 0; i < MOD_ITEMS.size(); i++) if (MOD_ITEMS.get(i) == original) MOD_ITEMS.set(i, replacement);
         replacement.mcc$modern = original.mcc$modern;
         if (BLOCK_ITEM_IDS.containsKey(original)) BLOCK_ITEM_IDS.put(replacement, BLOCK_ITEM_IDS.get(original));
+        KINDS.replaced(original, replacement);
         var map = legacyconnector.v1_12_2.net.minecraftforge.registries.GameData.getBlockItemMap();
         if (original instanceof ItemBlock ob && ob.getBlock() != null) {
             if (BLOCK_ITEMS.get(ob.getBlock()) == original) BLOCK_ITEMS.remove(ob.getBlock());
@@ -357,7 +358,7 @@ public final class ItemBridge1122 {
             List<Runnable> moved = new ArrayList<>();
             for (int meta : metas) {
                 ResourceLocation id = v.isEmpty() ? itemId : subtypeId(item, itemId, meta);
-                v.put(meta, registerVariant(id, new Legacy1122BlockItem(item, meta, block, properties(item)), moved));
+                v.put(meta, registerVariant(id, new Legacy1122BlockItem(item, meta, block, properties(item)), moved, ownId(item, itemId, id)));
             }
             moved.forEach(Runnable::run);
             BLOCK_ITEM_IDS.put(item, itemId);
@@ -374,7 +375,7 @@ public final class ItemBridge1122 {
         List<Runnable> moved = new ArrayList<>();
         for (int meta : metas(item)) {
             ResourceLocation id = meta == 0 ? base : subtypeId(item, base, meta);
-            variants.put(meta, registerVariant(id, new Legacy1122Item(item, meta, properties(item)), moved));
+            variants.put(meta, registerVariant(id, new Legacy1122Item(item, meta, properties(item)), moved, ownId(item, base, id)));
         }
         moved.forEach(Runnable::run);
         item.mcc$modern = variants.values().iterator().next();
@@ -407,9 +408,10 @@ public final class ItemBridge1122 {
      * its own. Any other holder of the id stays, and the variant's stacks resolve to it: an unregistered copy has an unbound registry holder,
      * which vanilla code that reads it (advancement inventory triggers, tags) fails on.
      */
-    static net.minecraft.world.item.Item registerVariant(ResourceLocation id, net.minecraft.world.item.Item variant, List<Runnable> moved) {
+    static net.minecraft.world.item.Item registerVariant(ResourceLocation id, net.minecraft.world.item.Item variant, List<Runnable> moved,
+            java.util.function.Supplier<ResourceLocation> ownId) {
         if (BuiltInRegistries.ITEM.containsKey(id) && otherLegacyContent(BuiltInRegistries.ITEM.get(id), variant)) {
-            moved.add(() -> LegacyRegistrar.register(BuiltInRegistries.ITEM, LegacyRegistrar.ownId(id), variant));
+            moved.add(() -> LegacyRegistrar.register(BuiltInRegistries.ITEM, ownId.get(), variant));
             return variant;
         }
         net.minecraft.world.item.Item kept = LegacyRegistrar.register(BuiltInRegistries.ITEM, id, variant);
@@ -422,7 +424,16 @@ public final class ItemBridge1122 {
         return false;
     }
 
-    private static ResourceLocation subtypeId(Item item, ResourceLocation base, int meta) {
+    /** Which item has the kinds of a base id. */
+    private static final org.kylebeep.legacyconnector.core.registry.KindBases KINDS = new org.kylebeep.legacyconnector.core.registry.KindBases();
+
+    /** What a variant whose {@code id} is taken gets: the item's own id for the one that has the item's name, else a free one. */
+    private static java.util.function.Supplier<ResourceLocation> ownId(Item item, ResourceLocation base, ResourceLocation id) {
+        return () -> id.equals(base) ? KINDS.own(item, base) : LegacyRegistrar.ownId(id);
+    }
+
+    private static ResourceLocation subtypeId(Item item, ResourceLocation named, int meta) {
+        ResourceLocation base = KINDS.of(item, named, meta);
         java.util.function.Supplier<String> key = () -> {
             try {
                 return item.getUnlocalizedName(new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(item, 1, meta));
@@ -431,8 +442,8 @@ public final class ItemBridge1122 {
             }
         };
         ResourceLocation id = org.kylebeep.legacyconnector.core.NameMappings.subtype(org.kylebeep.legacyconnector.core.NameMappings.Kind.BLOCK_ITEM,
-                base, meta, null, () -> org.kylebeep.legacyconnector.core.NameMappings.nameOfKey(key.get()),
-                () -> org.kylebeep.legacyconnector.core.NameMappings.keyWithoutName(key.get()), c -> BuiltInRegistries.ITEM.containsKey(c) || BuiltInRegistries.BLOCK.containsKey(c));
+                base, meta, null, org.kylebeep.legacyconnector.core.registry.KindBases.named(base, named, () -> org.kylebeep.legacyconnector.core.NameMappings.nameOfKey(key.get())),
+                org.kylebeep.legacyconnector.core.registry.KindBases.named(base, named, () -> org.kylebeep.legacyconnector.core.NameMappings.keyWithoutName(key.get())), c -> BuiltInRegistries.ITEM.containsKey(c) || BuiltInRegistries.BLOCK.containsKey(c));
         ResourceLocation numbered = ResourceLocation.fromNamespaceAndPath(base.getNamespace(), base.getPath() + "_" + meta);
         if (!numbered.equals(id) && !BuiltInRegistries.ITEM.containsKey(numbered) && !BuiltInRegistries.BLOCK.containsKey(numbered)) {
             try {
@@ -485,15 +496,16 @@ public final class ItemBridge1122 {
         for (int meta : listed) {
             if (variants.containsKey(meta)) continue;
             net.minecraft.world.item.Item modern;
-            ResourceLocation id;
+            ResourceLocation id, kinds = base;
             if (variants.values().iterator().next() instanceof Legacy1122BlockItem first) {
                 modern = new Legacy1122BlockItem(item, meta, first.getBlock(), properties(item));
-                id = subtypeId(item, BLOCK_ITEM_IDS.getOrDefault(item, BuiltInRegistries.ITEM.getKey(first)), meta);
+                kinds = BLOCK_ITEM_IDS.getOrDefault(item, BuiltInRegistries.ITEM.getKey(first));
+                id = subtypeId(item, kinds, meta);
             } else {
                 modern = new Legacy1122Item(item, meta, properties(item));
                 id = meta == 0 ? base : subtypeId(item, base, meta);
             }
-            variants.put(meta, registerVariant(id, modern, moved));
+            variants.put(meta, registerVariant(id, modern, moved, ownId(item, kinds, id)));
             subtypesAdded++;
         }
         moved.forEach(Runnable::run);

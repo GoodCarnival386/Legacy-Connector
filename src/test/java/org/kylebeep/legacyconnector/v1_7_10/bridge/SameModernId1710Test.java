@@ -107,6 +107,95 @@ class SameModernId1710Test {
         assertEquals("sameid:dust_lc2", id(second, 0));
     }
 
+    /** Kinds with a name each, or none before they get one. */
+    static class Named extends Kinds {
+        private String[] names;
+
+        Named(int kinds, String... names) {
+            super(kinds);
+            this.names = names;
+        }
+
+        @Override
+        public String getUnlocalizedName(ItemStack stack) {
+            int meta = stack.getItemDamage();
+            return meta < names.length ? "item." + names[meta] : super.getUnlocalizedName(stack);
+        }
+    }
+
+    /** The kinds of the second item had the first one's names. */
+    @Test
+    void theKindsOfTheSecondItemHaveTheirOwnNames() {
+        Item first = new Named(3, "red_plate", "blue_plate", "green_plate"), second = new Named(4, "iron_disc", "gold_disc", "tin_disc", "lead_disc");
+        ItemBridge.register(first, "Plate", "sameid");
+        ItemBridge.register(second, "plate", "sameid");
+        assertEquals("sameid:plate", id(first, 0));
+        assertEquals("sameid:blue_plate", id(first, 1));
+        assertEquals("sameid:green_plate", id(first, 2));
+        assertEquals("sameid:plate_lc2", id(second, 0));
+        assertEquals("sameid:plate_lc2_gold_disc", id(second, 1));
+        assertEquals("sameid:plate_lc2_tin_disc", id(second, 2));
+        assertEquals("sameid:lead_disc", id(second, 3), "a kind the first does not have was registered before: its id stays");
+    }
+
+    @Test
+    void theKindsOfTheSecondItemWithoutNamesHaveTheirOwnNumbers() {
+        Item first = new Kinds(2), second = new Kinds(3);
+        ItemBridge.register(first, "Bowl", "sameid");
+        ItemBridge.register(second, "bowl", "sameid");
+        assertEquals("sameid:bowl_1", id(first, 1));
+        assertEquals("sameid:bowl_lc2", id(second, 0));
+        assertEquals("sameid:bowl_lc2_1", id(second, 1));
+        assertEquals("sameid:bowl_2", id(second, 2));
+    }
+
+    public static class LateNamed extends legacyconnector.v1_7_10.net.minecraft.item.ItemBlock {
+        static boolean named;
+
+        public LateNamed(Block block) {
+            super(block);
+            setHasSubtypes(true);
+        }
+
+        @Override
+        @SuppressWarnings({"rawtypes", "unchecked"})
+        public void getSubItems(Item item, CreativeTabs tab, List list) {
+            for (int meta = 0; meta < 3; meta++) list.add(new ItemStack(item, 1, meta));
+        }
+
+        @Override
+        public String getUnlocalizedName(ItemStack stack) {
+            return named && stack.getItemDamage() > 0 ? "tile.shelf_kind_" + (char) ('a' + stack.getItemDamage()) : super.getUnlocalizedName(stack);
+        }
+    }
+
+    /** Kinds that get their names after registration, of a block's item whose id another item has: they are registered under them from the next start on. */
+    @Test
+    void theKindsOfAMovedBlockItemLearnTheirNames() throws Exception {
+        var learned = org.kylebeep.legacyconnector.core.LearnedNames.class;
+        var set = learned.getDeclaredMethod("useForTests", java.util.Map.class);
+        var reset = learned.getDeclaredMethod("resetForTests");
+        set.setAccessible(true);
+        reset.setAccessible(true);
+        set.invoke(null, java.util.Map.of());
+        try {
+            ItemBridge.register(new Kinds(2), "Shelf", "sameid");
+            Block shelf = new Rock("shelf");
+            LateNamed.named = false;
+            BlockBridge.register(shelf, LateNamed.class, "shelf", "sameid", new Object[0]);
+            Item item = ItemBridge.fromBlock(shelf);
+            assertEquals("sameid:shelf_lc2", id(item, 0));
+            assertEquals("sameid:shelf_lc2_1", id(item, 1));
+            assertEquals("sameid:shelf_2", id(item, 2));
+            LateNamed.named = true;
+            ItemBridge.learnSubtypeNames();
+            assertEquals("shelf_lc2_shelf_kind_b", org.kylebeep.legacyconnector.core.LearnedNames.get("sameid", "shelf_lc2_1"));
+            assertEquals("shelf_kind_c", org.kylebeep.legacyconnector.core.LearnedNames.get("sameid", "shelf_2"));
+        } finally {
+            reset.invoke(null);
+        }
+    }
+
     @Test
     void blocksThatDifferOnlyInCaseBothExist() {
         Block first = new Rock("seam"), second = new Rock("Seam");
