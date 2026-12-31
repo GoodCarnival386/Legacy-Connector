@@ -306,7 +306,7 @@ public class ForgeEventFactory {
     /** The burn time mods give the stack (-1: the item's own). */
     public static int getItemBurnTime(ItemStack itemStack) {
         if (itemStack == null || itemStack.isEmpty()) return 0;
-        return EventHooks.getItemBurnTime(Stacks1122.toModern(itemStack), -1, null);
+        return org.kylebeep.legacyconnector.v1_12_2.bridge.Fuel1122.answer(itemStack, itemStack.getItem().getItemBurnTime(itemStack));
     }
 
     /** True when a mod stops the lightning bolt hitting the entity. */

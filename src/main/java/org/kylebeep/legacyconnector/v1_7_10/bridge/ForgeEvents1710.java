@@ -25,6 +25,12 @@ import net.neoforged.bus.api.IEventBus;
 public final class ForgeEvents1710 {
     private ForgeEvents1710() {}
 
+    /** The burn time a mod sets in FuelBurnTimeEvent, or -1. */
+    static int fuel(net.minecraft.world.item.ItemStack stack) {
+        if (!wants(legacyconnector.v1_7_10.net.minecraftforge.event.FuelBurnTimeEvent.class)) return -1;
+        return legacyconnector.v1_7_10.net.minecraftforge.event.ForgeEventFactory.getFuelBurnTime(ItemStack.mcc$wrap(stack));
+    }
+
     private static EventBus forge() {
         return MinecraftForge.EVENT_BUS;
     }
@@ -75,14 +81,7 @@ public final class ForgeEvents1710 {
             }
         });
 
-        game.addListener(EventPriority.LOW, (net.neoforged.neoforge.event.furnace.FurnaceFuelBurnTimeEvent e) -> {
-            if (!wants(legacyconnector.v1_7_10.net.minecraftforge.event.FuelBurnTimeEvent.class) || e.getItemStack().isEmpty()) return;
-            var legacy = new legacyconnector.v1_7_10.net.minecraftforge.event.FuelBurnTimeEvent(ItemStack.mcc$wrap(e.getItemStack()));
-            legacy.burnTime = e.getBurnTime();
-            forge().post(legacy);
-            if (legacy.getResult() == Event.Result.ALLOW) e.setBurnTime(Math.max(0, legacy.burnTime));
-            else if (legacy.getResult() == Event.Result.DENY) e.setBurnTime(0);
-        });
+        // FurnaceFuelBurnTimeEvent: FuelBridge.onBurnTime asks the mods' event and their handlers
 
         game.addListener(BrewEvents1710::before);
         game.addListener(BrewEvents1710::after);
