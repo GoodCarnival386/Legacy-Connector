@@ -55,4 +55,21 @@ class LegacyRecordItem1201Test {
     void theDiscPutsItselfIntoTheJukebox() throws Exception {
         assertEquals(LegacyRecordItem.class, LegacyRecordItem.class.getMethod("useOn", UseOnContext.class).getDeclaringClass());
     }
+
+    /** The game's own disc, a plain item, as the disc a mod's hook expects: its song's values, the item's name, and the very method that takes the hook. */
+    @Test
+    void theGamesOwnDiscAnswersAsOne() throws Exception {
+        var item = net.minecraft.world.item.Items.MUSIC_DISC_13;
+        assertEquals(Item.class, item.getClass(), "still a plain item");
+        var song = new net.minecraft.world.item.JukeboxSong(SoundEvents.MUSIC_DISC_13, net.minecraft.network.chat.Component.literal("C418 - 13"), 178, 1);
+        LegacyRecordItem disc = GameDisc1201.of(item, song);
+        assertEquals(SoundEvents.MUSIC_DISC_13.value(), disc.getSound());
+        assertEquals(178 * 20, disc.getLengthInTicks());
+        assertEquals(1, disc.getAnalogOutput());
+        assertEquals("C418 - 13", disc.getDisplayName().getString());
+        assertEquals(item, disc.asItem());
+        assertEquals(item.getDescriptionId(), disc.getDescriptionId());
+        assertEquals(1, disc.components().get(net.minecraft.core.component.DataComponents.MAX_STACK_SIZE));
+        assertEquals(LegacyRecordItem.class, GameDisc1201.class.getMethod("useOn", UseOnContext.class).getDeclaringClass());
+    }
 }

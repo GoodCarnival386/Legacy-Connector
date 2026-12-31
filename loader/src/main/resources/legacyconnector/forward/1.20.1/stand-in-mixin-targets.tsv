@@ -1,5 +1,5 @@
 # Class stand-ins a mixin of the 1.20.1 class may apply to (StandInTargets1201), with every member each declares (name(desc)ret or name:desc).
-# Every object of the legacy class is an object of the stand-in. (One exception: the game's own music discs are plain items in 1.21.1, so a hook into LegacyRecordItem sees the mods' discs only.) Kept equal to the compiled classes by StandInMixinTargets1201Test.
+# Every object of the legacy class is an object of the stand-in. (One exception: the game's own music discs are plain items in 1.21.1, so only a hook into LegacyRecordItem.useOn sees them too (GameDisc1201), any other the mods' discs only.) Kept equal to the compiled classes by StandInMixinTargets1201Test.
 org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyCheckbox	<init>(IIIILnet/minecraft/network/chat/Component;Z)V
 org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyCheckbox	<init>(IIIILnet/minecraft/network/chat/Component;ZZ)V
 org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyCheckbox	HIGHLIGHTED:Lnet/minecraft/resources/ResourceLocation;
