@@ -390,10 +390,9 @@ public class MobSpawnerBaseLogic {
         return entity;
     }
 
-    /** An entity without a world, to be shown; the game's own mobs need one today and are made in the spawner's, without being added to it. */
+    /** An entity to be shown. 1.7.10 made it without a world; today it needs one to be drawn and to hold things: the spawner's, which is not told of it. */
     private Entity shown(String name) {
-        Entity entity = EntityList.createEntityByName(name, null);
-        return entity != null || getSpawnerWorld() == null ? entity : EntityList.createEntityByName(name, getSpawnerWorld());
+        return EntityList.createEntityByName(name, getSpawnerWorld());
     }
 
     /** What the spawn data's {@code Riding} names, one below the other. */

@@ -254,10 +254,20 @@ class OwnTiles1710Test {
         }
     }
 
+    /** A mob that notes the world it is made in. */
+    public static class Noting extends Pushed {
+        World given;
+
+        public Noting(World world) {
+            super(null);
+            given = world;
+        }
+    }
+
     @Test
     void theMobInTheCageIsOnlyShown() throws ReflectiveOperationException {
         var names = legacyconnector.v1_7_10.net.minecraft.entity.EntityList.stringToClassMapping;
-        names.put("gapsPushed", Pushed.class);
+        names.put("gapsPushed", Noting.class);
         try {
             var crowd = Allocated.of(Crowd.class);
             crowd.added = new ArrayList<>();
@@ -266,7 +276,7 @@ class OwnTiles1710Test {
             data.setString("Note", "x");
             cage.setRandomEntity(cage.new WeightedRandomMinecart(data, "gapsPushed"));
             var shown = cage.getEntityToRender();
-            assertTrue(shown instanceof Pushed);
+            assertTrue(shown instanceof Noting made && made.given == crowd, "without a world it would get no host");
             assertEquals(List.of(), crowd.added);
             assertTrue(shown == cage.getEntityToRender());
             var real = new Pushed(null);
