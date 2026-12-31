@@ -2,7 +2,7 @@
 # do not "exist". Beside new land the game reads saved chunks only as far as it needs, and it saves a dropped chunk some ticks later: the variants stay then, too.
 # The mod gives the ground of its fixed villages no variants, so A is the first place east of one that has them (vPlace).
 #   A: land is made, its variants noted; far away, it is saved and let go. B: new land beside it, for four rounds of the mod's tidying. Back at A, and once more
-#   after everything was written again: every noted chunk has the variants it was made with.
+#   after everything was written again and the world was closed and opened: every noted chunk has the variants it was made with.
 # Control: the build before the repair (missing is not 0 at the first look, changed is not 0 at the second: a chunk saved without its variants gets plain ones).
 #   NOPERF=1 tools/dev/verify-client.sh lotr1710-variants-kept
 mods: 1.7.10 LOTRMod
@@ -43,6 +43,8 @@ expect ^COMPARED ([89]\d|1\d\d|2\d\d) missing 0 changed 0$ :: vCompare()
 expect ^TOUCHED :: vTouch()
 expect ^WENT :: vGo(400)
 expect within 200 ^HELD 0 :: vHeld()
+reload
+wait 60
 expect ^WENT :: vGo(0)
 expect within 400 ^FULL :: vFull(0)
 expect ^COMPARED ([89]\d|1\d\d|2\d\d) missing 0 changed 0$ :: vCompare()
