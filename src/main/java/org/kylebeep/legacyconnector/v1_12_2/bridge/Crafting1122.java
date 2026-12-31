@@ -38,10 +38,15 @@ public final class Crafting1122 {
         if (w * h != items.size()) return Optional.empty();
         var positioned = CraftingInput.ofPositioned(w, h, items);
         var found = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, positioned.input(), level);
-        if (found.isPresent() && onlyTrimmed(found.get())) {
-            found = level.getRecipeManager().getRecipesFor(RecipeType.CRAFTING, positioned.input(), level).stream().filter(r -> !onlyTrimmed(r)).findFirst();
+        if (found.isPresent() && !answers(found.get())) {
+            found = level.getRecipeManager().getRecipesFor(RecipeType.CRAFTING, positioned.input(), level).stream().filter(Crafting1122::answers).findFirst();
         }
         return found.map(r -> new Match(r, positioned));
+    }
+
+    /** Not one a mod took out of the registry since the data packs were loaded, which is in the game's manager until they load again, and no {@link #onlyTrimmed} copy. */
+    private static boolean answers(RecipeHolder<CraftingRecipe> recipe) {
+        return RecipeBridge1122.answers(recipe.id()) && !onlyTrimmed(recipe);
     }
 
     /** The answers of {@link #onlyTrimmed}; a data pack load makes new recipes. */

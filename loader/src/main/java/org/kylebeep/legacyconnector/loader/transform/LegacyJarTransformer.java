@@ -349,6 +349,8 @@ public final class LegacyJarTransformer {
     /** {@code foreignLetters}: one flag, set when the jar's obfuscated names are another release's. */
     private record Contents(Map<String, byte[]> classes, Map<String, byte[]> other, Manifest manifest, List<String> notes, boolean[] foreignLetters) {}
 
+    private static final String VERSIONED = "META-INF/versions/";
+
     private static Contents read(LegacyJar jar) throws IOException {
         Map<String, byte[]> classes = new LinkedHashMap<>();
         Map<String, byte[]> other = new LinkedHashMap<>();
@@ -365,7 +367,8 @@ public final class LegacyJarTransformer {
                 String name = e.getName();
                 if (name.matches("(?i)(.*/)?(lib|libs|libraries)/[^/]+\\.jar")) {
                     // A library bundled inside the mod (IC2's EJML): its classes join the mod's own, as if it had
-                    // been put on the classpath by the mod's coremod.
+                    // been put on the classpath by the mod's coremod. The file itself stays: a mod may open or unpack it.
+                    other.put(name, data);
                     try (java.util.zip.ZipInputStream nested = new java.util.zip.ZipInputStream(new ByteArrayInputStream(data))) {
                         for (ZipEntry n; (n = nested.getNextEntry()) != null; ) {
                             String nn = n.getName();
@@ -384,6 +387,9 @@ public final class LegacyJarTransformer {
                     // a stray class in the JDK's own package tree (JEI 1.12.2 ships java/mezz/jei/config/Tags): Java 8 never loaded it, but
                     // the module layer refuses to define such a package at all and the game does not start
                     continue;
+                } else if (name.startsWith(VERSIONED) && name.endsWith(".class")) {
+                    // a multi-release jar's copy for a later Java: Java 8, which ran these versions of the game, loaded the class outside this folder
+                    other.put(name, data);
                 } else if (name.endsWith(".class") && misfiledClass(name, data)) {
                     // a class file kept as data under assets/ or data/ (TFC Florae carries the TFC classes it replaces there): its internal name is
                     // not its path, so no class loader would load it from here; it stays a resource the mod reads
@@ -491,6 +497,45 @@ public final class LegacyJarTransformer {
         return out;
     }
 
+    /** Libraries that are more than annotations, each with a class every release of it has. */
+    private static final Map<String, String> LIBRARY_MARKS = Map.ofEntries(Map.entry("it/unimi/dsi/fastutil/", "it/unimi/dsi/fastutil/Hash"),
+            Map.entry("com/google/common/", "com/google/common/base/Preconditions"), Map.entry("com/google/gson/", "com/google/gson/Gson"),
+            Map.entry("org/slf4j/", "org/slf4j/Logger"), Map.entry("org/apache/logging/", "org/apache/logging/log4j/Logger"),
+            Map.entry("io/netty/", "io/netty/channel/Channel"), Map.entry("org/joml/", "org/joml/Vector3f"),
+            Map.entry("org/apache/commons/lang3/", "org/apache/commons/lang3/StringUtils"), Map.entry("org/apache/commons/io/", "org/apache/commons/io/IOUtils"),
+            Map.entry("org/apache/commons/codec/", "org/apache/commons/codec/DecoderException"));
+
+    /**
+     * The bundled classes of a library the game ships that the game's release of it does not have and the mod's code names, itself or through another such
+     * class: on 1.7.10's class path they loaded beside the library. A whole bundled library also holds inner parts the game's release did without; nobody
+     * asks for those. Empty where the game's copy cannot be looked at.
+     */
+    private java.util.Set<String> missingFromTheGame(Map<String, byte[]> classes) {
+        java.util.Set<String> missing = new java.util.HashSet<>();
+        Map<String, Boolean> visible = new java.util.HashMap<>();
+        for (String name : classes.keySet()) {
+            if (!isProvidedLibrary(name)) continue;
+            for (var mark : LIBRARY_MARKS.entrySet()) {
+                if (name.startsWith(mark.getKey()) && visible.computeIfAbsent(mark.getValue(), this::gameHas) && !gameHas(name)) missing.add(name);
+            }
+        }
+        if (missing.isEmpty()) return missing;
+        java.util.Set<String> named = new java.util.HashSet<>();
+        java.util.ArrayDeque<String> ask = new java.util.ArrayDeque<>();
+        for (String name : classes.keySet()) if (!isProvidedLibrary(name)) ask.add(name);
+        while (!ask.isEmpty()) {
+            for (String text : ConstantPoolTexts.of(classes.get(ask.remove()))) {
+                for (String name : ConstantPoolTexts.classesIn(text)) if (missing.contains(name) && named.add(name)) ask.add(name);
+            }
+        }
+        return named;
+    }
+
+    private boolean gameHas(String name) {
+        ClassLoader loader = libraries != null ? libraries : LegacyJarTransformer.class.getClassLoader();
+        return loader != null && loader.getResource(name + ".class") != null;
+    }
+
     /** A ModLoader API class (or a nested one) in the default package of a 1.4.7 or 1.5.2 jar, which the shim provides. */
     private boolean shippedModLoaderCopy(LegacyVersion version, String name) {
         if (name.indexOf('/') >= 0 || version != LegacyVersion.V1_4_7 && version != LegacyVersion.V1_5_2) return false;
@@ -510,7 +555,13 @@ public final class LegacyJarTransformer {
         // patches one in com.typesafe.config.impl) would split the package with that module: its few classes go, a full shaded copy stays.
         // (Any legacy version: OpenComputers 1.7.10 patches it the same way.) The loader puts the dropped ones into its library copy (BundledLibraries).
         List<String> partial = partialLibraryCopies(classes.keySet());
+        java.util.Set<String> missingFromTheGame = missingFromTheGame(classes);
         for (String name : List.copyOf(classes.keySet())) {
+            if (missingFromTheGame.contains(name)) {
+                // in a package of the jar's own: the library's packages are the game's module's
+                remapper.override(name, privateRoot + name);
+                continue;
+            }
             if (partial.stream().anyMatch(name::startsWith)) {
                 classes.remove(name);
                 dropped++;
@@ -628,7 +679,7 @@ public final class LegacyJarTransformer {
                     }
                     continue;
                 }
-                if (!name.endsWith(".class") || name.startsWith("java/")) continue;
+                if (!name.endsWith(".class") || name.startsWith("java/") || name.startsWith(VERSIONED)) continue;
                 if (name.startsWith("assets/") || name.startsWith("data/")) {
                     byte[] data;
                     try (InputStream in = zip.getInputStream(e)) {
@@ -1007,8 +1058,9 @@ public final class LegacyJarTransformer {
         beforeLocals.removeAll(classes.keySet());
         if (!beforeLocals.isEmpty()) result.notes.add(leftOutNote(beforeLocals, org.kylebeep.legacyconnector.loader.mapping.NotchNames.get(version.id())::mcpClass));
         result.droppedShimDuplicates = relocateBundled(jar, classes, remapper);
-        // another jar's default-package classes (ModLoader mods share a base mod: mod_bspkrsCore) moved into a package of theirs: this jar names them by the old name
-        for (String[] peer : set.defaultPackage()) if (!classes.containsKey(peer[0])) remapper.peerDefaultPackage(peer[0], peer[1]);
+        // another jar's default-package classes (ModLoader mods share a base mod: mod_bspkrsCore) moved into a package of theirs, as did those it has in the
+        // game's or a library's packages: this jar names them by the old name
+        for (String[] peer : set.moved()) if (!classes.containsKey(peer[0])) remapper.peerMoved(peer[0], peer[1]);
         preventCollisions(classes, remapper);
         if (result.droppedShimDuplicates > 0) {
             result.notes.add("Dropped " + result.droppedShimDuplicates + " bundled copies of Minecraft/Forge classes (the shim provides them)");

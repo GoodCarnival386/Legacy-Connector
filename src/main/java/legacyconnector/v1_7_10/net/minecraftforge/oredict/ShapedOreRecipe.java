@@ -121,6 +121,18 @@ public class ShapedOreRecipe implements IRecipe {
         return out;
     }
 
+    /** For a view of the game's recipe: per cell what the game's takes besides the stacks shown here (null: nothing). Only matching reads it. */
+    private java.util.List<java.util.List<ItemStack>> mcc$also;
+
+    public void mcc$alsoTakes(java.util.List<java.util.List<ItemStack>> perCell) {
+        mcc$also = perCell;
+    }
+
+    /** Whether the cell takes the stack as one of those; no longer when a mod wrote another ingredient into it. */
+    private boolean mcc$alsoTaken(Object[] grid, int cell, ItemStack slot) {
+        return mcc$also != null && cell < mcc$initial.length && grid[cell] == mcc$initial[cell] && OreDictionary.mcc$oneOf(mcc$also.get(cell), slot);
+    }
+
     /** The grid width and height Forge kept in private fields (NEI read them by reflection to lay a shaped ore recipe out). */
     public int mcc$width() {
         return width;
@@ -176,12 +188,14 @@ public class ShapedOreRecipe implements IRecipe {
                 int subX = x - startX;
                 int subY = y - startY;
                 Object target = null;
+                int cell = -1;
                 if (subX >= 0 && subY >= 0 && subX < width && subY < height) {
-                    target = mirror ? grid[width - subX - 1 + subY * width] : grid[subX + subY * width];
+                    cell = mirror ? width - subX - 1 + subY * width : subX + subY * width;
+                    target = grid[cell];
                 }
                 ItemStack slot = inv.getStackInRowAndColumn(x, y);
                 if (target instanceof ItemStack want) {
-                    if (!OreDictionary.itemMatches(want, slot, false)) return false;
+                    if (!OreDictionary.itemMatches(want, slot, false) && !mcc$alsoTaken(grid, cell, slot)) return false;
                 } else if (target instanceof java.util.List<?> options) {
                     boolean matched = false;
                     for (Object o : options) {
@@ -190,7 +204,7 @@ public class ShapedOreRecipe implements IRecipe {
                             break;
                         }
                     }
-                    if (!matched) return false;
+                    if (!matched && !mcc$alsoTaken(grid, cell, slot)) return false;
                 } else if (target == null && slot != null) {
                     return false;
                 }

@@ -335,9 +335,14 @@ public final class LegacyRemapper extends Remapper {
         return MODLOADER_CLASSES.contains(bare) || playerHookApi(bare) || (notch != null && notch.mcpClass(bare) != null);
     }
 
-    /** A default-package class of another jar, which that jar moved to {@code to}; vanilla (notch) and ModLoader names are not taken for it. */
-    public void peerDefaultPackage(String from, String to) {
+    /**
+     * A class of another jar, without a package or in one of the game's or a library's, which that jar moved to {@code to}. A name the game itself had
+     * (vanilla's by its notch or full name, ModLoader's) is not taken for it: the game's own jar came first on the class path.
+     */
+    public void peerMoved(String from, String to) {
         if (gameClass(from)) return;
+        if (from.indexOf('/') > 0 && relocatedRoot(from)
+                && org.kylebeep.legacyconnector.loader.synth.LegacyHierarchyData.forVersion(version).get(from) != null) return;
         overrides.putIfAbsent(from, to);
     }
 

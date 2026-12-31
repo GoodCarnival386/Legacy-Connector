@@ -688,6 +688,12 @@ public class OreDictionary {
         }
     }
 
+    /** Whether the stack is one of these (null: none). */
+    static boolean mcc$oneOf(List<ItemStack> stacks, ItemStack slot) {
+        if (stacks != null) for (ItemStack s : stacks) if (itemMatches(s, slot, false)) return true;
+        return false;
+    }
+
     /**
      * A recipe ingredient that is none of the types Forge's ore recipes accept. DragonAPI patches {@code ShapedOreRecipe} (RecipeStackParsing)
      * so that its {@code BlockKey} (a block with metadata) is an ingredient: it becomes the stack of that block. The raw key stayed in the

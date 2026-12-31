@@ -79,6 +79,16 @@ public class ShapelessOreRecipe implements IRecipe {
         return output;
     }
 
+    /** For a view of the game's recipe: per ingredient what the game's takes besides the stacks shown here (null: nothing). Only matching reads it. */
+    private java.util.Map<Object, java.util.List<ItemStack>> mcc$also;
+
+    public void mcc$alsoTakes(java.util.List<java.util.List<ItemStack>> perIngredient) {
+        mcc$also = new java.util.IdentityHashMap<>();
+        for (int i = 0; i < perIngredient.size() && i < mcc$initial.length; i++) {
+            if (perIngredient.get(i) != null) mcc$also.put(mcc$initial[i], perIngredient.get(i));
+        }
+    }
+
     /** Forge's matching (see {@link ShapedOreRecipe#matches}): every non-empty slot must use up one distinct ingredient, none may be left over. */
     @Override
     public boolean matches(InventoryCrafting inv, World world) {
@@ -99,6 +109,7 @@ public class ShapelessOreRecipe implements IRecipe {
                         }
                     }
                 }
+                if (!match && mcc$also != null) match = OreDictionary.mcc$oneOf(mcc$also.get(next), slot);
                 if (match) {
                     inRecipe = true;
                     it.remove();
