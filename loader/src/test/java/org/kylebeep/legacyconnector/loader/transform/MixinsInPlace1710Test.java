@@ -30,7 +30,7 @@ import org.objectweb.asm.tree.FieldNode;
 import org.objectweb.asm.tree.MethodNode;
 
 /** {@link MixinsInPlace1710}: what of a 1.7.10 mixin on a game class is applied to the layer's class, and that everything else is named. */
-class MixinsInPlace1710Test implements Opcodes {
+public class MixinsInPlace1710Test implements Opcodes {
     private static final String M = "Lorg/spongepowered/asm/mixin/", X = "Lcom/llamalad7/mixinextras/injector/";
     private static final String CI = "org/spongepowered/asm/mixin/injection/callback/CallbackInfo";
     private static final String COW = "legacyconnector/v1_7_10/net/minecraft/entity/passive/EntityCow", MIXIN = "mod/mixins/CowMixin", CONFIG = "mixins.mod.json";

@@ -123,6 +123,16 @@ class LateMixinLists1710Test {
         assertEquals(Set.of("other.Without"), lists.decide(j.path, null, List.of(), LegacyModSet.of(id -> false, List.of(), "1.7.10"), "SERVER").listed().get("mixins.lists.late.json"));
     }
 
+    /** FML's own containers are in the set the library hands over; Minecraft is not. */
+    @Test
+    void theGamesOwnContainersAreInTheSet() throws Exception {
+        String asks = LOADER.replace("return IMixins.getLateMixins(All.class, mods);",
+                "List<String> l = new ArrayList<>(new TreeSet<>(mods)); for (String s : new String[] {\"Forge\", \"forge\", \"Minecraft\", \"othermod\"}) l.add(s + mods.contains(s)); return l;");
+        LegacyJar j = jar("builtin", Map.of("lists/Loader", asks), "mixins.lists.late.json");
+        assertEquals(Set.of("FML", "Forge", "mcp", "othermod", "Forgetrue", "forgefalse", "Minecraftfalse", "othermodtrue"),
+                load(j).lateMixins().decide(j.path, null, List.of(), mods(), "SERVER").listed().get("mixins.lists.late.json"));
+    }
+
     @Test
     void aLoaderThatFailsIsNamed() throws Exception {
         LegacyJar j = jar("fails", Map.of("lists/Loader", LOADER.replace("return IMixins.getLateMixins(All.class, mods);", "throw new IllegalStateException(\"no\");")), "mixins.lists.late.json");

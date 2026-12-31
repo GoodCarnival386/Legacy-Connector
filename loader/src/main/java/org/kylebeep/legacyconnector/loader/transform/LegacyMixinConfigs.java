@@ -182,9 +182,9 @@ final class LegacyMixinConfigs {
                             java.util.Set<String> chosen = late.get(name);
                             // a mixin the mod's own list leaves out changes nothing (what it adds is kept for the casts)
                             if (chosen == null || chosen.contains(m.getAsString())) {
-                                String refused = chosen != null || jar.mixinConfigsAlways.contains(name) ? null : cfg.has("plugin") ? "its config has a plugin that decides"
+                                String unknown = chosen != null || jar.mixinConfigsAlways.contains(name) ? null : cfg.has("plugin") ? "its config has a plugin that decides"
                                         : "it is not known whether the mod registers its config";
-                                changes = MixinsInPlace1710.changes(node, hierarchy, n -> placed.contains(cls + "." + n), refused, reported, inPlace);
+                                changes = MixinsInPlace1710.changes(node, hierarchy, n -> placed.contains(cls + "." + n), unknown, reported, inPlace);
                             }
                         }
                         boolean fits = MixinInterfaceParts.reduce(node, hierarchy, changes);
@@ -355,7 +355,7 @@ final class LegacyMixinConfigs {
     }
 
     private static boolean listsMixins(JsonObject cfg) {
-        for (String section : new String[] {"mixins", "client", "server"}) if (cfg.has(section) && cfg.get(section).isJsonArray()) return true;
+        for (String section : new String[] {"mixins", "client", "server"}) if (cfg.has(section) && cfg.get(section).isJsonArray() && !cfg.getAsJsonArray(section).isEmpty()) return true;
         return false;
     }
 

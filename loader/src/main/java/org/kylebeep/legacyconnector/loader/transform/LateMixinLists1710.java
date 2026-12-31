@@ -238,12 +238,13 @@ public final class LateMixinLists1710 {
 
         Ids(LegacyModSet mods) {
             this.mods = mods;
-            this.ids = mods.ids();
+            this.ids = new TreeSet<>(mods.ids());
+            ids.addAll(BUILT_IN);
         }
 
         @Override
         public boolean contains(Object id) {
-            return id instanceof String s && mods.present(s);
+            return id instanceof String s && installed(mods, s);
         }
 
         @Override
@@ -333,10 +334,19 @@ public final class LateMixinLists1710 {
         return writer.toByteArray();
     }
 
+    /** The containers FML 1.7.10 lists beside the mods ({@code Loader.identifyMods}), as they write their ids; Minecraft's own is not among them. */
+    private static final Set<String> BUILT_IN = Set.of("mcp", "FML", "Forge");
+
+    private static boolean installed(LegacyModSet mods, String id) {
+        if (BUILT_IN.contains(id)) return true;
+        for (String own : List.of("Minecraft", "mcp", "FML", "Forge")) if (own.equalsIgnoreCase(id)) return false; // ids are told apart by case
+        return mods.present(id);
+    }
+
     /** {@code Loader.isModLoaded} of the classes asked here. */
     public static boolean present(String id) {
         Asked a = asked;
-        return a != null && a.mods.present(id);
+        return a != null && installed(a.mods, id);
     }
 
     private static boolean client() {
