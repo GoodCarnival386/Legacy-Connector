@@ -82,6 +82,23 @@ public class CompiledChunk {
     }
 
     /**
+     * The 1.21 chunk render types of the layers a block accepts. A layer a mod added counts only when the block accepts no other: its mod drew such a block
+     * in a pass of its own, which this game does not have, so the block is cut out here instead of missing.
+     */
+    public static List<RenderType> mcc$types(java.util.function.Predicate<BlockRenderLayer> accepts) {
+        List<RenderType> types = new ArrayList<>(4);
+        boolean added = false;
+        for (BlockRenderLayer layer : BlockRenderLayer.values()) {
+            if (!accepts.test(layer)) continue;
+            RenderType type = mcc$type(layer);
+            if (type == null) added = true;
+            else types.add(type);
+        }
+        if (types.isEmpty() && added) types.add(RenderType.cutout());
+        return types;
+    }
+
+    /**
      * The legacy layer of a 1.21 chunk render type, or null for a type 1.12 had no layer for (tripwire, modded types: mapping them onto a legacy layer
      * would hand legacy code the same layer twice in one compile).
      */

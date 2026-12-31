@@ -125,12 +125,7 @@ final class CustomRenderTypeModels1122 {
             try {
                 IBlockState legacyState = StatesBridge1122.toLegacy(state);
                 if (legacyState != null) {
-                    List<RenderType> types = new ArrayList<>(4);
-                    for (var layer : legacyconnector.v1_12_2.net.minecraft.util.BlockRenderLayer.values()) {
-                        if (!legacy.canRenderInLayer(legacyState, layer)) continue;
-                        RenderType type = legacyconnector.v1_12_2.net.minecraft.client.renderer.chunk.CompiledChunk.mcc$type(layer);
-                        if (type != null) types.add(type);
-                    }
+                    List<RenderType> types = legacyconnector.v1_12_2.net.minecraft.client.renderer.chunk.CompiledChunk.mcc$types(layer -> legacy.canRenderInLayer(legacyState, layer));
                     if (!types.isEmpty()) return ChunkRenderTypeSet.of(types.toArray(new RenderType[0]));
                 }
             } catch (RuntimeException | LinkageError e) {
