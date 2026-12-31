@@ -195,6 +195,14 @@ public final class WorldBridge1122 {
     }
 
     /** Read access to a modern block getter that is not a level (a chunk section cache, a render region). */
+    /** The modern state at a loaded position of a world or view made here, with what a legacy state leaves out (a stair's corner); null when there is none to read. */
+    static net.minecraft.world.level.block.state.BlockState stateAt(Object world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
+        if (pos == null) return null;
+        if (world instanceof BlockGetterView v) return v.getter.getBlockState(BlockGetterView.modern(pos));
+        if (!(world instanceof legacyconnector.v1_12_2.net.minecraft.world.World w) || w.mcc$access() == null || !w.isBlockLoaded(pos)) return null;
+        return w.mcc$state(new net.minecraft.core.BlockPos(pos.getX(), pos.getY(), pos.getZ()));
+    }
+
     private static final class BlockGetterView implements legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess {
         private final net.minecraft.world.level.BlockGetter getter;
 
@@ -253,6 +261,8 @@ public final class WorldBridge1122 {
         @Override
         public boolean isSideSolid(legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing side,
                 boolean _default) {
+            Boolean game = BlockFaces1122.gameSideSolid(getBlockState(pos), this, pos, side);
+            if (game != null) return game;
             var p = modern(pos);
             return org.kylebeep.legacyconnector.core.SolidFaces.isSideSolid(getter.getBlockState(p), getter, p, side.mcc$modern());
         }

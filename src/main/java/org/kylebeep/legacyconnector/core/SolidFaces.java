@@ -34,7 +34,7 @@ public interface SolidFaces {
 
     /**
      * Forge's {@code World.isSideSolid} of a loaded position: what the block's method says for a mod's block, never the shape or what may hang on it; the
-     * modern sturdy face for a block of the game.
+     * modern sturdy face for a block of the game (one the version had is asked by its own rule before this).
      */
     static boolean isSideSolid(BlockState state, BlockGetter getter, BlockPos pos, Direction face) {
         Boolean own = state.getBlock() instanceof SolidFaces f ? f.mcc$forgeSideSolid(state, getter, pos, face) : null;

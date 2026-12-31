@@ -123,7 +123,8 @@ public class Block {
     public Block(org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaInfo info) {
         this.mcc$vanilla = info;
         // what 1.7.10's own registration gave this block (material, sound, tab, ...); blocks 1.7.10 did not have derive them from the modern block
-        this.mcc$row = org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaObjects1710.block(info.legacyName());
+        // (a block without a number of 1.7.10 may still have the name of one: its stone_slab is the smooth stone slab of today, its stone_stairs the cobblestone stairs)
+        this.mcc$row = info.legacyId() < 0 ? null : org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaObjects1710.block(info.legacyName());
         Material tableMaterial = mcc$row == null ? null : (Material) org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaObjects1710.constant(Material.class, mcc$row.material());
         this.blockMaterial = tableMaterial != null ? tableMaterial : BlockBridge.vanillaMaterial(info);
         this.stepSound = soundTypeStone;
@@ -803,6 +804,11 @@ public class Block {
         if (this instanceof BlockHopper && side == ForgeDirection.UP) return true;
         if (this instanceof BlockCompressedPowered) return true;
         return isNormalCube(world, x, y, z);
+    }
+
+    /** Forge's answer for a block of the game that 1.7.10 had (glass, ice and pistons have no solid side, a slab or a stair no solid underside); null for any other. */
+    public static Boolean mcc$gameSideSolid(Block block, IBlockAccess world, int x, int y, int z, ForgeDirection side) {
+        return block != null && block.mcc$row != null && block.mcc$vanillaShell() ? block.isSideSolid(world, x, y, z, side) : null;
     }
 
     public boolean isWood(IBlockAccess world, int x, int y, int z) {

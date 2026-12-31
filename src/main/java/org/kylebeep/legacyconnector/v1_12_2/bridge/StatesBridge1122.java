@@ -333,7 +333,8 @@ public final class StatesBridge1122 {
                 if (id < 0 && state.getPropertyKeys().isEmpty()) return out;
                 if (id >= 0) {
                     BlockState flat = VanillaFlattening.state(id, legacy.getMetaFromState(state) & 15);
-                    if (flat != null && !flat.isAir()) out = flat;
+                    // today's stone slab and stone stairs have names 1.12.2 used for other blocks: they stay themselves
+                    if (flat != null && !flat.isAir() && (legacy.mcc$vanilla != null || flat.is(vanilla))) out = flat;
                 } else {
                     BlockState foreign = org.kylebeep.legacyconnector.core.crossversion.CrossVersion.foreignState("1.12.2", vanilla, legacy.getMetaFromState(state) & 15);
                     if (foreign != null && !foreign.isAir()) out = foreign;
