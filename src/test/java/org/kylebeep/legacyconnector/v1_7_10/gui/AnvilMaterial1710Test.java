@@ -26,6 +26,7 @@ class AnvilMaterial1710Test {
     static void boot() {
         GameForTests.boot();
         GameForTests.living();
+        org.kylebeep.legacyconnector.core.data.TestComponents.bindLegacyMeta();
     }
 
     private LegacyMenu anvil(ItemStack left, ItemStack right) throws ReflectiveOperationException {
