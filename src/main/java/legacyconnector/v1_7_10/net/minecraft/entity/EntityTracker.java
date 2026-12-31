@@ -50,12 +50,26 @@ public class EntityTracker {
     /** A set that asks for the ids anew each time and iterates a snapshot, so a caller may start or stop tracking while it loops. */
     static <T> Set<T> mcc$entriesOf(java.util.function.Supplier<java.util.List<Integer>> ids, java.util.function.IntFunction<T> entry) {
         return new java.util.AbstractSet<T>() {
+            /** What a mod put in itself, as 1.7.10's plain set took it. */
+            private final Set<T> added = new java.util.LinkedHashSet<>();
+
+            @Override
+            public boolean add(T own) {
+                return !contains(own) && added.add(own);
+            }
+
+            @Override
+            public boolean remove(Object own) {
+                return added.remove(own);
+            }
+
             private java.util.List<T> snapshot() {
                 java.util.List<T> out = new java.util.ArrayList<>();
                 for (int id : ids.get()) {
                     T e = entry.apply(id);
                     if (e != null) out.add(e);
                 }
+                for (T own : added) if (!out.contains(own)) out.add(own);
                 return out;
             }
 

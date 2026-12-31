@@ -19,5 +19,9 @@ class EntityTrackerEntriesTest {
         assertEquals(Set.of("entry4", "entry7"), entries);
         for (String e : entries) tracked.remove(Integer.valueOf(4)); // untracking inside the loop does not break it
         assertEquals(Set.of("entry7"), entries);
+        entries.add("own"); // a mod's own entry
+        assertEquals(Set.of("entry7", "own"), entries);
+        entries.remove("own");
+        assertEquals(Set.of("entry7"), entries);
     }
 }
