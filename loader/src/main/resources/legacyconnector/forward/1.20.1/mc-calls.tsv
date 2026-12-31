@@ -1655,6 +1655,9 @@ net/minecraft/world/item/Item	getAllEnchantments	(Lnet/minecraft/world/item/Item
 # Forge's IForgeItem hooks called through a mod interface that extends it (NeoForge's IItemExtension has neither): the receiver's own method, else Forge's default
 net/neoforged/neoforge/common/extensions/IItemExtension	getAllEnchantments	(Lnet/minecraft/world/item/ItemStack;)Ljava/util/Map;	Round17Compat	extensionAllEnchantments	(Ljava/lang/Object;Lnet/minecraft/world/item/ItemStack;)Ljava/util/Map;
 net/neoforged/neoforge/common/extensions/IItemExtension	getEnchantmentLevel	(Lnet/minecraft/world/item/ItemStack;Lorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacyEnchantment;)I	Round17Compat	extensionEnchantmentLevel	(Ljava/lang/Object;Lnet/minecraft/world/item/ItemStack;Lorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacyEnchantment;)I
+# the same as super call of a mod's own interface default or mixin: Forge's default itself, never the receiver's method again
+net/neoforged/neoforge/common/extensions/IItemExtension	getAllEnchantments	(Lnet/minecraft/world/item/ItemStack;)Ljava/util/Map;@special	Round17Compat	defaultAllEnchantments	(Ljava/lang/Object;Lnet/minecraft/world/item/ItemStack;)Ljava/util/Map;
+net/neoforged/neoforge/common/extensions/IItemExtension	getEnchantmentLevel	(Lnet/minecraft/world/item/ItemStack;Lorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacyEnchantment;)I@special	Round17Compat	defaultEnchantmentLevel	(Ljava/lang/Object;Lnet/minecraft/world/item/ItemStack;Lorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacyEnchantment;)I
 net/minecraft/world/item/ItemStack	appendEnchantmentNames	(Ljava/util/List;Lnet/minecraft/nbt/ListTag;)V	Round17Compat	appendEnchantmentNames
 net/minecraft/world/item/ItemStack	getHideFlags	()I	Round17Compat	hideFlags
 net/minecraft/world/item/ItemStack	shouldShowInTooltip	(ILorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacyTooltipPart;)Z	Round17Compat	shouldShowInTooltip
