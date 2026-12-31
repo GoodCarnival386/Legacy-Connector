@@ -241,6 +241,10 @@ class HelperAnswers1201Test {
                 seen.add(owner);
                 seen.add(sword.getItem());
             });
+            ItemStack spared = new ItemStack(Items.IRON_SWORD);
+            spared.setDamageValue(spared.getMaxDamage());
+            MiscCompat.hurtAndBreak(spared, 0, cow, owner -> seen.add("spared"));
+            assertEquals(spared.getMaxDamage(), spared.getDamageValue(), "nothing broke");
         } finally {
             current.set(null, null);
         }

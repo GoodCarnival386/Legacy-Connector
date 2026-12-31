@@ -112,7 +112,9 @@ public final class MiscCompat {
         if (!(entity.level() instanceof ServerLevel level) || entity instanceof Player p && p.getAbilities().instabuild) return;
         Item item = stack.getItem();
         // a mod's damageItem may call this itself, with the entity as in 1.20.1: no type is asked of what comes
+        boolean[] broke = {false};
         Consumer<Object> broken = ignored -> {
+            broke[0] = true;
             boolean gone = stack.isEmpty();
             if (gone) stack.setCount(1);
             var stat = entity instanceof ServerPlayer ? net.minecraft.stats.Stats.ITEM_BROKEN.get(item) : null;
@@ -126,7 +128,7 @@ public final class MiscCompat {
             if (gone && stat != null && ((ServerPlayer) entity).getStats().getValue(stat) == before) ((ServerPlayer) entity).awardStat(stat);
         };
         stack.hurtAndBreak(amount, level, (LivingEntity) entity, (Consumer<Item>) (Consumer<?>) broken);
-        if (!stack.isEmpty() && stack.isDamageableItem() && stack.getDamageValue() >= stack.getMaxDamage()) stack.setDamageValue(0);
+        if (broke[0] && !stack.isEmpty() && stack.isDamageableItem()) stack.setDamageValue(0);
     }
 
     /** {@code Player.broadcastBreakEvent(InteractionHand)}: the break animation of the stack in that hand. */
