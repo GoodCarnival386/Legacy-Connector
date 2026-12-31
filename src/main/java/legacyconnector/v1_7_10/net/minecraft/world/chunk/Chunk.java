@@ -1081,6 +1081,7 @@ public class Chunk {
 
     public boolean canBlockSeeTheSky(int x, int y, int z) {
         if (mcc$blocks != null) return y >= getHeightValue(x, z);
+        if (worldObj == null || worldObj.mcc$access() == null) return true;
         return worldObj.canBlockSeeTheSky(wx(x), y, wz(z));
     }
 
@@ -1149,6 +1150,10 @@ public class Chunk {
     }
 
     public int getSavedLightValue(legacyconnector.v1_7_10.net.minecraft.world.EnumSkyBlock type, int x, int y, int z) {
+        // the chunk of a mod's own world without a level, which would ask the chunk again: unlit, as getBlockLightValue has it
+        if (worldObj == null || worldObj.mcc$access() == null) {
+            return worldObj != null && type == legacyconnector.v1_7_10.net.minecraft.world.EnumSkyBlock.Sky && World.mcc$get$provider(worldObj).hasNoSky ? 0 : type.defaultLightValue;
+        }
         return worldObj.getSkyBlockTypeBrightness(type, wx(x), y, wz(z));
     }
 

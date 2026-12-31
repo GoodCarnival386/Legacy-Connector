@@ -1101,7 +1101,8 @@ public abstract class EntityLivingBase extends Entity {
     public void readEntityFromNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
         var living = mcc$entity instanceof LivingEntity l ? l : null;
         if (mcc$ownTag(tag)) {
-            // the host has read its own keys; these are 1.7.10's
+            // the host has read its own keys; these are 1.7.10's, but for those the layer added and no mod changed
+            tag = mcc$present(tag);
             mcc$readOldAttributes(tag);
             mcc$readOldEffects(tag, living);
             if (tag.hasKey("HealF", 99)) setHealth(tag.getFloat("HealF"));
