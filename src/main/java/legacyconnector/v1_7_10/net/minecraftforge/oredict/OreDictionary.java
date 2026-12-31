@@ -710,6 +710,7 @@ public class OreDictionary {
             }
         } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
             // not a stack-like ingredient: kept as it is
+            org.kylebeep.legacyconnector.core.degraded.FailedCalls.reportUnlessMissing(o.getClass(), "asItemStack() failed, the ingredient is kept as it is", e);
         }
         return o;
     }
