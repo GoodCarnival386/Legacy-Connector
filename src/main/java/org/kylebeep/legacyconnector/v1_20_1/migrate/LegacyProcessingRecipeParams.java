@@ -3,7 +3,6 @@ package org.kylebeep.legacyconnector.v1_20_1.migrate;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonSyntaxException;
-import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.JsonOps;
 import com.simibubi.create.content.processing.recipe.HeatCondition;
@@ -11,7 +10,6 @@ import com.simibubi.create.content.processing.recipe.ProcessingOutput;
 import com.simibubi.create.content.processing.recipe.ProcessingRecipeParams;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.TagParser;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceLocation;
@@ -20,6 +18,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import org.kylebeep.legacyconnector.v1_20_1.compat.create.FluidIngredients1201;
 
 /**
@@ -75,8 +74,11 @@ public class LegacyProcessingRecipeParams extends ProcessingRecipeParams {
         if (e == null || !e.isJsonObject()) return false;
         JsonObject o = e.getAsJsonObject();
         if (o.has("fluidTag") || o.has("fluid")) return true;
-        // a tag of fluids as the 1.21.1 build writes it; an ingredient of items has no amount
-        return o.has("type") && o.has("amount") && o.get("type").getAsString().equals("neoforge:tag");
+        // Create 1.20.1 wrote "fluid" or "fluidTag" and never a type. The 1.21.1 form names its type (a tag, a fluid with data, several fluids); an
+        // ingredient of items may have a type of the same name, but no amount
+        if (!o.has("type") || !o.has("amount") || !o.get("type").isJsonPrimitive()) return false;
+        ResourceLocation type = ResourceLocation.tryParse(o.get("type").getAsString());
+        return type != null && NeoForgeRegistries.FLUID_INGREDIENT_TYPES.containsKey(type);
     }
 
     private static HeatCondition heat(String name) {
@@ -87,7 +89,7 @@ public class LegacyProcessingRecipeParams extends ProcessingRecipeParams {
 
     private static ProcessingOutput output(JsonObject o) {
         ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(GsonHelper.getAsString(o, "item"))), GsonHelper.getAsInt(o, "count", 1));
-        CompoundTag tag = nbt(o);
+        CompoundTag tag = FluidIngredients1201.nbt(o);
         if (tag != null) ItemStackNbt.setTag(stack, tag);
         return new ProcessingOutput(stack, GsonHelper.getAsFloat(o, "chance", 1));
     }
@@ -97,19 +99,6 @@ public class LegacyProcessingRecipeParams extends ProcessingRecipeParams {
         Fluid fluid = BuiltInRegistries.FLUID.getOptional(name).orElseThrow(() -> new JsonSyntaxException("Unknown fluid '" + name + "'"));
         if (fluid == Fluids.EMPTY) throw new JsonSyntaxException("Invalid empty fluid '" + name + "'");
         int amount = GsonHelper.getAsInt(o, "amount");
-        CompoundTag tag = nbt(o);
-        return tag == null ? ApiCompat.newFluidStack(fluid, amount) : ApiCompat.fluidWithTag(fluid, amount, tag);
-    }
-
-    /** An object or a string of NBT. One that does not parse was reported and left out. */
-    private static CompoundTag nbt(JsonObject o) {
-        if (!o.has("nbt")) return null;
-        JsonElement e = o.get("nbt");
-        try {
-            return TagParser.parseTag(e.isJsonObject() ? e.toString() : GsonHelper.convertToString(e, "nbt"));
-        } catch (CommandSyntaxException ex) {
-            LOG.warn("The nbt of a recipe result could not be read: {}", ex.getMessage());
-            return null;
-        }
+        return FluidIngredients1201.stack(fluid, amount, FluidIngredients1201.nbt(o));
     }
 }

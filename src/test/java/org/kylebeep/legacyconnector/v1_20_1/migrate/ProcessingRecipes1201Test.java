@@ -60,6 +60,11 @@ class ProcessingRecipes1201Test {
             net.minecraft.core.Registry.register(types, single,
                     new net.neoforged.neoforge.fluids.crafting.FluidIngredientType<>(net.neoforged.neoforge.fluids.crafting.SingleFluidIngredient.CODEC));
         }
+        ResourceLocation components = ResourceLocation.fromNamespaceAndPath("neoforge", "components");
+        if (!types.containsKey(components)) {
+            net.minecraft.core.Registry.register(types, components,
+                    new net.neoforged.neoforge.fluids.crafting.FluidIngredientType<>(net.neoforged.neoforge.fluids.crafting.DataComponentFluidIngredient.CODEC));
+        }
     }
 
     private static final IRecipeTypeInfo TYPE = new IRecipeTypeInfo() {
@@ -185,6 +190,25 @@ class ProcessingRecipes1201Test {
         assertEquals(4000, json.get("energy_needed").getAsInt());
         assertEquals(80, json.get("processingTime").getAsInt());
         check(s.codec().codec().parse(ops(), json).getOrThrow());
+    }
+
+    /** Create 1.20.1 wrote {@code fluid}, {@code nbt} and {@code amount}, and no type. */
+    @Test
+    void aFluidWithDataIsOnlyMetByThatData() {
+        String json = JSON.replace("\"minecraft:water\", \"amount\": 250", "\"minecraft:water\", \"nbt\": {\"level\": 3}, \"amount\": 250");
+        var s = serializer();
+        Charging read = s.codec().codec().parse(ops(), JsonParser.parseString(json)).getOrThrow();
+        for (Charging r : List.of(read, s.codec().codec().parse(ops(), s.codec().codec().encodeStart(ops(), read).getOrThrow()).getOrThrow())) {
+            assertEquals(1, r.getFluidIngredients().size());
+            var wanted = r.getFluidIngredients().get(0);
+            assertEquals(250, wanted.amount());
+            net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+            tag.putInt("level", 3);
+            assertTrue(wanted.test(ApiCompat.fluidWithTag(Fluids.WATER, 250, tag)));
+            assertEquals(false, wanted.test(ApiCompat.newFluidStack(Fluids.WATER, 250)));
+            tag.putInt("level", 4);
+            assertEquals(false, wanted.test(ApiCompat.fluidWithTag(Fluids.WATER, 250, tag)));
+        }
     }
 
     @Test

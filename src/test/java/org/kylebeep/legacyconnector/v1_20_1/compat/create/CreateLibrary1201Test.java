@@ -63,6 +63,21 @@ class CreateLibrary1201Test {
         assertNull(tank.get(DataComponents.CUSTOM_DATA));
     }
 
+    /** What 1.20.1's potion fluid had in its tag, in the components Create 6 reads. */
+    @Test
+    void aPotionFluidsTagBecomesItsComponents() {
+        var tag = new net.minecraft.nbt.CompoundTag();
+        tag.putString("Potion", "minecraft:swiftness");
+        tag.putString("Bottle", "SPLASH");
+        var stack = FluidIngredients1201.potion(new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER, 250), tag);
+        assertEquals(true, stack.get(DataComponents.POTION_CONTENTS).is(net.minecraft.world.item.alchemy.Potions.SWIFTNESS));
+        assertEquals(com.simibubi.create.content.fluids.potion.PotionFluid.BottleType.SPLASH,
+                stack.get(com.simibubi.create.AllDataComponents.POTION_FLUID_BOTTLE_TYPE));
+        assertNull(stack.get(DataComponents.CUSTOM_DATA));
+        assertEquals("SPLASH", tag.getString("Bottle"));
+        assertEquals(250, stack.getAmount());
+    }
+
     @Test
     void aLibrarysPacketGoesOutAsItsPayload() {
         SimplePacketBase edit = CreatePackets1201.trainEdit(new UUID(1, 2), "Express", ResourceLocation.parse("create:traditional"), 3);
