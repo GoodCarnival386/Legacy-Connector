@@ -292,6 +292,13 @@ public final class GameRecipes1122 {
             String at = ids.isEmpty() ? e.getKey().getPath() : ids.get(0).getPath();
             if (written != null) out.put("data/minecraft/recipe/" + at + ".json", () -> written);
         }
+        // the loom does not make the patterns that mods added; a mod that took the recipe out took it from them too
+        var name = new ResourceLocation("minecraft", "banneraddpattern");
+        if (!Pictures1122.patterns().isEmpty() && byName.get(name) != null && Registries1122.RECIPES.registered(name) == byName.get(name)) {
+            byte[] made = ("{\"type\":\"" + org.kylebeep.legacyconnector.v1_12_2.adapter.LegacyRecipes1122.customType() + "\",\"legacy\":\"" + RecipesBanners.mcc$Added.NAME
+                    + "\"}").getBytes(StandardCharsets.UTF_8);
+            out.put("data/legacyconnector/recipe/banner_add_pattern.json", () -> made);
+        }
         if (!removed.isEmpty()) LOG.info("1.12.2 mods removed {} recipe(s) of the game: {}", removed.size(), removed);
         if (!replaced.isEmpty()) LOG.info("1.12.2 mods put their own in the place of {} recipe(s) of the game: {}", replaced.size(), replaced);
     }

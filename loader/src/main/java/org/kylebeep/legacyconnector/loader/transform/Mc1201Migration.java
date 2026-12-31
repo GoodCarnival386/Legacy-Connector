@@ -158,6 +158,8 @@ public final class Mc1201Migration {
         c.calls += IngredientClassCompare1201.apply(node);
         // a pose's own matrix handed to VertexBuffer.drawWithShader: the camera's rotation is in RenderSystem's model view there (LevelPose1201)
         c.calls += PoseDraw1201Pass.apply(node);
+        // the pose of a level stage in a jar that fills the matrices of its own GL programs: with the rotation, and RenderSystem without it (StageModelView1201)
+        c.calls += RawPose1201Pass.apply(node, h);
         // values whose 1.20.1 type implemented an interface they reach (Holder as Supplier, Reader/Writer as Function/BiConsumer): adapted
         c.calls += ValueAdapters1201.apply(node);
         // a mixin class names its target's supertypes only to compile against them: what it declares is merged into a 1.21.1 class that already has

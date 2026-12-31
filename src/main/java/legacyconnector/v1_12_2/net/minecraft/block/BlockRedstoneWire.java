@@ -118,8 +118,12 @@ public class BlockRedstoneWire extends Block {
         IBlockState iblockstate = state;
         int i = state.getValue(POWER);
         canProvidePower = false;
-        int j = worldIn.isBlockIndirectlyGettingPowered(pos1);
-        canProvidePower = true;
+        int j;
+        try {
+            j = worldIn.isBlockIndirectlyGettingPowered(pos1);
+        } finally {
+            canProvidePower = true; // a neighbour's error can be caught further out: the wire goes on giving power
+        }
         if (j > 0 && j > i - 1) i = j;
         int k = 0;
         for (EnumFacing enumfacing : EnumFacing.Plane.HORIZONTAL) {

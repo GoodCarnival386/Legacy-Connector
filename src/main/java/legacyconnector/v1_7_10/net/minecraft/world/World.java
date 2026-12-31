@@ -961,6 +961,24 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         return WALLS.get() == null || state.is(net.neoforged.neoforge.common.Tags.Blocks.ORES) ? MCC_NOTHING : MCC_NOTES;
     }
 
+    /**
+     * Leaves the places of such a vein ({@link #MCC_NOTES}) to be looked at when the run is over, which it only needs if it opened a room. {@code vein} names
+     * them, in any order. False when too many wait already.
+     */
+    public final boolean mcc$leaveVein(Block target, java.util.function.Consumer<org.kylebeep.legacyconnector.core.worldgen.StructureWalls.Cells> vein) {
+        var walls = WALLS.get();
+        if (!walls.canLeave()) return false;
+        walls.leave((stood, written) -> vein.accept((x, y, z) -> {
+            BlockPos p = pos(x, y, z);
+            BlockState then = stood.get(p.asLong());
+            // what getBlock answers in a deep pass
+            Block existing = then == null ? getBlock(x, y, z) : mcc$isDeepslateHost(then) ? legacyconnector.v1_7_10.net.minecraft.init.Blocks.stone
+                    : BlockBridge.legacyBlock(org.kylebeep.legacyconnector.core.worldgen.StoneOres.of(then));
+            if (existing != null && existing.isReplaceableOreGen(this, x, y, z, target)) written.accept(p);
+        }));
+        return true;
+    }
+
     /** A block of a vein of which only the note is taken ({@link #MCC_NOTES}). */
     public final void mcc$veinNote(int x, int y, int z) {
         WALLS.get().block(pos(x, y, z));
@@ -1745,6 +1763,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
                 TileEntityBridge.beforeSetBlock(this, p, state);
                 boolean placed = region.setBlock(p, state, flags);
                 if (placed) region.getChunk(p).markPosForPostprocessing(p);
+                if (placed && genDeep && walls != null) walls.wrote(p, replaced);
                 if (placed && asks && !walls.ask(p, new PlacedDeep(stood, state)) && DEEP_KEPT.get() == null) DEEP_KEPT.set(Boolean.FALSE);
                 if (placed) mcc$fixSnowy(region, p, replaced, state);
                 ensureGeneratedBlockEntity(region, p, state);
@@ -1766,6 +1785,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
             org.kylebeep.legacyconnector.v1_7_10.adapter.SetAgain1710.end(again);
         }
         if (placed) org.kylebeep.legacyconnector.core.ClickAim.wrote(genLevel, p, flags);
+        if (placed && genDeep && walls != null && before != null) walls.wrote(p, before);
         if (placed && asks && !walls.ask(p, new PlacedDeep(stood, state)) && DEEP_KEPT.get() == null) DEEP_KEPT.set(Boolean.FALSE);
         if (placed && genLevel instanceof net.minecraft.server.level.WorldGenRegion region) {
             mcc$fixSnowy(region, p, before, state);

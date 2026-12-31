@@ -66,7 +66,7 @@ public class EntityXPOrb extends Entity {
     /** An orb is only pushed by water. */
     @Override
     public boolean handleWaterMovement() {
-        return mcc$entity != null && mcc$entity.updateFluidHeightAndDoFluidPushing(net.minecraft.tags.FluidTags.WATER, 0.014D);
+        return mcc$entity != null && mcc$inWaterBlocks();
     }
 
     @Override

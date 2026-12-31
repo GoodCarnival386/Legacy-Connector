@@ -435,6 +435,18 @@ public final class Legacy1122BlockCore {
         return block != null && ASKS_TOOL.get(block.getClass());
     }
 
+    /** BlockDynamicLiquid.isBlocked: portals and structure voids kept liquids out. */
+    boolean mcc$fluidProof(BlockState state) {
+        try {
+            var material = state(state).getMaterial();
+            return material == legacyconnector.v1_12_2.net.minecraft.block.material.Material.PORTAL
+                    || material == legacyconnector.v1_12_2.net.minecraft.block.material.Material.STRUCTURE_VOID;
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("getMaterial", legacy, e, null);
+            return false;
+        }
+    }
+
     /** Whether a ray trace goes through the block, by its own canCollideCheck. */
     boolean mcc$passedByRays(BlockState state, boolean liquids) {
         if (!rayRule) return false;
@@ -1008,6 +1020,8 @@ public final class Legacy1122BlockCore {
         } catch (RuntimeException | LinkageError e) {
             LegacyCall.failed("randomTick", legacy, e, null);
             failure("randomTick", e);
+        } finally {
+            legacyconnector.v1_12_2.net.minecraft.block.BlockFalling.mcc$updateTickOver(); // Block.randomTick is updateTick
         }
     }
 

@@ -1530,7 +1530,9 @@ public final class LegacyBlockCore {
      * (Entity.handleWaterMovement / handleLavaMovement, EntityLivingBase.moveEntityWithHeading): drag 0.8 (lava 0.5) and gravity 0.02 instead of the
      * normal fall, a lift of 0.04 while jumping, in water the block's flow ({@code velocityToAddToEntity}, scaled 0.014 as handleMaterialAcceleration did),
      * no fall damage and no fire in water, fire and damage in lava. Other liquid materials had no motion of their own. Only living things were slowed by the
-     * liquid; what else is slowed or lifted, and by how much, stood in the entity's own update ({@link #thingInLiquid}).
+     * liquid; what else is slowed or lifted, and by how much, stood in the entity's own update ({@link #thingInWater}, {@link #thrownUpByLava}). A mod's own
+     * entity that is not alive runs that update itself and looks for the water at its start
+     * ({@link org.kylebeep.legacyconnector.v1_7_10.entity.ModWater1710}): water does nothing to it here.
      */
     private void liquidMotion(Level level, BlockPos pos, Entity entity) {
         if (bound.underwater) return; // a water-material plant holds vanilla water: the engine moves the entity already
@@ -1538,6 +1540,10 @@ public final class LegacyBlockCore {
         boolean lava = legacy.getMaterial() == Material.lava;
         if (!water && !lava) return;
         if (entity instanceof Player p && p.getAbilities().flying) return;
+        boolean hosted = entity instanceof org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHost && !(entity instanceof net.minecraft.world.entity.LivingEntity);
+        if (water && hosted) return;
+        // only the cell the entity's position is in throws it up, and that need not be the first liquid cell it touches in this tick
+        if (lava && !hosted) thrownUpByLava(entity, pos);
         long now = level.getGameTime();
         Long last = LIQUID_TICK.put(entity, now);
         if (last != null && last == now) return;
@@ -1557,8 +1563,8 @@ public final class LegacyBlockCore {
             double y = v.y * drag + (entity.isNoGravity() ? 0 : 0.06D);
             if (isJumping(living)) y += 0.04D;
             v = new net.minecraft.world.phys.Vec3(v.x * drag, y, v.z * drag);
-        } else {
-            v = thingInLiquid(entity, v, pos, water);
+        } else if (water) {
+            v = thingInWater(entity, v);
         }
         entity.setDeltaMovement(v);
         if (water) entity.resetFallDistance();
@@ -1571,40 +1577,43 @@ public final class LegacyBlockCore {
     }
 
     /**
-     * What the update of an entity of the game that is not alive did about a liquid. Arrows, thrown things and fireballs kept 0.8 of their motion in water
-     * instead of 0.99 (fireballs 0.95); an item or an experience orb whose position is in lava was thrown up. Everything else (items and orbs in water, falling
-     * blocks, primed TNT, carts) moved as in air. A mod's own entity asks {@code isInWater} in its own update.
+     * What the update of an entity of the game that is not alive did about water. Arrows, thrown things and fireballs kept 0.8 of their motion instead of
+     * 0.99 (fireballs 0.95). Everything else (items, orbs, falling blocks, primed TNT, carts) moved as in air.
      */
-    private static net.minecraft.world.phys.Vec3 thingInLiquid(Entity entity, net.minecraft.world.phys.Vec3 v, BlockPos pos, boolean water) {
-        if (water) {
-            if (entity instanceof net.minecraft.world.entity.projectile.AbstractArrow arrow) {
-                // the arrow's own 0.99 and its fall are done when it tells the blocks it is in: 0.8 v - g is wanted, 0.99 v - g is there
-                double r = 0.8D / 0.99D, g = arrow.isNoGravity() ? 0 : arrow.getGravity();
-                return new net.minecraft.world.phys.Vec3(v.x * r, (v.y + g) * r - g, v.z * r);
-            }
-            if (entity instanceof net.minecraft.world.entity.projectile.ThrowableProjectile) return v.scale(0.8D / 0.99D); // its 0.99 follows
-            if (entity instanceof net.minecraft.world.entity.projectile.AbstractHurtingProjectile ball
-                    && !(entity instanceof net.minecraft.world.entity.projectile.windcharge.AbstractWindCharge)) {
-                // (v + a) * 0.95 follows, (v + a) * 0.8 is wanted
-                var a = v.normalize().scale(ball.accelerationPower);
-                var slowed = v.add(a).scale(0.8D / 0.95D).subtract(a);
-                return slowed.dot(v) > 0 ? slowed : v.scale(0.8D / 0.95D);
-            }
-            return v;
+    private static net.minecraft.world.phys.Vec3 thingInWater(Entity entity, net.minecraft.world.phys.Vec3 v) {
+        if (entity instanceof net.minecraft.world.entity.projectile.AbstractArrow arrow) {
+            // the arrow's own 0.99 and its fall are done when it tells the blocks it is in: 0.8 v - g is wanted, 0.99 v - g is there
+            double r = 0.8D / 0.99D, g = arrow.isNoGravity() ? 0 : arrow.getGravity();
+            return new net.minecraft.world.phys.Vec3(v.x * r, (v.y + g) * r - g, v.z * r);
         }
-        if (!entity.blockPosition().equals(pos)) return v;
-        var random = entity.getRandom();
-        if (entity instanceof net.minecraft.world.entity.item.ItemEntity) {
-            boolean looks = (int) entity.xo != (int) entity.getX() || (int) entity.yo != (int) entity.getY() || (int) entity.zo != (int) entity.getZ()
-                    || entity.tickCount % 25 == 0;
-            return !looks ? v : new net.minecraft.world.phys.Vec3((random.nextFloat() - random.nextFloat()) * 0.2F, 0.2F, (random.nextFloat() - random.nextFloat()) * 0.2F);
-        }
-        if (entity instanceof net.minecraft.world.entity.ExperienceOrb) {
-            // 1.7.10 did it between the orb's fall (0.03) and its move, here its drag (0.98) and the next fall come before that move
-            return new net.minecraft.world.phys.Vec3((random.nextFloat() - random.nextFloat()) * 0.2F / 0.98D, (0.2F + 0.03D) / 0.98D,
-                    (random.nextFloat() - random.nextFloat()) * 0.2F / 0.98D);
+        if (entity instanceof net.minecraft.world.entity.projectile.ThrowableProjectile) return v.scale(0.8D / 0.99D); // its 0.99 follows
+        if (entity instanceof net.minecraft.world.entity.projectile.AbstractHurtingProjectile ball
+                && !(entity instanceof net.minecraft.world.entity.projectile.windcharge.AbstractWindCharge)) {
+            // (v + a) * 0.95 follows, (v + a) * 0.8 is wanted
+            var a = v.normalize().scale(ball.accelerationPower);
+            var slowed = v.add(a).scale(0.8D / 0.95D).subtract(a);
+            return slowed.dot(v) > 0 ? slowed : v.scale(0.8D / 0.95D);
         }
         return v;
+    }
+
+    /** An item or an experience orb of the game whose position is in this block of lava is thrown up (EntityItem.onUpdate, EntityXPOrb.onUpdate). */
+    private static void thrownUpByLava(Entity entity, BlockPos pos) {
+        boolean item = entity instanceof net.minecraft.world.entity.item.ItemEntity;
+        if (!item && !(entity instanceof net.minecraft.world.entity.ExperienceOrb)) return;
+        // the old position of both was the middle of their box (yOffset = height / 2), today's is its bottom
+        double up = entity.getBbHeight() / 2.0D, y = entity.getY() + up;
+        if (!BlockPos.containing(entity.getX(), y, entity.getZ()).equals(pos)) return;
+        var random = entity.getRandom();
+        if (item) {
+            boolean looks = (int) entity.xo != (int) entity.getX() || (int) (entity.yo + up) != (int) y || (int) entity.zo != (int) entity.getZ()
+                    || entity.tickCount % 25 == 0;
+            if (looks) entity.setDeltaMovement((random.nextFloat() - random.nextFloat()) * 0.2F, 0.2F, (random.nextFloat() - random.nextFloat()) * 0.2F);
+        } else {
+            // 1.7.10 did it between the orb's fall (0.03) and its move, here its drag (0.98) and the next fall come before that move
+            entity.setDeltaMovement((random.nextFloat() - random.nextFloat()) * 0.2F / 0.98D, (0.2F + 0.03D) / 0.98D,
+                    (random.nextFloat() - random.nextFloat()) * 0.2F / 0.98D);
+        }
     }
 
     private static boolean isJumping(net.minecraft.world.entity.LivingEntity living) {
@@ -1968,10 +1977,14 @@ public final class LegacyBlockCore {
         try {
             var hit = ownTrace(world(level), pos, org.kylebeep.legacyconnector.core.TraceContext.entry(pos, from, to), to, () -> left[0] = boundsShape());
             if (hit == null) return Shapes.empty();
-            // the bounds the trace leaves are the part's; when the line does not meet them, the hit itself says where
-            if (left[0].clip(from, to, pos) != null) return left[0];
-            return hit.hitVec == null || hit.sideHit < 0 || hit.sideHit > 5 ? null : org.kylebeep.legacyconnector.core.TraceContext.behind(pos, hit.hitVec.mcc$modern(),
+            // the bounds the trace leaves are the part's only where the line meets them at the hit: many blocks with several parts set them back to the whole
+            // cube before they answer, and the hit itself says where the flight ends
+            var met = left[0].clip(from, to, pos);
+            var at = hit.hitVec == null ? null : hit.hitVec.mcc$modern();
+            if (met != null && (at == null || met.getLocation().distanceToSqr(at) < 1.0E-6D)) return left[0];
+            VoxelShape part = at == null || hit.sideHit < 0 || hit.sideHit > 5 ? null : org.kylebeep.legacyconnector.core.TraceContext.behind(pos, at,
                     net.minecraft.core.Direction.from3DDataValue(hit.sideHit), to.subtract(from));
+            return part == null && met != null ? left[0] : part; // no part: the flight began inside one, or the hit names no place in this cell
         } catch (RuntimeException | LinkageError e) {
             shapeFailure(e);
             return null;
@@ -2608,6 +2621,11 @@ public final class LegacyBlockCore {
         } catch (RuntimeException | LinkageError e) {
             LegacyCall.failed("dropXpOnBlockBreak", legacy, e, null);
         }
+    }
+
+    /** BlockDynamicLiquid.func_149807_p: a block of the portals' material kept liquids out. */
+    boolean mcc$fluidProof() {
+        return legacy.getMaterial() == legacyconnector.v1_7_10.net.minecraft.block.material.Material.portal;
     }
 
     /** Whether a ray trace goes through the block, by its own canCollideCheck. */
