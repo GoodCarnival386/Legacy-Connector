@@ -1,22 +1,33 @@
 package org.kylebeep.legacyconnector.core.network;
 
 import com.google.common.collect.MapMaker;
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
 import io.netty.channel.Channel;
 import io.netty.channel.ChannelDuplexHandler;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelInboundHandlerAdapter;
 import io.netty.channel.ChannelPipeline;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.network.Connection;
+import net.minecraft.network.codec.StreamDecoder;
+import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
 import net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket;
+import net.neoforged.neoforge.common.NeoForgeConfig;
+import net.neoforged.neoforge.network.payload.SplitPacketPayload;
 
 /**
  * Forge 1.7.10 to 1.12.2 kept a handler named {@code fml:packet_handler} right before the game's own {@code packet_handler}, on both ends of a
  * connection, and mods put theirs before or after it by that name. The one here does with the message of a mod's channel what Forge's did: the handlers
- * a mod put between the two get it as an {@code FMLProxyPacket}, on the network's thread, and may keep it. What they pass on goes the usual way. Every
- * other message going by is today's, so a handler typed for the old packet classes passes it on too.
+ * a mod put between the two get it as an {@code FMLProxyPacket}, or as the game's own payload packet when no mod registered the channel at this end, on
+ * the network's thread, and may keep it. A message that came in parts they get once, whole, as from Forge 1.12.2's. What they pass on goes the usual way.
+ * Every other message going by is today's, so a handler typed for the old packet classes passes it on too.
  */
 public final class FmlPipeline {
     public static final String NAME = "fml:packet_handler";
@@ -24,8 +35,9 @@ public final class FmlPipeline {
 
     private FmlPipeline() {}
 
-    /** One version's {@code FMLProxyPacket}. */
+    /** One version's {@code FMLProxyPacket} and payload packets. */
     public interface Form {
+        /** Null when the version has no packet for it (larger than its payload packet takes). */
         Object packet(Channel channel, boolean toClient, String name, byte[] data);
 
         /** What is left to read in a packet of this version, or null for anything else. */
@@ -43,6 +55,19 @@ public final class FmlPipeline {
 
     public static void form(String family, boolean discriminated, Form form) {
         FAMILIES.put(family, new Family(form, discriminated));
+    }
+
+    /** The first byte of NeoForge's parts. */
+    private static final byte FIRST = 1, LAST = 2;
+
+    /** Whether the packet that begins in this part is a message of a mods' channel: its number, then the name of its payload. */
+    static boolean ofMods(byte[] first) {
+        String name = LegacyPayload.TYPE.id().toString();
+        int at = 1;
+        while (at < first.length && first[at] < 0) at++;
+        at++;
+        if (at + 1 + name.length() > first.length || first[at] != name.length()) return false;
+        return name.equals(new String(first, at + 1, name.length(), StandardCharsets.UTF_8));
     }
 
     /** Puts the handler in, once; nothing happens while the connection has no channel or no packet handler yet. */
@@ -63,8 +88,78 @@ public final class FmlPipeline {
         /** By identity; a packet that a handler keeps is forgotten with it. */
         private final Map<Object, Sent> sent = new MapMaker().weakKeys().makeMap();
 
+        /** The parts of a mods' channel message so far, null outside one. */
+        private List<Object> parts;
+        private long size;
+
         @Override
         public void channelRead(ChannelHandlerContext ctx, Object message) throws Exception {
+            if (message instanceof ClientboundCustomPayloadPacket c && c.payload() instanceof SplitPacketPayload part) {
+                part(ctx, message, part.payload());
+                return;
+            }
+            pass(ctx, message);
+        }
+
+        /**
+         * NeoForge joins the parts of a large packet on the game's thread and hands it to the game past every handler. Only a message for the mods'
+         * handlers is joined here; the parts of any other go on as they are. The server takes no message of that size, so its end joins none.
+         */
+        private void part(ChannelHandlerContext ctx, Object message, byte[] data) {
+            byte state = data.length == 0 ? 0 : data[0];
+            if (state == FIRST) {
+                release(ctx);
+                if (ofMods(data) && between(ctx.pipeline())) {
+                    parts = new ArrayList<>();
+                    size = 0;
+                }
+            }
+            if (parts == null) {
+                ctx.fireChannelRead(message);
+                return;
+            }
+            parts.add(message);
+            size += data.length;
+            if (size > 1048576L && size > NeoForgeConfig.COMMON.splitPacketMaxSizeLimitMb.getAsInt() * 1048576L) {
+                release(ctx); // NeoForge refuses it
+                return;
+            }
+            if (state != LAST) return;
+            Object whole;
+            try {
+                whole = ctx.pipeline().get(GAME) instanceof Connection connection ? joined(connection.getInboundProtocol().codec()) : null;
+            } catch (RuntimeException e) {
+                whole = null; // NeoForge says what is wrong with it
+            }
+            if (whole == null) {
+                release(ctx);
+                return;
+            }
+            parts = null;
+            pass(ctx, whole);
+        }
+
+        private void release(ChannelHandlerContext ctx) {
+            if (parts == null) return;
+            List<Object> held = parts;
+            parts = null;
+            held.forEach(ctx::fireChannelRead);
+        }
+
+        private Object joined(StreamDecoder<ByteBuf, ? extends Packet<?>> codec) {
+            ByteBuf whole = Unpooled.buffer((int) size);
+            try {
+                for (Object part : parts) {
+                    byte[] data = ((SplitPacketPayload) ((ClientboundCustomPayloadPacket) part).payload()).payload();
+                    whole.writeBytes(data, 1, data.length - 1);
+                }
+                return codec.decode(whole);
+            } finally {
+                whole.release();
+            }
+        }
+
+        private void pass(ChannelHandlerContext ctx, Object message) {
             var payload = message instanceof ClientboundCustomPayloadPacket c ? c.payload() : message instanceof ServerboundCustomPayloadPacket s ? s.payload() : null;
             Object packet = payload instanceof LegacyPayload p ? packet(ctx, message, p) : null;
             ctx.fireChannelRead(packet == null ? message : packet);
@@ -80,6 +175,7 @@ public final class FmlPipeline {
                 System.arraycopy(payload.data(), 0, data, 1, payload.data().length);
             }
             Object packet = family.form.packet(ctx.channel(), message instanceof ClientboundCustomPayloadPacket, payload.channel(), data);
+            if (packet == null) return null;
             sent.put(packet, new Sent(message, payload, data));
             return packet;
         }

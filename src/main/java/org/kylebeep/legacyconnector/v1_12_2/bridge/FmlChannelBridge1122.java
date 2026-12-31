@@ -41,7 +41,15 @@ public final class FmlChannelBridge1122 {
     static final org.kylebeep.legacyconnector.core.network.FmlPipeline.Form FORM = new org.kylebeep.legacyconnector.core.network.FmlPipeline.Form() {
         @Override
         public Object packet(io.netty.channel.Channel channel, boolean toClient, String name, byte[] data) {
-            FMLProxyPacket packet = new FMLProxyPacket(org.kylebeep.legacyconnector.core.network.LegacyBuffers.wrap(data), name);
+            var buffer = new legacyconnector.v1_12_2.net.minecraft.network.PacketBuffer(org.kylebeep.legacyconnector.core.network.LegacyBuffers.wrap(data));
+            if (!legacyconnector.v1_12_2.net.minecraftforge.fml.common.network.NetworkRegistry.INSTANCE.hasChannel(name, toClient ? Side.CLIENT : Side.SERVER) && !NetworkBridge1122.has(name)) {
+                try {
+                    return toClient ? new legacyconnector.v1_12_2.net.minecraft.network.play.server.SPacketCustomPayload(name, buffer) : new legacyconnector.v1_12_2.net.minecraft.network.play.client.CPacketCustomPayload(name, buffer);
+                } catch (IllegalArgumentException tooLong) {
+                    return null;
+                }
+            }
+            FMLProxyPacket packet = new FMLProxyPacket(buffer, name);
             packet.setTarget(toClient ? Side.CLIENT : Side.SERVER);
             packet.setDispatcher(channel.attr(legacyconnector.v1_12_2.net.minecraftforge.fml.common.network.handshake.NetworkDispatcher.FML_DISPATCHER).get());
             return packet;
@@ -49,17 +57,21 @@ public final class FmlChannelBridge1122 {
 
         @Override
         public byte[] data(Object packet) {
+            if (packet instanceof legacyconnector.v1_12_2.net.minecraft.network.play.server.SPacketCustomPayload s) return new FMLProxyPacket(s).mcc$bytes();
+            if (packet instanceof legacyconnector.v1_12_2.net.minecraft.network.play.client.CPacketCustomPayload c) return new FMLProxyPacket(c).mcc$bytes();
             return packet instanceof FMLProxyPacket p ? p.mcc$bytes() : null;
         }
 
         @Override
         public LegacyPayload payload(Object packet) {
+            if (packet instanceof legacyconnector.v1_12_2.net.minecraft.network.play.server.SPacketCustomPayload s) return FmlChannelBridge1122.payload(new FMLProxyPacket(s));
+            if (packet instanceof legacyconnector.v1_12_2.net.minecraft.network.play.client.CPacketCustomPayload c) return FmlChannelBridge1122.payload(new FMLProxyPacket(c));
             return FmlChannelBridge1122.payload((FMLProxyPacket) packet);
         }
 
         @Override
         public boolean toClient(Object packet) {
-            return ((FMLProxyPacket) packet).getTarget() != Side.SERVER;
+            return packet instanceof FMLProxyPacket p ? p.getTarget() != Side.SERVER : packet instanceof legacyconnector.v1_12_2.net.minecraft.network.play.server.SPacketCustomPayload;
         }
     };
 

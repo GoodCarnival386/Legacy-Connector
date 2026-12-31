@@ -34,6 +34,11 @@ public final class NetworkBridge1122 {
 
     private NetworkBridge1122() {}
 
+    /** Whether a mod made a simple channel of this name. */
+    static boolean has(String name) {
+        return CHANNELS.containsKey(name);
+    }
+
     public static Channel channel(String name) {
         return CHANNELS.computeIfAbsent(name, Channel::new);
     }

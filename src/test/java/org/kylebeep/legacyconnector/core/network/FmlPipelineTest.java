@@ -2,8 +2,10 @@ package org.kylebeep.legacyconnector.core.network;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelInboundHandlerAdapter;
@@ -13,6 +15,8 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
 import net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket;
+import net.neoforged.neoforge.network.payload.SplitPacketPayload;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.kylebeep.legacyconnector.GameForTests;
@@ -21,6 +25,13 @@ import org.kylebeep.legacyconnector.GameForTests;
 class FmlPipelineTest {
     private final List<Object> game = new ArrayList<>();
     private final EmbeddedChannel channel = new EmbeddedChannel();
+
+    @BeforeAll
+    static void channels() {
+        GameForTests.boot();
+        legacyconnector.v1_7_10.cpw.mods.fml.common.network.NetworkRegistry.INSTANCE.newChannel("chat");
+        legacyconnector.v1_12_2.net.minecraftforge.fml.common.network.NetworkRegistry.INSTANCE.newChannel("chat");
+    }
 
     @BeforeEach
     void connection() throws ReflectiveOperationException {
@@ -118,6 +129,94 @@ class FmlPipelineTest {
         var second = (LegacyPayload) ((ServerboundCustomPayloadPacket) game.get(1)).payload();
         assertEquals("other", second.channel());
         assertArrayEquals(new byte[] {4}, second.data());
+    }
+
+    @Test
+    void aChannelNobodyRegisteredComesAsTheGamesPacket() {
+        List<Object> seen = new ArrayList<>();
+        channel.pipeline().addBefore("packet_handler", "mod", new ChannelInboundHandlerAdapter() {
+            @Override
+            public void channelRead(ChannelHandlerContext ctx, Object message) {
+                seen.add(message);
+                ctx.fireChannelRead(message);
+            }
+        });
+        var older = new ClientboundCustomPayloadPacket(new LegacyPayload("1.7.10-fml", "nobody's", 0, new byte[] {1, 5}));
+        var newer = new ServerboundCustomPayloadPacket(new LegacyPayload("1.12.2-fml", "nobody's", 0, new byte[] {1, 5}));
+        channel.writeInbound(older, newer);
+        assertArrayEquals(new byte[] {1, 5}, ((legacyconnector.v1_7_10.net.minecraft.network.play.server.S3FPacketCustomPayload) seen.get(0)).func_149168_d());
+        assertEquals("nobody's", ((legacyconnector.v1_12_2.net.minecraft.network.play.client.CPacketCustomPayload) seen.get(1)).getChannelName());
+        assertSame(older, game.get(0));
+        assertSame(newer, game.get(1));
+    }
+
+    private static ClientboundCustomPayloadPacket part(int state, byte[] whole, int from, int to) {
+        byte[] data = new byte[to - from + 1];
+        data[0] = (byte) state;
+        System.arraycopy(whole, from, data, 1, to - from);
+        return new ClientboundCustomPayloadPacket(new SplitPacketPayload(data));
+    }
+
+    /** As NeoForge writes a packet: its number, the payload's name, the payload. */
+    private static byte[] written(net.minecraft.resources.ResourceLocation name, LegacyPayload payload) {
+        var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        buf.writeVarInt(300);
+        buf.writeResourceLocation(name);
+        LegacyPayload.CODEC.encode(buf, payload);
+        return java.util.Arrays.copyOf(buf.array(), buf.readableBytes());
+    }
+
+    @Test
+    void thePartsOfAMessageAreToldFromOthers() {
+        var payload = new LegacyPayload("1.12.2-fml", "chat", 0, new byte[] {1, 5});
+        byte[] ours = written(LegacyPayload.TYPE.id(), payload), other = written(SplitPacketPayload.TYPE.id(), payload);
+        assertTrue(FmlPipeline.ofMods(((SplitPacketPayload) part(1, ours, 0, ours.length).payload()).payload()));
+        assertFalse(FmlPipeline.ofMods(((SplitPacketPayload) part(1, other, 0, other.length).payload()).payload()));
+        assertFalse(FmlPipeline.ofMods(new byte[] {1}));
+
+        channel.pipeline().addBefore("packet_handler", "mod", new ChannelInboundHandlerAdapter());
+        Object first = part(1, other, 0, 10), last = part(2, other, 10, other.length);
+        channel.writeInbound(first, last);
+        assertEquals(List.of(first, last), game);
+    }
+
+    @Test
+    void aMessageInPartsComesOnceAndWhole() throws ReflectiveOperationException {
+        var got = new ArrayList<Object>();
+        var connection = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.CLIENTBOUND) {
+            @Override
+            public net.minecraft.network.ProtocolInfo<?> getInboundProtocol() {
+                return (net.minecraft.network.ProtocolInfo<?>) java.lang.reflect.Proxy.newProxyInstance(FmlPipelineTest.class.getClassLoader(),
+                        new Class<?>[] {net.minecraft.network.ProtocolInfo.class}, (p, m, a) -> net.minecraft.network.codec.StreamCodec.of((b, v) -> {}, b -> {
+                            var buf = new net.minecraft.network.FriendlyByteBuf((io.netty.buffer.ByteBuf) b);
+                            buf.readVarInt();
+                            buf.readResourceLocation();
+                            return new ClientboundCustomPayloadPacket(LegacyPayload.CODEC.decode(buf));
+                        }));
+            }
+
+            @Override
+            public void channelRead(ChannelHandlerContext ctx, Object message) {
+                game.add(message);
+            }
+
+            @Override
+            public void channelActive(ChannelHandlerContext ctx) {}
+        };
+        channel.pipeline().replace("packet_handler", "packet_handler", connection);
+        channel.pipeline().addBefore("packet_handler", "mod", new ChannelInboundHandlerAdapter() {
+            @Override
+            public void channelRead(ChannelHandlerContext ctx, Object message) {
+                got.add(message);
+                ctx.fireChannelRead(message);
+            }
+        });
+        byte[] whole = written(LegacyPayload.TYPE.id(), new LegacyPayload("1.12.2-fml", "chat", 0, new byte[] {1, 5, 6, 7}));
+        channel.writeInbound(part(1, whole, 0, 40), part(0, whole, 40, 41), part(2, whole, 41, whole.length));
+        assertEquals(1, got.size());
+        assertArrayEquals(new byte[] {1, 5, 6, 7}, ((legacyconnector.v1_12_2.net.minecraftforge.fml.common.network.internal.FMLProxyPacket) got.get(0)).mcc$bytes());
+        assertEquals(1, game.size());
+        assertArrayEquals(new byte[] {1, 5, 6, 7}, ((LegacyPayload) ((ClientboundCustomPayloadPacket) game.get(0)).payload()).data());
     }
 
     @Test

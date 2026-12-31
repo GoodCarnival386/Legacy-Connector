@@ -38,6 +38,9 @@ public final class FmlChannelBridge {
     static final org.kylebeep.legacyconnector.core.network.FmlPipeline.Form FORM = new org.kylebeep.legacyconnector.core.network.FmlPipeline.Form() {
         @Override
         public Object packet(io.netty.channel.Channel channel, boolean toClient, String name, byte[] data) {
+            if (!has(name) && !NetworkBridge.has(name)) {
+                return toClient ? new legacyconnector.v1_7_10.net.minecraft.network.play.server.S3FPacketCustomPayload(name, data.clone()) : new legacyconnector.v1_7_10.net.minecraft.network.play.client.C17PacketCustomPayload(name, data.clone());
+            }
             FMLProxyPacket packet = new FMLProxyPacket(org.kylebeep.legacyconnector.core.network.LegacyBuffers.wrap(data), name);
             packet.setTarget(toClient ? Side.CLIENT : Side.SERVER);
             packet.setDispatcher(channel.attr(legacyconnector.v1_7_10.cpw.mods.fml.common.network.handshake.NetworkDispatcher.FML_DISPATCHER).get());
@@ -46,17 +49,21 @@ public final class FmlChannelBridge {
 
         @Override
         public byte[] data(Object packet) {
+            if (packet instanceof legacyconnector.v1_7_10.net.minecraft.network.play.server.S3FPacketCustomPayload s) return s.func_149168_d();
+            if (packet instanceof legacyconnector.v1_7_10.net.minecraft.network.play.client.C17PacketCustomPayload c) return c.getData();
             return packet instanceof FMLProxyPacket p ? p.mcc$bytes() : null;
         }
 
         @Override
         public LegacyPayload payload(Object packet) {
+            if (packet instanceof legacyconnector.v1_7_10.net.minecraft.network.play.server.S3FPacketCustomPayload s) return FmlChannelBridge.payload(new FMLProxyPacket(s));
+            if (packet instanceof legacyconnector.v1_7_10.net.minecraft.network.play.client.C17PacketCustomPayload c) return FmlChannelBridge.payload(new FMLProxyPacket(c));
             return FmlChannelBridge.payload((FMLProxyPacket) packet);
         }
 
         @Override
         public boolean toClient(Object packet) {
-            return ((FMLProxyPacket) packet).getTarget() != Side.SERVER;
+            return packet instanceof FMLProxyPacket p ? p.getTarget() != Side.SERVER : packet instanceof legacyconnector.v1_7_10.net.minecraft.network.play.server.S3FPacketCustomPayload;
         }
     };
 
