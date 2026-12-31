@@ -32,9 +32,9 @@ public final class ReplacedNether {
         return provider == null || provider.getName().startsWith("legacyconnector.") || !LegacyConfig.replacedNether() ? null : provider;
     }
 
-    /** {@link #provider()} when it brings a chunk generator of its own, else null. */
+    /** {@link #provider()} when it brings a chunk generator of its own, else null. When a 1.12.2 mod makes the land as well, that one does: it is asked first. */
     public static Class<?> terrainProvider() {
-        return provider() == null ? null : DimensionManager.mcc$replacedGeneratorProvider(-1);
+        return provider() == null || org.kylebeep.legacyconnector.v1_12_2.dimension.Dimensions1122.replacedNetherTerrain() != null ? null : DimensionManager.mcc$replacedGeneratorProvider(-1);
     }
 
     /** {@code original}, or the generator of a mod's provider for dimension -1; asked while the level is built. */

@@ -67,6 +67,34 @@ public final class OwnLandForTests {
         return new NetherAdditions(biome, false);
     }
 
+    /** Gives the level the game's three plain biomes, whose last step lists the generators as the layer's pack does; the first of them twice. */
+    public static void listing(BlocksLevel level, java.util.Map<String, Object> generators, java.util.function.Consumer<String> runs) throws ReflectiveOperationException {
+        var byId = LegacyGenerators.class.getDeclaredField("BY_ID");
+        byId.setAccessible(true);
+        @SuppressWarnings("unchecked")
+        var known = (java.util.Map<ResourceLocation, LegacyGenerators.Generator>) byId.get(null);
+        var last = GenerationStep.Decoration.TOP_LAYER_MODIFICATION;
+        var settings = new net.minecraft.world.level.biome.BiomeGenerationSettings.PlainBuilder();
+        for (int pass = 0; pass < 2; pass++) {
+            for (var e : generators.entrySet()) {
+                var id = ResourceLocation.fromNamespaceAndPath("listed", "legacy_worldgen/" + e.getKey());
+                known.put(id, new LegacyGenerators.Generator(e.getValue(), "listed", (region, x, z) -> runs.accept(e.getKey() + " " + x + "," + z)));
+                settings.addFeature(last, Holder.direct(new net.minecraft.world.level.levelgen.placement.PlacedFeature(Holder.direct(
+                        new net.minecraft.world.level.levelgen.feature.ConfiguredFeature<>(new LegacyGeneratorFeature(), new LegacyGeneratorFeature.Config(id))), List.of())));
+                if (pass == 1) break;
+            }
+        }
+        var registry = new net.minecraft.core.MappedRegistry<>(net.minecraft.core.registries.Registries.BIOME, com.mojang.serialization.Lifecycle.stable());
+        for (var key : List.of(net.minecraft.world.level.biome.Biomes.PLAINS, net.minecraft.world.level.biome.Biomes.NETHER_WASTES, net.minecraft.world.level.biome.Biomes.THE_END)) {
+            var biome = Allocated.of(net.minecraft.world.level.biome.Biome.class);
+            Allocated.set(biome, net.minecraft.world.level.biome.Biome.class, "generationSettings", settings.build());
+            Allocated.set(biome, net.minecraft.world.level.biome.Biome.class, "modifiableBiomeInfo", new net.neoforged.neoforge.common.world.ModifiableBiomeInfo(
+                    new net.neoforged.neoforge.common.world.ModifiableBiomeInfo.BiomeInfo(null, null, settings.build(), null)));
+            registry.register(key, biome, net.minecraft.core.RegistrationInfo.BUILT_IN);
+        }
+        Allocated.set(level, BlocksLevel.class, "registries", new net.minecraft.core.RegistryAccess.ImmutableRegistryAccess(List.of(registry)).freeze());
+    }
+
     /** Lets a structure that names blazes as its mobs reach over the level's one chunk. */
     public static void insideAStructure(BlocksLevel level) throws ReflectiveOperationException {
         var structure = fossil(biome(), java.util.Map.of(MobCategory.MONSTER, new StructureSpawnOverride(StructureSpawnOverride.BoundingBoxType.PIECE,

@@ -121,4 +121,41 @@ class ReplacedNetherLand1122Test {
         assertEquals(1, nether.createState(sets.asLookup(), null, 1L).possibleStructureSets().size(), "the Nether");
         assertEquals(List.of(128, 32), List.of(nether.getGenDepth(), nether.getSeaLevel()));
     }
+
+    /** Every old game ran all world generators in these three dimensions. The population runs its own version's; the others come once, in the order of the game's land. */
+    @Test
+    void theGeneratorsOfOtherVersionsRunAroundItsOwn() throws Exception {
+        legacyconnector.v1_7_10.cpw.mods.fml.common.IWorldGenerator older = (random, x, z, world, land, provider) -> { };
+        legacyconnector.v1_12_2.net.minecraftforge.fml.common.IWorldGenerator newer = (random, x, z, world, land, provider) -> { };
+        var generators = new java.util.LinkedHashMap<String, Object>();
+        generators.put("early", new Object());
+        generators.put("of_1.7.10", older);
+        generators.put("of_1.12.2", newer);
+        generators.put("late", new Object());
+        List<String> runs = new java.util.ArrayList<>();
+        var level = OwnLandForTests.nether(empty());
+        OwnLandForTests.listing(level, generators, runs::add);
+        for (int dimension : new int[] {-1, 0, 1, 7}) {
+            var land = generator(dimension, OwnLandForTests.biome());
+            runs.clear();
+            land.mcc$otherGenerators(level, 3, -2, true);
+            assertEquals(dimension == 7 ? List.of() : List.of("early 3,-2", "of_1.7.10 3,-2"), runs, "before, dimension " + dimension);
+            runs.clear();
+            land.mcc$otherGenerators(level, 3, -2, false);
+            assertEquals(dimension == 7 ? List.of() : List.of("late 3,-2"), runs, "after, dimension " + dimension);
+        }
+    }
+
+    /** With none of its own version in the list there is no order to keep: all come after the population. */
+    @Test
+    void withoutGeneratorsOfItsOwnTheOthersComeOnce() throws Exception {
+        List<String> runs = new java.util.ArrayList<>();
+        var level = OwnLandForTests.nether(empty());
+        OwnLandForTests.listing(level, java.util.Map.of("only", new Object()), runs::add);
+        var land = generator(0, OwnLandForTests.biome());
+        land.mcc$otherGenerators(level, 3, -2, true);
+        assertEquals(List.of(), runs);
+        land.mcc$otherGenerators(level, 3, -2, false);
+        assertEquals(List.of("only 3,-2"), runs);
+    }
 }

@@ -11,6 +11,7 @@ import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.biome.Biomes;
 
 /**
  * Legacy world generators (1.7.10 and 1.12.2 {@code IWorldGenerator}s) as native world generation: each one becomes a configured and a
@@ -123,6 +124,32 @@ public final class LegacyGenerators {
             return level.registryAccess().registry(Registries.PLACED_FEATURE).map(r -> r.containsKey(id)).orElse(false);
         } catch (RuntimeException e) {
             return false;
+        }
+    }
+
+    /**
+     * The land a mod's generator makes in place of the overworld (a world type of its own as well), the Nether or the End. Its population runs the world generators
+     * of the mod's own version only; those of other versions, which know these three dimensions too and run in the game's own land, run here: once per chunk,
+     * those that the game's land runs first before the own ones ({@code before}), the rest after them. The game's plain biome of the dimension tells which they
+     * are and in what order, so one that a data pack took out of the biomes stays out. A mod's further dimensions are known to its own version alone.
+     *
+     * @param own the interface of the generators that the population itself runs
+     */
+    public static void ofOtherVersions(WorldGenLevel level, int dimension, int chunkX, int chunkZ, Class<?> own, boolean before) {
+        var biome = dimension == 0 ? Biomes.PLAINS : dimension == -1 ? Biomes.NETHER_WASTES : dimension == 1 ? Biomes.THE_END : null;
+        if (biome == null || RegionChunks.populatedBefore(level)) return;
+        var land = level.registryAccess().registry(Registries.BIOME).map(biomes -> biomes.get(biome)).orElse(null);
+        if (land == null) return;
+        java.util.Set<ResourceLocation> listed = new java.util.LinkedHashSet<>();
+        for (var step : land.getGenerationSettings().features()) {
+            for (var feature : step) {
+                if (feature.value().feature().value().config() instanceof LegacyGeneratorFeature.Config config && byId(config.generator()) != null) listed.add(config.generator());
+            }
+        }
+        boolean ownPassed = listed.stream().noneMatch(id -> own.isInstance(byId(id).generator())); // none of its own here: all come after its population
+        for (ResourceLocation id : listed) {
+            if (own.isInstance(byId(id).generator())) ownPassed = true;
+            else if (ownPassed != before) LegacyGeneratorFeature.generate(level, chunkX, chunkZ, id);
         }
     }
 

@@ -74,6 +74,14 @@ class NetherAdditionsTest {
         assertEquals(List.of(List.of(), List.of(5, 6, 7, 8)), numbers(NetherAdditions.select(steps, true)), "1.12.2 makes the magma itself");
     }
 
+    /** Two modifiers may add one feature to the biome. Another of the same kind is a feature of its own. */
+    @Test
+    void aFeatureThatIsListedTwiceComesOnce() {
+        var twice = Holder.direct(feature(Feature.NO_OP));
+        List<HolderSet<PlacedFeature>> steps = List.of(HolderSet.direct(List.of(twice, Holder.direct(feature(Feature.NO_OP)), twice)), HolderSet.direct(List.of(twice)));
+        assertEquals(List.of(List.of(0, 1), List.of(0)), numbers(NetherAdditions.select(steps, false)));
+    }
+
     /** The mixin that lets structures stand on the mod's biomes names a private method of the game. */
     @Test
     void theGameAsksForTheBiomeWhereTheMixinAnswers() throws Exception {

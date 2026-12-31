@@ -2,8 +2,10 @@ package org.kylebeep.legacyconnector.core.worldgen;
 
 import com.mojang.serialization.Codec;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -57,7 +59,8 @@ import net.neoforged.neoforge.registries.DeferredRegister;
  * bastions and what modern mods add are there too.
  *
  * <p>The measure is the game's plain Nether biome as it is in this world, with every biome modifier applied. Left out of it is what the old games' Nether was made
- * of ({@link #OLD}): the mod's generator decides about that itself. The world generators of old mods run with the mod's population and are left out too. The
+ * of ({@link #OLD}): the mod's generator decides about that itself. The world generators of old mods run with the mod's population and are left out too, those of
+ * mods of another version as well ({@link LegacyGenerators#ofOtherVersions}): they build over four chunks and remember what they did, so they run once, in the whole region. The
  * other modern Nether biomes, with what belongs to them alone, have no place beside the mod's biomes. Of the structures the fortress is left out; the
  * start is chosen as in the game first, so bastions stand as far apart as there.
  *
@@ -158,7 +161,8 @@ public final class NetherAdditions {
         List<List<Numbered>> out = new ArrayList<>();
         for (HolderSet<PlacedFeature> step : steps) {
             List<Numbered> kept = new ArrayList<>();
-            for (int i = 0; i < step.size(); i++) if (adds(step.get(i), magma)) kept.add(new Numbered(i, step.get(i).value()));
+            Set<PlacedFeature> seen = Collections.newSetFromMap(new IdentityHashMap<>()); // two modifiers may add the same one
+            for (int i = 0; i < step.size(); i++) if (adds(step.get(i), magma) && seen.add(step.get(i).value())) kept.add(new Numbered(i, step.get(i).value()));
             out.add(kept);
         }
         return out;

@@ -79,6 +79,12 @@ public class LegacyChunkGenerator extends ChunkGenerator
         return additions;
     }
 
+    /** The world generators of old mods of other versions, around this version's own ({@code LegacyGenerators.ofOtherVersions}). */
+    public void mcc$otherGenerators(WorldGenLevel level, int chunkX, int chunkZ, boolean before) {
+        org.kylebeep.legacyconnector.core.worldgen.LegacyGenerators.ofOtherVersions(level, dimension, chunkX, chunkZ,
+                legacyconnector.v1_7_10.cpw.mods.fml.common.IWorldGenerator.class, before);
+    }
+
     /** All land of a replaced Nether counts as the game's plain Nether for the modern features and structures. */
     @Override
     public net.minecraft.world.level.biome.BiomeGenerationSettings getBiomeGenerationSettings(net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> biome) {
@@ -695,7 +701,9 @@ public class LegacyChunkGenerator extends ChunkGenerator
                 intercepted = org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesGen.generatorsSkipped(chunk.getPos().x, chunk.getPos().z, world,
                         provider, own != null ? own : provider);
             }
+            if (worldGenerators) mcc$otherGenerators(level, chunk.getPos().x, chunk.getPos().z, true);
             if (!intercepted && worldGenerators) WorldGenBridge.decorateModDimension(level, chunk.getPos().x, chunk.getPos().z, provider);
+            if (worldGenerators) mcc$otherGenerators(level, chunk.getPos().x, chunk.getPos().z, false);
         } finally {
             World.mcc$leaveRegion(previous);
         }

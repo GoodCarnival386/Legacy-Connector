@@ -76,6 +76,12 @@ public class LegacyChunkGenerator1122 extends ChunkGenerator implements org.kyle
         return additions;
     }
 
+    /** The world generators of old mods of other versions, around this version's own ({@code LegacyGenerators.ofOtherVersions}). */
+    public void mcc$otherGenerators(WorldGenLevel level, int chunkX, int chunkZ, boolean before) {
+        org.kylebeep.legacyconnector.core.worldgen.LegacyGenerators.ofOtherVersions(level, dimension, chunkX, chunkZ,
+                legacyconnector.v1_12_2.net.minecraftforge.fml.common.IWorldGenerator.class, before);
+    }
+
     /** All land of a replaced Nether counts as the game's plain Nether for the modern features and structures. */
     @Override
     public net.minecraft.world.level.biome.BiomeGenerationSettings getBiomeGenerationSettings(net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> biome) {
@@ -808,7 +814,7 @@ public class LegacyChunkGenerator1122 extends ChunkGenerator implements org.kyle
     }
 
     /** What 1.12 did with one new chunk: its load events, the generator's {@code populate}, the mods' world generators. */
-    private void decorate(WorldGenLevel level, ChunkAccess chunk) {
+    void decorate(WorldGenLevel level, ChunkAccess chunk) {
         IChunkGenerator generator = legacy();
         int cx = chunk.getPos().x, cz = chunk.getPos().z;
         WorldGenLevel previous = World.mcc$enterRegion(level);
@@ -837,12 +843,14 @@ public class LegacyChunkGenerator1122 extends ChunkGenerator implements org.kyle
                     org.kylebeep.legacyconnector.core.worldgen.LegacyDimensionStructures.end(buildings);
                 }
             }
+            mcc$otherGenerators(level, cx, cz, true);
             // GameRegistry.generateWorld ran the mods' IWorldGenerators right after the provider's populate, in every dimension
             try {
                 org.kylebeep.legacyconnector.v1_12_2.bridge.WorldGenBridge1122.decorateModDimension(level, cx, cz);
             } catch (RuntimeException | LinkageError e) {
                 org.kylebeep.legacyconnector.core.worldgen.GenerationFailures.report(LOG, "world generators in 1.12.2 dimension " + dimension, null, "chunk " + chunk.getPos(), e);
             }
+            mcc$otherGenerators(level, cx, cz, false);
         } finally {
             World.mcc$leaveRegion(previous);
             chunkDone();
