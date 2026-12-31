@@ -1827,6 +1827,7 @@ public final class LegacyBlockCore {
 
     @HostOverride
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        if (level instanceof ReadyChunksView line) level = line.level();
         // air and liquids are never targeted (1.7.10's canCollideCheck): a mod fluid (Thaumcraft's purifying fluid) broke at a click
         if (legacy.getMaterial() == Material.air || legacy.getMaterial().isLiquid()) return Shapes.empty();
         if (bound.ownRaycast && context instanceof net.minecraft.world.phys.shapes.EntityCollisionContext entityContext
@@ -2031,6 +2032,7 @@ public final class LegacyBlockCore {
     @HostOverride
     protected VoxelShape getCollisionShape(BlockState state, BlockGetter getter, BlockPos pos, CollisionContext context) {
         if (!bound.hasCollision) return Shapes.empty();
+        if (getter instanceof ReadyChunksView line) getter = line.level();
         // a chunk or a mod's own view of a level (Sable's ship collision) reads the level it views (see LevelViews)
         LevelAccessor viewed = org.kylebeep.legacyconnector.core.LevelViews.of(getter);
         if (viewed == null) {

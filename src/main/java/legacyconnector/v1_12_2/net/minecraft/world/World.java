@@ -2007,7 +2007,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         return false;
     }
 
-    /** Boxes of the blocks colliding with {@code bb} (and the world border, as 1.12 added it). */
+    /** Boxes of the blocks colliding with {@code bb} (and the world border, as 1.12 added it), and for an entity those of the solid entities there. */
     public List<AxisAlignedBB> getCollisionBoxes(Entity entity, AxisAlignedBB bb) {
         // one exit at the end, as in 1.12 (coremods patch the code before its single "return list")
         List<AxisAlignedBB> out = new ArrayList<>();
@@ -2032,6 +2032,17 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         var modernEntity = entity == null ? null : entity.mcc$modern();
         for (var shape : acc().getBlockCollisions(modernEntity, box)) {
             for (var part : shape.toAabbs()) out.add(AxisAlignedBB.mcc$of(part));
+        }
+        if (entity == null) return;
+        for (Object o : getEntitiesWithinAABBExcludingEntity(entity, bb.grow(0.25D))) {
+            Entity other = (Entity) o;
+            if (entity.isRidingSameEntity(other)) continue;
+            AxisAlignedBB own = other.getCollisionBoundingBox();
+            // a solid entity the game got later, or another mod's
+            if (own == null && !other.mcc$hosted() && other.mcc$entity != null && other.mcc$entity.canBeCollidedWith()) own = other.getEntityBoundingBox();
+            if (own != null && own.intersects(bb)) out.add(own);
+            AxisAlignedBB met = entity.getCollisionBox(other);
+            if (met != null && met.intersects(bb)) out.add(met);
         }
     }
 
@@ -4215,7 +4226,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     /**
      * The first block a line hits. {@code stopOnLiquid} also hits still liquid (1.12 stopped on source blocks only);
-     * {@code ignoreBlockWithoutBoundingBox} skips blocks without a collision box (else their selection outline counts). With
+     * {@code ignoreBlockWithoutBoundingBox} skips blocks without a collision box; the others are hit at their selection outline. With
      * {@code returnLastUncollidableBlock} a miss reports the end of the line as a MISS result, else a miss is null.
      */
     public legacyconnector.v1_12_2.net.minecraft.util.math.RayTraceResult rayTraceBlocks(Vec3d start, Vec3d end, boolean stopOnLiquid,
@@ -4224,10 +4235,10 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         if (Double.isNaN(start.x) || Double.isNaN(start.y) || Double.isNaN(start.z) || Double.isNaN(end.x) || Double.isNaN(end.y) || Double.isNaN(end.z)) {
             return null;
         }
-        var context = new net.minecraft.world.level.ClipContext(start.mcc$modern(), end.mcc$modern(),
-                ignoreBlockWithoutBoundingBox ? net.minecraft.world.level.ClipContext.Block.COLLIDER : net.minecraft.world.level.ClipContext.Block.OUTLINE,
-                stopOnLiquid ? net.minecraft.world.level.ClipContext.Fluid.SOURCE_ONLY : net.minecraft.world.level.ClipContext.Fluid.NONE,
-                net.minecraft.world.phys.shapes.CollisionContext.empty());
+        var fluid = stopOnLiquid ? net.minecraft.world.level.ClipContext.Fluid.SOURCE_ONLY : net.minecraft.world.level.ClipContext.Fluid.NONE;
+        var none = net.minecraft.world.phys.shapes.CollisionContext.empty();
+        var context = ignoreBlockWithoutBoundingBox ? new org.kylebeep.legacyconnector.core.BodiedClip(start.mcc$modern(), end.mcc$modern(), fluid, none)
+                : new net.minecraft.world.level.ClipContext(start.mcc$modern(), end.mcc$modern(), net.minecraft.world.level.ClipContext.Block.OUTLINE, fluid, none);
         net.minecraft.world.phys.BlockHitResult hit;
         try {
             hit = acc().clip(context);

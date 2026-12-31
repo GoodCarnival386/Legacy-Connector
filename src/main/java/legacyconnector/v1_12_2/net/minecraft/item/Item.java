@@ -840,8 +840,8 @@ public class Item extends IForgeRegistryEntry.Impl<Item> {
     }
 
     /**
-     * The block the player looks at within reach (fluids too when asked: buckets), or null when the ray hits nothing; through the
-     * modern ray clip from the player's eyes.
+     * The block the player looks at within reach (still fluids too when asked: buckets), or null when the ray hits nothing. Without fluids a block that has no
+     * collision box (grass, a flower) is passed. The reach was 5 in every game mode; 1.21.1 gives 4.5 and half a block more in creative.
      */
     protected legacyconnector.v1_12_2.net.minecraft.util.math.RayTraceResult rayTrace(legacyconnector.v1_12_2.net.minecraft.world.World worldIn,
             legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer playerIn, boolean useLiquids) {
@@ -849,14 +849,12 @@ public class Item extends IForgeRegistryEntry.Impl<Item> {
         var level = worldIn == null ? null : worldIn.mcc$level();
         if (player == null || level == null) return null;
         var eye = player.getEyePosition();
-        var end = eye.add(player.getViewVector(1.0F).scale(player.blockInteractionRange()));
+        var end = eye.add(player.getViewVector(1.0F).scale(player.blockInteractionRange() + (player.isCreative() ? 0.0D : 0.5D)));
         Object[] hooked = org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodSitesGame1122b.legacyItemRayTrace(worldIn, legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d.mcc$of(eye),
                 legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d.mcc$of(end), useLiquids); // coremod hook site (no-op unless listed)
         if (hooked != null) return hooked[0] instanceof legacyconnector.v1_12_2.net.minecraft.util.math.RayTraceResult r ? r : null;
-        var hit = level.clip(new net.minecraft.world.level.ClipContext(eye, end, net.minecraft.world.level.ClipContext.Block.OUTLINE,
-                useLiquids ? net.minecraft.world.level.ClipContext.Fluid.SOURCE_ONLY : net.minecraft.world.level.ClipContext.Fluid.NONE, player));
-        if (hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS) return null;
-        return legacyconnector.v1_12_2.net.minecraft.util.math.RayTraceResult.mcc$of(hit);
+        return worldIn.rayTraceBlocks(legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d.mcc$of(eye), legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d.mcc$of(end),
+                useLiquids, !useLiquids, false);
     }
 
     /** Tooltip lines under the name (client; a server never asks). */

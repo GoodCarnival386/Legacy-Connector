@@ -1034,7 +1034,10 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
                 var nativePlayer = player != null && player.mcc$entity instanceof net.minecraft.world.entity.player.Player p ? p : null;
                 if (captureDrops.get()) {
                     // Legacy callers may be collecting stacks rather than actually harvesting into the level.
-                    if (nativePlayer != null) nativePlayer.causeFoodExhaustion(0.005F);
+                    if (nativePlayer != null) {
+                        nativePlayer.awardStat(net.minecraft.stats.Stats.BLOCK_MINED.get(nativeState.getBlock()));
+                        nativePlayer.causeFoodExhaustion(0.005F);
+                    }
                     for (var drop : net.minecraft.world.level.block.Block.getDrops(nativeState, level, pos.mcc$modern(), nativeTile, nativePlayer, nativeTool)) {
                         spawnAsEntity(world, pos, org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.fromModern(drop));
                     }
@@ -1052,6 +1055,10 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
             if (stack != null && !stack.isEmpty()) {
                 fortune = legacyconnector.v1_12_2.net.minecraft.enchantment.EnchantmentHelper.getEnchantmentLevel(legacyconnector.v1_12_2.net.minecraft.enchantment.Enchantment.getEnchantmentByLocation("fortune"), stack);
                 silk = legacyconnector.v1_12_2.net.minecraft.enchantment.EnchantmentHelper.getEnchantmentLevel(legacyconnector.v1_12_2.net.minecraft.enchantment.Enchantment.getEnchantmentByLocation("silk_touch"), stack) > 0;
+            }
+            if (player != null) {
+                var mined = legacyconnector.v1_12_2.net.minecraft.stats.StatList.getBlockStats(this);
+                if (mined != null) player.addStat(mined);
             }
             if (player != null && player.mcc$entity instanceof net.minecraft.world.entity.player.Player p) p.causeFoodExhaustion(0.005F);
             if (silk && canSilkHarvest(world, pos, state, player)) {
@@ -2078,7 +2085,9 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
             case Plains:
                 return mcc$named(this, "grass", "dirt", "farmland");
             case Water:
-                return state.getMaterial() == legacyconnector.v1_12_2.net.minecraft.block.material.Material.WATER;
+                // still water only
+                return state.getMaterial() == legacyconnector.v1_12_2.net.minecraft.block.material.Material.WATER
+                        && !(state.getBlock() instanceof BlockLiquid liquid && liquid.getMetaFromState(state) != 0);
             case Beach: {
                 boolean isBeach = mcc$named(this, "grass", "dirt", "sand");
                 if (!isBeach) return false;
