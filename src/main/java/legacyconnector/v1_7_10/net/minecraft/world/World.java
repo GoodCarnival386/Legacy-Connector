@@ -1265,7 +1265,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
 
     /**
      * Set while legacy code runs for one explicit action on the server thread (a teleporter placing an arriving entity, a command, a
-     * packet a player sent): block and height reads load the chunks they touch, as every read did in 1.7.10. Such an action happens once,
+     * packet a player sent, a mod's handler for the server's start): block and height reads load the chunks they touch, as every read did in 1.7.10. Such an action happens once,
      * not every tick, and it may need the real ground far away: LOTR's map travel reads the surface height before it moves the player,
      * and stood it at sea level or y=0 otherwise. Per-tick legacy code (tile entities, entities, events) keeps reading without waiting.
      */
@@ -1306,13 +1306,16 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         Boolean before = MCC_LOAD_ON_READ.get();
         MCC_LOAD_ON_READ.remove();
         try {
-            boolean[] there = new boolean[1];
-            org.kylebeep.legacyconnector.core.worldgen.LegacySearches.suspended(
-                    () -> there[0] = org.kylebeep.legacyconnector.core.LegacyChunkRead.ready(sl, cx << 4, cz << 4));
-            return there[0] ? sl.getChunk(cx, cz) : null;
+            return org.kylebeep.legacyconnector.core.worldgen.LegacySearches.waitFor(sl, cx, cz) ? sl.getChunk(cx, cz) : null;
         } finally {
             if (before != null) MCC_LOAD_ON_READ.set(before);
         }
+    }
+
+    /** The chunk that a write of one explicit action goes into: loaded with the scope lifted, where the level would load it for the write with the scope still on. */
+    private static void mcc$loadForWrite(LevelAccessor level, int x, int z) {
+        if (level instanceof ServerLevel sl && mcc$mayLoadChunks(sl) && !mcc$chunkReady(sl, x >> 4, z >> 4)
+                && !org.kylebeep.legacyconnector.core.worldgen.GenerationMonitors.heldHere()) mcc$loadNow(sl, x >> 4, z >> 4);
     }
 
     /**
@@ -1685,6 +1688,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         if (isRemote) org.kylebeep.legacyconnector.v1_6_4.bridge.OneWorld125.wrote(this, x, y, z, block, meta, flags);
         boolean genDeep = inDeepPass();
         if (mcc$pastTheEdge(genLevel, x, y, z)) return false;
+        mcc$loadForWrite(genLevel, x, z);
         BlockState asked = BlockBridge.toModern(block, meta);
         BlockPos p = pos(x, y, z);
         // an addon's replacement of this block's placement (LegacyBlocks.onLegacyPlace); null placed nothing
@@ -2119,6 +2123,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         flags = mcc$flags(flags);
         if (isRemote) org.kylebeep.legacyconnector.v1_6_4.bridge.OneWorld125.wroteMeta(this, x, y, z, meta, flags);
         if (mcc$pastTheEdge(lvl(), x, y, z)) return false;
+        mcc$loadForWrite(lvl(), x, z);
         BlockPos p = pos(x, y, z);
         if (outsideRegion(p)) {
             org.kylebeep.legacyconnector.core.worldgen.GenAudit.write(org.kylebeep.legacyconnector.core.worldgen.GenAudit.Outcome.DEFERRED);
@@ -2300,7 +2305,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         // needs the real ground. The modern level answers the bottom of the world for a chunk it has not loaded, so load it first.
         if (level instanceof ServerLevel sl && !mcc$chunkReady(sl, x >> 4, z >> 4)) {
             if (!mcc$mayLoadChunks(sl) || !org.kylebeep.legacyconnector.core.worldgen.LegacySearches.mayLoad(sl, x >> 4, z >> 4)) return sl.getSeaLevel();
-            if (!org.kylebeep.legacyconnector.core.LegacyChunkRead.ready(sl, x, z)) return sl.getSeaLevel();
+            if (mcc$loadNow(sl, x >> 4, z >> 4) == null) return sl.getSeaLevel();
         }
         if (type == Heightmap.Types.OCEAN_FLOOR) {
             // down from the top of the column (a client level keeps no ocean floor heightmap): the first block that blocks movement and is no leaves

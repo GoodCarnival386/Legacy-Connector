@@ -226,7 +226,7 @@ public class ChunkProviderServer implements IChunkProvider {
 
     /**
      * Loads the chunk now, from its save or by generating it. The layer generates and waits only inside one explicit action on the server thread
-     * ({@link World#mcc$mayLoadChunks}: a teleporter, a command, a player's packet). In a tick or an event a saved chunk is loaded; one that is not made
+     * ({@link World#mcc$mayLoadChunks}: a teleporter, a command, a player's packet, the server's start). In a tick or another event a saved chunk is loaded; one that is not made
      * yet is the empty chunk for now, and the game makes it ({@link org.kylebeep.legacyconnector.core.ExplicitLoads}). A mod's own storage is asked first.
      */
     @Override
@@ -240,7 +240,9 @@ public class ChunkProviderServer implements IChunkProvider {
                 if (!org.kylebeep.legacyconnector.core.ExplicitLoads.now(level, x, z, inEvent)) org.kylebeep.legacyconnector.core.ExplicitLoads.ask(level, x, z);
             });
         }
-        return mcc$fromGame(x, z);
+        Chunk chunk = mcc$fromGame(x, z);
+        if (mcc$world.mcc$liveLevel() instanceof net.minecraft.server.level.ServerLevel level) org.kylebeep.legacyconnector.core.ExplicitLoads.whileStarting(level, x, z);
+        return chunk;
     }
 
     /** Loads the chunk and runs the callback afterwards (1.7.10 did the loading on its IO thread; here the host's chunk cache answers at once). */
