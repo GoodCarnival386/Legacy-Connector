@@ -28,6 +28,23 @@ public class SelfTest {
         return passed + " passed, " + failed + " failed";
     }
 
+    /**
+     * Old generators run for new chunks only. A world that was saved before may have every chunk around the spawn already, so this goes on to
+     * chunks no start has made yet. 1.7.10 decorates a chunk once its neighbours to the east and south are there. The places lie far apart:
+     * chunks beside a new one may be there half made.
+     */
+    static void makeNewChunks(World world, boolean flat) {
+        for (int i = 0; i < 64 && !generated(flat); i++) {
+            int x = 64 + 32 * i, z = 64;
+            for (int n = 0; n < 4; n++) world.getChunkFromChunkCoords(x + n / 2, z + n % 2);
+        }
+    }
+
+    /** A flat world has no stone to replace: there the call counts. */
+    static boolean generated(boolean flat) {
+        return OreGenerator.chunks > 0 && (flat || OreGenerator.placed > 0);
+    }
+
     /** Optional cross-mod check: exercises Iron Chest through the legacy API when it is installed. */
     static void ironChest(World world) {
         Block iron = Block.getBlockFromName("IronChest:BlockIronChest");
@@ -87,7 +104,8 @@ public class SelfTest {
             check("set air", world.isAirBlock(x, y, z), world.getBlock(x, y, z));
             check("ticks reach legacy handlers", TickHandler.serverTicks >= 0, TickHandler.serverTicks);
             boolean flat = world.getWorldInfo().getTerrainType() == net.minecraft.world.WorldType.FLAT;
-            check("world generator ran", OreGenerator.chunks > 0 && (flat || OreGenerator.placed > 0), OreGenerator.placed + " ores in " + OreGenerator.chunks + " chunks");
+            makeNewChunks(world, flat);
+            check("world generator ran", generated(flat), OreGenerator.placed + " ores in " + OreGenerator.chunks + " chunks");
             ironChest(world);
             check("JDK 8 APIs", LegacyTestMod.jdkChecks().equals("0102AB/patched"), LegacyTestMod.jdkChecks());
         } catch (Throwable t) {
