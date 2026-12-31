@@ -854,11 +854,6 @@ public final class MiddleCompat {
         return level.getFreeMapId().id();
     }
 
-    /** {@code Level.getExistingBlockEntity(BlockPos)}: the block entity if its chunk is loaded. */
-    public static BlockEntity getExistingBlockEntity(Level level, BlockPos pos) {
-        return level.isLoaded(pos) ? level.getBlockEntity(pos) : null;
-    }
-
     /** {@code Level.dimensionTypeId()}. */
     public static ResourceKey<net.minecraft.world.level.dimension.DimensionType> dimensionTypeId(Level level) {
         return level.dimensionTypeRegistration().unwrapKey().orElse(null);
