@@ -341,29 +341,6 @@ public class Biome extends IForgeRegistryEntry.Impl<Biome> {
         this.enableRain = climate.rain();
         this.waterColor = climate.water();
         this.mcc$climateBase = climate;
-        mcc$noteFlowers();
-    }
-
-    /** A vanilla biome's flowers and their weights as the game made them; null for a mod's biome. */
-    private List<Object> mcc$firstFlowers;
-    private int[] mcc$firstFlowerWeights;
-
-    private void mcc$noteFlowers() {
-        mcc$firstFlowers = new ArrayList<>(flowers);
-        mcc$firstFlowerWeights = flowers.stream().mapToInt(Biome::mcc$weight).toArray();
-    }
-
-    private static int mcc$weight(Object flower) {
-        return flower instanceof FlowerEntry f ? f.itemWeight : 0;
-    }
-
-    /** Whether the flowers bone meal grows here are a mod's choice: its own biome, or one of the game whose list it changed. */
-    public boolean mcc$ownFlowers() {
-        List<Object> now = flowers;
-        if (mcc$firstFlowers == null) return true;
-        if (now == null || now.size() != mcc$firstFlowers.size()) return true;
-        for (int i = 0; i < now.size(); i++) if (now.get(i) != mcc$firstFlowers.get(i) || mcc$weight(now.get(i)) != mcc$firstFlowerWeights[i]) return true;
-        return false;
     }
 
     /**

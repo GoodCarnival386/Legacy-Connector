@@ -122,7 +122,7 @@ public final class SpriteSheets147 {
     public static int indexOf(IIcon icon, String sheet) {
         if (icon == null) return 0;
         boolean block = normalize(sheet).equals(TERRAIN);
-        String name = icon.getIconName(), sprite = icon.mcc$modernName();
+        String name = icon.getIconName(), sprite = icon.mcc$modernName(block);
         Integer i = sprite == null ? null : REVERSE.get(sprite);
         if (i != null) return i;
         int vanilla = block ? terrainIndexOf(name) : itemsIndexOf(name);

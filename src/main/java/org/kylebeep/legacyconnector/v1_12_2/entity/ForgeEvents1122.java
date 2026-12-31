@@ -184,16 +184,6 @@ public final class ForgeEvents1122 {
                 // the handler grew the block itself: one bone meal is used up, which the game does not do for an answered event
                 if (org.kylebeep.legacyconnector.core.EventRules.usesBonemeal(true, level.isClientSide())) e.getStack().shrink(1);
                 e.setSuccessful(true);
-            } else if (e.getState().is(net.minecraft.world.level.block.Blocks.GRASS_BLOCK)
-                    && org.kylebeep.legacyconnector.v1_12_2.bridge.BiomeBridge1122.ownFlowers(level.getBiome(e.getPos()))
-                    && StatesBridge1122.toLegacy(e.getState()).getBlock() instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockGrass grass) {
-                // the game's grass grows the flowers of its own biome data, which know nothing of a mod's addFlower
-                if (!level.isClientSide()) {
-                    var world = WorldBridge1122.wrap(level);
-                    grass.grow(world, world.rand, BlockPos.mcc$of(e.getPos()), StatesBridge1122.toLegacy(e.getState()));
-                    e.getStack().shrink(1);
-                }
-                e.setSuccessful(true);
             }
         });
         game.addListener(ForgeEvents1122::onHoeUse);

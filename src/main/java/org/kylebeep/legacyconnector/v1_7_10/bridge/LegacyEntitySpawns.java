@@ -131,12 +131,6 @@ public final class LegacyEntitySpawns {
         return legacy != null && modern.equals(modernBiome(legacy)) ? legacy : null;
     }
 
-    /** Whether bone meal on the game's grass grows what the legacy biome names there: a mod's biome, or one whose flowers a mod changed. */
-    static boolean ownFlowers(ResourceLocation modern) {
-        BiomeGenBase biome = modern == null ? null : ownLegacyBiome(modern);
-        return biome != null && biome.mcc$ownFlowers();
-    }
-
     public static ResourceLocation modernBiome(BiomeGenBase biome) {
         if (biome == null) return null;
         if (biome.mcc$isModBiome()) return biome.mcc$modernId();

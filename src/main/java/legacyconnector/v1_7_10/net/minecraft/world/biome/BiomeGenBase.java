@@ -92,9 +92,6 @@ public class BiomeGenBase {
 
     /** A biome of the game: its spawn lists before any mod touched them (monster, creature, water, ambient), else null. */
     private List<List<SpawnListEntry>> mcc$firstSpawns;
-    /** Its flowers and their weights before any mod touched them; null for a mod's biome. */
-    private List<FlowerEntry> mcc$firstFlowers;
-    private int[] mcc$firstFlowerWeights;
 
     private void mcc$noteSpawns() {
         List<List<SpawnListEntry>> lists = new ArrayList<>();
@@ -104,20 +101,6 @@ public class BiomeGenBase {
             lists.add(copy);
         }
         mcc$firstSpawns = lists;
-        mcc$firstFlowers = List.copyOf(flowers);
-        mcc$firstFlowerWeights = flowers.stream().mapToInt(f -> f.itemWeight).toArray();
-    }
-
-    /** Whether the flowers bone meal grows here are a mod's choice: its own biome, or one of the game whose list it changed. */
-    public boolean mcc$ownFlowers() {
-        List<FlowerEntry> now = flowers;
-        if (mcc$firstFlowers == null) return true;
-        if (now == null || now.size() != mcc$firstFlowers.size()) return true;
-        for (int i = 0; i < now.size(); i++) {
-            FlowerEntry f = now.get(i);
-            if (f != mcc$firstFlowers.get(i) || f.itemWeight != mcc$firstFlowerWeights[i]) return true;
-        }
-        return false;
     }
 
     /** {@link #getSpawnableList} of a biome of the game as it was before any mod touched it; null for a mod's biome and for a type a mod added. */

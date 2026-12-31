@@ -664,14 +664,29 @@ public final class Assets1710 implements GeneratedPack.Contributor {
 
     /** An icon's sprite name; mods' own icon classes can be half-initialised (wrapping a sprite that never registered). */
     private static String nameOf(IIcon icon) {
+        return nameOf(icon, true);
+    }
+
+    /** {@link #nameOf(IIcon)} of an item's icon, in the atlas the item names. */
+    private static String nameOf(IIcon icon, Item item) {
+        boolean block = false;
         try {
-            String name = icon == null ? null : icon.mcc$modernName();
+            block = item.getSpriteNumber() == 0;
+        } catch (RuntimeException | LinkageError e) {
+            // the item atlas
+        }
+        return nameOf(icon, block);
+    }
+
+    private static String nameOf(IIcon icon, boolean block) {
+        try {
+            String name = icon == null ? null : icon.mcc$modernName(block);
             // A sub-icon of a texture sheet (connected textures: "chisel:blocks/x-ctmv|0.0") is named after its sheet; the
             // suffix is no valid resource location, so models point at the whole sheet.
             if (name != null && name.indexOf('|') > 0) name = name.substring(0, name.indexOf('|'));
             // A mod's own IIcon wrapping a vanilla one (Twilight Forest's giant blocks) reports the bare 1.7.10 name ("obsidian"),
             // which is no modern sprite id; name folders mark ids the shim already produced.
-            if (name != null && name.indexOf('/') < 0 && !name.endsWith("missingno")) name = texture(name, true);
+            if (name != null && name.indexOf('/') < 0 && !name.endsWith("missingno")) name = texture(name, block);
             if (name != null) return name;
         } catch (RuntimeException | LinkageError e) {
             // falls through
@@ -1127,7 +1142,7 @@ public final class Assets1710 implements GeneratedPack.Contributor {
      * else the missing texture.
      */
     private static String particleOf(Item item, int meta, IIcon icon, Map<String, Supplier<byte[]>> out) {
-        String name = nameOf(icon);
+        String name = nameOf(icon, item);
         if (!placeholder(name)) return name;
         for (ItemParticleSource source : PARTICLE_SOURCES) {
             try {
@@ -1182,7 +1197,7 @@ public final class Assets1710 implements GeneratedPack.Contributor {
                 }
             }
             // a block item whose icon is vanilla's MISSING_ICON placeholder has no icon: the block's own fallbacks (iconName) apply
-            if (icon != null && item instanceof ItemBlock && placeholder(nameOf(icon))) icon = null;
+            if (icon != null && item instanceof ItemBlock && placeholder(nameOf(icon, item))) icon = null;
             // (a cube block whose item class overrides getIcon(stack, pass) is still drawn as the block: Thaumcraft's double slabs were
             // flat sprites several times the size of a block in the hand)
             // the same for pillars, quartz and stairs: a mod pillar's side icon changes with the axis bits of the damage, which made its item
@@ -1208,7 +1223,7 @@ public final class Assets1710 implements GeneratedPack.Contributor {
                 // (doors, beds) is that flat icon in slots and hands, whatever its block render type (LOTR's doors have a rendering handler)
                 model.addProperty("parent", "minecraft:item/generated");
                 JsonObject tex = new JsonObject();
-                tex.addProperty("layer0", nameOf(icon));
+                tex.addProperty("layer0", nameOf(icon, item));
                 passLayers(item, meta, tex);
                 model.add("textures", tex);
             } else if (item instanceof ItemBlock ib && isbrhIn3d(ib.mcc$block())) {
@@ -1225,7 +1240,7 @@ public final class Assets1710 implements GeneratedPack.Contributor {
                 // type without a rendering handler).
                 model.addProperty("parent", "minecraft:item/generated");
                 JsonObject tex = new JsonObject();
-                tex.addProperty("layer0", icon != null ? nameOf(icon) : iconName(ib.mcc$block(), 1, item.getMetadata(meta) & 15));
+                tex.addProperty("layer0", icon != null ? nameOf(icon, item) : iconName(ib.mcc$block(), 1, item.getMetadata(meta) & 15));
                 passLayers(item, meta, tex);
                 model.add("textures", tex);
             } else if (item instanceof ItemBlock ib && ib.mcc$block().getRenderType() == 22) {
@@ -1239,7 +1254,7 @@ public final class Assets1710 implements GeneratedPack.Contributor {
                 // renderers that ask for it); the others (panes, bars, torches, plants, rails) were their flat icon.
                 model.addProperty("parent", "minecraft:item/generated");
                 JsonObject tex = new JsonObject();
-                tex.addProperty("layer0", nameOf(icon));
+                tex.addProperty("layer0", nameOf(icon, item));
                 passLayers(item, meta, tex);
                 model.add("textures", tex);
             } else if (item instanceof ItemBlock ib && (icon == null || ib.mcc$block().getItemIconName() == null)) {
@@ -1253,7 +1268,7 @@ public final class Assets1710 implements GeneratedPack.Contributor {
             } else {
                 model.addProperty("parent", item.isFull3D() ? "minecraft:item/handheld" : "minecraft:item/generated");
                 JsonObject tex = new JsonObject();
-                tex.addProperty("layer0", nameOf(icon));
+                tex.addProperty("layer0", nameOf(icon, item));
                 passLayers(item, meta, tex);
                 model.add("textures", tex);
             }
@@ -1280,7 +1295,7 @@ public final class Assets1710 implements GeneratedPack.Contributor {
         for (int pass = 0; pass < passes; pass++) {
             try {
                 IIcon layer = item.getIconFromDamageForRenderPass(meta, pass);
-                if (layer != null && !placeholder(nameOf(layer))) tex.addProperty("layer" + pass, nameOf(layer));
+                if (layer != null && !placeholder(nameOf(layer, item))) tex.addProperty("layer" + pass, nameOf(layer, item));
             } catch (RuntimeException | LinkageError ignored) {
             }
         }
