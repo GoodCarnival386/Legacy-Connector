@@ -316,7 +316,12 @@ public final class ItemBridge {
     private static final java.util.Set<String> WITHOUT_WRAPPER = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     @SuppressWarnings("unchecked")
-    public static synchronized <T extends Item> T vanilla(String legacyName, Class<T> type) {
+    public static <T extends Item> T vanilla(String legacyName, Class<T> type) {
+        BlockBridge.ensureVanilla(); // an item may ask for its block: not under this lock, which another thread's blocks may wait for
+        return vanillaLocked(legacyName, type);
+    }
+
+    private static synchronized <T extends Item> T vanillaLocked(String legacyName, Class<T> type) {
         String full = legacyName.indexOf(':') < 0 ? "minecraft:" + legacyName : legacyName;
         Item existing = BY_NAME.get(full);
         if (existing != null) return (T) existing;
@@ -2234,8 +2239,8 @@ public final class ItemBridge {
             if (known != null && !onlyTheBlocks(known)) return known;
             if (ABSENT.has(full)) return null;
         }
+        ensureVanilla(); // before the lock: each constant takes it
         synchronized (ItemBridge.class) {
-            ensureVanilla();
             Object asked = ABSENT.asking();
             Item found = search(full);
             if (found == null) ABSENT.add(full, asked);
@@ -2380,8 +2385,12 @@ public final class ItemBridge {
         return raw < 0 ? -1 : BlockBridge.modernNumber(raw);
     }
 
-    public static synchronized Item byId(int id) {
-        ensureVanilla();
+    public static Item byId(int id) {
+        ensureVanilla(); // before the lock: each constant takes it
+        return byIdLocked(id);
+    }
+
+    private static synchronized Item byIdLocked(int id) {
         if (id < -1 && id >= Short.MIN_VALUE) id += 65536; // a number above 32767 that went through a short; -1 is no item
         var world = Numbers1710.now;
         if (world != null) {
