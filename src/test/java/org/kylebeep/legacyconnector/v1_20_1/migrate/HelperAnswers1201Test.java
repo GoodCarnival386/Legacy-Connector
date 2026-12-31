@@ -229,10 +229,21 @@ class HelperAnswers1201Test {
         ItemStack sword = new ItemStack(Items.IRON_SWORD);
         sword.setDamageValue(sword.getMaxDamage() - 1);
         List<Object> seen = new ArrayList<>();
-        MiscCompat.hurtAndBreak(sword, 1, cow, owner -> {
-            seen.add(owner);
-            seen.add(sword.getItem());
-        });
+        // the enchantments are looked up at the running server: one whose registries are empty
+        var server = Allocated.of(net.minecraft.server.dedicated.DedicatedServer.class);
+        Allocated.set(server, net.minecraft.server.MinecraftServer.class, "registries",
+                new net.minecraft.core.LayeredRegistryAccess<>(List.of(net.minecraft.server.RegistryLayer.values())));
+        var current = net.neoforged.neoforge.server.ServerLifecycleHooks.class.getDeclaredField("currentServer");
+        current.setAccessible(true);
+        current.set(null, server);
+        try {
+            MiscCompat.hurtAndBreak(sword, 1, cow, owner -> {
+                seen.add(owner);
+                seen.add(sword.getItem());
+            });
+        } finally {
+            current.set(null, null);
+        }
         assertEquals(List.of(cow, Items.IRON_SWORD), seen);
         assertTrue(sword.isEmpty());
     }
