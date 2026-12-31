@@ -65,7 +65,8 @@ class Mixins1710RunTimeTest {
         for (Object site : sites) {
             for (String key : (String[]) keys.get(site)) {
                 String plain = key.startsWith("=") ? key.substring(1) : key;
-                if (plain.contains("#swapped:") || !plain.startsWith("net/minecraft")) continue;
+                // (a key marked ^ is another name of the start, for coremods whose hook stands after the load of its own argument)
+                if (plain.contains("#swapped:") || plain.startsWith(CoremodHookIndex.REAL_KEY_ONLY) || !plain.startsWith("net/minecraft") && !plain.startsWith("cpw/mods/fml")) continue;
                 if (!index.contains(plain.replaceFirst("@\\d+$", ""))) missing.add(plain); // a later one of the same places goes by the first one's name
             }
         }

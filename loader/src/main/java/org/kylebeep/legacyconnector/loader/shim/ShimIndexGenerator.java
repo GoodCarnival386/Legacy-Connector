@@ -74,9 +74,13 @@ public final class ShimIndexGenerator {
         System.out.println("Liveness: " + live.methodTier.size() + " methods reached, " + live.stubs.size() + " stubs, " + live.fieldWrite.size() + " fields written");
     }
 
-    private static final java.util.regex.Pattern PLACE = java.util.regex.Pattern.compile("=?(net/minecraft(?:forge)?/[\\w/$]+\\.[\\w<>$]+\\([^)]*\\)[^#]+#.+)");
+    private static final java.util.regex.Pattern PLACE = java.util.regex.Pattern.compile("=?((?:net/minecraft(?:forge)?|cpw/mods/fml)/[\\w/$]+\\.[\\w<>$]+\\([^)]*\\)[^#]+#.+)");
+    private static final java.util.regex.Pattern METHOD = java.util.regex.Pattern.compile("(?:net/minecraft(?:forge)?|cpw/mods/fml)/[\\w/$]+\\.[\\w<>$]+\\([^)]*\\)[^#]+");
 
-    /** The 1.7.10 place keys the runtime's classes name (string constants; the compiler has joined their parts), without the mark of an exact one. */
+    /**
+     * The 1.7.10 place keys the runtime's classes name (string constants; the compiler has joined their parts), without the mark of an exact one. The keys at the
+     * start of a method that {@code CoremodHookIndex.heads} makes of the method's name are put together here as they are there.
+     */
     private static java.util.Set<String> places(String[] args) throws IOException {
         java.util.Set<String> out = new java.util.HashSet<>();
         for (int i = 1; i < args.length; i++) {
@@ -96,11 +100,22 @@ public final class ShimIndexGenerator {
             @Override
             public MethodVisitor visitMethod(int access, String name, String desc, String sig, String[] ex) {
                 return new MethodVisitor(Opcodes.ASM9) {
+                    private String method;
+
+                    @Override
+                    public void visitMethodInsn(int opcode, String owner, String name, String desc, boolean itf) {
+                        if (!name.equals("heads") || !desc.startsWith("(Ljava/lang/String;") || method == null) return;
+                        out.add(method + "#head");
+                        out.add(method + "#head-cancel");
+                        method = null;
+                    }
+
                     @Override
                     public void visitLdcInsn(Object value) {
                         if (!(value instanceof String s) || s.indexOf('\n') >= 0) return;
                         var m = PLACE.matcher(s);
                         if (m.matches()) out.add(m.group(1));
+                        else if (METHOD.matcher(s).matches()) method = s;
                     }
                 };
             }
