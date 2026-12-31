@@ -247,14 +247,18 @@ public class FluidUtil {
 
     /**
      * A bucket of the fluid: vanilla's water and lava buckets; a mod fluid's own bucket item, else Forge's universal bucket holding it (the
-     * modern bucket of the fluid once converted); empty for a fluid with neither a block nor a universal bucket.
+     * modern bucket of the fluid once converted) with the stack's tag; empty for a fluid with neither a block nor a universal bucket. Water and
+     * lava with a tag are not the plain ones: they need the universal bucket, which they have only when a mod asked for it.
      */
     public static ItemStack getFilledBucket(FluidStack fluidStack) {
         if (fluidStack == null || fluidStack.getFluid() == null) return ItemStack.EMPTY;
         Fluid fluid = fluidStack.getFluid();
-        if (fluid == FluidRegistry.WATER || "water".equals(fluid.getName())) return new ItemStack(Items.WATER_BUCKET);
-        if (fluid == FluidRegistry.LAVA || "lava".equals(fluid.getName())) return new ItemStack(Items.LAVA_BUCKET);
-        return org.kylebeep.legacyconnector.v1_12_2.bridge.FluidBridge1122.legacyFilledBucket(fluid);
+        boolean water = fluid == FluidRegistry.WATER || "water".equals(fluid.getName());
+        if (water || fluid == FluidRegistry.LAVA || "lava".equals(fluid.getName())) {
+            if (fluidStack.tag == null || fluidStack.tag.hasNoTags()) return new ItemStack(water ? Items.WATER_BUCKET : Items.LAVA_BUCKET);
+            if (!FluidRegistry.hasBucket(fluid)) return ItemStack.EMPTY;
+        }
+        return org.kylebeep.legacyconnector.v1_12_2.bridge.FluidBridge1122.legacyFilledBucket(fluidStack);
     }
 
     /** Forge's FluidBucketWrapper for the vanilla buckets: empty, water or lava, a bucket (1000 mB) at a time. */

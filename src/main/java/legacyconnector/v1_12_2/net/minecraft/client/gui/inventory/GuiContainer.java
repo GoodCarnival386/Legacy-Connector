@@ -186,6 +186,10 @@ public abstract class GuiContainer extends GuiScreen implements org.kylebeep.leg
         return pointX >= rectX - 1 && pointX < rectX + rectWidth + 1 && pointY >= rectY - 1 && pointY < rectY + rectHeight + 1;
     }
 
+    public final boolean mcc$pointInRegion(int x, int y, int w, int h, int mouseX, int mouseY) {
+        return isPointInRegion(x, y, w, h, mouseX, mouseY);
+    }
+
     protected Slot getSlotAtPosition(int x, int y) {
         for (Slot s : inventorySlots.inventorySlots) if (isMouseOverSlot(s, x, y) && s.isEnabled()) return s;
         return null;
@@ -314,6 +318,15 @@ public abstract class GuiContainer extends GuiScreen implements org.kylebeep.leg
     public void mcc$setSize(int xSize, int ySize) {
         this.xSize = xSize;
         this.ySize = ySize;
+    }
+
+    @Override
+    public void mcc$twinOf(legacyconnector.v1_12_2.net.minecraft.client.gui.GuiScreen view) {
+        super.mcc$twinOf(view);
+        if (view instanceof GuiContainer shown) {
+            mcc$setSize(shown.xSize, shown.ySize);
+            mcc$setOrigin(shown.guiLeft, shown.guiTop);
+        }
     }
 
     public void mcc$setOrigin(int left, int top) {

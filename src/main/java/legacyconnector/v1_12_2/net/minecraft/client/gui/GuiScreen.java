@@ -150,7 +150,7 @@ public class GuiScreen extends Gui implements GuiYesNoCallback {
                 selectedButton = b;
                 b.playPressSound(mc == null ? null : mc.getSoundHandler());
                 actionPerformed(b);
-                if (org.kylebeep.legacyconnector.v1_12_2.client.ClientGui1122.currentLegacyScreen() == this) {
+                if (mcc$isShown()) {
                     mcc$post(new legacyconnector.v1_12_2.net.minecraftforge.client.event.GuiScreenEvent.ActionPerformedEvent.Post(this, pre.getButton(), buttonList));
                 }
             }
@@ -196,6 +196,29 @@ public class GuiScreen extends Gui implements GuiYesNoCallback {
         this.itemRender = legacyconnector.v1_12_2.net.minecraft.client.renderer.RenderItem.mcc$instance();
         this.width = w;
         this.height = h;
+    }
+
+    /** What legacy mods see of the modern screen shown for this object, when a mod made one of the game's screens itself; see {@link #mcc$twinOf}. */
+    private java.lang.ref.WeakReference<GuiScreen> mcc$shownAs;
+
+    /**
+     * The game shows its own screen for this object, a mod's {@code new GuiOptions(...)}, and mods see that screen as {@code view}. In 1.12.2 the two were
+     * one: the mod's object gets the size, the renderers and the very button list of the view, so what the mod keeps works on what is shown.
+     */
+    public void mcc$twinOf(GuiScreen view) {
+        mcc$shownAs = new java.lang.ref.WeakReference<>(view);
+        mc = view.mc;
+        fontRenderer = view.fontRenderer;
+        itemRender = view.itemRender;
+        width = view.width;
+        height = view.height;
+        buttonList = view.buttonList;
+        labelList = view.labelList;
+    }
+
+    private boolean mcc$isShown() {
+        GuiScreen shown = org.kylebeep.legacyconnector.v1_12_2.client.ClientGui1122.currentLegacyScreen();
+        return shown == this || shown != null && mcc$shownAs != null && mcc$shownAs.get() == shown;
     }
 
     public void setGuiSize(int w, int h) {

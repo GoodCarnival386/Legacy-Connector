@@ -63,7 +63,7 @@ public class TileEntitySkull extends TileEntity implements ITickable, org.kylebe
         compound.setByte("SkullType", (byte) (skullType & 255));
         compound.setByte("Rot", (byte) (skullRotation & 255));
         if (playerProfile != null) {
-            compound.setString("ExtraType", playerProfile.getName() == null ? "" : playerProfile.getName());
+            compound.setTag("Owner", legacyconnector.v1_12_2.net.minecraft.nbt.NBTUtil.writeGameProfile(new NBTTagCompound(), playerProfile));
         }
         return compound;
     }
@@ -73,13 +73,16 @@ public class TileEntitySkull extends TileEntity implements ITickable, org.kylebe
         super.readFromNBT(compound);
         skullType = compound.getByte("SkullType");
         skullRotation = compound.getByte("Rot");
-        if (skullType == 3 && compound.hasKey("ExtraType", 8)) {
+        if (skullType == 3 && compound.hasKey("Owner", 10)) {
+            playerProfile = legacyconnector.v1_12_2.net.minecraft.nbt.NBTUtil.readGameProfileFromNBT(compound.getCompoundTag("Owner"));
+        } else if (skullType == 3 && compound.hasKey("ExtraType", 8)) {
             String s = compound.getString("ExtraType");
             if (!s.isEmpty()) {
                 playerProfile = new GameProfile(net.minecraft.Util.NIL_UUID, s);
                 updatePlayerProfile();
             }
         }
+        if (skullType == 3 && mcc$skull != null && playerProfile != null) mcc$skull.setOwner(new net.minecraft.world.item.component.ResolvableProfile(playerProfile));
     }
 
     /** The dragon head's jaw moves while it is powered. */

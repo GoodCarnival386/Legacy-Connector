@@ -189,7 +189,9 @@ public class Template {
     }
 
     /**
-     * Vanilla 1.12.2's second pass: each template block inside the box notifies its neighbours and its tile entity is marked changed. Only
+     * Vanilla 1.12.2's second pass: each template block inside the box notifies its neighbours and its tile entity is marked changed. What a block of
+     * the game did when a neighbour told it (half a door or bed broke, a torch without its wall fell) or worked out when it was looked at (fences, panes,
+     * stairs) is in its shape update today, so the neighbours get that as well, each once. Only
      * on the level's own thread with a live level: in a generation region (or a level read from a generator thread) the modern game does
      * no neighbour updates either, and the region's chunks are saved as generated. Positions whose neighbours are not loaded are skipped,
      * so no chunk is loaded for an update.
@@ -197,6 +199,7 @@ public class Template {
     private void notifyPlaced(World world, BlockPos origin, PlacementSettings placement, Block replaced, StructureBoundingBox box) {
         if (!mcc$liveThread(world.mcc$access())) return;
         var level = (net.minecraft.world.level.Level) world.mcc$access();
+        var shaped = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
         for (BlockInfo info : blocks) {
             Block block = info.blockState == null ? null : info.blockState.getBlock();
             if (block == null || replaced != null && replaced == block) continue;
@@ -205,11 +208,22 @@ public class Template {
             var p = new net.minecraft.core.BlockPos(at.getX(), at.getY(), at.getZ());
             if (!level.hasChunksAt(p.offset(-1, 0, -1), p.offset(1, 0, 1))) continue;
             world.notifyNeighborsRespectDebug(at, block, false);
+            for (var side : net.minecraft.core.Direction.values()) shape(level, p.relative(side), shaped);
             if (info.tileentityData != null) {
                 TileEntity te = world.getTileEntity(at);
                 if (te != null) te.markDirty();
             }
         }
+    }
+
+    /** The shape update of a block of the game (a mod's own block hears of its neighbour as 1.12.2 told it), unless it had it in this pass. */
+    private static void shape(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos at, it.unimi.dsi.fastutil.longs.LongSet done) {
+        if (level.isOutsideBuildHeight(at) || !done.add(at.asLong())) return;
+        var state = level.getBlockState(at);
+        if (state.isAir() || state.getBlock() instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockHostBase
+                || state.getBlock() instanceof net.minecraft.world.level.block.ObserverBlock) return; // the pass told no observers
+        var next = net.minecraft.world.level.block.Block.updateFromNeighbourShapes(state, level, at);
+        if (next != state) net.minecraft.world.level.block.Block.updateOrDestroy(state, next, level, at, 3);
     }
 
     /** Whether block updates may run on {@code access} from this thread: a level (not a generation region), on its own thread. */
@@ -476,6 +490,7 @@ public class Template {
         List<IBlockState> legacyStates = new ArrayList<>();
         for (int i = 0; i < palette.tagCount(); i++) legacyStates.add(mcc$state(palette.getCompoundTagAt(i)));
         List<net.minecraft.world.level.block.state.BlockState> modernStates = modernPalette(compound, palette.tagCount());
+        boolean old = !compound.hasKey("DataVersion") || compound.getInteger("DataVersion") < org.kylebeep.legacyconnector.v1_12_2.bridge.StructurePalette1122.FLATTENED;
         NBTTagList blockList = compound.getTagList("blocks", 10);
         for (int i = 0; i < blockList.tagCount(); i++) {
             NBTTagCompound b = blockList.getCompoundTagAt(i);
@@ -488,6 +503,12 @@ public class Template {
             String name = idx >= 0 && idx < palette.tagCount() ? mcc$lower(palette.getCompoundTagAt(idx).getString("Name")) : "";
             if (modernStates != null && idx >= 0 && idx < modernStates.size() && (name.startsWith("minecraft:") || name.indexOf(':') < 0)) {
                 info.mcc$modern = modernStates.get(idx);
+                if (old) {
+                    // what 1.12.2 kept in the tile entity and is a block or state of its own today: the kind of a skull, the colour of a bed or banner, ...
+                    var told = org.kylebeep.legacyconnector.v1_12_2.bridge.StructurePalette1122.placed(name, palette.getCompoundTagAt(idx).mcc$modern(),
+                            nbt == null ? null : nbt.mcc$modern());
+                    if (told != null) info.mcc$modern = told;
+                }
             }
             // a name no block has is air (NBTUtil.readBlockState asks the registry, whose default is air), and air is placed like any block
             if (state == null && info.mcc$modern == null) info.mcc$modern = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();

@@ -18,7 +18,7 @@ import net.minecraft.nbt.Tag;
  */
 public final class StructurePalette1122 {
     /** The first snapshot of 1.13 with flattened blocks: a template from it on has modern states. */
-    private static final int FLATTENED = 1451;
+    public static final int FLATTENED = 1451;
 
     private StructurePalette1122() {}
 
@@ -107,6 +107,7 @@ public final class StructurePalette1122 {
                 return floor ? state(SKULLS[type] + "_" + kind, "rotation", Integer.toString(turn)) : state(SKULLS[type] + "_wall_" + kind, "facing", facing);
             }
             case "minecraft:bed" -> {
+                if (!tile.contains("color")) return null; // red, as the fixer has it
                 int color = tile.getInt("color");
                 if (color < 0 || color > 15) return null;
                 CompoundTag bed = state(COLORS[color] + "_bed", "facing", facing);
@@ -122,6 +123,32 @@ public final class StructurePalette1122 {
                 return null;
             }
         }
+    }
+
+    /**
+     * The block a mod's own building places for a 1.12.2 palette entry whose tile entity told what it was, or null for any other. A block without
+     * its data has what a new tile entity had: a skeleton's skull, a black banner, an empty pot.
+     *
+     * @param name the entry's name in small letters
+     */
+    public static net.minecraft.world.level.block.state.BlockState placed(String name, CompoundTag entry, CompoundTag tile) {
+        String path = name.startsWith("minecraft:") ? name.substring(10) : name;
+        switch (path) {
+            case "skull", "bed", "standing_banner", "wall_banner", "flower_pot", "noteblock" -> {
+            }
+            default -> {
+                return null;
+            }
+        }
+        CompoundTag data = tile == null ? new CompoundTag() : tile;
+        CompoundTag state = path.equals("flower_pot") || path.equals("noteblock") ? plain(data) : null;
+        if (state == null && path.equals("flower_pot")) state = state("flower_pot", null, null);
+        if (state == null) {
+            CompoundTag named = entry.copy();
+            named.putString("Name", "minecraft:" + path);
+            state = kind(named, data);
+        }
+        return state == null ? null : NbtUtils.readBlockState(net.minecraft.core.registries.BuiltInRegistries.BLOCK.asLookup(), state);
     }
 
     /** The state of a flower pot's or note block's old tile entity, or null for any other. */

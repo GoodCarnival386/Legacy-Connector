@@ -104,6 +104,17 @@ class ModPotionTypes1122Test {
         assertTrue(BuiltInRegistries.POTION.holders().anyMatch(h -> h.is(ResourceLocation.fromNamespaceAndPath("typetest", "deep_frost"))));
     }
 
+    /** What the game multiplies the liquid's picture with: 1.12.2 tinted the potion, the thrown bottles and the arrow with the type's colour. */
+    @Test
+    void theItemsAreTintedWithItsColour() {
+        PotionType type = type("typetest", "tinted", new PotionType(new PotionEffect(effect("tinted", false), 600)));
+        for (Item item : List.of(Items.POTIONITEM, Items.SPLASH_POTION, Items.LINGERING_POTION, Items.TIPPED_ARROW)) {
+            var stack = bottle(item, type);
+            // the game's item colours read it from here (ItemColors itself asks the mod loader, which a test has none of)
+            assertEquals(RED, stack.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY).getColor() & 0xFFFFFF, stack.toString());
+        }
+    }
+
     @Test
     void theTagNamesItBothWays() {
         PotionType type = type("typetest", "tagged", new PotionType(new PotionEffect(effect("tagged_effect", true), 1)));

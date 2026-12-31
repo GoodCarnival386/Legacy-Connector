@@ -265,6 +265,7 @@ public class FontRenderer implements IResourceManagerReloadListener {
     }
 
     public int drawString(String text, int x, int y, int color, boolean shadow) {
+        enableAlpha(); // as 1.7.10 did first, whatever the text
         if (text == null) return 0;
         if (!mcc$bitmap) {
             // DragonAPI's font keys (the text of another font; DelegateFontRenderer hands keyed strings it has no font
@@ -289,7 +290,6 @@ public class FontRenderer implements IResourceManagerReloadListener {
             return font().drawInBatch(text, x, y, argb, shadow, pose.last().pose(), RenderContext.buffers(),
                     RenderContext.depthTest() ? Font.DisplayMode.NORMAL : Font.DisplayMode.SEE_THROUGH, 0, RenderContext.vertexLight());
         }
-        enableAlpha();
         resetStyles();
         int end;
         if (shadow) {

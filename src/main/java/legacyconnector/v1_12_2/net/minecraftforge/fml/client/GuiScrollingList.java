@@ -240,5 +240,6 @@ public abstract class GuiScrollingList {
     protected void drawGradientRect(int left, int top, int right, int bottom, int color1, int color2) {
         var gui = RenderContext.gui();
         if (gui != null) gui.fillGradient(left, top, right, bottom, color1, color2);
+        legacyconnector.v1_12_2.net.minecraft.client.gui.Gui.mcc$gradientDone();
     }
 }

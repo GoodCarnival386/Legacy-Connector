@@ -36,6 +36,16 @@ public class LegacyB173Screen extends AbstractContainerScreen<LegacyB173Menu> {
         return live() && !gui.mcc$drewSlots;
     }
 
+    /** Alone in its world, the game stands still while a screen that says so is open. */
+    @Override
+    public boolean isPauseScreen() {
+        try {
+            return live() && gui.shouldPause();
+        } catch (RuntimeException | LinkageError e) {
+            return false;
+        }
+    }
+
     private boolean live() {
         return gui != null && !failed;
     }
