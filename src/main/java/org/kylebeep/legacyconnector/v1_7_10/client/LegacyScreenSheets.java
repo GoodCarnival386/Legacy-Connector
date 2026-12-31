@@ -81,6 +81,12 @@ final class LegacyScreenSheets {
     static NativeImage compose(String path) {
         if (path.equals(LegacyGuiTextures.TRADING)) return trading();
         Layout layout = LAYOUTS.get(path);
+        if (path.equals(LegacyGuiTextures.ACHIEVEMENT)) {
+            // today's game has no file of this name: one that is not the layer's own is a mod's or a pack's, drawn for the old screen
+            byte[] found = SheetArt.textureBytes(path);
+            NativeImage own = found == null || java.util.Arrays.equals(found, LegacyGuiTextures.shipped(path)) ? null : SheetArt.image(found);
+            if (own != null) return own;
+        }
         return SheetArt.compose(256, 256, 1, sheet -> {
             if (layout.base != null) sheet.putTexture(layout.base, 0, 0);
             for (Place place : layout.places) sheet.put(place.sprite, place.x, place.y);
@@ -90,6 +96,10 @@ final class LegacyScreenSheets {
     /** {@link LegacyGuiTextures#tradingSheet} of the packs' art. */
     private static NativeImage trading() {
         String window = "textures/gui/container/villager.png";
+        // a square picture has the layout of before 1.14, when the sheet was not yet twice as wide as high: it is the old sheet itself
+        NativeImage packs = SheetArt.image(SheetArt.textureBytes(window));
+        if (packs != null && packs.getWidth() == packs.getHeight()) return packs;
+        if (packs != null) packs.close();
         return SheetArt.compose(256, 256, 1, sheet -> {
             sheet.putArea(window, 0, 0, 4, 166, 0, 0, 4, 166);
             sheet.putArea(window, 104, 0, 172, 166, 4, 0, 172, 166);

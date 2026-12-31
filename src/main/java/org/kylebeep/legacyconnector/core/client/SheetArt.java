@@ -175,10 +175,29 @@ public final class SheetArt {
 
     /** The sprite as the chosen packs have it, or null. */
     public static NativeImage read(String sprite) {
-        var resource = Minecraft.getInstance().getResourceManager().getResource(file(sprite));
+        return image(bytes(file(sprite)));
+    }
+
+    /** The file of a texture that is no sprite as the chosen packs have it, or null. */
+    public static byte[] textureBytes(String path) {
+        return bytes(ResourceLocation.withDefaultNamespace(path));
+    }
+
+    private static byte[] bytes(ResourceLocation file) {
+        var resource = Minecraft.getInstance().getResourceManager().getResource(file);
         if (resource.isEmpty()) return null;
         try (InputStream in = resource.get().open()) {
-            return NativeImage.read(in);
+            return in.readAllBytes();
+        } catch (IOException | RuntimeException e) {
+            return null;
+        }
+    }
+
+    /** The picture in {@code png}, the caller's to close; null for none or a damaged one. */
+    public static NativeImage image(byte[] png) {
+        if (png == null) return null;
+        try {
+            return NativeImage.read(new java.io.ByteArrayInputStream(png));
         } catch (IOException | RuntimeException e) {
             return null;
         }

@@ -54,11 +54,18 @@ class SheetArtTest {
 
     /** A game with the real art, the sprites named {@code larger} drawn at {@code times} their size. */
     private static void with(int times, Set<String> larger, Body body) throws Exception {
+        with(times, larger, java.util.Map.of(), body);
+    }
+
+    /** @param files more files of the packs, by their path */
+    private static void with(int times, Set<String> larger, java.util.Map<String, byte[]> files, Body body) throws Exception {
         try (RunningGame game = new RunningGame()) {
             Allocated.set(game.minecraft, Minecraft.class, "vanillaPackResources", vanilla);
             Allocated.set(game.minecraft, Minecraft.class, "resourceManager", new ReloadableResourceManager(PackType.CLIENT_RESOURCES) {
                 @Override
                 public Optional<Resource> getResource(ResourceLocation file) {
+                    byte[] more = files.get(file.getPath());
+                    if (more != null) return Optional.of(new Resource(vanilla, () -> new ByteArrayInputStream(more)));
                     var own = vanilla.getResource(PackType.CLIENT_RESOURCES, file);
                     if (own == null) return Optional.empty();
                     if (larger.stream().noneMatch(name -> file.getPath().equals("textures/gui/sprites/" + name + ".png"))) return Optional.of(new Resource(vanilla, own));
@@ -178,6 +185,53 @@ class SheetArtTest {
         });
         plain.values().forEach(NativeImage::close);
         large.values().forEach(NativeImage::close);
+    }
+
+    private static final String ACHIEVEMENT = "textures/gui/achievement/achievement_background.png", VILLAGER = "textures/gui/container/villager.png";
+
+    private static byte[] painted(int width, int height) throws IOException {
+        try (NativeImage image = new NativeImage(NativeImage.Format.RGBA, width, height, true)) {
+            for (int y = 0; y < height; y++) for (int x = 0; x < width; x++) image.setPixelRGBA(x, y, 0xFF000000 | x * 31 + y * 7919 & 0xFFFFFF);
+            return image.asByteArray();
+        }
+    }
+
+    /** What the packs hold under a sheet's old name, bound by it. */
+    private static NativeImage bound(String path, java.util.Map<String, byte[]> files) throws Exception {
+        var made = new NativeImage[1];
+        with(2, Set.of("toast/advancement", "container/villager/out_of_stock"), files, () -> {
+            try (AutoCloseable sheets = ComposedSheets.forTests((at, image) -> made[0] = image)) {
+                org.kylebeep.legacyconnector.v1_7_10.client.TextureLocations.modern("minecraft", path);
+            }
+        });
+        assertNotNull(made[0], path);
+        return made[0];
+    }
+
+    /** A mod's or pack's picture made for the old screen is drawn as it is. */
+    @Test
+    void picturesInTheOldLayoutStayAsTheyAre() throws Exception {
+        for (int size : new int[] {256, 512}) for (String path : new String[] {ACHIEVEMENT, VILLAGER}) {
+            byte[] old = painted(size, size);
+            try (NativeImage plain = NativeImage.read(new ByteArrayInputStream(old)); NativeImage sheet = bound(path, java.util.Map.of(path, old))) {
+                same(plain, sheet, 1, path + " of " + size);
+            }
+        }
+    }
+
+    /** The achievement picture the layer ships itself under the old name is no pack's, and a trading window in today's layout is still taken apart. */
+    @Test
+    void theLayersOwnPictureAndTodaysLayoutAreComposed() throws Exception {
+        var shipped = new java.util.HashMap<String, java.util.function.Supplier<byte[]>>();
+        org.kylebeep.legacyconnector.v1_7_10.client.LegacyScreensForTests.shipped(shipped, vanilla);
+        byte[] own = shipped.get("assets/minecraft/" + ACHIEVEMENT).get();
+        try (NativeImage plain = NativeImage.read(new ByteArrayInputStream(own)); NativeImage sheet = bound(ACHIEVEMENT, java.util.Map.of(ACHIEVEMENT, own))) {
+            same(plain, sheet, 2, "the pack's larger toast makes the sheet larger");
+        }
+        try (NativeImage today = NativeImage.read(new ByteArrayInputStream(painted(512, 256))); NativeImage sheet = bound(VILLAGER, java.util.Map.of(VILLAGER, painted(512, 256)))) {
+            assertEquals(512, sheet.getWidth());
+            assertEquals(today.getPixelRGBA(110, 5), sheet.getPixelRGBA(20, 10), "from the right of the list of trades");
+        }
     }
 
     private static final String[] SHEETS = {"enchanting", "/gui/furnace.png", "/gui/gui.png", "/gui/icons.png"};

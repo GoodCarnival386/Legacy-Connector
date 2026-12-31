@@ -115,6 +115,14 @@ public final class LegacyGuiTextures {
         }
     }
 
+    /** The file the layer ships for one of {@link LegacyScreenSheets#LAYOUTS}, or null. */
+    static byte[] shipped(String target) {
+        Map<String, Supplier<byte[]>> out = new java.util.HashMap<>();
+        compose(out, LegacySprites::vanillaTexture, target, LegacyScreenSheets.LAYOUTS.get(target));
+        var file = out.get("assets/minecraft/" + target);
+        return file == null ? null : file.get();
+    }
+
     private static void compose(Map<String, Supplier<byte[]>> out, java.util.function.Function<String, byte[]> vanilla, String target, LegacyScreenSheets.Layout layout) {
         try {
             BufferedImage sheet = new BufferedImage(256, 256, BufferedImage.TYPE_INT_ARGB);
