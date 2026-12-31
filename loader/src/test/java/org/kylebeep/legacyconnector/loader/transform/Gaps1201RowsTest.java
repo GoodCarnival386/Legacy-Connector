@@ -115,6 +115,12 @@ class Gaps1201RowsTest implements Opcodes {
 
     /** The one call left of {@code super.name()} in a class whose parent belongs to a library nobody has. */
     private static MethodInsnNode superThroughUnknown(String name, String desc) {
+        List<MethodInsnNode> calls = callsThroughUnknown(name, desc);
+        assertEquals(1, calls.size(), name);
+        return calls.get(0);
+    }
+
+    private static List<MethodInsnNode> callsThroughUnknown(String name, String desc) {
         ClassNode n = cls("test/OfALibrary", "absent/library/Base");
         MethodNode m = new MethodNode(ACC_PUBLIC, "ask", "()V", null, null);
         m.instructions.add(new VarInsnNode(ALOAD, 0));
@@ -128,8 +134,7 @@ class Gaps1201RowsTest implements Opcodes {
         apply(n);
         List<MethodInsnNode> calls = new ArrayList<>();
         for (AbstractInsnNode in : m.instructions) if (in instanceof MethodInsnNode c) calls.add(c);
-        assertEquals(1, calls.size(), name);
-        return calls.get(0);
+        return calls;
     }
 
     @Test
@@ -140,9 +145,13 @@ class Gaps1201RowsTest implements Opcodes {
             assertEquals(INVOKESPECIAL, call.getOpcode(), c[0]);
             assertEquals("absent/library/Base", call.owner, c[0]);
         }
-        for (String[] c : new String[][] {{"getMyRidingOffset", "()D"}, {"getGravity", "()F"}}) {
-            assertEquals(INVOKESTATIC, superThroughUnknown(c[0], c[1]).getOpcode(), c[0]);
-        }
+        assertEquals(INVOKESTATIC, superThroughUnknown("getMyRidingOffset", "()D").getOpcode());
+        // the parent, whatever it is, answers as getDefaultGravity() now
+        List<MethodInsnNode> gravity = callsThroughUnknown("getGravity", "()F");
+        assertEquals(2, gravity.size());
+        assertEquals(INVOKESPECIAL, gravity.get(0).getOpcode());
+        assertEquals("absent/library/Base.getDefaultGravity()D", gravity.get(0).owner + "." + gravity.get(0).name + gravity.get(0).desc);
+        assertEquals("gravityAsFloat", gravity.get(1).name);
     }
 
     @Test
