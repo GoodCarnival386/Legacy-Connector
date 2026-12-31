@@ -25,7 +25,7 @@ import org.kylebeep.legacyconnector.GameForTests;
 class AchievementEvent1710Test {
     @BeforeAll
     static void boot() {
-        GameForTests.boot();
+        GameForTests.entities();
     }
 
     public static final class Refusing {
