@@ -158,14 +158,18 @@ class ChunkTiles1122Test {
     void thoseMarkedForRemovalStayInTheChunk() throws Exception {
         var level = BlocksLevel.of(Map.of(CHEST, Blocks.CHEST.defaultBlockState(), FURNACE, Blocks.FURNACE.defaultBlockState())).withServer();
         Allocated.set(level, net.minecraft.world.level.Level.class, "thread", Thread.currentThread());
+        Allocated.set(level, net.minecraft.server.level.ServerLevel.class, "capListenerHolder", new net.neoforged.neoforge.capabilities.CapabilityListenerHolder());
         World here = new World(level) {};
         map();
         var before = Map.copyOf(tiles);
         LevelChunk chunk = filled(level.getChunkSource().getChunkNow(0, 0), level); // the one the level finds them in
         for (var tile : tiles.values()) tile.setLevel(level);
         assertSame(tiles.get(CHEST), level.getBlockEntity(CHEST));
-        here.markTileEntitiesInChunkForRemoval(Chunk.mcc$of(here, chunk));
-        assertEquals(before, tiles);
+        try {
+            here.markTileEntitiesInChunkForRemoval(Chunk.mcc$of(here, chunk));
+        } finally {
+            assertEquals(before, tiles, "what the chunk holds");
+        }
         assertSame(before.get(CHEST), level.getBlockEntity(CHEST));
         assertEquals(false, tiles.get(CHEST).isRemoved());
         assertEquals(7, ((ChestBlockEntity) tiles.get(CHEST)).getItem(4).getCount());
