@@ -11,14 +11,14 @@ import org.slf4j.LoggerFactory;
 
 /**
  * What the old versions kept in {@code level.dat} for mods and the modern game does not: game rules mods add ({@code Data.GameRules}), 1.12.2's tag for each
- * dimension ({@code Data.DimensionData}), the dimension numbers ever used ({@code DimensionData} in Forge's own compound) and the compound of each coremod that is a
- * {@code WorldAccessContainer} (beside {@code Data}, under its mod id). The first three are written under {@link #KEY}, the last where Forge had it. A world
+ * dimension ({@code Data.DimensionData}), the dimension numbers ever used ({@code DimensionData} in Forge's own compound), the numbers old mods know modern dimensions by, and the compound of each coremod that is a
+ * {@code WorldAccessContainer} (beside {@code Data}, under its mod id). All but the last are written under {@link #KEY}, the last where Forge had it. A world
  * last saved by the old version itself is read from Forge's places.
  */
 public final class WorldNotes {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/WorldNotes");
     static final String KEY = "legacyconnector_world";
-    private static final String RULES = "GameRules", DIMENSIONS = "DimensionData", USED = "UsedDimensions";
+    private static final String RULES = "GameRules", DIMENSIONS = "DimensionData", USED = "UsedDimensions", MODERN = "ModernDimensions";
 
     /** A version's part in the reading and writing of a world. */
     public interface Lane {
@@ -27,6 +27,13 @@ public final class WorldNotes {
 
         default int[] usedDimensions() {
             return new int[0];
+        }
+
+        /** The numbers modern dimensions have for its mods in the world that opens, by dimension key; empty when it does not say. */
+        default void modernDimensions(Map<String, Integer> numbers) {}
+
+        default Map<String, Integer> modernDimensions() {
+            return Map.of();
         }
 
         /** Before the first level is made; {@code file}: all of {@code level.dat}, as it was read. */
@@ -128,6 +135,7 @@ public final class WorldNotes {
         Path world;
         Map<String, Lane> lanes;
         Map<String, int[]> used = new HashMap<>();
+        Map<String, Map<String, Integer>> modern = new HashMap<>();
         synchronized (WorldNotes.class) {
             root = file;
             file = null;
@@ -136,11 +144,16 @@ public final class WorldNotes {
             for (String version : lanes.keySet()) {
                 CompoundTag all = notes.getCompound(USED);
                 if (all.contains(version, Tag.TAG_INT_ARRAY)) used.put(version, all.getIntArray(version));
+                CompoundTag numbers = notes.getCompound(MODERN).getCompound(version);
+                Map<String, Integer> given = new TreeMap<>();
+                for (String key : numbers.getAllKeys()) if (numbers.contains(key, Tag.TAG_INT)) given.put(key, numbers.getInt(key));
+                modern.put(version, given);
             }
         }
         lanes.forEach((version, lane) -> {
             try {
                 lane.usedDimensions(used.get(version));
+                lane.modernDimensions(modern.get(version));
                 if (root != null) lane.read(root, world);
             } catch (RuntimeException | LinkageError e) {
                 LOG.error("The data of {} mods in level.dat could not be given to them", version, e);
@@ -164,8 +177,12 @@ public final class WorldNotes {
         if (running) lanes.forEach((version, lane) -> {
             try {
                 int[] ids = lane.usedDimensions();
+                CompoundTag numbers = new CompoundTag();
+                lane.modernDimensions().forEach(numbers::putInt);
                 synchronized (WorldNotes.class) {
                     if (ids.length > 0) used().putIntArray(version, ids);
+                    if (numbers.isEmpty()) child(notes, MODERN).remove(version);
+                    else child(notes, MODERN).put(version, numbers);
                 }
                 lane.write().forEach((mod, tag) -> {
                     if (root.contains(mod)) LOG.error("The data of the coremod {} is not saved: level.dat has something else of that name", mod);

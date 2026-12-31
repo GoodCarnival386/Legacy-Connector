@@ -66,6 +66,19 @@ answer of its own (`LegacyChunkGenerator.findNearestMapStructure`): the vanilla 
 request (modern mods'), providers without an answer of their own and maps that skip known structures (explorer maps) use the modern
 locator; a provider whose answer falls back to its parent's reaches the modern locator, never itself again (`locateNatively`).
 
+## Modern dimensions and 1.12.2 mods
+
+1.12.2 mods know a dimension by its number only, so each modern mod's dimension has one for them (`ModernNumbers1122`): a free number from 2 up, in the order
+of the dimensions' names when a world is opened for the first time. `level.dat` remembers the numbers (`legacyconnector_world.ModernDimensions`), so a mod
+that saved one still means the same dimension after other mods were added, and the number of a dimension whose mod is missing is not given to another.
+`dimensions.modernNumbers` lists fixed ones, for mods whose files name a dimension by number, and wins over what a world remembers. A 1.12.2 mod's own
+registration wins over both.
+
+`DimensionManager.isDimensionRegistered` answers true for the running server's modern dimensions, as Forge did for every world a mod could see; `getIDs` and
+`getStaticDimensionIDs` list the dimensions of 1.12.2 mods and the game's three only.
+
+The client of a dedicated server counts for itself: there only listed numbers are sure to be the server's.
+
 ## Dimension names
 
 Legacy dimensions are numbers. A dimension the shipped list or `dimensions.names` in `config/legacyconnector.properties` names

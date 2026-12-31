@@ -1,0 +1,149 @@
+package org.kylebeep.legacyconnector.core;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.nio.file.Path;
+import java.util.Set;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+import legacyconnector.v1_12_2.net.minecraft.world.DimensionType;
+import legacyconnector.v1_12_2.net.minecraftforge.common.DimensionManager;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.kylebeep.legacyconnector.GameForTests;
+import org.kylebeep.legacyconnector.v1_12_2.bridge.OriginalBlocks1122;
+import org.kylebeep.legacyconnector.v1_12_2.bridge.WorldNotes1122;
+import org.kylebeep.legacyconnector.v1_12_2.dimension.Dimensions1122;
+
+/** What a 1.12.2 mod is told of a modern mod's dimension, and that its number is saved with the world. */
+class ModernDimensionNumbersTest {
+    private static final Path WORLD = Path.of("saves", "numbers");
+    private final Predicate<String> installed = WorldNotes.installed;
+    private final Predicate<Path> there = WorldNotes.there;
+    private final Supplier<Set<ResourceLocation>> levels = DimensionManager.mcc$levels;
+
+    @BeforeAll
+    static void boot() {
+        GameForTests.boot();
+    }
+
+    @BeforeEach
+    void start() {
+        WorldNotes.installed = version -> true;
+        WorldNotes.there = world -> true;
+        WorldNotes.clear();
+        WorldNotes.lane("1.12.2", new WorldNotes1122());
+        WorldStateReset.serverStopped();
+    }
+
+    @AfterEach
+    void end() {
+        DimensionManager.mcc$levels = levels;
+        WorldStateReset.serverStopped();
+        WorldNotes.clear();
+        WorldNotes.installed = installed;
+        WorldNotes.there = there;
+        DimensionManager.mcc$used(null);
+    }
+
+    private static void server(String... dimensions) {
+        Set<ResourceLocation> keys = Stream.of(dimensions).map(ResourceLocation::parse).collect(Collectors.toSet());
+        DimensionManager.mcc$levels = () -> keys;
+    }
+
+    private static int number(String dimension) {
+        return DimensionManager.mcc$idOf(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(dimension)));
+    }
+
+    /** The player quits, the server saves and stops, and the world is opened again. */
+    private static CompoundTag reopen(String... dimensions) {
+        CompoundTag file = new CompoundTag();
+        file.put("Data", new CompoundTag());
+        WorldStateReset.clientLoggedOut();
+        WorldNotes.onLevelWrite(file, WORLD, true);
+        WorldStateReset.serverStopped();
+        WorldNotes.clear();
+        WorldNotes.onLevelRead(file.copy(), WORLD);
+        server(dimensions);
+        WorldNotes.onServerStarting();
+        return file;
+    }
+
+    @Test
+    void aNumberStaysWhenAnotherModIsAddedAndWhileItsModIsMissing() {
+        server("mod:mars", "mod:moon");
+        int mars = number("mod:mars"), moon = number("mod:moon");
+        assertNotEquals(mars, moon);
+        reopen("aaa:alpha", "mod:mars", "mod:moon");
+        int alpha = number("aaa:alpha");
+        assertEquals(mars, number("mod:mars"));
+        assertEquals(moon, number("mod:moon"));
+        reopen("aaa:alpha", "bbb:beta");
+        assertFalse(Set.of(mars, moon, alpha).contains(number("bbb:beta")));
+        assertFalse(DimensionManager.isDimensionRegistered(mars), "its mod is missing");
+        reopen("aaa:alpha", "bbb:beta", "mod:mars");
+        assertEquals(mars, number("mod:mars"));
+        assertTrue(DimensionManager.isDimensionRegistered(mars));
+    }
+
+    /** The mods' numbers differ from each other also in a world where nobody asked before it was saved. */
+    @Test
+    void theNumbersAreSavedWithoutAnybodyAskingForThem() {
+        server("mod:mars");
+        CompoundTag saved = reopen("mod:mars").getCompound(WorldNotes.KEY).getCompound("ModernDimensions").getCompound("1.12.2");
+        assertEquals(Set.of("mod:mars"), saved.getAllKeys());
+        assertEquals(number("mod:mars"), saved.getInt("mod:mars"));
+    }
+
+    @Test
+    void aModernDimensionIsRegisteredForModsAndNoModsOwnForTheLayer() {
+        Integer[] listed = DimensionManager.getStaticDimensionIDs();
+        server("mod:mars");
+        int mars = number("mod:mars");
+        assertTrue(DimensionManager.isDimensionRegistered(mars));
+        assertFalse(DimensionManager.isDimensionRegistered(mars + 1));
+        assertTrue(DimensionManager.isDimensionRegistered(0));
+        assertFalse(DimensionManager.mcc$ownRegistered(mars));
+        assertTrue(DimensionManager.mcc$ownRegistered(-1));
+        assertNull(new OriginalBlocks1122().dimensionKey(mars), "no key of a 1.12.2 mod's dimension, so no level is made for it");
+        assertNull(Dimensions1122.idOf(ResourceLocation.parse("mod:mars")));
+        assertFalse(Dimensions1122.modDimensions().containsKey(mars));
+        assertArrayEquals(listed, DimensionManager.getStaticDimensionIDs());
+        assertTrue(DimensionManager.getNextFreeDimId() != mars);
+        DimensionManager.mcc$levels = () -> null;
+        assertFalse(DimensionManager.isDimensionRegistered(mars), "no server");
+    }
+
+    @Test
+    void aModThatRegistersTheNumberGetsItAndKeepsIt() {
+        server("mod:mars");
+        int mars = number("mod:mars");
+        DimensionManager.registerDimension(mars, DimensionType.NETHER);
+        try {
+            int other = number("mod:mars");
+            assertNotEquals(mars, other);
+            assertTrue(DimensionManager.mcc$ownRegistered(mars));
+            assertTrue(DimensionManager.isDimensionRegistered(other));
+            // the next start: the mod registers its dimension again only after the numbers were asked for
+            DimensionManager.unregisterDimension(mars);
+            reopen("aaa:alpha", "mod:mars");
+            assertNotEquals(mars, number("aaa:alpha"));
+            assertFalse(DimensionManager.isDimensionRegistered(mars), "free for its mod");
+        } finally {
+            if (DimensionManager.mcc$ownRegistered(mars)) DimensionManager.unregisterDimension(mars);
+        }
+    }
+}
