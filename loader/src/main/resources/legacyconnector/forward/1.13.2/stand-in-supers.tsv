@@ -45,3 +45,10 @@ org/kylebeep/legacyconnector/v1_13_2/migrate/OnFireProperty1132$Serializer	org/k
 org/kylebeep/legacyconnector/v1_13_2/client/SecondPassModel1132	java/lang/Object
 org/kylebeep/legacyconnector/v1_13_2/world/AreaDimension1132	java/lang/Object
 org/kylebeep/legacyconnector/v1_13_2/world/BiomeCache1132	java/lang/Object
+org/kylebeep/legacyconnector/v1_13_2/world/Carver1132	net/minecraft/world/level/levelgen/carver/WorldCarver
+org/kylebeep/legacyconnector/v1_13_2/world/WorldCarver1132	org/kylebeep/legacyconnector/v1_13_2/world/Carver1132
+org/kylebeep/legacyconnector/v1_13_2/world/CaveWorldCarver1132	org/kylebeep/legacyconnector/v1_13_2/world/WorldCarver1132
+org/kylebeep/legacyconnector/v1_13_2/world/CanyonWorldCarver1132	org/kylebeep/legacyconnector/v1_13_2/world/WorldCarver1132
+org/kylebeep/legacyconnector/v1_13_2/world/NetherCaveWorldCarver1132	org/kylebeep/legacyconnector/v1_13_2/world/CaveWorldCarver1132
+org/kylebeep/legacyconnector/v1_13_2/world/UnderwaterCanyonWorldCarver1132	org/kylebeep/legacyconnector/v1_13_2/world/CanyonWorldCarver1132
+org/kylebeep/legacyconnector/v1_13_2/world/UnderwaterCaveWorldCarver1132	org/kylebeep/legacyconnector/v1_13_2/world/CaveWorldCarver1132

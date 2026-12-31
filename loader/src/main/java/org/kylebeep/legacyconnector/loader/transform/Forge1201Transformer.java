@@ -1732,6 +1732,8 @@ public final class Forge1201Transformer {
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) viaCalls += ModJarUrls1165Pass.apply(node);
                 // 1.13.2: instanceof IAnimal, a marker 1.14 dropped
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.Y0_1132)) viaCalls += Animal1132Pass.apply(node);
+                // up to 1.16.5: a mod's own file asked for through the system class loader
+                if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) viaCalls += SystemResources1165Pass.apply(node);
                 // 1.13.2: a mod's own loot entry
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.Y0_1132)) viaCalls += LootEntry1132Pass.apply(node);
                 // 1.13.2 to 1.15.2: a mod's own phantom, patrol, cat or siege spawner put into the overworld's generator
@@ -1772,6 +1774,8 @@ public final class Forge1201Transformer {
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.A0_1152)) viaCalls += BlockOverrides1152Pass.apply(node, hierarchy);
                 // 1.16.5: renderer constructors take a provider context instead of the dispatcher
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) viaCalls += RendererContext1165Pass.apply(node, hierarchy);
+                // 1.13.2: a mod's own subclass of the abstract carver, whose methods took the world (before 1.16.5's rule for the same class)
+                if (ForwardStage.chainFrom(source).contains(ForwardStage.Y0_1132)) viaCalls += Carver1132Pass.apply(node);
                 // 1.16.5: a mod's carver keeps its 1.16 hooks, on a stand-in super class; configured(config) takes 1.16's configuration
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) viaCalls += Carver1165Pass.apply(node, hierarchy);
                 // 1.13.2: a mod's own particle keeps 1.13's members (layer number, sprite, drawing itself), on a stand-in super class
