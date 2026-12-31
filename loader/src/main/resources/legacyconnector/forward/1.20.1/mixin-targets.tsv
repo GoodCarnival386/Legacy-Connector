@@ -1945,3 +1945,11 @@ M	net/neoforged/neoforge/registries/NeoForgeRegistryCallbacks$PoiTypeCallbacks	o
 M	net/neoforged/neoforge/registries/NeoForgeRegistryCallbacks$PoiTypeCallbacks	onClear	(Llegacyconnector/v1_20_1/net/minecraftforge/registries/IForgeRegistryInternal;Llegacyconnector/v1_20_1/net/minecraftforge/registries/RegistryManager;)V	(Lnet/minecraft/core/Registry;Z)V	RegistryCallbacks1201.handle@0,RegistryCallbacks1201.running@
 # the end of the client's loading: it told whether it had put up a screen with errors or warnings; 1.21.1 hands back what to do next
 M	net/neoforged/neoforge/client/loading/ClientModLoader	completeModLoading	()Z	(Ljava/lang/Runnable;)Ljava/lang/Runnable;		Z	retOld=LoadingEnd1201.hasScreen,retNew=LoadingEnd1201.next
+# LivingEntity.knockback took a float strength until 1.16.5, and the attacker before it until 1.15.2 (gone from the call: the last one who hurt the entity)
+M	net/minecraft/world/entity/LivingEntity	knockback	(FDD)V	(DDD)V	org/kylebeep/legacyconnector/v1_16_5/migrate/Misc1165.strength@0,1,2		rewrap0=org/kylebeep/legacyconnector/v1_16_5/migrate/Misc1165.withStrength
+M	net/minecraft/world/entity/LivingEntity	knockback	(Lnet/minecraft/world/entity/Entity;FDD)V	(DDD)V	org/kylebeep/legacyconnector/v1_15_2/migrate/EntityMembers1152.attacker@this,org/kylebeep/legacyconnector/v1_16_5/migrate/Misc1165.strength@0,1,2		rewrap1=org/kylebeep/legacyconnector/v1_16_5/migrate/Misc1165.withStrength
+A	net/minecraft/world/entity/LivingEntity	knockback	(FDD)V	knockback	(DDD)V
+A	net/minecraft/world/entity/LivingEntity	knockback	(Lnet/minecraft/world/entity/Entity;FDD)V	knockback	(DDD)V
+# ServerLevel ran a scheduled tick from its TickNextTickData until 1.17.1; 1.18 hands over its place and its block or fluid
+M	net/minecraft/server/level/ServerLevel	tickBlock	(Lorg/kylebeep/legacyconnector/v1_17_1/migrate/TickNextTickData1171;)V	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/Block;)V	org/kylebeep/legacyconnector/v1_17_1/migrate/ServerTickList1171.runningBlock@0+1
+M	net/minecraft/server/level/ServerLevel	tickLiquid	(Lorg/kylebeep/legacyconnector/v1_17_1/migrate/TickNextTickData1171;)V	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/material/Fluid;)V	org/kylebeep/legacyconnector/v1_17_1/migrate/ServerTickList1171.runningFluid@0+1		name=tickFluid
