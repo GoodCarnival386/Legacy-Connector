@@ -135,7 +135,8 @@ public final class Client1710 {
             var renderer = event.getSkin(skin);
             if (renderer instanceof net.minecraft.client.renderer.entity.player.PlayerRenderer player) {
                 player.addLayer(new LegacyArmorLayer(player));
-                player.addLayer(new LegacyPlayerSpecialsLayer(player));
+                player.layers.add(0, new LegacyPlayerSpecialsLayer(player, true));
+                player.addLayer(new LegacyPlayerSpecialsLayer(player, false));
             }
         }
         for (var type : event.getEntityTypes()) {
@@ -175,8 +176,9 @@ public final class Client1710 {
             var builtIn = legacyconnector.v1_7_10.cpw.mods.fml.client.registry.RenderingRegistry.mcc$blockHandler(renderId) == null
                     ? VanillaBlockRenderers.forBlock(block, renderId) : null;
             boolean own = builtIn != null || legacyconnector.v1_7_10.cpw.mods.fml.client.registry.RenderingRegistry.mcc$blockHandler(renderId) != null;
-            // a block its generated model shows: a coremod may still draw it (1.7.10 asked in front of every render type but -1)
-            if (!own && (renderId == -1 || !org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesBlockRender.BLOCK_DRAWN.active())) continue;
+            // a block its generated model shows, but not everywhere
+            var inFront = own ? null : VanillaBlockRenderers.inFront(block, renderId);
+            if (!own && inFront == null) continue;
             var states = familyStates(block.mcc$modern);
             if (block.mcc$modern instanceof org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter a && a.deepVariant() != null) {
                 states.addAll(familyStates(a.deepVariant().block())); // the deepslate ore variant is drawn by the same handler
@@ -186,7 +188,7 @@ public final class Client1710 {
                 var original = models.get(location);
                 if (original == null || original instanceof IsbrhBlockModel || original instanceof DispatchedBlockModel) continue;
                 if (!own) {
-                    models.put(location, new DispatchedBlockModel(original, block, renderId));
+                    models.put(location, new DispatchedBlockModel(original, block, renderId, inFront));
                     continue;
                 }
                 var model = IsbrhBlockModel.create(original, block, renderId, builtIn);
@@ -318,6 +320,15 @@ public final class Client1710 {
         };
         IClientItemExtensions custom = new IClientItemExtensions() {
             private BlockEntityWithoutLevelRenderer renderer;
+
+            // 1.7.10 turned a sword across the view while it blocked; the game has no such pose
+            @Override
+            public boolean applyForgeHandTransform(com.mojang.blaze3d.vertex.PoseStack pose, net.minecraft.client.player.LocalPlayer player,
+                    net.minecraft.world.entity.HumanoidArm arm, net.minecraft.world.item.ItemStack stack, float partialTick, float equip, float swing) {
+                if (!SwordBlock1710.blocking(player, arm, stack)) return false;
+                SwordBlock1710.firstPerson(pose, arm == net.minecraft.world.entity.HumanoidArm.RIGHT ? 1 : -1, equip, swing);
+                return true;
+            }
 
             @Override
             public BlockEntityWithoutLevelRenderer getCustomRenderer() {

@@ -92,6 +92,17 @@ public final class PackPaths1201 {
         return directory == null ? null : toLegacy(directory);
     }
 
+    /**
+     * The namespaces of a pack that takes them from the mod list: Forge itself was a mod there, {@code forge}, and {@code neoforge} stands in that place
+     * now. Without it the game never asks such a pack for its {@code forge:} tags.
+     */
+    public static java.util.Set<String> namespaces(java.util.Set<String> own) {
+        if (own == null || !own.contains("neoforge") || own.contains("forge")) return own;
+        java.util.Set<String> out = new java.util.LinkedHashSet<>(own);
+        out.add("forge");
+        return out;
+    }
+
     public static ResourceLocation location(PackType type, ResourceLocation loc) {
         return type == PackType.SERVER_DATA ? ResourceLocation.fromNamespaceAndPath(loc.getNamespace(), toLegacy(loc.getPath())) : loc;
     }

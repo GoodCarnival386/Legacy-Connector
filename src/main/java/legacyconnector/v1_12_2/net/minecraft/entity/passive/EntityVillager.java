@@ -400,7 +400,7 @@ public class EntityVillager extends EntityAgeable implements INpc, IMerchant {
         ItemStack stack = itemEntity.getItem();
         if (!canVillagerPickupItem(stack.getItem())) return;
         ItemStack rest = villagerInventory.addItem(stack);
-        if (rest.isEmpty()) itemEntity.setDead();
+        if (rest.isEmpty()) itemEntity.mcc$taken();
         else stack.setCount(rest.getCount());
     }
 

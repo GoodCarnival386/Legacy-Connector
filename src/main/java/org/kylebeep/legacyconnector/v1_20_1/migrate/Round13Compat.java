@@ -121,7 +121,7 @@ public final class Round13Compat {
 
     /** {@code ButtonBlock.press(state, level, pos)}: pressed without a player (1.21.1 passes the presser for the game event). */
     public static void pressButton(ButtonBlock button, BlockState state, Level level, BlockPos pos) {
-        button.press(state, level, pos, null);
+        button.press(state, level, pos, AskedOverrides1201.userOf(button));
     }
 
     /** {@code BaseSpawner.getSpawnerBlockEntity()}: the spawner's block entity, null for a spawner minecart. */

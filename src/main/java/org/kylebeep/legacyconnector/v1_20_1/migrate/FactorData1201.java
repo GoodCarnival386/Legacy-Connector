@@ -70,21 +70,25 @@ public final class FactorData1201 {
         if (data.isPresent()) give(effect, data);
     }
 
-    /** {@code effect} takes the place of {@code before} on its entity: data that has not begun yet goes on from there. */
+    /**
+     * {@code effect} takes the place of {@code before} on its entity. On the server it keeps its own data, as in 1.20.1; the client's instance for a renewed
+     * effect goes on where the one before was, as the server's instance did, whose data 1.20.1's packet carried.
+     */
     public static void goOn(MobEffectInstance effect, MobEffectInstance before) {
         LegacyFactorData now = of(effect).orElse(null);
         LegacyFactorData old = of(before).orElse(null);
-        if (now == null || old == null || now == old || now.ticksActive != 0 || now.hadEffectLastTick || now.factorCurrent != 0 || now.paddingDuration != old.paddingDuration) return;
+        if (now == null || old == null || now == old || !now.guessed) return;
         give(effect, Optional.of(new LegacyFactorData(old.paddingDuration, old.factorStart, old.factorTarget, old.factorCurrent, old.ticksActive,
                 old.factorPreviousFrame, old.hadEffectLastTick)));
     }
 
-    /** An effect that was there before the player joined or came near: no fading in. */
+    /** The packet of an effect that is not new: no fading in, unless there is an instance of it to go on from ({@link #goOn}, asked next). */
     public static void settle(MobEffectInstance effect) {
         LegacyFactorData data = of(effect).orElse(null);
         if (data == null) return;
         data.hadEffectLastTick = !effect.endsWithin(data.paddingDuration);
         data.factorStart = data.factorTarget = data.factorCurrent = data.factorPreviousFrame = data.hadEffectLastTick ? 1.0F : 0.0F;
         data.ticksActive = data.paddingDuration;
+        data.guessed = true;
     }
 }

@@ -37,7 +37,7 @@ class PlayerAsks1122Test {
 
         @legacyconnector.v1_12_2.net.minecraftforge.fml.common.eventhandler.SubscribeEvent
         public void woke(legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerWakeUpEvent event) {
-            told.add("woke " + event.wakeImmediately() + " " + event.updateWorld());
+            told.add("woke " + event.wakeImmediately() + " " + event.updateWorld() + " " + event.shouldSetSpawn());
         }
     }
 
@@ -64,11 +64,22 @@ class PlayerAsks1122Test {
         assertTrue(event.canHarvest());
     }
 
+    private static net.minecraft.world.entity.player.Player player(boolean client) throws ReflectiveOperationException {
+        var level = org.kylebeep.legacyconnector.Allocated.of(net.minecraft.server.level.ServerLevel.class);
+        org.kylebeep.legacyconnector.Allocated.set(level, net.minecraft.world.level.Level.class, "isClientSide", client);
+        var player = player();
+        org.kylebeep.legacyconnector.Allocated.set(player, net.minecraft.world.entity.Entity.class, "level", level);
+        return player;
+    }
+
+    /** The third is whether the bed becomes the spawn point: on the server when nothing woke the player at once, on the client never. */
     @Test
     void wakingUpIsTold() throws ReflectiveOperationException {
         var bus = bus();
         ForgeEvents1122.register(bus);
-        bus.post(new net.neoforged.neoforge.event.entity.player.PlayerWakeUpEvent(player(), true, false));
-        assertEquals(java.util.List.of("woke true false"), mod.told);
+        bus.post(new net.neoforged.neoforge.event.entity.player.PlayerWakeUpEvent(player(false), true, false));
+        bus.post(new net.neoforged.neoforge.event.entity.player.PlayerWakeUpEvent(player(false), false, true));
+        bus.post(new net.neoforged.neoforge.event.entity.player.PlayerWakeUpEvent(player(true), false, false));
+        assertEquals(java.util.List.of("woke true false false", "woke false true true", "woke false false false"), mod.told);
     }
 }

@@ -326,6 +326,13 @@ public final class Models1122 {
         MAPPED.clear();
     }
 
+    /** Model files a mod put into 1.12's model loader by name, without a blockstate file: their key is {@code name#normal}; baked as standalone models. */
+    private static volatile java.util.Set<net.minecraft.resources.ResourceLocation> namedFiles = java.util.Set.of();
+
+    static void setNamedFiles(java.util.Collection<net.minecraft.resources.ResourceLocation> files) {
+        namedFiles = java.util.Set.copyOf(files);
+    }
+
     /** The modern locations a legacy model location stands for (several item subtypes may share an inventory model). */
     public static List<net.minecraft.client.resources.model.ModelResourceLocation> modernLocations(ModelResourceLocation location) {
         Map<String, List<net.minecraft.client.resources.model.ModelResourceLocation>> map = locationIndex().modern();
@@ -360,6 +367,7 @@ public final class Models1122 {
         }
         List<net.minecraft.client.resources.model.ModelResourceLocation> viaMapper = viaCurrentMapper(location);
         if (viaMapper != null) return viaMapper;
+        if (variant.equals("normal") && namedFiles.contains(id)) return List.of(net.minecraft.client.resources.model.ModelResourceLocation.standalone(id));
         return List.of(new net.minecraft.client.resources.model.ModelResourceLocation(id, variant.equals("normal") ? "" : variant));
     }
 
@@ -417,9 +425,15 @@ public final class Models1122 {
         }
         for (var item : ItemBridge1122.modItems()) {
             var subtypes = ItemBridge1122.variants(item);
+            java.util.Set<String> beside = new java.util.HashSet<>();
+            for (var m : legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$modelsBeside(item)) beside.add(m.toString());
             // every subtype, past 15 too, and at least metadata 0-15 (CoFH's frames and capacitors have metadata 64, 128, 32000...; Techguns'
             // shared item: the magazines and rockets from metadata 16 on kept their flat placeholder models, since the built-in-renderer models
             // its ModelBakeEvent put under their names reached no modern item)
+            // an item without subtypes whose mod named a model has that one only: 1.12.2 never asked for its plain name, and what is found under both names
+            // took the item's place in turn (Thaumcraft's thaumometer, named "normal", without the size and turn of that variant)
+            boolean named = subtypes.size() <= 1 && ItemBridge1122.subtypeMetas(item).stream()
+                    .anyMatch(meta -> legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$model(item, meta) != null);
             for (int meta : ItemBridge1122.subtypeMetas(item)) {
                 // a model registered for a subtype belongs to that subtype's modern item; an item with several subtypes has no stand-in for the
                 // ones it does not list (the base subtype's item would take the model of every unlisted metadata: BuildCraft's engines showed
@@ -427,8 +441,10 @@ public final class Models1122 {
                 var modern = subtypes.size() > 1 ? subtypes.get(meta) : ItemBridge1122.modern(item, meta);
                 if (modern == null) continue;
                 var mrl = legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$model(item, meta);
+                if (mrl == null && named) continue;
                 String key = mrl != null ? mrl.toString() : item.getRegistryName() == null ? null : item.getRegistryName() + "#inventory";
-                if (key == null) continue;
+                // a model of its own for a value the item never lists is not the item's: the item's model may ask for it by that name and would get itself
+                if (key == null || !subtypes.containsKey(meta) && beside.contains(key)) continue;
                 if (mrl != null) originals.putIfAbsent(key, mrl);
                 var target = net.minecraft.client.resources.model.ModelResourceLocation.inventory(BuiltInRegistries.ITEM.getKey(modern));
                 List<net.minecraft.client.resources.model.ModelResourceLocation> list = map.computeIfAbsent(key, k -> new ArrayList<>());
@@ -543,15 +559,23 @@ public final class Models1122 {
             return modern.getQuads(state, side, RandomSource.create(rand));
         }
 
-        /** The solid piece of a layered model is drawn cut out today (Assets1122.renderTypeOf): it is the one in a layer its block does not ask for. */
+        /** The solid piece of a layered model is drawn cut out today (Assets1122.renderTypeOf): it is the one in a layer its block does not ask for,
+         * and when the block asks for them all, the one that takes the solid piece in. */
         private List<net.minecraft.client.renderer.block.model.BakedQuad> solidPiece(BlockState state, net.minecraft.core.Direction side, long rand,
                 net.neoforged.neoforge.client.ChunkRenderTypeSet types) {
             IBlockState legacy = state.getBlock() instanceof Legacy1122Block ? StatesBridge1122.toLegacy(state) : null;
             List<net.minecraft.client.renderer.block.model.BakedQuad> out = new ArrayList<>();
             if (legacy == null) return out;
+            boolean found = false;
             for (var type : types) {
                 if (legacy.getBlock().canRenderInLayer(legacy, layer(type))) continue;
+                found = true;
                 out.addAll(modern.getQuads(state, side, RandomSource.create(rand), net.neoforged.neoforge.client.model.data.ModelData.EMPTY, type));
+            }
+            if (!found && legacy.getBlock().canRenderInLayer(legacy, legacyconnector.v1_12_2.net.minecraft.util.BlockRenderLayer.SOLID)) {
+                var cutout = net.minecraft.client.renderer.RenderType.cutout();
+                var type = types.contains(cutout) ? cutout : net.minecraft.client.renderer.RenderType.cutoutMipped();
+                if (types.contains(type)) return modern.getQuads(state, side, RandomSource.create(rand), net.neoforged.neoforge.client.model.data.ModelData.EMPTY, type);
             }
             return out;
         }
@@ -656,6 +680,11 @@ public final class Models1122 {
             }
             return super.getRenderTypes(state, rand, data);
         }
+    }
+
+    /** Whether the model asks its block for the layers each time by itself. */
+    static boolean asksLayers(BakedModel model) {
+        return model instanceof InLayersOfBlock;
     }
 
     /** The legacy (actual, extended) state of a block position, computed in {@code getModelData}. */

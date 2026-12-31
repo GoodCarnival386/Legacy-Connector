@@ -9,11 +9,18 @@ import org.spongepowered.asm.mixin.MixinEnvironment;
 import org.spongepowered.asm.mixin.Mixins;
 import org.spongepowered.asm.mixin.transformer.IMixinTransformer;
 
-/** Runs {@code hurt.HurtHits} in a JVM of its own on the game's classes as the real Mixin and MixinExtras make them of the configs in the arguments. */
+/**
+ * Runs {@code hurt.HurtHits}, or the class of this package named by {@code -Dfixture.run}, in a JVM of its own on the game's classes as the real Mixin and
+ * MixinExtras make them of the configs in the arguments.
+ */
 public final class HurtRun {
     /** Mixin itself, and what knows the mixins, exist once; everything else is loaded anew, through Mixin. */
     private static final List<String> SHARED = List.of("java.", "javax.", "jdk.", "sun.", "com.sun.", "org.spongepowered.", "com.llamalad7.", "org.objectweb.", "org.slf4j.",
             "org.apache.", "org.kylebeep.legacyconnector.mixinplugin.");
+
+    private static final String RUN = "org.kylebeep.legacyconnector.mixinplugin.late." + System.getProperty("fixture.run", "hurt.HurtHits");
+    private static final List<String> MIXED = List.of("net.minecraft.world.entity.", "net.neoforged.neoforge.common.", "net.minecraft.world.level.block.",
+            "net.minecraft.server.packs.repository.");
 
     private HurtRun() {}
 
@@ -27,7 +34,7 @@ public final class HurtRun {
 
         @Override
         protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException {
-            boolean own = name.startsWith("org.kylebeep.legacyconnector.mixinplugin.late.hurt.") || SHARED.stream().noneMatch(name::startsWith);
+            boolean own = name.startsWith(RUN.substring(0, RUN.lastIndexOf('.') + 1)) || SHARED.stream().noneMatch(name::startsWith);
             if (!own) return super.loadClass(name, resolve);
             synchronized (getClassLoadingLock(name)) {
                 Class<?> c = findLoadedClass(name);
@@ -35,8 +42,7 @@ public final class HurtRun {
                 try (InputStream in = getParent().getResourceAsStream(name.replace('.', '/') + ".class")) {
                     byte[] b = in == null ? transformer.generateClass(MixinEnvironment.getCurrentEnvironment(), name) : in.readAllBytes();
                     if (b == null) throw new ClassNotFoundException(name);
-                    if (name.startsWith("net.minecraft.world.entity.") || name.startsWith("net.neoforged.neoforge.common.")
-                            || name.startsWith("net.minecraft.server.packs.repository.")) b = transformer.transformClassBytes(name, name, b);
+                    if (MIXED.stream().anyMatch(name::startsWith)) b = transformer.transformClassBytes(name, name, b);
                     return defineClass(name, b, 0, b.length);
                 } catch (IOException e) {
                     throw new ClassNotFoundException(name, e);
@@ -56,7 +62,7 @@ public final class HurtRun {
         if (MixinEnvironment.getDefaultEnvironment().getActiveTransformer() == null) MixinEnvironment.getDefaultEnvironment().setActiveTransformer(transformer);
         com.llamalad7.mixinextras.MixinExtrasBootstrap.init();
         try {
-            new Game(transformer).loadClass("org.kylebeep.legacyconnector.mixinplugin.late.hurt.HurtHits").getMethod("run").invoke(null);
+            new Game(transformer).loadClass(RUN).getMethod("run").invoke(null);
             System.out.println("DONE");
         } catch (Throwable t) {
             t.printStackTrace(System.out);

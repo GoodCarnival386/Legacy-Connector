@@ -228,6 +228,8 @@ public final class TileEntityBridge {
      */
     static net.minecraft.world.level.block.entity.BlockEntity blockEntityAt(net.minecraft.world.level.LevelAccessor level, BlockPos pos) {
         if (level instanceof net.minecraft.server.level.WorldGenRegion region) {
+            var land = org.kylebeep.legacyconnector.core.worldgen.KeptLand.or(region, pos.getX() >> 4, pos.getZ() >> 4);
+            if (land != region) return land == null ? null : land.getBlockEntity(pos); // a region a mod kept
             var chunk = region.getChunk(pos);
             var be = chunk.getBlockEntity(pos);
             if (be != null) return be;
@@ -270,7 +272,8 @@ public final class TileEntityBridge {
         // the level loads the chunk and waits for it: never under a monitor its generation may need (a pipe that asks its neighbour for its own shape)
         if (world.mcc$level() instanceof net.minecraft.server.level.ServerLevel live && live.getServer().isSameThread()
                 && live.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) == null
-                && org.kylebeep.legacyconnector.core.worldgen.GenerationMonitors.heldHere()) return null;
+                && (org.kylebeep.legacyconnector.core.worldgen.GenerationMonitors.heldHere() || live.getServer().isRunning()
+                        && !org.kylebeep.legacyconnector.core.LegacyChunkRead.ready(live, pos.getX(), pos.getZ()))) return null;
         var be = blockEntityAt(world.mcc$level(), pos);
         if (be == null && world.mcc$level() instanceof net.minecraft.server.level.ServerLevel stopping && !stopping.getServer().isRunning()) return null;
         // "none" on another thread does not mean that it was never made: a new one here took the place of the full tank, with every frame drawn (#770)
@@ -298,11 +301,13 @@ public final class TileEntityBridge {
             }
         }
         if (be == null) return stateView(world, pos);
+        // a region a mod kept (see blockEntityAt): the tile is the live world's, read from a thread of the mod's own
+        boolean kept = org.kylebeep.legacyconnector.core.worldgen.RegionChunks.outOfReach(world.mcc$level(), pos.getX(), pos.getZ());
         // another version's block entity hosting a 1.7.10 hybrid tile (a 1.12.2 add-on's block, the tile on a 1.7.10 mod's): its 1.7.10 host
         LegacyBlockEntity foreign = org.kylebeep.legacyconnector.v1_7_10.adapter.ForeignHost1710.hostIn(be);
         if (foreign != null) be = foreign;
         if (be instanceof LegacyBlockEntity l) {
-            TileEntity te = otherThread(world.mcc$level()) ? l.mcc$legacyIfPresent() : l.legacy(world);
+            TileEntity te = kept || otherThread(world.mcc$level()) ? l.mcc$legacyIfPresent() : l.legacy(world);
             // A tile entity placed while a chunk is generated has no level yet: it lives in the world it was asked through.
             if (te != null && te.worldObj == null) {
                 te.worldObj = world;
@@ -321,9 +326,9 @@ public final class TileEntityBridge {
             view.zCoord = pos.getZ();
             if (view instanceof legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityChest chest) {
                 chest.mcc$refresh();
-                chest.numPlayersUsing = net.minecraft.world.level.block.entity.ChestBlockEntity.getOpenCount(world.mcc$level(), pos);
+                if (!kept) chest.numPlayersUsing = net.minecraft.world.level.block.entity.ChestBlockEntity.getOpenCount(world.mcc$level(), pos);
                 chest.mcc$refreshLid();
-                linkDoubleChest(world, pos, chest);
+                if (!kept) linkDoubleChest(world, pos, chest); // both read the blocks around it through the region
             } else if (view instanceof legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntitySign sign) {
                 sign.mcc$refresh();
                 if (world.mcc$level() instanceof net.minecraft.server.level.WorldGenRegion || World.mcc$inRegion()) sign.mcc$generated();
@@ -366,11 +371,12 @@ public final class TileEntityBridge {
 
     /**
      * 1.7.10 note blocks and flower pots had tile entities; their modern blocks keep that state in the block itself. Legacy code
-     * asking a live world for one gets a view over the block (a new one each time: it reads and writes the block's own state).
+     * asking a world, also one that is generated, for one gets a view over the block (a new one each time: it reads and writes the block's own state).
      */
     private static TileEntity stateView(World world, BlockPos pos) {
-        var level = world.mcc$liveLevel();
-        if (level == null) return null;
+        var level = world.mcc$level();
+        // a region a mod kept answers no more: its live land is asked for block entities only (blockEntityAt), as in 1.12.2
+        if (level == null || org.kylebeep.legacyconnector.core.worldgen.RegionChunks.outOfReach(level, pos.getX(), pos.getZ())) return null;
         var block = level.getBlockState(pos).getBlock();
         TileEntity view;
         if (block instanceof net.minecraft.world.level.block.NoteBlock) {
@@ -491,6 +497,12 @@ public final class TileEntityBridge {
         return view;
     }
 
+    /** A view whose block was replaced by another one of its kind: it is the view of the block entity that came with it. */
+    public static void adopt(net.minecraft.world.level.block.entity.BlockEntity be, TileEntity view) {
+        view.mcc$host = be;
+        VIEWS.put(be, view);
+    }
+
     /** Called before legacy code changes the block at {@code pos}: writes back reflective edits to chest views. */
     public static void beforeBlockChange(World world, BlockPos pos) {
         var be = blockEntityAt(world.mcc$level(), pos);
@@ -533,11 +545,43 @@ public final class TileEntityBridge {
                 if (level instanceof net.minecraft.world.level.Level live) live.setBlockEntity(new LegacyMovingPiston1710(pos, level.getBlockState(pos), te));
                 return;
             }
-            var modern = piston.mcc$toModern(pos, level.getBlockState(pos));
-            if (modern != null && modern != be && level instanceof net.minecraft.world.level.Level live) live.setBlockEntity(modern);
-        } else if (te != null && (be == null || !fill(be, te, world.mcc$level().registryAccess()))) {
-            LOG.debug("Legacy setTileEntity at {} ignored: block there does not host legacy tile entities", pos);
+            var modern = piston.mcc$toModern(pos, level.getBlockState(pos), level.registryAccess());
+            if (modern == null || !(level instanceof net.minecraft.world.level.Level live)) return;
+            if (modern != be) live.setBlockEntity(modern);
+            shows(modern, te);
+        } else if (te != null && be == null && stateView(world, pos) instanceof TileEntity view && view != te && view.getClass() == te.getClass()) {
+            NBTTagCompound tag = new NBTTagCompound(); // a pot's plant, a note: the block takes it over
+            te.writeToNBT(tag);
+            view.readFromNBT(tag);
+            te.updateContainingBlockInfo();
+            if (te instanceof legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityNote note) note.mcc$show(world.mcc$level(), pos);
+            else if (te instanceof legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityFlowerPot pot) pot.mcc$show(world.mcc$level(), pos);
+            te.validate();
+        } else if (te != null) {
+            if (be == null || legacyAt(world, pos) == null || !fill(be, te, world.mcc$level().registryAccess())) {
+                LOG.debug("Legacy setTileEntity at {} ignored: block there does not host legacy tile entities", pos);
+                return;
+            }
+            var now = blockEntityAt(world.mcc$level(), pos); // a head of another kind is another block
+            if (now != null) shows(now, te);
         }
+    }
+
+    /**
+     * The tile entity a mod set on a block is the block's from here on, as 1.7.10's chunk kept the object it was given: the world hands it out, and what
+     * is written into it goes there and no longer into the block it came from, which gets a view of its own when it still stands.
+     */
+    private static void shows(net.minecraft.world.level.block.entity.BlockEntity be, TileEntity te) {
+        if (te.getClass() == TileEntity.class) return; // never kept (otherVersionView)
+        TileEntity before = VIEWS.get(be);
+        if (before != te) {
+            if (te.mcc$host != null) VIEWS.remove(te.mcc$host, te);
+            if (before != null) before.invalidate();
+            te.mcc$show(be);
+            VIEWS.put(be, te);
+        }
+        te.updateContainingBlockInfo();
+        te.validate();
     }
 
     /**
@@ -545,12 +589,17 @@ public final class TileEntityBridge {
      * view of one taken away elsewhere (RedPower's frames carry a chest: pick up, remove, set the block, put the tile there), or a tile of its own
      * that a mod filled or loaded from a tag ({@code createAndLoadEntity}). Whether anything was done.
      */
-    static boolean fill(net.minecraft.world.level.block.entity.BlockEntity be, TileEntity te, net.minecraft.core.HolderLookup.Provider registries) {
+    public static boolean fill(net.minecraft.world.level.block.entity.BlockEntity be, TileEntity te, net.minecraft.core.HolderLookup.Provider registries) {
         if (te.mcc$host == be) return true;
         try {
             if (te instanceof legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityChest chest) chest.mcc$flush();
             else if (te instanceof legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntitySign sign) sign.mcc$flush();
-            if (te.mcc$host != null && org.kylebeep.legacyconnector.core.MovedBlockEntities.copy(te.mcc$host, be, registries)) return true;
+            else if (te instanceof legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityFurnace furnace) furnace.mcc$flush();
+            // a head's kind is its block today, which the block entity does not say: that first, it may bring a new block entity
+            boolean head = te instanceof legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntitySkull;
+            if (head && te.mcc$host != null && be.getLevel() != null && !be.isRemoved()
+                    && org.kylebeep.legacyconnector.core.flatten.ToldByTile.place(be.getLevel(), be.getBlockPos(), (org.kylebeep.legacyconnector.core.flatten.ToldByTile.OfBlock) te) instanceof net.minecraft.world.level.block.entity.SkullBlockEntity now) be = now;
+            if (te.mcc$host != null && org.kylebeep.legacyconnector.core.MovedBlockEntities.copy(te.mcc$host, be, registries) && !head) return true;
             TileEntity view = org.kylebeep.legacyconnector.core.FirstView.of(VIEWS, be, TileEntityBridge::view);
             // a class of the mod's own is no tile of this block
             if (view == null || view == te || view.getClass() != te.getClass()) return false;
@@ -558,7 +607,7 @@ public final class TileEntityBridge {
             te.writeToNBT(tag);
             view.readFromNBT(tag);
             if (view instanceof legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntitySign sign) sign.mcc$flush();
-            org.kylebeep.legacyconnector.core.MovedBlockEntities.changed(be);
+            org.kylebeep.legacyconnector.core.MovedBlockEntities.changed(be.isRemoved() && view.mcc$host != null ? view.mcc$host : be);
             return true;
         } catch (RuntimeException | LinkageError e) {
             LOG.warn("The contents of a legacy tile entity {} did not reach the block at {}", te.getClass().getName(), be.getBlockPos(), e);

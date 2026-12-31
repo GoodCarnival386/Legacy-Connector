@@ -5,7 +5,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 
 /** The modern item of a 1.12.2 ItemBlock: places its modern block. */
-public class Legacy1122BlockItem extends net.minecraft.world.item.BlockItem implements OwnWear1122, org.kylebeep.legacyconnector.util.HeldStackSwap.Hosted, org.kylebeep.legacyconnector.core.CodeNames.Named {
+public class Legacy1122BlockItem extends net.minecraft.world.item.BlockItem implements org.kylebeep.legacyconnector.core.MinedOnClient, OwnWear1122, org.kylebeep.legacyconnector.util.HeldStackSwap.Hosted, org.kylebeep.legacyconnector.core.CodeNames.Named {
     /** Volatile: a registry override rebinds it ({@link #mcc$rebind}). */
     private volatile Item legacy;
     private final int meta;
@@ -81,13 +81,22 @@ public class Legacy1122BlockItem extends net.minecraft.world.item.BlockItem impl
     protected boolean placeBlock(net.minecraft.world.item.context.BlockPlaceContext context, net.minecraft.world.level.block.state.BlockState state) {
         var legacyState = LEGACY_STATE.get();
         LEGACY_STATE.remove();
-        if (legacyState == null) return super.placeBlock(context, state);
+        if (legacyState == null) return placed(context, state);
         Legacy1122BlockEntity.mcc$placing(legacyState);
         try {
-            return super.placeBlock(context, state);
+            return placed(context, state);
         } finally {
             Legacy1122BlockEntity.mcc$placing(null);
         }
+    }
+
+    private boolean placed(net.minecraft.world.item.context.BlockPlaceContext context, net.minecraft.world.level.block.state.BlockState state) {
+        var level = context.getLevel();
+        var pos = context.getClickedPos().immutable();
+        var before = level.getBlockState(pos);
+        if (!super.placeBlock(context, state)) return false;
+        Legacy1122BlockCore.addedWhileRecorded(level, pos, before);
+        return true;
     }
 
     /**
@@ -240,6 +249,16 @@ public class Legacy1122BlockItem extends net.minecraft.world.item.BlockItem impl
     @Override
     public boolean hurtEnemy(ItemStack stack, net.minecraft.world.entity.LivingEntity target, net.minecraft.world.entity.LivingEntity attacker) {
         return cb().hit ? cb().hit(stack, target, attacker) : super.hurtEnemy(stack, target, attacker);
+    }
+
+    @Override
+    public When mcc$minedOnClient() {
+        return cb().destroyed ? When.BEFORE_REMOVAL : When.NEVER;
+    }
+
+    /** The legacy item has a doesSneakBypassUse of its own. */
+    public boolean mcc$ownSneakBypass() {
+        return cb().sneakBypass;
     }
 
     @Override
@@ -421,6 +440,11 @@ public class Legacy1122BlockItem extends net.minecraft.world.item.BlockItem impl
     @Override
     public boolean mcc$damageable(ItemStack stack) {
         return Legacy1122Item.damageable(legacy, stack);
+    }
+
+    @Override
+    public boolean mcc$oneMore() {
+        return !org.kylebeep.legacyconnector.v1_12_2.bridge.ItemBridge1122.stackDurability(legacy);
     }
 
     @Override

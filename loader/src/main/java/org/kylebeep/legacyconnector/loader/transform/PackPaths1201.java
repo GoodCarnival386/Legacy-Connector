@@ -20,6 +20,7 @@ final class PackPaths1201 {
     static final String HELPER = "org/kylebeep/legacyconnector/v1_20_1/migrate/PackPaths1201";
     static final String GET_DESC = "(Lnet/minecraft/server/packs/PackType;Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/server/packs/resources/IoSupplier;";
     static final String LIST_DESC = "(Lnet/minecraft/server/packs/PackType;Ljava/lang/String;Ljava/lang/String;Lnet/minecraft/server/packs/PackResources$ResourceOutput;)V";
+    static final String NAMESPACES_DESC = "(Lnet/minecraft/server/packs/PackType;)Ljava/util/Set;";
     static final String OUT = "Lnet/minecraft/server/packs/PackResources$ResourceOutput;";
 
     private PackPaths1201() {}
@@ -42,8 +43,17 @@ final class PackPaths1201 {
         if (kind == 0 || kind == STANDS_ON && Mixin1201.isMixin(node)) return 0;
         MethodNode get = find(node, "getResource", GET_DESC);
         MethodNode list = find(node, "listResources", LIST_DESC);
-        if (get == null && list == null) return 0;
         int n = 0;
+        MethodNode namespaces = find(node, "getNamespaces", NAMESPACES_DESC);
+        if (namespaces != null) {
+            // what it answers, with Forge's own namespace when it listed the mods; also for a pack whose getResource has an older version's shape
+            for (org.objectweb.asm.tree.AbstractInsnNode r : namespaces.instructions.toArray()) {
+                if (r.getOpcode() == Opcodes.ARETURN) {
+                    namespaces.instructions.insertBefore(r, new MethodInsnNode(Opcodes.INVOKESTATIC, HELPER, "namespaces", "(Ljava/util/Set;)Ljava/util/Set;", false));
+                }
+            }
+            n++;
+        }
         if (get != null) {
             get.name = "mcc$getResource0";
             get.access = (get.access & ~(Opcodes.ACC_PUBLIC | Opcodes.ACC_PROTECTED)) | Opcodes.ACC_PRIVATE;

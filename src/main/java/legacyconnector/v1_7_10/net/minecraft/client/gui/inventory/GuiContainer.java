@@ -3,6 +3,7 @@ package legacyconnector.v1_7_10.net.minecraft.client.gui.inventory;
 import legacyconnector.v1_7_10.net.minecraft.client.gui.GuiScreen;
 import legacyconnector.v1_7_10.net.minecraft.inventory.Container;
 import legacyconnector.v1_7_10.net.minecraft.inventory.Slot;
+import legacyconnector.v1_7_10.net.minecraft.item.ItemStack;
 import legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation;
 
 /**
@@ -69,6 +70,37 @@ public abstract class GuiContainer extends GuiScreen {
         dragSplitting = active;
         dragSplittingSlots.clear();
         if (active) for (Slot s : slots) dragSplittingSlots.add(s);
+    }
+
+    /** The kind of split of the drag: 0 even shares, 1 one each. */
+    private int dragSplittingLimit;
+    /** What stays on the cursor while the carried stack is split. */
+    private int dragSplittingRemnant;
+
+    /** The hosting screen's drag, with its kind. */
+    public void mcc$setDragSplitting(boolean active, Iterable<Slot> slots, int kind) {
+        dragSplittingLimit = kind;
+        mcc$setDragSplitting(active, slots);
+        if (active) updateDragSplitting();
+    }
+
+    /** Works out what stays on the cursor when the carried stack is split over the dragged slots. */
+    public void updateDragSplitting() {
+        var player = net.minecraft.client.Minecraft.getInstance().player;
+        if (player != null) mcc$split(ItemStack.mcc$wrap(player.containerMenu.getCarried()));
+    }
+
+    private void mcc$split(ItemStack carried) {
+        if (carried == null || !dragSplitting) return;
+        dragSplittingRemnant = ItemStack.mcc$get$stackSize(carried);
+        for (Object o : dragSplittingSlots) {
+            Slot slot = (Slot) o;
+            ItemStack share = carried.copy();
+            int there = slot.getStack() == null ? 0 : ItemStack.mcc$get$stackSize(slot.getStack());
+            Container.func_94525_a(dragSplittingSlots, dragSplittingLimit, share, there);
+            int size = Math.min(Math.min(ItemStack.mcc$get$stackSize(share), share.getMaxStackSize()), slot.getSlotStackLimit());
+            dragSplittingRemnant -= size - there;
+        }
     }
 
     protected boolean isMouseOverSlot(Slot slot, int mouseX, int mouseY) {
@@ -149,6 +181,10 @@ public abstract class GuiContainer extends GuiScreen {
     }
 
     // Bridge accessors for the hosting modern screen.
+    public final boolean mcc$pointInRegion(int x, int y, int w, int h, int mouseX, int mouseY) {
+        return isPointInRegion(x, y, w, h, mouseX, mouseY);
+    }
+
     public int mcc$guiLeft() {
         return guiLeft;
     }

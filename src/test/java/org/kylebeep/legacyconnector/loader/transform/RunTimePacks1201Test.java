@@ -93,7 +93,7 @@ class RunTimePacks1201Test {
                 try (InputStream in = getParent().getResourceAsStream(name.replace('.', '/') + ".class")) {
                     ClassNode node = new ClassNode();
                     new ClassReader(in).accept(node, 0);
-                    assertEquals(2, PackPaths1201.apply(node, own));
+                    assertEquals(name.equals(base) ? 3 : 2, PackPaths1201.apply(node, own)); // the first also answers with its namespaces
                     ClassWriter w = new ClassWriter(0);
                     node.accept(w);
                     byte[] b = w.toByteArray();

@@ -315,7 +315,7 @@ public class GuiTextField extends Gui {
             int left = Math.min(k1, l1 - 1);
             int right = Math.max(k1, l1 - 1);
             // the selection, inverted in 1.7.10 with a colour logic op: drawn as a translucent highlight
-            drawRect(left, i1 - 1, right, i1 + 1 + 9, 0x800000FF);
+            mcc$box(left, i1 - 1, right, i1 + 1 + 9, 0x800000FF);
         }
     }
 

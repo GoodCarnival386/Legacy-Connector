@@ -27,9 +27,7 @@ public final class EventBridge1122 {
 
     /** The 1.12 numeric id of a dimension (the id {@link WorldBridge1122#dimensionId} gives its level). */
     public static int dimensionId(net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> key) {
-        var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
-        var level = server == null || key == null ? null : server.getLevel(key);
-        return level != null ? WorldBridge1122.dimensionId(level) : legacyconnector.v1_12_2.net.minecraftforge.common.DimensionManager.mcc$idOf(key);
+        return WorldBridge1122.dimensionId(key);
     }
 
     static boolean wants(Class<? extends Event> type) {
@@ -201,9 +199,10 @@ public final class EventBridge1122 {
             }
         });
         bus.addListener((net.neoforged.neoforge.event.AnvilUpdateEvent e) -> {
-            if (!wants(legacyconnector.v1_12_2.net.minecraftforge.event.AnvilUpdateEvent.class)) return;
+            // Forge asked with both places filled, and gave the cost of the earlier repairs of both to start from
+            if (e.getLeft().isEmpty() || e.getRight().isEmpty() || !wants(legacyconnector.v1_12_2.net.minecraftforge.event.AnvilUpdateEvent.class)) return;
             var legacy = new legacyconnector.v1_12_2.net.minecraftforge.event.AnvilUpdateEvent(Stacks1122.fromModern(e.getLeft()),
-                    Stacks1122.fromModern(e.getRight()), e.getName(), (int) e.getCost());
+                    Stacks1122.fromModern(e.getRight()), e.getName(), org.kylebeep.legacyconnector.core.AnvilCosts.before(e));
             post(legacy);
             if (legacy.isCanceled()) {
                 e.setCanceled(true);
@@ -213,22 +212,11 @@ public final class EventBridge1122 {
                 e.setMaterialCost(legacy.getMaterialCost());
             }
         });
-        // GameRegistry.registerFuelHandler: as in 1.12's furnace, the handlers give the burn time of what is no fuel by the usual rules, for any item
+        // the item's own time, the event, the handlers of GameRegistry.registerFuelHandler, and only then the usual fuels
         bus.addListener((net.neoforged.neoforge.event.furnace.FurnaceFuelBurnTimeEvent e) -> {
-            if (e.getBurnTime() > 0 || e.getItemStack().isEmpty() || !legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.GameRegistry.mcc$hasFuelHandlers()) return;
-            try {
-                int t = legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.GameRegistry.getFuelValue(Stacks1122.fromModern(e.getItemStack()));
-                if (t > 0) e.setBurnTime(t);
-            } catch (RuntimeException | LinkageError ex) {
-                // a handler that cannot answer for an item it never saw (a modern-only item): no fuel by it
-            }
-        });
-        bus.addListener((net.neoforged.neoforge.event.furnace.FurnaceFuelBurnTimeEvent e) -> {
-            if (e.getItemStack().isEmpty() || !wants(legacyconnector.v1_12_2.net.minecraftforge.event.furnace.FurnaceFuelBurnTimeEvent.class)) return;
-            var legacy = new legacyconnector.v1_12_2.net.minecraftforge.event.furnace.FurnaceFuelBurnTimeEvent(Stacks1122.fromModern(e.getItemStack()),
-                    e.getBurnTime());
-            post(legacy);
-            if (legacy.isCanceled()) e.setBurnTime(legacy.getBurnTime());
+            if (e.getItemStack().isEmpty() || !Fuel1122.asked()) return;
+            int time = Fuel1122.answer(Stacks1122.fromModern(e.getItemStack()), e.getBurnTime());
+            if (time != e.getBurnTime()) e.setBurnTime(time);
         });
         bus.addListener((net.neoforged.neoforge.event.ServerChatEvent e) -> {
             EntityPlayer p;
@@ -527,6 +515,7 @@ public final class EventBridge1122 {
             }
             e.setUseBlock(tri(event.getUseBlock()));
             e.setUseItem(tri(event.getUseItem()));
+            if (event.getUseItem() == Event.Result.DENY) org.kylebeep.legacyconnector.core.LeftClicks.refuseTool(e);
         });
         bus.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract e) -> {
             if (!wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerInteractEvent.EntityInteract.class)) return;
@@ -559,6 +548,7 @@ public final class EventBridge1122 {
             }
         });
         Breaks1122.register(bus);
+        GameEvents1122.register(bus);
         bus.addListener((net.neoforged.neoforge.event.level.BlockDropsEvent e) -> {
             if (!wants(legacyconnector.v1_12_2.net.minecraftforge.event.world.BlockEvent.HarvestDropsEvent.class)) return;
             harvestDrops(e);
@@ -644,6 +634,7 @@ public final class EventBridge1122 {
     /** 1.12.2 posted WorldTickEvent for server worlds (the client had ClientTickEvent). */
     private static void worldTick(net.minecraft.world.level.Level level, TickEvent.Phase phase) {
         if (!level.isClientSide() && phase == TickEvent.Phase.END && level instanceof net.minecraft.server.level.ServerLevel && org.kylebeep.legacyconnector.core.WorldRuns.now(level)) {
+            WorldBridge1122.wrap(level).mcc$dropMarked();
             // 1.12 (Forge) ran WorldProvider.onWorldUpdateEntities every world tick: the End's provider ticks its dragon fight there (a mod's own End)
             try {
                 var world = WorldBridge1122.wrap(level);
@@ -653,6 +644,7 @@ public final class EventBridge1122 {
                 if (WARNED_PROVIDER_TICK.compareAndSet(false, true)) LOG.warn("A world provider's onWorldUpdateEntities failed: {}", e.toString());
             }
         }
+        if (level.isClientSide() && phase == TickEvent.Phase.END) WorldBridge1122.wrap(level).mcc$dropMarked();
         // 1.12.2's World.updateWeather asked the provider on the client too (the server: WeatherStep)
         if (phase == TickEvent.Phase.START && level.isClientSide() && org.kylebeep.legacyconnector.core.WorldRuns.now(level)) org.kylebeep.legacyconnector.v1_12_2.dimension.DimensionTime1122.weather(level, false);
         if (level.isClientSide() || !wants(TickEvent.WorldTickEvent.class)) return;
@@ -728,6 +720,8 @@ public final class EventBridge1122 {
                 if (listener != null) connected(listener.getConnection());
             });
             bus.addListener((net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingIn e) -> connected(e.getConnection()));
+            bus.addListener((net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.Clone e) ->
+                    org.kylebeep.legacyconnector.v1_12_2.entity.MixedViews1122.takeOver(e.getOldPlayer(), e.getNewPlayer()));
             bus.addListener((net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut e) -> {
                 if (e.getConnection() == null) return;
                 connectedPostedFor = null;
@@ -737,10 +731,10 @@ public final class EventBridge1122 {
             bus.addListener((net.neoforged.neoforge.event.entity.player.ItemTooltipEvent e) -> org.kylebeep.legacyconnector.v1_7_10.bridge.ItemBridge.hideNoCooldownLine(e));
             bus.addListener((net.neoforged.neoforge.event.entity.player.ItemTooltipEvent e) -> itemTooltip(e));
             bus.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Pre e) -> {
-                if (wants(TickEvent.ClientTickEvent.class)) post(new TickEvent.ClientTickEvent(TickEvent.Phase.START));
+                if (wants(TickEvent.ClientTickEvent.class)) org.kylebeep.legacyconnector.v1_7_10.client.TickDrawing.during(() -> post(new TickEvent.ClientTickEvent(TickEvent.Phase.START)));
             });
             bus.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Post e) -> {
-                if (wants(TickEvent.ClientTickEvent.class)) post(new TickEvent.ClientTickEvent(TickEvent.Phase.END));
+                if (wants(TickEvent.ClientTickEvent.class)) org.kylebeep.legacyconnector.v1_7_10.client.TickDrawing.during(() -> post(new TickEvent.ClientTickEvent(TickEvent.Phase.END)));
             });
             bus.addListener((net.neoforged.neoforge.client.event.RenderFrameEvent.Pre e) -> {
                 frameEndPosted = false;

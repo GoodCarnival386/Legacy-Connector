@@ -57,7 +57,7 @@ class UnopenedContainer1710Test {
 
         @Override
         public EntityItem dropPlayerItemWithRandomChoice(ItemStack stack, boolean trace) {
-            dropped.add(stack);
+            dropped.add(stack.copy());
             return null;
         }
     }
@@ -65,6 +65,8 @@ class UnopenedContainer1710Test {
     /** Six slots of a box, the last two for coal only, then the hotbar. */
     private static final class Box extends Container {
         final InventoryBasic box = new InventoryBasic("Box", true, 6);
+        /** What the slots of the box take. */
+        int limit = 64;
 
         Box(EntityPlayer player) {
             for (int i = 0; i < 6; i++) {
@@ -73,6 +75,11 @@ class UnopenedContainer1710Test {
                     @Override
                     public boolean isItemValid(ItemStack stack) {
                         return !fuel || stack.getItem() == Items.coal;
+                    }
+
+                    @Override
+                    public int getSlotStackLimit() {
+                        return limit;
                     }
                 });
             }
@@ -149,6 +156,56 @@ class UnopenedContainer1710Test {
         box.slotClick(4, 0, 0, player);
         slot(4, Items.stick, 0);
         held(Items.stick, 7);
+    }
+
+    /** 1.7.10 adds "less than none" to the slot: what is over its limit goes to the hand. */
+    @Test
+    void aSlotOverItsLimitGivesTheRestToTheHand() {
+        for (int button = 0; button < 2; button++) {
+            box.limit = 1;
+            put(0, Items.coal, 16);
+            player.inventory.setItemStack(new ItemStack(Items.coal, 4, 0));
+            box.slotClick(0, button, 0, player);
+            slot(0, Items.coal, 1);
+            held(Items.coal, 19);
+        }
+    }
+
+    private int count(Item item) {
+        int n = 0;
+        List<ItemStack> all = new ArrayList<>(player.dropped);
+        for (Object slot : box.inventorySlots) all.add(((Slot) slot).getStack());
+        all.add(player.inventory.getItemStack());
+        for (ItemStack stack : all) if (stack != null && stack.getItem() == item) n += ItemStack.mcc$get$stackSize(stack);
+        return n;
+    }
+
+    /** Every click, with every kind of stack in the slot, the hand and the hotbar: as many items after it as before. */
+    @Test
+    void noClickLosesOrMakesItems() {
+        int[] counts = {0, 1, 4, 16, 64};
+        for (int limit : new int[] {1, 16, 64}) for (Item in : new Item[] {Items.coal, Items.stick}) for (int there : counts) for (int hand : counts)
+            for (int key : new int[] {0, 5}) for (int at : new int[] {0, 4, 6}) for (int mode : new int[] {0, 1, 2, 4, 5, 6}) for (int button = 0; button < 2; button++) {
+                box = new Box(player);
+                box.limit = limit;
+                player.dropped.clear();
+                for (int i = 6; i < 15; i++) box.getSlot(i).putStack(null);
+                if (there > 0) put(at, in, there);
+                if (key > 0) put(7, Items.stick, key);
+                player.inventory.setItemStack(hand == 0 ? null : new ItemStack(Items.coal, hand, 0));
+                int coal = count(Items.coal), sticks = count(Items.stick);
+                if (mode == 5) {
+                    box.slotClick(-999, Container.func_94534_d(0, button), 5, player);
+                    for (int i : new int[] {at, 1, 2}) box.slotClick(i, Container.func_94534_d(1, button), 5, player);
+                    box.slotClick(-999, Container.func_94534_d(2, button), 5, player);
+                } else {
+                    box.slotClick(at, button, mode, player);
+                }
+                String click = "limit " + limit + ", " + there + " " + (in == Items.coal ? "coal" : "sticks") + " in slot " + at + ", " + hand + " coal in the hand, " + key
+                        + " sticks in the hotbar, mode " + mode + ", button " + button;
+                assertEquals(coal, count(Items.coal), click);
+                assertEquals(sticks, count(Items.stick), click);
+            }
     }
 
     @Test

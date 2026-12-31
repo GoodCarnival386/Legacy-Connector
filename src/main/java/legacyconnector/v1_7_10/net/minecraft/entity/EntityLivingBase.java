@@ -50,7 +50,6 @@ public abstract class EntityLivingBase extends Entity {
     public int deathTime;
     @Deprecated
     public float prevHealth;
-    private final Random mcc$rng = new Random();
 
     private legacyconnector.v1_7_10.net.minecraft.entity.ai.attributes.BaseAttributeMap mcc$attributeMap;
     public int attackTime;
@@ -210,10 +209,18 @@ public abstract class EntityLivingBase extends Entity {
 
     public EntityLivingBase(World world) {
         super(world);
-        applyEntityAttributes();
+        if (!mcc$existingNativeView() || mcc$ownAttributes(getClass())) applyEntityAttributes();
         mcc$applyLegacyMaxHealth();
         // a view of an entity that exists already (a class swap) leaves its health alone
         if (mcc$entity instanceof LivingEntity && !mcc$existingNativeView()) mcc$startHealth();
+    }
+
+    /** Whether a mod's class below the game's own gives its mob attributes. */
+    private static boolean mcc$ownAttributes(Class<?> type) {
+        for (Class<?> c = type; c != null && !c.getName().startsWith("legacyconnector."); c = c.getSuperclass()) {
+            if (org.kylebeep.legacyconnector.util.OwnMethods.declares(c, "applyEntityAttributes")) return true;
+        }
+        return false;
     }
 
     private static final java.util.Set<String> mcc$startHealthFailed = java.util.concurrent.ConcurrentHashMap.newKeySet();
@@ -468,6 +475,7 @@ public abstract class EntityLivingBase extends Entity {
 
 
     public void setHealth(float health) {
+        org.kylebeep.legacyconnector.v1_6_4.bridge.OneWorld125.change(this, e -> ((EntityLivingBase) e).setHealth(health));
         if (mcc$entity instanceof org.kylebeep.legacyconnector.v1_7_10.entity.LegacyLivingHost h) h.mcc$superSetHealth(health);
         else if (mcc$entity != null) mcc$living().setHealth(health);
     }
@@ -497,6 +505,7 @@ public abstract class EntityLivingBase extends Entity {
     }
 
     public void heal(float amount) {
+        org.kylebeep.legacyconnector.v1_6_4.bridge.OneWorld125.change(this, e -> ((EntityLivingBase) e).heal(amount));
         if (mcc$entity instanceof org.kylebeep.legacyconnector.v1_7_10.entity.LegacyLivingHost h) h.mcc$superHeal(amount);
         else if (mcc$entity != null) mcc$living().heal(amount);
     }
@@ -649,7 +658,12 @@ public abstract class EntityLivingBase extends Entity {
     }
 
     public boolean canEntityBeSeen(Entity other) {
-        return mcc$entity != null && other.mcc$entity != null && mcc$living().hasLineOfSight(other.mcc$entity);
+        if (mcc$entity == null || other == null || other.mcc$entity == null || mcc$entity.level() != other.mcc$entity.level()) return false;
+        var from = mcc$entity.getEyePosition();
+        var to = org.kylebeep.legacyconnector.core.LegacyMobRules.sightEnd(from, other.mcc$entity.getEyePosition());
+        // any block with an outline is in the way (tall grass too)
+        return mcc$world().rayTraceBlocks(legacyconnector.v1_7_10.net.minecraft.util.Vec3.createVectorHelper(from.x, from.y, from.z),
+                legacyconnector.v1_7_10.net.minecraft.util.Vec3.createVectorHelper(to.x, to.y, to.z)) == null;
     }
 
     public void swingItem() {
@@ -680,8 +694,12 @@ public abstract class EntityLivingBase extends Entity {
         }
     }
 
+    /** 1.7.10's server played a player's sound for everybody but that player, whose client played it itself, with the particles. */
     public void renderBrokenItemStack(ItemStack stack) {
-        if (mcc$entity != null && stack != null) mcc$living().playSound(net.minecraft.sounds.SoundEvents.ITEM_BREAK, 0.8F, 0.8F);
+        if (mcc$entity == null || stack == null) return;
+        var l = mcc$living();
+        l.playSound(net.minecraft.sounds.SoundEvents.ITEM_BREAK, 0.8F, 0.8F + l.level().random.nextFloat() * 0.4F);
+        org.kylebeep.legacyconnector.core.BrokenOnClient.particles(l, stack.mcc$modern());
     }
 
     /** Phantom field: the active effects by potion id; accesses are redirected to {@code mcc$get$activePotionsMap}. */
@@ -735,10 +753,12 @@ public abstract class EntityLivingBase extends Entity {
     }
 
     public void removePotionEffect(int potionId) {
+        org.kylebeep.legacyconnector.v1_6_4.bridge.OneWorld125.change(this, e -> ((EntityLivingBase) e).removePotionEffect(potionId));
         if (mcc$entity != null) org.kylebeep.legacyconnector.v1_7_10.bridge.PotionBridge.remove(mcc$living(), potionId);
     }
 
     public void clearActivePotions() {
+        org.kylebeep.legacyconnector.v1_6_4.bridge.OneWorld125.change(this, e -> ((EntityLivingBase) e).clearActivePotions());
         if (mcc$entity != null) mcc$living().removeAllEffects();
     }
 
@@ -748,6 +768,7 @@ public abstract class EntityLivingBase extends Entity {
     }
 
     public void addPotionEffect(legacyconnector.v1_7_10.net.minecraft.potion.PotionEffect effect) {
+        org.kylebeep.legacyconnector.v1_6_4.bridge.OneWorld125.change(this, e -> ((EntityLivingBase) e).addPotionEffect(effect));
         if (mcc$entity != null && effect != null) mcc$living().addEffect(effect.mcc$modern());
     }
 
@@ -795,6 +816,12 @@ public abstract class EntityLivingBase extends Entity {
     public void onDeath(DamageSource source) {
         if (mcc$host() instanceof org.kylebeep.legacyconnector.v1_7_10.entity.LegacyLivingHost h) {
             h.mcc$superDie(source.mcc$modern(mcc$entity.level()));
+            return;
+        }
+        // one of the game's that a mod kills itself dies its present death, once; a player only when no health is left, as on 1.12.2
+        var l = mcc$entity == null ? null : mcc$living();
+        if (l != null && !l.level().isClientSide() && (!(l instanceof net.minecraft.world.entity.player.Player) || l.getHealth() <= 0.0F)) {
+            org.kylebeep.legacyconnector.v1_12_2.entity.ModernAccess1122.die(l, source != null ? source.mcc$modern(l.level()) : l.damageSources().generic());
         }
     }
 

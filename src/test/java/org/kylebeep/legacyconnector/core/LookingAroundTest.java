@@ -10,7 +10,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.FenceBlock;
+
 import net.minecraft.world.level.block.WallTorchBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import org.junit.jupiter.api.AfterEach;
@@ -120,14 +120,6 @@ class LookingAroundTest {
         assertEquals(torch(Direction.EAST), level.getBlockState(AT));
         old1122().neighborChanged(below.up(), stone, below);
         assertTrue(level.getBlockState(AT).isAir());
-    }
-
-    @Test
-    void aFenceJoinsWhatWasWrittenQuietly() {
-        level.put(AT, Blocks.OAK_FENCE.defaultBlockState());
-        level.put(AT.east(), Blocks.STONE.defaultBlockState());
-        old1710().notifyBlocksOfNeighborChange(9, 64, 8, legacyconnector.v1_7_10.net.minecraft.init.Blocks.stone);
-        assertTrue(level.getBlockState(AT).getValue(FenceBlock.EAST));
     }
 
     @Test

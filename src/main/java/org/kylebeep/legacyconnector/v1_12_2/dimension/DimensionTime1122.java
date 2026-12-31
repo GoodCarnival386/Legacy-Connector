@@ -75,12 +75,15 @@ public final class DimensionTime1122 {
 
     /** {@code getMoonPhase}: the provider's moon phase for the world's time. */
     public static int moonPhase(LevelTimeAccess access, int nativePhase) {
-        if (ACTIVE.get() || !(access instanceof Level level) || !legacyDimension(level)) return nativePhase;
+        // a coremod that changed the game's own getter is asked in every dimension
+        boolean changed = org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodGetters1122.MOON.any();
+        if (ACTIVE.get() || !(access instanceof Level level) || !changed && !legacyDimension(level)) return nativePhase;
         ACTIVE.set(Boolean.TRUE);
         try {
             World view = WorldBridge1122.wrap(level);
             WorldProvider provider = provider(view);
-            if (provider == null || !OVERRIDES.get(provider.getClass())[1]) return nativePhase;
+            if (provider == null || !OVERRIDES.get(provider.getClass())[1]
+                    && !org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodGetters1122.MOON.of(provider.getClass())) return nativePhase;
             return Math.floorMod(provider.getMoonPhase(view.getWorldTime()), 8);
         } catch (RuntimeException | LinkageError e) {
             return nativePhase;

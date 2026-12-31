@@ -186,7 +186,7 @@ public final class Redirects189 {
         World world = (World) receiver;
         SoundEvent event = sound(name);
         if (event == null || entity == null) return;
-        world.playSound((EntityPlayer) null, entity.mcc$x(), entity.mcc$y(), entity.mcc$z(), event, SoundCategory.NEUTRAL, volume, pitch);
+        world.mcc$playSound(entity, null, entity.mcc$x(), entity.mcc$y(), entity.mcc$z(), event, SoundCategory.NEUTRAL, volume, pitch);
     }
 
     /** {@code World.playSoundEffect(x, y, z, name, volume, pitch)}. */

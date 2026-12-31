@@ -330,8 +330,8 @@ public final class Harvest1165 {
 
     /** The Forge 36 level of a tier: its own, or by the blocks it cannot mine (1.20.5 dropped the number). */
     private static int tierLevel(TieredItem item) {
-        int declared = org.kylebeep.legacyconnector.v1_20_1.migrate.EntityCompat.declaredTierLevel(item.getTier());
-        if (declared >= 0) return declared;
+        java.util.OptionalInt declared = org.kylebeep.legacyconnector.v1_20_1.migrate.EntityCompat.declaredTierLevel(item.getTier());
+        if (declared.isPresent()) return declared.getAsInt();
         TagKey<Block> incorrect = item.getTier().getIncorrectBlocksForDrops();
         if (incorrect.equals(BlockTags.INCORRECT_FOR_NETHERITE_TOOL)) return 4;
         if (incorrect.equals(BlockTags.INCORRECT_FOR_DIAMOND_TOOL)) return 3;

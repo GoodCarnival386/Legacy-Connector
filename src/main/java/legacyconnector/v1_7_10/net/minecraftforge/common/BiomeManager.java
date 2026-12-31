@@ -14,7 +14,6 @@ public class BiomeManager {
     public static List<BiomeGenBase> oceanBiomes = new ArrayList<>();
     public static ArrayList<BiomeGenBase> strongHoldBiomes = new ArrayList<>();
     public static ArrayList<BiomeGenBase> strongHoldBiomesBlackList = new ArrayList<>();
-    private static final List<BiomeGenBase> SPAWN = new ArrayList<>();
 
     static {
         biomes[BiomeType.DESERT.ordinal()] = new TrackedList<>(List.of()); // Forge's starts empty: the biome layer puts the game's own behind it
@@ -74,11 +73,12 @@ public class BiomeManager {
     }
 
     public static void addSpawnBiome(BiomeGenBase biome) {
-        if (!SPAWN.contains(biome)) SPAWN.add(biome);
+        var allowed = legacyconnector.v1_7_10.net.minecraft.world.biome.WorldChunkManager.allowedBiomes;
+        if (biome != null && !allowed.contains(biome)) allowed.add(biome);
     }
 
     public static void removeSpawnBiome(BiomeGenBase biome) {
-        SPAWN.remove(biome);
+        legacyconnector.v1_7_10.net.minecraft.world.biome.WorldChunkManager.allowedBiomes.remove(biome);
     }
 
     public static void addBiome(BiomeType type, BiomeEntry entry) {

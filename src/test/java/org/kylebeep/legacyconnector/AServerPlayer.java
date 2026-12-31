@@ -37,6 +37,11 @@ public final class AServerPlayer extends ServerPlayer implements org.kylebeep.le
         return new Source(level);
     }
 
+    /** How often a player made by {@link #source} was given the statistic. */
+    public static int counted(Player source, net.minecraft.resources.ResourceLocation statistic) {
+        return ((Source) source).statistics.getOrDefault(net.minecraft.stats.Stats.CUSTOM.get(statistic), 0);
+    }
+
     /** The mode alone: the game also tells every client. */
     @Override
     public boolean setGameMode(GameType mode) {
@@ -61,9 +66,15 @@ public final class AServerPlayer extends ServerPlayer implements org.kylebeep.le
 
     private static final class Source extends Player implements org.kylebeep.legacyconnector.core.perf.LegacySlot {
         private Object view;
+        private final java.util.Map<net.minecraft.stats.Stat<?>, Integer> statistics = new java.util.HashMap<>();
 
         Source(Level level) {
             super(level, BlockPos.ZERO, 0.0F, new GameProfile(new UUID(3, 4), "Somebody"));
+        }
+
+        @Override
+        public void awardStat(net.minecraft.stats.Stat<?> statistic, int amount) {
+            statistics.merge(statistic, amount, Integer::sum);
         }
 
         @Override

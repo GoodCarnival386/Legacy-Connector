@@ -6,6 +6,10 @@ import java.lang.reflect.Field;
 import net.minecraft.commands.CommandResultCallback;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.execution.TraceCallbacks;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
+import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.CommandEvent;
@@ -16,28 +20,57 @@ import org.kylebeep.legacyconnector.util.Declared;
  * What {@code Commands.performPrefixedCommand} and {@code performCommand} answered up to 1.20.2 (they answer nothing now): the number the command gave, how
  * many of the sources it was run for succeeded where it was forked ({@code execute as @a run ...}), 0 for a command that failed or was none, 1 for one a
  * listener of {@code CommandEvent} cancelled. The command has run when they return, as {@link CommandRuns#atOnce} explains, but for a {@code /function}
- * inside a function: that one comes after the command at work and answers 0, as it did. A function that returns no number of its own counts as 0; 1.20.1
- * answered how many commands it held.
+ * inside a function: that one comes after the command at work and answers 0, as it did. A function that returns no number of its own answers how many
+ * commands it ran.
  */
 public final class CommandResults1201 {
     private CommandResults1201() {}
 
     /** One command being run. A source made from its source during the run takes its callback along, also into a command run inside it. */
-    private static final class Run implements CommandResultCallback {
+    private static final class Run implements CommandResultCallback, TraceCallbacks {
         final Run outer = RUNNING.get();
-        int succeeded, number;
-        boolean cancelled;
+        final int limit;
+        int succeeded, number, functions, entries;
+        boolean answered, cancelled;
         ParseResults<CommandSourceStack> parsed;
+
+        Run(int limit) {
+            this.limit = limit;
+        }
 
         @Override
         public void onResult(boolean success, int result) {
-            if (!success || RUNNING.get() != this) return;
+            if (RUNNING.get() != this) return;
+            answered = true;
+            if (!success) return;
             succeeded++;
             number = result;
         }
 
+        /** 1.20.1's count of a function: each command in it, and each call of a further one. */
+        @Override
+        public void onCommand(int depth, String command) {
+            if (depth > 0) entries++;
+        }
+
+        @Override
+        public void onCall(int depth, ResourceLocation function, int size) {
+            if (depth > 0) entries++;
+            else functions++;
+        }
+
+        @Override
+        public void onReturn(int depth, String command, int result) {}
+
+        @Override
+        public void onError(String message) {}
+
+        @Override
+        public void close() {}
+
         int answer() {
             if (cancelled) return 1;
+            if (!answered && functions > 0) return parsed != null && forked(parsed) ? functions : Math.min(entries, limit);
             return succeeded > 0 && parsed != null && forked(parsed) ? succeeded : succeeded > 0 ? number : 0;
         }
     }
@@ -78,20 +111,34 @@ public final class CommandResults1201 {
 
     private static int run(CommandSourceStack source, boolean behind, Runnable command) {
         listen();
-        Run run = new Run();
+        Run run = new Run(CommandFunctionCompat.chainLimit(source));
         CommandResultCallback before = source.callback();
         // the source itself stays, not a copy: a mod's own subclass of it has its own ways to speak
         boolean set = callback(source, CommandResultCallback.chain(before, run));
         RUNNING.set(run);
         try {
             if (behind) CommandRuns.behind(command);
-            else CommandRuns.atOnce(command);
+            else CommandRuns.atOnce(() -> traced(source, run, command));
         } finally {
             if (run.outer == null) RUNNING.remove();
             else RUNNING.set(run.outer);
             if (set) callback(source, before);
         }
         return run.answer();
+    }
+
+    /** A run of its own around the game's, which joins it: the only way to its tracer, which counts what a function runs. */
+    private static void traced(CommandSourceStack source, Run run, Runnable command) {
+        try {
+            Commands.executeCommandInContext(source, context -> {
+                context.tracer(run);
+                command.run();
+            });
+        } catch (Exception e) { // performCommand said this itself; the command now runs after it
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Commands").error("A mod's command threw an exception", e);
+            Component why = Component.literal(e.getMessage() == null ? e.getClass().getName() : e.getMessage());
+            source.sendFailure(Component.translatable("command.failed").withStyle(style -> style.withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, why))));
+        }
     }
 
     private static volatile Field callback;

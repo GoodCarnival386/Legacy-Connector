@@ -25,6 +25,7 @@ import net.minecraft.tags.TagLoader;
 import net.minecraft.world.item.Tier;
 import net.minecraft.world.item.Tiers;
 import net.minecraft.world.level.block.Block;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -45,10 +46,25 @@ class TierSorting1201Test {
         return ResourceLocation.parse(s);
     }
 
+    /** The tools are made first, as some mods do: the order must still count. */
+    private static void makeTools() {
+        for (Tier t : List.of(STAR, LOOSE_IRON, LOOSE_HIGH)) t.getIncorrectBlocksForDrops();
+    }
+
+    @AfterAll
+    static void forget() throws Exception {
+        clear();
+    }
+
+    private static void clear() throws Exception {
+        Method clear = Class.forName("org.kylebeep.legacyconnector.v1_20_1.migrate.TierTags1201").getDeclaredMethod("clear");
+        clear.setAccessible(true);
+        clear.invoke(null);
+    }
+
     @BeforeAll
     static void register() {
-        // the tools are made first, as some mods do: the order must still count
-        for (Tier t : List.of(STAR, LOOSE_IRON, LOOSE_HIGH)) t.getIncorrectBlocksForDrops();
+        makeTools();
         // mithril names steel before steel is registered; star names a tier by text
         TierSortingRegistry.registerTier(MITHRIL, id("testtiers:mithril"), List.of(id("testtiers:steel")), List.of(Tiers.DIAMOND));
         TierSortingRegistry.registerTier(STEEL, id("testtiers:steel"), List.of(Tiers.IRON), List.of(id("diamond"), id("absent:tier")));
@@ -143,7 +159,7 @@ class TierSorting1201Test {
         @Override public int getUses() { return 1; }
         @Override public float getSpeed() { return 1; }
         @Override public float getAttackDamageBonus() { return 1; }
-        @Override public TagKey<Block> getIncorrectBlocksForDrops() { return BlockTags.INCORRECT_FOR_IRON_TOOL; }
+        @Override public TagKey<Block> getIncorrectBlocksForDrops() { return MiscCompat.incorrectBlocksForTier(getLevel(), this); }
         @Override public int getEnchantmentValue() { return 1; }
         @Override public net.minecraft.world.item.crafting.Ingredient getRepairIngredient() { return null; }
     }
@@ -154,5 +170,54 @@ class TierSorting1201Test {
         assertEquals(6, EntityCompat.tierLevel(new OwnTier(6)));
         assertEquals(3, EntityCompat.tierLevel(Tiers.DIAMOND));
         assertTrue(STAR.toString().startsWith("ForgeTier[level=9, uses=1000"));
+        assertEquals(-1, EntityCompat.tierLevel(new OwnTier(-1)));
+        assertEquals(-1, EntityCompat.tierLevel(tier(-1, "testtiers:needs_loose_tool")));
+    }
+
+    /** A mod's own subclass, whose level is not the one it gave the constructor. */
+    private static final class SubTier extends ForgeTier {
+        private final int own;
+
+        SubTier(int own) {
+            super(3, 1, 1F, 1F, 1, (TagKey<Block>) null, () -> null);
+            this.own = own;
+        }
+
+        @Override public int getLevel() { return own; }
+    }
+
+    /** A tier whose level the layer finds no method for. */
+    private static final class Nameless extends SubTierBase {
+        @Override public TagKey<Block> getIncorrectBlocksForDrops() { return MiscCompat.incorrectBlocksForTier(-1, this); }
+    }
+
+    private abstract static class SubTierBase implements Tier {
+        @Override public int getUses() { return 1; }
+        @Override public float getSpeed() { return 1; }
+        @Override public float getAttackDamageBonus() { return 1; }
+        @Override public int getEnchantmentValue() { return 1; }
+        @Override public net.minecraft.world.item.crafting.Ingredient getRepairIngredient() { return null; }
+    }
+
+    /** 1.20.1 only asked whether a level was below 1, 2 and 3: a tier below 0 mines what wood mines. */
+    @Test
+    void aLevelBelowNoneMinesWhatWoodDoes() throws Exception {
+        Set<String> wood = Set.of("stone_block", "iron_block", "diamond_block");
+        try {
+            for (boolean filled : new boolean[] {false, true}) {
+                List<Tier> tiers = List.of(tier(-1, "testtiers:needs_loose_tool"), new SubTier(-1), new OwnTier(-1), new Nameless());
+                for (Tier tier : tiers) {
+                    clear();
+                    if (filled) refused(LOOSE_IRON); // the tags are read, then the tier is first asked
+                    TagKey<Block> tag = tier.getIncorrectBlocksForDrops();
+                    assertEquals(tag, tier.getIncorrectBlocksForDrops());
+                    if (filled) assertEquals(BlockTags.INCORRECT_FOR_WOODEN_TOOL, tag);
+                    else assertEquals(wood, refused(tier), tier.getClass().getName());
+                }
+            }
+        } finally {
+            clear();
+            makeTools();
+        }
     }
 }

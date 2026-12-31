@@ -84,7 +84,8 @@ public final class MemberGaps1201 {
 
     /** {@code ThrownTrident.isChanneling()}: the enchantment of the thrown stack. */
     public static boolean isChanneling(ThrownTrident trident) {
-        return MiddleCompat.hasChanneling(trident.getWeaponItem());
+        var own = AskedOverrides1201.own(trident, AskedOverrides1201.Channeling.class, "isChanneling()Z");
+        return own != null ? own.isChanneling() : MiddleCompat.hasChanneling(trident.getWeaponItem());
     }
 
     /** {@code Entity.getBoundingBoxForPose(pose)}. */

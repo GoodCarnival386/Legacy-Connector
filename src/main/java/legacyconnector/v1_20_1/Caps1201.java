@@ -50,6 +50,8 @@ public final class Caps1201 {
         List<Runnable> listeners = List.of();
         /** The default item handler of a hosted container block entity, and the sided ones of a furnace (up, down, the sides), as Forge kept them in it. */
         LazyOptional<?> container;
+        /** Of a chest: the block entity of the other half its {@link #container} was made with. */
+        Object half;
         LazyOptional<?>[] furnace;
         /** What the object handed out for NeoForge's capabilities, by capability and side: Forge's objects kept one handle each and ended it when they went. */
         final Map<HandedKey, Handed> handed = new java.util.HashMap<>();
@@ -269,8 +271,9 @@ public final class Caps1201 {
     }
 
     /**
-     * Forge 1.19.2/1.20.1's {@code BaseContainerBlockEntity.getCapability}: {@code ITEM_HANDLER} answered by an unsided {@code InvWrapper} of the
-     * container (until the block entity is removed), ahead of attached providers. A mod's container block entity that does not answer the capability
+     * Forge 1.19.2/1.20.1's {@code BaseContainerBlockEntity.getCapability}: {@code ITEM_HANDLER} answered by what the container's
+     * {@code createUnSidedHandler} makes ({@link #OWN_HANDLER a mod's own}, else {@link #defaultUnSidedHandler}), made once and kept (until the block
+     * entity is removed), ahead of attached providers. A chest answers for both halves. A mod's container block entity that does not answer the capability
      * itself was seen by item pipes through it. A furnace subclass answered a side with Forge's {@code AbstractFurnaceBlockEntity} sided wrappers
      * (up, down, the sides as north). Block entity types of Minecraft itself keep NeoForge's handlers (chests, furnaces: sided ones).
      * Null when this does not apply.
@@ -291,10 +294,62 @@ public final class Caps1201 {
                 return (LazyOptional<T>) held.furnace[side == Direction.UP ? 0 : side == Direction.DOWN ? 1 : 2];
             }
         }
+        if (be instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest && be.getLevel() != null
+                && be.getBlockState().getBlock() instanceof net.minecraft.world.level.block.ChestBlock block) {
+            var state = be.getBlockState();
+            Object half = state.getValue(net.minecraft.world.level.block.ChestBlock.TYPE) == net.minecraft.world.level.block.state.properties.ChestType.SINGLE ? null
+                    : be.getLevel().getBlockEntity(be.getBlockPos().relative(net.minecraft.world.level.block.ChestBlock.getConnectedDirection(state)));
+            LazyOptional<?> before = null;
+            LazyOptional<T> now;
+            synchronized (held) {
+                if (held.container != null && held.half != half) {
+                    before = held.container; // the other half came or went
+                    held.container = null;
+                }
+                if (held.container == null) {
+                    var both = net.minecraft.world.level.block.ChestBlock.getContainer(block, state, be.getLevel(), be.getBlockPos(), true);
+                    held.container = LazyOptional.ofNullable(new net.neoforged.neoforge.items.wrapper.InvWrapper(both == null ? chest : both));
+                    held.half = half;
+                }
+                now = (LazyOptional<T>) held.container;
+            }
+            if (before != null) before.invalidate();
+            return now;
+        }
         synchronized (held) {
-            if (held.container == null) held.container = LazyOptional.ofNullable(new net.neoforged.neoforge.items.wrapper.InvWrapper(be));
+            if (held.container == null) held.container = LazyOptional.ofNullable(unSidedHandler(be));
             return (LazyOptional<T>) held.container;
         }
+    }
+
+    /**
+     * Per class, the {@code createUnSidedHandler()} a mod's container (or a mixin into one of the game's) declares. A container may keep its items in that
+     * handler and nowhere else (Quark's crate): with another one in its place everything put in was gone at the next question.
+     */
+    private static final ClassValue<java.util.Optional<java.lang.invoke.MethodHandle>> OWN_HANDLER = new ClassValue<>() {
+        @Override
+        protected java.util.Optional<java.lang.invoke.MethodHandle> computeValue(Class<?> type) {
+            var own = org.kylebeep.legacyconnector.v1_20_1.migrate.OwnMethods1201.nearest(type, c -> true, "createUnSidedHandler", IItemHandler.class);
+            return own == null ? java.util.Optional.empty() : java.util.Optional.of(own.handle());
+        }
+    };
+
+    /** {@code container.createUnSidedHandler()}: the container's own handler, else Forge's. */
+    public static IItemHandler unSidedHandler(net.minecraft.world.level.block.entity.BaseContainerBlockEntity container) {
+        var own = OWN_HANDLER.get(container.getClass());
+        return own.isPresent() ? (IItemHandler) org.kylebeep.legacyconnector.v1_20_1.migrate.OwnMethods1201.invoke(own.get(), container)
+                : defaultUnSidedHandler(container);
+    }
+
+    /** Forge's own {@code createUnSidedHandler()} bodies: a shulker box from above, a hopper with its cooldown, every other container as it is. */
+    public static IItemHandler defaultUnSidedHandler(Object container) {
+        if (container instanceof net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity box) {
+            return new net.neoforged.neoforge.items.wrapper.SidedInvWrapper(box, Direction.UP);
+        }
+        if (container instanceof net.minecraft.world.level.block.entity.HopperBlockEntity hopper) {
+            return new net.neoforged.neoforge.items.VanillaHopperItemHandler(hopper);
+        }
+        return new net.neoforged.neoforge.items.wrapper.InvWrapper((net.minecraft.world.Container) container);
     }
 
     private static Object context(BaseCapability<?, ?> c, Direction side) {
@@ -359,6 +414,12 @@ public final class Caps1201 {
      */
     public static <T> void attach(T object) {
         if (state(object) == null) attachNow(object);
+    }
+
+    /** Drops what was attached to the object: the next question gathers its capabilities again. */
+    public static void forget(Object object) {
+        if (object instanceof Holder1201 h) h.legacyconnector$caps(null);
+        else (gameObject(object) ? WITHOUT_MIXIN : ATTACHED).remove(object);
     }
 
     private static <T> Attached attachNow(T object) {

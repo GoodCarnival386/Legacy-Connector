@@ -1194,14 +1194,18 @@ class DataConverter1201Test {
     }
 
     @Test
-    void nbtIngredientsKeepTheirComponentsAndTheOnesWithKeysOfAModTheirNbt() {
+    void aStrictNbtIngredientKeepsItsWholeTag() {
         JsonElement r = one("data/m/recipes/i.json", """
                 {"type":"minecraft:crafting_shapeless","ingredients":[
                   {"type":"forge:nbt","item":"minecraft:potion","nbt":"{Potion:\\"minecraft:healing\\"}"},
-                  {"type":"forge:strict_nbt","item":"m:x","nbt":"{Damage:3,extra:1}"}],
+                  {"type":"forge:strict_nbt","item":"m:x","nbt":"{Damage:3,extra:1}"},
+                  {"type":"forge:nbt","item":"m:x"}],
                  "result":{"item":"minecraft:stick"}}""", "data/m/recipe/i.json");
         JsonArray ing = r.getAsJsonObject().getAsJsonArray("ingredients");
-        same("{\"type\":\"neoforge:components\",\"items\":\"minecraft:potion\",\"components\":{\"minecraft:potion_contents\":{\"potion\":\"minecraft:healing\"}},\"strict\":false}", ing.get(0));
+        // compared as a whole in the game: more in the stack's tag is another tag
+        same("{\"type\":\"neoforge:nbt\",\"item\":\"minecraft:potion\",\"nbt\":\"{Potion:\\\"minecraft:healing\\\"}\"}", ing.get(0));
+        // no tag asks for a stack without one, not for any
+        same("{\"type\":\"neoforge:nbt\",\"item\":\"m:x\"}", ing.get(2));
         same("{\"type\":\"neoforge:components\",\"items\":\"m:x\",\"components\":{\"minecraft:damage\":3,\"minecraft:custom_data\":\"{extra:1}\"},\"strict\":true}", ing.get(1));
     }
 

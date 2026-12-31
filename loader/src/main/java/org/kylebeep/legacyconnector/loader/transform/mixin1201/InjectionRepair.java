@@ -4165,6 +4165,18 @@ public final class InjectionRepair {
                 return true;
             }
         }
+        if (idx != null && (CallShape1201.REDIRECT.equals(injector.desc) || CallShape1201.WRAP_OPERATION.equals(injector.desc))) {
+            Type made = newPoint(at, injector.desc, handler);
+            CallShape1201.Row held = made == null ? null : heldNew(made, idx);
+            if (held != null) {
+                String cls = held.newOwner(), was = standInDescriptor(made.getDescriptor(), idx);
+                if (!CallShape1201.wrap(node, handler, injector, cls, was, held)) return false;
+                counts.atRepaired++;
+                counts.notes.add("Mixin " + id + ": the wrapped constructor " + was + " is " + held.newDesc()
+                        + " in 1.21.1: a wrapper of the new one rebuilds the old operands for the handler");
+                return true;
+            }
+        }
         Matcher m = target == null ? null : AT_TARGET.matcher(target);
         if (m == null || !m.matches() || m.group(3) == null) return false;
         String oldDesc = m.group(3);
@@ -4266,8 +4278,10 @@ public final class InjectionRepair {
         if (!oldDesc.startsWith("(") || !owner.startsWith("net/minecraft/") && !owner.startsWith("com/mojang/blaze3d/") && !owner.startsWith("net/neoforged/neoforge/")) return null;
         if (unmappedOrSynthetic(name) || TargetRemap.standInCall(owner, name, oldDesc) != null) return null;
         HostIndex.Lookup lk = idx.methods(owner, name);
-        if (lk == null || lk.gone() || lk.chain().contains(oldDesc) || !lk.chainComplete()) return null;
-        String now = heldOverload(oldDesc, lk.chain());
+        // a constructor is the class's own
+        List<String> chain = lk == null ? null : name.equals("<init>") ? lk.declared() : lk.chain();
+        if (lk == null || lk.gone() || chain.contains(oldDesc) || !lk.chainComplete()) return null;
+        String now = heldOverload(oldDesc, chain);
         String row = TargetRemap.at(owner, name, oldDesc);
         if (now == null || row != null && !(row.equals(name + now) && TargetRemap.atOwner(owner, name, oldDesc).equals(owner))) return null;
         Boolean isStatic = isStatic(idx, owner, name, now);
@@ -4278,6 +4292,43 @@ public final class InjectionRepair {
         Type[] was = Type.getArgumentTypes(oldDesc), is = Type.getArgumentTypes(now);
         for (int p = 0; p < was.length; p++) operands.add(was[p].equals(is[p]) ? String.valueOf(receiver + p) : CallShape1201.HELD_VALUE + "@" + (receiver + p));
         return CallShape1201.Row.held(owner, name, now, operands, isStatic, !Type.getReturnType(oldDesc).equals(Type.getReturnType(now)));
+    }
+
+    /** A {@code NEW} point's constructor, {@code (arguments)Lclass;}. */
+    private static final Pattern NEW_TARGET = Pattern.compile("^\\([^)]*\\)L[^;()]+;$"), NEW_CLASS = Pattern.compile("^(?:L([^;()<>.]+);|([^;()<>.]+/[^;()<>.]+))$");
+
+    /**
+     * The constructor a {@code NEW} point means, as a method answering its class: written out, or for a point that names the class alone the one the
+     * {@code @Redirect} or {@code @WrapOperation} handler mirrors ({@code handler} null: none). Null for any other point.
+     */
+    private static Type newPoint(AnnotationNode at, String injector, MethodNode handler) {
+        String target = at == null || !"NEW".equals(string(at, "value")) ? null : string(at, "target");
+        if (target == null) return null;
+        if (NEW_TARGET.matcher(target).matches()) return Type.getMethodType(target);
+        Matcher m = NEW_CLASS.matcher(target);
+        if (handler == null || !m.matches()) return null;
+        Type cls = Type.getObjectType(m.group(1) != null ? m.group(1) : m.group(2));
+        Type[] ha = Type.getArgumentTypes(handler.desc);
+        int n = ha.length;
+        if (WRAP_OPERATION.equals(injector)) {
+            for (n = 0; n < ha.length && !ha[n].getDescriptor().equals("Lcom/llamalad7/mixinextras/injector/wrapoperation/Operation;"); ) n++;
+            if (n == ha.length) return null;
+        }
+        return Type.getMethodType(cls, Arrays.copyOf(ha, n));
+    }
+
+    /** {@link #heldRow} for a {@code NEW} point: the constructor takes its registry object in a {@code Holder} now; its operands are its arguments alone. */
+    private static CallShape1201.Row heldNew(Type made, HostIndex idx) {
+        if (made.getReturnType().getSort() != Type.OBJECT) return null;
+        String cls = made.getReturnType().getInternalName();
+        CallShape1201.Row call = heldRow(cls, "<init>", Type.getMethodDescriptor(Type.VOID_TYPE, made.getArgumentTypes()), idx);
+        if (call == null) return null;
+        List<String> operands = new ArrayList<>();
+        for (String o : call.operands().subList(1, call.operands().size())) {
+            int place = o.indexOf('@') + 1;
+            operands.add(o.substring(0, place) + (Integer.parseInt(o.substring(place)) - 1));
+        }
+        return CallShape1201.Row.held(cls, "<init>", Type.getMethodDescriptor(made.getReturnType(), Type.getArgumentTypes(call.newDesc())), operands, true, false);
     }
 
     /** Writes the {@code index} Mixin finds by itself for a {@code @ModifyArg} without one: the only argument of the type the handler answers. */
@@ -4306,6 +4357,11 @@ public final class InjectionRepair {
      */
     private static int callShapeNatural(String injector, AnnotationNode at, String scopeMethod, HostIndex idx) {
         String target = at == null ? null : string(at, "target");
+        Type made = newPoint(at, injector, null);
+        if (made != null) {
+            if (idx == null || !REDIRECT.equals(injector) && !WRAP_OPERATION.equals(injector) || heldNew(made, idx) == null) return -1;
+            return made.getArgumentTypes().length + (WRAP_OPERATION.equals(injector) ? 1 : 0);
+        }
         Matcher m = target == null ? null : AT_TARGET.matcher(target);
         if (m == null || !m.matches() || m.group(3) == null) return -1;
         CallShape1201.Row row = TargetRemap.callShape(m.group(1), m.group(2), m.group(3));
@@ -4588,6 +4644,12 @@ public final class InjectionRepair {
         if (kind == null || target == null) return Outcome.KEEP;
         boolean call = kind.equals("INVOKE") || kind.equals("INVOKE_ASSIGN");
         boolean field = kind.equals("FIELD");
+        if (kind.equals("NEW") && AT_SELECTOR_ONLY.contains(injector)) {
+            // one that only stands at the constructor or takes the made object
+            Type made = newPoint(at, injector, null);
+            CallShape1201.Row held = made == null ? null : heldNew(made, idx);
+            return held == null ? Outcome.KEEP : Outcome.repair(held.target(), List.of());
+        }
         if (!call && !field) return Outcome.KEEP;
         Matcher m = AT_TARGET.matcher(target);
         if (!m.matches()) return Outcome.KEEP;

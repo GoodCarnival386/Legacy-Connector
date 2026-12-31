@@ -25,6 +25,7 @@ import org.junit.jupiter.api.Test;
  */
 class CapsContainerDefaultTest {
     private static BlockEntityType<Box> boxType;
+    private static BlockEntityType<ModChest> chestType;
 
     static class Box extends BaseContainerBlockEntity {
         private NonNullList<ItemStack> items = NonNullList.withSize(2, ItemStack.EMPTY);
@@ -71,6 +72,8 @@ class CapsContainerDefaultTest {
         // the type stays in the registry for the tests after this one: on a block none of them asks about
         boxType = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath("capsdefaulttest", "box"),
                 BlockEntityType.Builder.of(Box::new, Blocks.STRUCTURE_VOID).build(null));
+        chestType = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath("capsdefaulttest", "chest"),
+                BlockEntityType.Builder.of(ModChest::new, Blocks.STRUCTURE_VOID, Blocks.CHEST).build(null));
     }
 
     @Test
@@ -122,6 +125,63 @@ class CapsContainerDefaultTest {
         org.junit.jupiter.api.Assertions.assertTrue(now.isPresent());
     }
 
+    /** A mod's own chest. */
+    static class ModChest extends net.minecraft.world.level.block.entity.ChestBlockEntity {
+        ModChest(BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
+            super(chestType, pos, state);
+        }
+    }
+
+    /** The handle a pipe keeps is good as long as the chest has the same other half, and ends when that comes or goes. */
+    @Test
+    void aModsChestAnswersForBothHalvesAndKeepsItsHandle() throws Exception {
+        var type = net.minecraft.world.level.block.ChestBlock.TYPE;
+        var single = Blocks.CHEST.defaultBlockState();
+        var left = single.setValue(type, net.minecraft.world.level.block.state.properties.ChestType.LEFT);
+        var right = single.setValue(type, net.minecraft.world.level.block.state.properties.ChestType.RIGHT);
+        BlockPos at = new BlockPos(3, 64, 3), beside = at.relative(net.minecraft.world.level.block.ChestBlock.getConnectedDirection(left));
+        var level = org.kylebeep.legacyconnector.BlocksLevel.of(java.util.Map.of(at, single));
+        ModChest chest = new ModChest(at, single), other = new ModChest(beside, right);
+        chest.setLevel(level);
+        other.setLevel(level);
+        org.kylebeep.legacyconnector.Allocated.set(level, net.minecraft.server.level.ServerLevel.class, "capListenerHolder",
+                new net.neoforged.neoforge.capabilities.CapabilityListenerHolder());
+        level.writes = true; // its block entities are asked
+        level.tiles.put(at, chest);
+        var field = net.minecraft.world.level.block.AbstractChestBlock.class.getDeclaredField("blockEntityType");
+        field.setAccessible(true);
+        Object was = field.get(Blocks.CHEST);
+        java.util.function.Supplier<Object> ours = () -> chestType;
+        org.kylebeep.legacyconnector.Allocated.set(Blocks.CHEST, net.minecraft.world.level.block.AbstractChestBlock.class, "blockEntityType", ours);
+        try {
+            var alone = Caps1201.getCapability(chest, ForgeCapabilities.ITEM_HANDLER, null);
+            org.junit.jupiter.api.Assertions.assertEquals(27, slots(alone));
+            org.junit.jupiter.api.Assertions.assertSame(alone, Caps1201.getCapability(chest, ForgeCapabilities.ITEM_HANDLER, null));
+
+            level.put(at, left);
+            level.put(beside, right);
+            level.tiles.put(beside, other);
+            chest.setBlockState(left);
+            var both = Caps1201.getCapability(chest, ForgeCapabilities.ITEM_HANDLER, null);
+            org.junit.jupiter.api.Assertions.assertEquals(54, slots(both));
+            assertFalse(alone.isPresent());
+            org.junit.jupiter.api.Assertions.assertSame(both, Caps1201.getCapability(chest, ForgeCapabilities.ITEM_HANDLER, null));
+
+            level.put(at, single);
+            level.put(beside, Blocks.AIR.defaultBlockState());
+            level.tiles.remove(beside);
+            chest.setBlockState(single);
+            org.junit.jupiter.api.Assertions.assertEquals(27, slots(Caps1201.getCapability(chest, ForgeCapabilities.ITEM_HANDLER, null)));
+            assertFalse(both.isPresent());
+        } finally {
+            org.kylebeep.legacyconnector.Allocated.set(Blocks.CHEST, net.minecraft.world.level.block.AbstractChestBlock.class, "blockEntityType", was);
+        }
+    }
+
+    private static int slots(legacyconnector.v1_20_1.net.minecraftforge.common.util.LazyOptional<?> handle) {
+        return ((net.neoforged.neoforge.items.IItemHandler) handle.resolve().orElseThrow()).getSlots();
+    }
+
     /** Another mod's block may answer with a new wrapper each time: every handle stays good until the block goes. */
     @Test
     void theHandlesOfAnotherModsBlockAllEndWithIt() {
@@ -152,6 +212,26 @@ class CapsContainerDefaultTest {
         public void legacyconnector$caps(Object caps) {
             this.caps = caps;
         }
+    }
+
+    /** A container that keeps its items in the handler it makes, and nowhere else. */
+    static class Crate extends HeldBox {
+        int made;
+
+        protected net.neoforged.neoforge.items.IItemHandler createUnSidedHandler() {
+            made++;
+            return new net.neoforged.neoforge.items.ItemStackHandler(3);
+        }
+    }
+
+    @Test
+    void aContainersOwnHandlerIsTheOneAskedAndKept() {
+        Crate crate = new Crate();
+        Object first = Caps1201.getCapability(crate, ForgeCapabilities.ITEM_HANDLER, null).orElse(null);
+        assertInstanceOf(net.neoforged.neoforge.items.ItemStackHandler.class, first);
+        org.junit.jupiter.api.Assertions.assertSame(first, Caps1201.getCapability(crate, ForgeCapabilities.ITEM_HANDLER, net.minecraft.core.Direction.UP).orElse(null));
+        org.junit.jupiter.api.Assertions.assertEquals(1, crate.made);
+        assertInstanceOf(net.neoforged.neoforge.items.wrapper.InvWrapper.class, Caps1201.defaultUnSidedHandler(crate));
     }
 
     private static boolean freed(java.lang.ref.WeakReference<?> gone) throws InterruptedException {
