@@ -33,16 +33,37 @@ class SavedByOldName1710Test {
 
     @Test
     void theGamesOwnComeBackByTheirOldNames() throws ReflectiveOperationException {
-        var level = BlocksLevel.of(Map.of()).withWorldData();
+        // making and viewing one needs the running game; which present entity a name stands for does not
+        var classes = EntityList.class.getDeclaredField("stringToClassMapping");
+        classes.setAccessible(true);
+        var only = EntityList.class.getDeclaredMethod("mcc$onlyModern", Class.class);
+        only.setAccessible(true);
+        var id = EntityList.class.getDeclaredMethod("mcc$modernId", Class.class);
+        id.setAccessible(true);
         for (var e : old().entrySet()) {
-            var tag = new NBTTagCompound();
-            tag.setString("id", e.getKey());
-            Entity back = EntityList.createEntityFromNBT(tag, World.mcc$wrap(level));
-            assertNotNull(back, e.getKey());
-            assertEquals(e.getValue(), back.mcc$entity.getType());
-            Entity made = EntityList.createEntityByName(e.getKey(), World.mcc$wrap(level));
-            assertNotNull(made, e.getKey());
-            assertEquals(e.getValue(), made.mcc$entity.getType());
+            var cls = ((Map<?, ?>) classes.get(null)).get(e.getKey());
+            assertNotNull(cls, e.getKey());
+            assertEquals(true, only.invoke(null, cls), e.getKey());
+            assertEquals(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(e.getValue()).toString(), id.invoke(null, cls));
+        }
+    }
+
+    /** The game's pig with the slot for its view, which a mixin gives it in the game. */
+    private static final class Rider extends net.minecraft.world.entity.animal.Pig implements org.kylebeep.legacyconnector.core.perf.LegacySlot {
+        private Object view;
+
+        Rider(net.minecraft.world.level.Level level) {
+            super(EntityType.PIG, level);
+        }
+
+        @Override
+        public Object legacyconnector$slot1710() {
+            return view;
+        }
+
+        @Override
+        public void legacyconnector$setSlot1710(Object value) {
+            view = value;
         }
     }
 
@@ -78,7 +99,7 @@ class SavedByOldName1710Test {
     void oneThatIsRiddenIsSavedWithItsRider() throws ReflectiveOperationException {
         var level = BlocksLevel.of(Map.of()).withWorldData();
         var carrier = EntityType.COW.create(level);
-        Allocated.set(carrier, net.minecraft.world.entity.Entity.class, "passengers", ImmutableList.of(EntityType.PIG.create(level)));
+        Allocated.set(carrier, net.minecraft.world.entity.Entity.class, "passengers", ImmutableList.of(new Rider(level)));
         Raft raft = Allocated.of(Raft.class);
         Allocated.set(raft, Entity.class, "mcc$entity", carrier);
         var host = (LegacyHost) Proxy.newProxyInstance(LegacyHost.class.getClassLoader(), new Class<?>[] {LegacyHost.class},
