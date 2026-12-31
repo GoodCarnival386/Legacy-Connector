@@ -22,6 +22,13 @@ class UnfinishedChunkNotes1122Test {
 
     public static final class Listener {
         private final List<String> read = new ArrayList<>();
+        private int saved;
+
+        @legacyconnector.v1_12_2.net.minecraftforge.fml.common.eventhandler.SubscribeEvent
+        public void save(legacyconnector.v1_12_2.net.minecraftforge.event.world.ChunkDataEvent.Save e) {
+            saved++;
+            e.getData().setInteger("note", 7);
+        }
 
         @legacyconnector.v1_12_2.net.minecraftforge.fml.common.eventhandler.SubscribeEvent
         public void read(legacyconnector.v1_12_2.net.minecraftforge.event.world.ChunkDataEvent.Load e) {
@@ -38,6 +45,58 @@ class UnfinishedChunkNotes1122Test {
             MinecraftForge.EVENT_BUS.unregister(listener);
         }
         return listener.read;
+    }
+
+    /** Saved after this step and read again: how often the mod was asked at the save, and what it got back. */
+    private static String savedAndRead(net.minecraft.world.level.chunk.ChunkGenerator generator, ChunkStatus status) throws Exception {
+        var listener = new Listener();
+        MinecraftForge.EVENT_BUS.register(listener);
+        try {
+            var level = UnfinishedChunk.level(generator);
+            var save = UnfinishedChunk.saved(level, status);
+            WorldEvents1122.chunkSaved(save);
+            WorldEvents1122.chunkRead(UnfinishedChunk.read(level, status, save.getData()));
+        } finally {
+            MinecraftForge.EVENT_BUS.unregister(listener);
+        }
+        return listener.saved + " " + listener.read;
+    }
+
+    /** The old game saved every chunk that had its land with the mods' data, decorated or not. */
+    @Test
+    void whatAModSavesWithAChunkOfTheGamesLandComesBack() throws Exception {
+        assertEquals("1 [-2 3 7 true]", savedAndRead(null, ChunkStatus.CARVERS), "its land is made, nothing is decorated");
+        assertEquals("1 [-2 3 7 true]", savedAndRead(null, ChunkStatus.FEATURES), "decorated");
+    }
+
+    @Test
+    void whatAModSavesWithAChunkOfItsOwnLandComesBack() throws Exception {
+        assertEquals("1 [-2 3 7 true]", savedAndRead(Allocated.of(LegacyChunkGenerator1122.class), ChunkStatus.NOISE));
+    }
+
+    /** An earlier build left no mark: the chunk stays with the game, whatever a mod wrote into it then, until this build has saved it. */
+    @Test
+    void aChunkOfAnEarlierBuildComesOnceItWasSavedAgain() throws Exception {
+        var listener = new Listener();
+        MinecraftForge.EVENT_BUS.register(listener);
+        try {
+            var level = UnfinishedChunk.level(null);
+            WorldEvents1122.chunkRead(UnfinishedChunk.read(level, ChunkStatus.CARVERS));
+            assertEquals(List.of(), listener.read, "it has the mod's note and no mark");
+            var save = UnfinishedChunk.saved(level, ChunkStatus.CARVERS);
+            WorldEvents1122.chunkSaved(save);
+            WorldEvents1122.chunkRead(UnfinishedChunk.read(level, ChunkStatus.CARVERS, save.getData()));
+        } finally {
+            MinecraftForge.EVENT_BUS.unregister(listener);
+        }
+        assertEquals("1 [-2 3 7 true]", listener.saved + " " + listener.read);
+    }
+
+    /** No old game had a chunk without its land: the mod is not asked, so it does not drop what it keeps for that place. */
+    @Test
+    void aChunkWithoutItsLandIsNoChunkYet() throws Exception {
+        assertEquals("0 []", savedAndRead(null, ChunkStatus.SURFACE), "the game's land before its caves");
+        assertEquals("0 []", savedAndRead(Allocated.of(LegacyChunkGenerator1122.class), ChunkStatus.BIOMES), "before the mod's land");
     }
 
     @Test

@@ -38,15 +38,29 @@ public final class UnfinishedChunk extends ServerChunkCache {
 
     /** The event for chunk -2, 3 of the level, saved after {@code status} with a mod's note 7. */
     public static ChunkDataEvent.Load read(BlocksLevel level, ChunkStatus status) {
+        var data = new CompoundTag();
+        data.putInt("note", 7);
+        return read(level, status, data);
+    }
+
+    /** The same chunk with this data. */
+    public static ChunkDataEvent.Load read(BlocksLevel level, ChunkStatus status, CompoundTag data) {
+        return new ChunkDataEvent.Load(chunk(level, status), data, ChunkType.PROTOCHUNK);
+    }
+
+    /** The event of its save, as {@code ChunkMap.save} posts it: with the map's level, as the chunk has none. */
+    public static ChunkDataEvent.Save saved(BlocksLevel level, ChunkStatus status) {
+        return new ChunkDataEvent.Save(chunk(level, status), level, new CompoundTag());
+    }
+
+    private static ProtoChunk chunk(BlocksLevel level, ChunkStatus status) {
         var biomes = new MappedRegistry<Biome>(Registries.BIOME, Lifecycle.stable());
         Registry.register(biomes, Biomes.PLAINS, new Biome.BiomeBuilder().hasPrecipitation(true).temperature(.8F).downfall(.4F)
                 .specialEffects(new BiomeSpecialEffects.Builder().fogColor(1).waterColor(1).waterFogColor(1).skyColor(1).build())
                 .mobSpawnSettings(MobSpawnSettings.EMPTY).generationSettings(BiomeGenerationSettings.EMPTY).build());
         var chunk = new ProtoChunk(new ChunkPos(-2, 3), UpgradeData.EMPTY, level, biomes.freeze(), null);
         chunk.setPersistedStatus(status);
-        var data = new CompoundTag();
-        data.putInt("note", 7);
-        return new ChunkDataEvent.Load(chunk, data, ChunkType.PROTOCHUNK);
+        return chunk;
     }
 
     @Override

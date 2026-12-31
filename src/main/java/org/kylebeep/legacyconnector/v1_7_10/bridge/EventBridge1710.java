@@ -687,16 +687,7 @@ public final class EventBridge1710 {
         forge().mcc$whenListened(legacyconnector.v1_7_10.net.minecraftforge.event.world.ChunkDataEvent.Load.class, () -> gameBus.addListener(net.neoforged.neoforge.event.level.ChunkDataEvent.Load.class, EventBridge1710::chunkRead));
         // a modern ChunkDataEvent.Save listener makes C2ME turn off optimizations: only hook it once a 1.7.10 mod listens
         forge().mcc$whenListened(legacyconnector.v1_7_10.net.minecraftforge.event.world.ChunkDataEvent.Save.class, org.kylebeep.legacyconnector.core.UnchangedChunkSaves::listen);
-        forge().mcc$whenListened(legacyconnector.v1_7_10.net.minecraftforge.event.world.ChunkDataEvent.Save.class, () -> gameBus.addListener((net.neoforged.neoforge.event.level.ChunkDataEvent.Save e) -> {
-            if (!wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.event.world.ChunkDataEvent.Save.class) || !(e.getLevel() instanceof net.minecraft.world.level.Level level)
-                    // a chunk still generating never got its load event, but one a legacy provider made is a whole chunk to its mod
-                    || !(e.getChunk() instanceof net.minecraft.world.level.chunk.LevelChunk) && !legacyTerrain(level, e.getChunk())) return;
-            org.kylebeep.legacyconnector.core.UnchangedChunkSaves.saving(e.getChunk(), () -> org.kylebeep.legacyconnector.core.UnloadingChunk.during(level, e.getChunk(), true,
-                    () -> org.kylebeep.legacyconnector.core.ChunkLevelTag.during(e.getData(),
-                            data -> forge().post(new legacyconnector.v1_7_10.net.minecraftforge.event.world.ChunkDataEvent.Save(
-                                    new legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk(World.mcc$wrap(level), e.getChunk()),
-                                    new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound(data))))));
-        }));
+        forge().mcc$whenListened(legacyconnector.v1_7_10.net.minecraftforge.event.world.ChunkDataEvent.Save.class, () -> gameBus.addListener(net.neoforged.neoforge.event.level.ChunkDataEvent.Save.class, EventBridge1710::chunkSaved));
         gameBus.addListener((net.neoforged.neoforge.event.level.ExplosionEvent.Start e) -> {
             if (!wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.event.world.ExplosionEvent.Start.class)) return;
             World world = World.mcc$wrap(e.getLevel());
@@ -1718,10 +1709,15 @@ public final class EventBridge1710 {
                 center.x, center.y, center.z, modern.radius());
     }
 
-    /** A chunk was read from the disk: the mods get what they saved with it. An unfinished one comes to them where its save did (see the Save listener). */
+    /**
+     * A chunk was read from the disk: the mods get what they saved with it. An unfinished one comes to them if its save did; that of a legacy provider's land
+     * always did.
+     */
     static void chunkRead(net.neoforged.neoforge.event.level.ChunkDataEvent.Load e) {
         var level = org.kylebeep.legacyconnector.core.UnfinishedChunks.level(e);
-        if (level == null || !(e.getChunk() instanceof net.minecraft.world.level.chunk.LevelChunk) && !legacyTerrain(level, e.getChunk())) return;
+        if (level == null || !(e.getChunk() instanceof net.minecraft.world.level.chunk.LevelChunk)
+                && !org.kylebeep.legacyconnector.core.UnfinishedChunks.wasTold(e, "1.7.10")
+                && !(modsLand(level) && org.kylebeep.legacyconnector.core.UnfinishedChunks.made(e.getChunk(), true))) return;
         EARLY.forget(level, e.getChunk().getPos().toLong());
         if (!wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.event.world.ChunkDataEvent.Load.class)) return;
         org.kylebeep.legacyconnector.core.ChunkLevelTag.during(e.getData(), data -> forge().post(new legacyconnector.v1_7_10.net.minecraftforge.event.world.ChunkDataEvent.Load(
@@ -1729,11 +1725,23 @@ public final class EventBridge1710 {
                 new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound(data))));
     }
 
-    /** Whether a legacy provider made this chunk's land: then it is a whole chunk to its mod, though the game has steps left. */
-    private static boolean legacyTerrain(net.minecraft.world.level.Level level, net.minecraft.world.level.chunk.ChunkAccess chunk) {
-        return level instanceof net.minecraft.server.level.ServerLevel server
-                && org.kylebeep.legacyconnector.v1_7_10.dimension.LegacyChunkGenerator.isLegacy(server)
-                && chunk.getPersistedStatus().isOrAfter(net.minecraft.world.level.chunk.status.ChunkStatus.NOISE);
+    /**
+     * A chunk was made into data: the mods add theirs. AnvilChunkLoader.saveChunk posted this for every chunk that had its land, whether it was populated or not.
+     */
+    static void chunkSaved(net.neoforged.neoforge.event.level.ChunkDataEvent.Save e) {
+        if (!wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.event.world.ChunkDataEvent.Save.class) || !(e.getLevel() instanceof net.minecraft.world.level.Level level)
+                || !org.kylebeep.legacyconnector.core.UnfinishedChunks.made(e.getChunk(), modsLand(level))) return;
+        org.kylebeep.legacyconnector.core.UnchangedChunkSaves.saving(e.getChunk(), () -> org.kylebeep.legacyconnector.core.UnloadingChunk.during(level, e.getChunk(), true,
+                () -> org.kylebeep.legacyconnector.core.ChunkLevelTag.during(e.getData(),
+                        data -> forge().post(new legacyconnector.v1_7_10.net.minecraftforge.event.world.ChunkDataEvent.Save(
+                                new legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk(World.mcc$wrap(level), e.getChunk()),
+                                new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound(data))))));
+        org.kylebeep.legacyconnector.core.UnfinishedChunks.told(e, "1.7.10");
+    }
+
+    /** Whether a legacy provider makes this level's land. */
+    private static boolean modsLand(net.minecraft.world.level.Level level) {
+        return level instanceof net.minecraft.server.level.ServerLevel server && org.kylebeep.legacyconnector.v1_7_10.dimension.LegacyChunkGenerator.isLegacy(server);
     }
 
     /** Legacy listeners see the blocks and entities the explosion hits; what they remove is spared. */
