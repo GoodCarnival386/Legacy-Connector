@@ -751,6 +751,13 @@ public final class EventBridge1710 {
             if (e.getLevel() instanceof net.minecraft.server.level.ServerLevel sl
                     && sl.getChunkSource().getGenerator() instanceof org.kylebeep.legacyconnector.v1_7_10.dimension.LegacyChunkGenerator g) g.bind(sl);
         });
+        // which folder the mods get for a dimension is decided while a new one has no files yet (SaveFolders), whenever they ask first
+        gameBus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (LevelEvent.Load e) -> {
+            if (!(e.getLevel() instanceof net.minecraft.server.level.ServerLevel sl)) return;
+            Integer id = org.kylebeep.legacyconnector.v1_7_10.dimension.LegacyDimensions.idOf(sl.dimension().location());
+            if (id != null && !org.kylebeep.legacyconnector.v1_7_10.dimension.LegacyDimensions.placeholderId(id)
+                    && World.mcc$wrap(sl) instanceof legacyconnector.v1_7_10.net.minecraft.world.WorldServer w) w.getChunkSaveLocation();
+        });
         org.kylebeep.legacyconnector.core.WeatherStep.register(gameBus, new OwnWeather1710());
         gameBus.addListener((LevelEvent.Load e) -> worldEvent(e.getLevel(), WorldEvent.Load::new));
         gameBus.addListener((LevelEvent.Unload e) -> {
