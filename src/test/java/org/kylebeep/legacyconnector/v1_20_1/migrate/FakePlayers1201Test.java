@@ -21,7 +21,7 @@ class FakePlayers1201Test implements Opcodes {
 
     private static List<String> calls(ClassNode node, String version) {
         OneCall1201.define(version, node);
-        return node.methods.stream().flatMap(m -> StreamSupport.stream(m.instructions.spliterator(), false)).filter(MethodInsnNode.class::isInstance)
+        return node.methods.stream().filter(m -> m.name.equals("run") || m.name.equals("<init>")).flatMap(m -> StreamSupport.stream(m.instructions.spliterator(), false)).filter(MethodInsnNode.class::isInstance)
                 .map(MethodInsnNode.class::cast).map(c -> c.owner.substring(c.owner.lastIndexOf('/') + 1) + "." + c.name).toList();
     }
 

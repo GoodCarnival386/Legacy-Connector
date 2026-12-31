@@ -23,6 +23,7 @@ class KeptModelViewStack1201Test {
 
     @BeforeEach
     void aModAsksForTheStack() throws ReflectiveOperationException {
+        org.kylebeep.legacyconnector.GameForTests.boot();
         otherRenderThread = renderThread().get(null);
         renderThread().set(null, Thread.currentThread());
         RenderSystem.getModelViewStack().pushMatrix().identity();
