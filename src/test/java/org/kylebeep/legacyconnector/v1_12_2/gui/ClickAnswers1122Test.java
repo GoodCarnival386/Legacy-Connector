@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.kylebeep.legacyconnector.GameForTests;
 import org.kylebeep.legacyconnector.core.data.TestComponents;
 
-/** 1.12.2, {@code Container.slotClick}: a click and a shift-click answer what lay in the slot, every other kind of click nothing. */
+/** 1.12.2, {@code Container.slotClick}: a click answers what lay in the slot, a shift-click what its rounds answered, every other kind of click nothing. */
 class ClickAnswers1122Test {
     @BeforeAll
     static void boot() {
@@ -39,6 +39,59 @@ class ClickAnswers1122Test {
         public boolean canInteractWith(EntityPlayer player) {
             return true;
         }
+
+        /** Each round moves up to {@code most} apples into the second slot. */
+        int most;
+
+        @Override
+        public ItemStack transferStackInSlot(EntityPlayer player, int index) {
+            int had = full.getStack().getCount();
+            ItemStack before = full.getStack().copy();
+            if (had == 0 || most == 0) return ItemStack.EMPTY;
+            full.putStack(had > most ? new ItemStack(Items.APPLE, had - most) : ItemStack.EMPTY);
+            return before;
+        }
+    }
+
+    /** The menu of a container, only as far as it repeats a shift-click. */
+    private static class Menu extends LegacyMenu1122 {
+        Box box;
+
+        Menu() {
+            super(null, 0, null, null, null);
+        }
+
+        @Override
+        public void mcc$modernClick(int slotId, int button, ClickType type) {
+            for (int round = 0; round < 9; round++) {
+                ItemStack answer = box.transferStackInSlot(null, slotId);
+                box.mcc$transferred(slotId, answer);
+                if (answer.isEmpty() || !ItemStack.areItemsEqual(answer, box.full.getStack())) return;
+            }
+        }
+    }
+
+    private static ItemStack shiftClick(int most) throws ReflectiveOperationException {
+        var box = new Box();
+        box.most = most;
+        var menu = org.kylebeep.legacyconnector.Allocated.of(Menu.class);
+        menu.box = box;
+        box.mcc$menu = menu;
+        return box.slotClick(0, 0, ClickType.QUICK_MOVE, null);
+    }
+
+    @Test
+    void aShiftClickAnswersOnlyWhenItWentOn() throws ReflectiveOperationException {
+        assertTrue(shiftClick(64).isEmpty()); // all at once: the slot is empty and 1.12.2 forgot the round's answer
+        assertEquals(2, shiftClick(1).getCount()); // 3, 2, 1: the last round after which the slot still held apples answered 2
+        assertTrue(shiftClick(0).isEmpty());
+    }
+
+    @Test
+    void theOlderGamesAnsweredTheFirstRound() {
+        var three = new ItemStack(Items.APPLE, 3);
+        assertEquals(3, Container.mcc$shiftAnswer(ItemStack.EMPTY, three, ItemStack.EMPTY, true).getCount());
+        assertEquals(3, Container.mcc$shiftAnswer(three, new ItemStack(Items.APPLE, 1), ItemStack.EMPTY, true).getCount());
     }
 
     @Test

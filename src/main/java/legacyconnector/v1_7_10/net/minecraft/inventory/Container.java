@@ -90,12 +90,30 @@ public abstract class Container {
      * hosting menu for every click and reach it through {@code super.slotClick}.
      */
     public ItemStack slotClick(int slotId, int mouseButton, int mode, EntityPlayer player) {
-        boolean answers = (mode == 0 || mode == 1) && (mouseButton == 0 || mouseButton == 1) && slotId >= 0 && slotId < inventorySlots.size();
+        boolean left = (mouseButton == 0 || mouseButton == 1) && slotId >= 0 && slotId < inventorySlots.size();
+        if (left && mode == 1) {
+            ItemStack outer = mcc$told;
+            mcc$told = null;
+            try {
+                if (mcc$menu instanceof org.kylebeep.legacyconnector.v1_7_10.gui.LegacyMenu menu) menu.mcc$modernClick(slotId, mouseButton, mode, player);
+                return mcc$told;
+            } finally {
+                mcc$told = outer;
+            }
+        }
+        boolean answers = left && mode == 0;
         ItemStack before = answers ? ((Slot) inventorySlots.get(slotId)).getStack() : null;
         if (before != null) before = before.copy();
         if (mcc$menu instanceof org.kylebeep.legacyconnector.v1_7_10.gui.LegacyMenu menu) menu.mcc$modernClick(slotId, mouseButton, mode, player);
-        if (mode == 1 && before != null && ItemStack.areItemStacksEqual(before, ((Slot) inventorySlots.get(slotId)).getStack())) return null; // nothing moved
         return before;
+    }
+
+    /** What the running shift-click answers: the stack its first {@link #transferStackInSlot} answered (the answers of the repeats were dropped). */
+    private ItemStack mcc$told;
+
+    /** The menu asked {@link #transferStackInSlot} for a shift-click and got {@code answer}. */
+    public final void mcc$transferred(ItemStack answer) {
+        if (mcc$told == null && answer != null) mcc$told = answer.copy();
     }
 
     public void retrySlotClick(int slotId, int mouseButton, boolean mode, EntityPlayer player) {

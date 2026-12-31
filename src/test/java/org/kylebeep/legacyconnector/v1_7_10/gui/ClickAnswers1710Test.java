@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.kylebeep.legacyconnector.GameForTests;
 import org.kylebeep.legacyconnector.core.data.TestComponents;
 
-/** 1.7.10, {@code Container.slotClick}: a click and a shift-click answer what lay in the slot, every other kind of click nothing. */
+/** 1.7.10, {@code Container.slotClick}: a click answers what lay in the slot, a shift-click what its first round answered, every other kind of click nothing. */
 class ClickAnswers1710Test {
     @BeforeAll
     static void boot() {
@@ -38,6 +38,30 @@ class ClickAnswers1710Test {
         public boolean canInteractWith(EntityPlayer player) {
             return true;
         }
+    }
+
+    /** The menu of a container whose shift-click takes two rounds. */
+    private static class Menu extends LegacyMenu {
+        Box box;
+
+        Menu() {
+            super(null, 0, null, null, null);
+        }
+
+        @Override
+        public void mcc$modernClick(int slotId, int button, int mode, EntityPlayer player) {
+            box.mcc$transferred(new ItemStack(Items.apple, 3));
+            box.mcc$transferred(new ItemStack(Items.apple, 1));
+        }
+    }
+
+    @Test
+    void aShiftClickAnswersItsFirstRound() throws ReflectiveOperationException {
+        var box = new Box();
+        var menu = org.kylebeep.legacyconnector.Allocated.of(Menu.class);
+        menu.box = box;
+        box.mcc$menu = menu;
+        assertEquals(3, ItemStack.mcc$get$stackSize(box.slotClick(0, 0, 1, null))); // the slot looks as before: a crafting result is there again at once
     }
 
     @Test

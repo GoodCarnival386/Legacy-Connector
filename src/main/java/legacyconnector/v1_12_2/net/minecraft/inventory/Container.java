@@ -144,12 +144,39 @@ public abstract class Container {
      * the hosting menu for every click and reach it through {@code super.slotClick}.
      */
     public ItemStack slotClick(int slotId, int dragType, ClickType clickType, EntityPlayer player) {
-        boolean answers = (clickType == ClickType.PICKUP || clickType == ClickType.QUICK_MOVE) && (dragType == 0 || dragType == 1)
-                && slotId >= 0 && slotId < inventorySlots.size();
+        boolean left = (dragType == 0 || dragType == 1) && slotId >= 0 && slotId < inventorySlots.size();
+        if (left && clickType == ClickType.QUICK_MOVE) {
+            ItemStack outer = mcc$told;
+            mcc$told = ItemStack.EMPTY;
+            try {
+                if (mcc$menu instanceof org.kylebeep.legacyconnector.v1_12_2.gui.LegacyMenu1122 menu) menu.mcc$modernClick(slotId, dragType, clickType);
+                return mcc$told;
+            } finally {
+                mcc$told = outer;
+            }
+        }
+        boolean answers = left && clickType == ClickType.PICKUP;
         ItemStack before = answers ? inventorySlots.get(slotId).getStack().copy() : ItemStack.EMPTY;
         if (mcc$menu instanceof org.kylebeep.legacyconnector.v1_12_2.gui.LegacyMenu1122 menu) menu.mcc$modernClick(slotId, dragType, clickType);
-        if (clickType == ClickType.QUICK_MOVE && answers && ItemStack.areItemStacksEqual(before, inventorySlots.get(slotId).getStack())) return ItemStack.EMPTY; // nothing moved
         return before;
+    }
+
+    /** What the running shift-click answers so far. */
+    private ItemStack mcc$told = ItemStack.EMPTY;
+
+    /** The menu asked {@link #transferStackInSlot} for a shift-click and got {@code answer}. */
+    public final void mcc$transferred(int slotId, ItemStack answer) {
+        if (answer == null || answer.isEmpty() || slotId < 0 || slotId >= inventorySlots.size()) return;
+        mcc$told = mcc$shiftAnswer(mcc$told, answer, inventorySlots.get(slotId).getStack(), !org.kylebeep.legacyconnector.util.LegacyCallers.sourceVersion(getClass()).isEmpty());
+    }
+
+    /**
+     * 1.12.2 kept the stack a round answered only when the slot still held that item, before the next round: a shift-click that moved everything at once
+     * answers nothing. Up to 1.11.2 the first round's stack was the answer, whatever was left.
+     */
+    static ItemStack mcc$shiftAnswer(ItemStack told, ItemStack answer, ItemStack left, boolean before112) {
+        if (before112) return told.isEmpty() ? answer.copy() : told;
+        return ItemStack.areItemsEqual(left, answer) ? answer.copy() : told;
     }
 
     public boolean canMergeSlot(ItemStack stack, Slot slot) {
