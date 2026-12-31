@@ -13,6 +13,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.kylebeep.legacyconnector.AServerPlayer;
@@ -20,19 +21,26 @@ import org.kylebeep.legacyconnector.BlocksLevel;
 import org.kylebeep.legacyconnector.GameForTests;
 import org.kylebeep.legacyconnector.core.MinedOnClient;
 import org.kylebeep.legacyconnector.core.RayPassed;
-import org.kylebeep.legacyconnector.util.OpenItemRegistry;
+import org.kylebeep.legacyconnector.util.RegistryAsItWas;
 import testmod1710.Asked1710;
 
 /** What the mixins ask for the game's code: rays and broken blocks of 1.7.10 mods. */
 class AskedByTheGame1710Test {
     private static final BlockPos AT = new BlockPos(3, 70, -5);
 
+    private static RegistryAsItWas blocks;
+
+    @AfterAll
+    static void close() throws Exception {
+        if (blocks != null) blocks.restore();
+    }
+
     @BeforeAll
-    static void boot() {
+    static void boot() throws Exception {
         GameForTests.boot();
         GameForTests.living();
         org.kylebeep.legacyconnector.core.data.TestComponents.bindLegacyMeta();
-        if (BuiltInRegistries.BLOCK instanceof net.minecraft.core.MappedRegistry<?> r) r.unfreeze();
+        blocks = RegistryAsItWas.open(BuiltInRegistries.BLOCK);
     }
 
     @Test
@@ -45,7 +53,7 @@ class AskedByTheGame1710Test {
 
     @Test
     void theClientTellsTheItemAfterTheBlockWent() throws Exception {
-        var registry = OpenItemRegistry.open();
+        var registry = RegistryAsItWas.open(BuiltInRegistries.ITEM);
         var breaker = new Asked1710.Breaker();
         LegacyItemAdapter host;
         try {
