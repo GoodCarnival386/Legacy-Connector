@@ -24,6 +24,17 @@ public final class ServerWork {
         if (d[0] > 0 && --d[0] == 0 && STEP.get()[0] == 0) THREADS.remove(Thread.currentThread());
     }
 
+    /** Asks a mod something as a server would, on any thread. Nothing is generated, so this alone does not put the thread on the list of {@link #threads}. */
+    static <T> T asServer(java.util.function.Supplier<T> question) {
+        int[] d = DEPTH.get();
+        d[0]++;
+        try {
+            return question.get();
+        } finally {
+            d[0]--;
+        }
+    }
+
     private static final ThreadLocal<int[]> STEP = ThreadLocal.withInitial(() -> new int[1]);
 
     /**
@@ -45,7 +56,7 @@ public final class ServerWork {
         return active() || STEP.get()[0] > 0;
     }
 
-    /** The threads for which {@link #serverSide} holds now. */
+    /** The threads that generate now: those for which {@link #serverSide} holds, without the ones that only ask ({@link #asServer}). */
     static java.util.List<Thread> threads() {
         return java.util.List.copyOf(THREADS);
     }
