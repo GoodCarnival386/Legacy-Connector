@@ -1338,6 +1338,7 @@ Covered by unit tests, not yet seen in a game:
 - **Saved data keeps 1.20.1's names**: a renamed item, potion or entity id is resolved through the registry's aliases, `AttributeModifier.save` writes the old keys,
   a banner layer carries the hash name its mod gave the pattern (`BannerCodes1201`), and a plain `CustomName` in an `nbt` predicate is compared in the form
   1.21.1 saves. `ItemStack.CODEC` reads both forms and writes 1.21.1's.
+- **Slot limits**: a container, slot or `ItemStackHandler` without a limit of its own takes 64 for a translated mod, as before; the game's own keep 99 for the game (`StackLimits1201`).
 - **Block experience** is asked before a player's break; `spawnAfterBreak` gets `false` from a player's break (Forge passed that) and `true` elsewhere. A break without a player (explosion, piston, machine) gives what the block's `getExpDrop` answers for a 1.20.1 Forge mod, and nothing for one of 1.13.2 to 1.19.2, as Forge had it (`BlockExperience1201`).
 - **Hooks**: the creative mode question (`creative-reads.tsv`), the bow, saved player data, `Commands`, Forge's registry callbacks, and `scanDirectory`, whose
   handlers get the former folder name and have their changed files converted (`ScanHooks1201`, `ScannedData1201`). A hook that finds no place counts in the report's "dropped" number.

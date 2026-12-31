@@ -423,6 +423,15 @@ net/minecraft/world/item/Item	getMaxStackSize	()I	MiddleCompat	itemMaxStackSize
 net/minecraft/world/item/ItemStack	getMaxStackSize	()I	MiddleCompat	stackMaxStackSize
 net/minecraft/world/item/ItemStack	isStackable	()Z	MiddleCompat	stackStackable
 net/minecraft/world/item/Item	getMaxStackSize	(Lnet/minecraft/world/item/ItemStack;)I@virtual	MiddleCompat	itemStackMaxStackSize
+# containers, slots and item handlers without a limit of their own: 64, now 99 (StackLimits1201; a mod's own classes: mc-defaults.tsv)
+net/minecraft/world/Container	getMaxStackSize	()I@virtual	StackLimits1201	ofContainer	(Lnet/minecraft/world/Container;)I
+net/minecraft/world/Container	getMaxStackSize	()I@special	=post:StackLimits1201.above	-	()I
+net/minecraft/world/inventory/Slot	getMaxStackSize	()I@virtual	StackLimits1201	ofSlot	(Lnet/minecraft/world/inventory/Slot;)I
+net/minecraft/world/inventory/Slot	getMaxStackSize	()I@special	=post:StackLimits1201.above	-	()I
+net/minecraft/world/inventory/Slot	getMaxStackSize	(Lnet/minecraft/world/item/ItemStack;)I@virtual	StackLimits1201	ofSlot	(Lnet/minecraft/world/inventory/Slot;Lnet/minecraft/world/item/ItemStack;)I
+net/minecraft/world/inventory/Slot	getMaxStackSize	(Lnet/minecraft/world/item/ItemStack;)I@special	=post:StackLimits1201.above	-	(Lnet/minecraft/world/item/ItemStack;)I
+net/neoforged/neoforge/items/IItemHandler	getSlotLimit	(I)I@virtual	StackLimits1201	ofHandler	(Lnet/neoforged/neoforge/items/IItemHandler;I)I
+net/neoforged/neoforge/items/IItemHandler	getSlotLimit	(I)I@special	=post:StackLimits1201.above	-	(I)I
 net/minecraft/world/item/Item	getRarity	(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/Rarity;	MiddleCompat	getRarity
 net/minecraft/world/item/Item	isFireResistant	()Z	MiddleCompat	isFireResistant
 net/minecraft/world/item/Item	getUseDuration	(Lnet/minecraft/world/item/ItemStack;)I	MiddleCompat	getUseDuration
