@@ -109,7 +109,8 @@ public final class CoremodSitesR8B1122 {
 
     /** The camera position of the section renderer (any thread), or null before a level is drawn. */
     public static Vec3 camera() {
-        var renderer = Minecraft.getInstance().levelRenderer;
+        Minecraft mc = Minecraft.getInstance();
+        var renderer = mc == null ? null : mc.levelRenderer;
         SectionRenderDispatcher dispatcher = renderer == null ? null : renderer.getSectionRenderDispatcher();
         return dispatcher == null ? null : dispatcher.getCameraPosition();
     }
