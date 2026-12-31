@@ -245,7 +245,7 @@ public class EntityVillager extends EntityAgeable implements legacyconnector.v1_
      */
     private void addDefaultEquipmentAndRecipies(int count) {
         var v = villager();
-        if (v != null && !v.level().isClientSide()) v.updateTrades();
+        if (v != null && !v.level().isClientSide()) VillagerBridge.addTrades(v, count);
         if (!mcc$hosted()) return;
         field_82191_bN = mcc$added == null ? 0.0F : MathHelper.sqrt_float(mcc$added.size()) * 0.2F;
         MerchantRecipeList list = new MerchantRecipeList();
