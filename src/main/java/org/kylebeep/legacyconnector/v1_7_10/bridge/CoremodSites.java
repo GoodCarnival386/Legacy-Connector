@@ -2222,12 +2222,15 @@ public final class CoremodSites {
             });
         }
         if (IN_BED.listed()) {
-            gameBus.addListener((net.neoforged.neoforge.event.entity.player.CanContinueSleepingEvent e) -> {
-                if (!(e.getEntity() instanceof net.minecraft.world.entity.player.Player player) || !IN_BED.active()) return;
-                Boolean stays = staysAsleep(e.getProblem(), e.mayContinueSleeping(), EntityBridge.wrap(player));
-                if (stays != null) e.setContinueSleeping(stays);
-            });
+            gameBus.addListener(CoremodSites::askBed);
         }
+    }
+
+    /** {@link #IN_BED} for a sleeper on the server: 1.7.10 did not ask the method on the client (EntityPlayer.onUpdate). */
+    static void askBed(net.neoforged.neoforge.event.entity.player.CanContinueSleepingEvent e) {
+        if (!(e.getEntity() instanceof net.minecraft.world.entity.player.Player player) || player.level().isClientSide() || !IN_BED.active()) return;
+        Boolean stays = staysAsleep(e.getProblem(), e.mayContinueSleeping(), EntityBridge.wrap(player));
+        if (stays != null) e.setContinueSleeping(stays);
     }
 
     /**
