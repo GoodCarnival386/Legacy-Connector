@@ -56,6 +56,8 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
         LambdaSelector.register();
         org.spongepowered.asm.mixin.Mixins.registerErrorHandlerClass(SugarRepair.class.getName());
         install();
+        // once: the main config's instance (the compat configs share this class)
+        if (mixinPackage != null && mixinPackage.endsWith(".mixin")) org.kylebeep.legacyconnector.compat.generatoraccelerator.AcceleratorHooks.knownMixins();
         if (!System.getProperty(IN_PLACE_MODS_PROPERTY, "").isEmpty()) {
             org.kylebeep.legacyconnector.compat.kotlin.KotlinPackages.show(LegacyMixinPlugin.class);
         }
@@ -180,6 +182,8 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
         {"PlateSounds1192Mixin", "1.19.2", "1.18.2", "1.17.1", "1.16.5", "1.16.1", "1.15.2", "1.14.4", "1.13.2"},
         {"BlockEntityCache1165Mixin", "1.16.5", "1.16.1", "1.15.2", "1.14.4", "1.13.2"},
         {"LootModifierOldOreDropsMixin", "1.16.5", "1.16.1", "1.15.2", "1.14.4", "1.13.2"},
+        // the biomes it asks for come from old surface builders, which 1.18 dropped; a changed buildSurface keeps other mods from building surfaces at once
+        {"SurfaceExtensions1165Mixin", "1.17.1", "1.16.5", "1.16.1", "1.15.2", "1.14.4", "1.13.2"},
         // Don't rewrite the ServerLevel constructor arguments under native NEW wrappers without a possible withSeed override.
         {"MinecraftServerReseedLevels1165Mixin", "1.18.2", "1.17.1", "1.16.5", "1.16.1", "1.15.2", "1.14.4", "1.13.2"},
     };

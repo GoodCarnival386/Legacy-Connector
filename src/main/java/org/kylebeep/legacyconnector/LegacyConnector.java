@@ -375,6 +375,8 @@ public final class LegacyConnector {
         // Optional: the chunks of Sable / Create Aeronautics ships join the legacy lists of loaded chunks and tile entities.
         org.kylebeep.legacyconnector.core.NativeMods.startOptional("sable", () -> org.kylebeep.legacyconnector.compat.sable.SableCompat.init());
         org.kylebeep.legacyconnector.core.NativeMods.startOptional("biolith", () -> org.kylebeep.legacyconnector.compat.biolith.BiolithEnd.init());
+        org.kylebeep.legacyconnector.core.NativeMods.startOptional(org.kylebeep.legacyconnector.compat.generatoraccelerator.AcceleratorHooks.MOD_ID,
+                org.kylebeep.legacyconnector.compat.generatoraccelerator.AcceleratorHooks::start);
         if (FMLEnvironment.dist.isClient()) org.kylebeep.legacyconnector.core.client.StitchedAtlases.register(modBus);
         if (FMLEnvironment.dist.isClient()) org.kylebeep.legacyconnector.core.client.FrameStart.register();
         if (FMLEnvironment.dist.isClient()) org.kylebeep.legacyconnector.core.client.FrameStallLog.register();
