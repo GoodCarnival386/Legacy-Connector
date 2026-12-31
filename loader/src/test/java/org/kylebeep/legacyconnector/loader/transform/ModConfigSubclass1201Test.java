@@ -92,7 +92,10 @@ class ModConfigSubclass1201Test {
             for (AbstractInsnNode in : m.instructions) if (in instanceof MethodInsnNode mi) calls.add(mi.getOpcode() + " " + mi.owner + "." + mi.name + mi.desc);
             assertEquals(List.of(Opcodes.INVOKESPECIAL + " " + LEGACY + "." + (m == get ? "getConfigData" : "save") + m.desc), calls, m.name);
         }
-        assertEquals("org/kylebeep/legacyconnector/v1_20_1/migrate/RoundCompat", ((MethodInsnNode) read.instructions.get(1)).owner);
+        List<String> asked = new ArrayList<>();
+        for (AbstractInsnNode in : read.instructions) if (in instanceof MethodInsnNode mi) asked.add(mi.owner + "." + mi.name);
+        // the parameter takes any config object now and is converted first
+        assertEquals(List.of(LEGACY + ".modConfigOf", "org/kylebeep/legacyconnector/v1_20_1/migrate/RoundCompat.getConfigData"), asked);
     }
 
     @Test
