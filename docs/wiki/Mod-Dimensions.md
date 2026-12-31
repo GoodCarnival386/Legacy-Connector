@@ -86,8 +86,7 @@ the name from 1000 up; a mod that saved such a number still reaches the dimensio
 For 1.7.10 mods the number is made from the dimension's name (`WorldProvider.mcc$internalId`), so it is the same in every world and nothing is remembered.
 `isDimensionRegistered` answers true for it as well, unless a 1.7.10 mod used that number for a dimension of its own in this world.
 
-A client is sent the server's numbers when it joins (`NumbersSync`), and they win over its own setting. A dimension made after that has a number the client
-counts for itself, which is only sure to be the server's for 1.7.10 mods.
+A client is sent the server's numbers when it joins and again when a dimension is made while it plays (`NumbersSync`), and they win over its own setting.
 
 ## Dimension names
 

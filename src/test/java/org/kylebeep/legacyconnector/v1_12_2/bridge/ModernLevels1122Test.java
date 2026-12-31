@@ -85,7 +85,7 @@ class ModernLevels1122Test {
         assertEquals(number, EntityBridge1122.dimensionId(mars));
     }
 
-    /** A config asks at startup and keeps the answer: it must not be a number some world gives another dimension. */
+    /** Twilight Forest's config asks at startup: outside a world it must not get a number some world gives another dimension. */
     @Test
     void theNumberAskedForAtStartupIsTheNamesOwn() {
         int asked = org.kylebeep.legacyconnector.compat.twilightforest.TwilightForestNative1122.dimensionId();

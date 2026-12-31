@@ -46,6 +46,7 @@ public class DimensionManager {
         if (id >= 0) USED.add(id);
         NUMBERS.registered(id);
         org.kylebeep.legacyconnector.v1_12_2.dimension.Dimensions1122.registered(id, type.getId());
+        ON_NUMBERS.forEach(Runnable::run); // a modern dimension may have had this number
     }
 
     public static synchronized void unregisterDimension(int id) {
@@ -154,6 +155,7 @@ public class DimensionManager {
         NUMBERS.clear();
         mcc$used(null); // also the world's: the server joined next counts without them
         mcc$servers = java.util.Set.of();
+        ON_NUMBERS.forEach(Runnable::run);
     }
 
     /** A dimension of a 1.12.2 mod, known by the number its mod gave it. */
@@ -164,6 +166,7 @@ public class DimensionManager {
     /** The numbers of modern dimensions saved with the world that opens. */
     public static synchronized void mcc$modernNumbers(Map<String, Integer> saved) {
         NUMBERS.remember(saved);
+        ON_NUMBERS.forEach(Runnable::run);
     }
 
     public static synchronized Map<String, Integer> mcc$modernNumbers() {
@@ -187,9 +190,26 @@ public class DimensionManager {
     public static synchronized void mcc$serversNumbers(Map<String, Integer> sent) {
         NUMBERS.fromServer(sent);
         mcc$servers = java.util.Set.copyOf(sent.values());
+        ON_NUMBERS.forEach(Runnable::run);
     }
 
-    /** The legacy dimension id of a modern level key. The client of a server elsewhere was sent the numbers when it joined; a dimension made since is counted here. */
+    /** Asked again whenever the numbers of modern dimensions become known, may have changed, or are forgotten; no mod's code. */
+    private static final java.util.List<Runnable> ON_NUMBERS = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    public static void mcc$onNumbers(Runnable action) {
+        ((java.util.concurrent.CopyOnWriteArrayList<Runnable>) ON_NUMBERS).addIfAbsent(action);
+    }
+
+    /** The number of a dimension that the running server, or the one joined, has; null if it has none of that name, and outside a world. */
+    public static synchronized Integer mcc$worldsNumber(net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> key) {
+        var levels = mcc$levels.get();
+        if (levels != null) return levels.contains(key.location()) ? mcc$idOf(key) : null;
+        if (mcc$servers.isEmpty()) return null;
+        Integer known = NUMBERS.known(key.location());
+        return known != null && mcc$servers.contains(known) ? known : null;
+    }
+
+    /** The legacy dimension id of a modern level key. The client of a server elsewhere was sent the numbers. */
     public static synchronized int mcc$idOf(net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> key) {
         if (key == null || key == net.minecraft.world.level.Level.OVERWORLD) return 0;
         if (key == net.minecraft.world.level.Level.NETHER) return -1;
