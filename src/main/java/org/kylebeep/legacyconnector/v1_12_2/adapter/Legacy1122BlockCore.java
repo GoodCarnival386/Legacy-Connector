@@ -127,6 +127,8 @@ public final class Legacy1122BlockCore {
     private final boolean replaceable;
     /** The block overrides isPassable: whether mobs walk through it is its own answer, not its collision shape's. */
     private final boolean passable;
+    /** What the material said about a mob's way through, by metadata, kept because a path asks for many cells: 0 not asked yet, 1 open, 2 blocked, 3 the game's own rule. */
+    private final byte[] walked = new byte[16];
     /** The block overrides Forge's isFertile: crops on its soil grow as on wet farmland. */
     private final boolean fertile;
     private final boolean lightValue;
@@ -436,7 +438,7 @@ public final class Legacy1122BlockCore {
     }
 
     /** BlockDynamicLiquid.canFlowInto: not into its own material or lava's, nor where isBlocked says so (doors, portals, structure voids, what blocks movement). */
-    boolean mcc$fluidProof(BlockState state, net.minecraft.world.level.material.Fluid fluid) {
+    Boolean mcc$fluidProof(BlockState state, net.minecraft.world.level.material.Fluid fluid) {
         try {
             var material = state(state).getMaterial();
             return material == legacyconnector.v1_12_2.net.minecraft.block.material.Material.PORTAL
@@ -446,7 +448,7 @@ public final class Legacy1122BlockCore {
                     || legacy instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockDoor || material.blocksMovement();
         } catch (RuntimeException | LinkageError e) {
             LegacyCall.failed("getMaterial", legacy, e, null);
-            return false;
+            return null;
         }
     }
 
@@ -2125,6 +2127,24 @@ public final class Legacy1122BlockCore {
             LegacyCall.failed("getAiPathNodeType", legacy, e, null);
             return host.mcc$super$getBlockPathType(state, level, pos, mob);
         }
+    }
+
+    /** The last question about a block on a mob's path: 1.12.2 asked {@code isPassable} (its material), the modern game asks whether the collision box is a full cube. */
+    @HostOverride
+    protected boolean isPathfindable(BlockState state, net.minecraft.world.level.pathfinder.PathComputationType type) {
+        if (type == net.minecraft.world.level.pathfinder.PathComputationType.LAND && !passable) { // one that looks at its place was asked before
+            int meta = state.getValue(Legacy1122Block.META);
+            if (walked[meta] == 0) {
+                try {
+                    walked[meta] = (byte) (state(state).getMaterial().isLiquid() ? 3 : legacy.isPassable(null, null) ? 1 : 2);
+                } catch (RuntimeException | LinkageError e) {
+                    LegacyCall.failed("isPassable", legacy, e, null);
+                    walked[meta] = 3;
+                }
+            }
+            if (walked[meta] != 3) return walked[meta] == 1;
+        }
+        return host.mcc$super$isPathfindable(state, type);
     }
 
     /** 1.12's last question about a block on a mob's path; a liquid was judged by its material before. */
