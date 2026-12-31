@@ -167,6 +167,32 @@ public class LegacyContainerScreen1122 extends AbstractContainerScreen<LegacyMen
         if (graphics != null) renderTooltip(graphics, mouseX, mouseY);
     }
 
+    /** Whether the GUI has gradients of its own; found out at the first question. */
+    private Boolean ownGradient;
+
+    private boolean ownGradient() {
+        if (ownGradient == null) ownGradient = LegacyMenu1122.overrides(legacy, "drawGradientRect", int.class, int.class, int.class, int.class, int.class, int.class);
+        return ownGradient;
+    }
+
+    /** 1.12's drawScreen drew the light over the slot under the pointer with its own {@code drawGradientRect}. */
+    @Override
+    protected void renderSlotHighlight(GuiGraphics graphics, net.minecraft.world.inventory.Slot slot, int mouseX, int mouseY, float partialTick) {
+        if (legacy == null || failed || !ownGradient() || !(slot instanceof LegacySlot1122 own)) {
+            super.renderSlotHighlight(graphics, slot, mouseX, mouseY, partialTick);
+            return;
+        }
+        RenderContext.beginGui(graphics);
+        boolean depth = !RenderContext.mcc$guiDepthOff();
+        RenderContext.setDepthTest(false); // over the slot's stack
+        try {
+            guard(() -> legacy.mcc$highlight(own.legacy()));
+        } finally {
+            if (depth) RenderContext.setDepthTest(true);
+            RenderContext.end();
+        }
+    }
+
     /** The legacy screen's answer whether the mouse is over the slot; null when it has no say and the game's 16x16 test applies. */
     public Boolean mcc$overSlot(net.minecraft.world.inventory.Slot slot, double x, double y) {
         if (!customSlotHover || failed || !(slot instanceof LegacySlot1122 ls)) return null;
@@ -297,7 +323,7 @@ public class LegacyContainerScreen1122 extends AbstractContainerScreen<LegacyMen
                 }
                 legacy.mcc$mouseClicked((int) x, (int) y, button);
             });
-            boolean hostClicks = failed || legacy.mcc$clicks.pressed(false);
+            boolean hostClicks = legacy.mcc$clicks.pressed(failed);
             if (!onButton[0] && !hostClicks) org.kylebeep.legacyconnector.core.client.WindowClicks.pressOthers(this, x, y, button);
             if (onButton[0] || !hostClicks) return true;
         }

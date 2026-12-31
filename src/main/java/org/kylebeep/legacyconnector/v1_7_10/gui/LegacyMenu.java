@@ -168,6 +168,13 @@ public class LegacyMenu extends AbstractContainerMenu {
         return PRE_1_5.get(cls);
     }
 
+    /** 1.2.5 and older {@code GuiContainer.drawScreen} called {@code super.drawScreen} last: their buttons lie over the foreground and the tooltip. */
+    public static boolean buttonsOnTop(Class<?> cls) {
+        var version = versionOf(cls);
+        return version == org.kylebeep.legacyconnector.api.LegacyVersion.V1_2_5 || version == org.kylebeep.legacyconnector.api.LegacyVersion.V1_1
+                || version == org.kylebeep.legacyconnector.api.LegacyVersion.V1_0;
+    }
+
     /** 1.4.7 and older containers have no click modes 4 (throw), 5 (drag split, arrived in 1.5) and 6 (collect). */
     static boolean isPreDragEra(org.kylebeep.legacyconnector.api.LegacyVersion version) {
         return version == org.kylebeep.legacyconnector.api.LegacyVersion.V1_4_7 || version == org.kylebeep.legacyconnector.api.LegacyVersion.V1_2_5 || version == org.kylebeep.legacyconnector.api.LegacyVersion.V1_3_2
