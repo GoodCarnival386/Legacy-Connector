@@ -510,7 +510,6 @@ public final class EventBridge1710 {
         });
         gameBus.addListener((net.neoforged.neoforge.event.level.BlockDropsEvent e) -> {
             var p = e.getPos();
-            Shears1710.addDrops(e);
             if (!wants(forge(), BlockEvent.HarvestDropsEvent.class)) return;
             var drops = harvested(e.getLevel(), p, e.getState(), e.getDrops().stream().map(net.minecraft.world.entity.item.ItemEntity::getItem).toList(),
                     e.getBreaker(), e.getTool());
