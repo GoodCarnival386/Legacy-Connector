@@ -1580,6 +1580,13 @@ public abstract class Entity implements ICommandSender {
         else e.mcc$entity.setId(id);
     }
 
+    /** What the game attacks and uses in place of this entity: its modern one, or its owner's hit box for a part that is no entity of the level itself. */
+    public final net.minecraft.world.entity.Entity mcc$target() {
+        if (mcc$partOwner == null || mcc$partOwner.mcc$entity == null || mcc$entity != null && mcc$entity.isAddedToLevel()) return mcc$entity;
+        var box = org.kylebeep.legacyconnector.core.host.LegacyPartEntity.of(mcc$partOwner.mcc$entity, mcc$partIndex);
+        return box != null ? box : mcc$entity;
+    }
+
     private int mcc$localId = -1;
 
     /**

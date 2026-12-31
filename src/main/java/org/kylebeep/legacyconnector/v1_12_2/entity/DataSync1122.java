@@ -63,7 +63,7 @@ final class DataSync1122 {
             dm.mcc$putValues(entries);
             for (var e : entries) {
                 try {
-                    legacy.notifyDataManagerChange(e.getKey());
+                    legacy.notifyDataManagerChange(dm.mcc$registered(e.getKey()));
                     int old = e.getKey().getId() - legacyconnector.v1_12_2.net.minecraft.entity.DataWatcher.BASE;
                     if (old >= 0) legacy.onDataWatcherUpdate(old);
                 } catch (RuntimeException | LinkageError ex) {

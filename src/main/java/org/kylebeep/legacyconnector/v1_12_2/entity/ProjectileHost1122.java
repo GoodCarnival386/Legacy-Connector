@@ -82,6 +82,7 @@ public class ProjectileHost1122 extends net.minecraft.world.entity.projectile.Pr
             if (!level().isClientSide()) discard();
             return;
         }
+        if (BlockedUpdates1122.blocks(this, legacy)) return;
         var ticking = legacy;
         ticking.mcc$beginTick();
         try {

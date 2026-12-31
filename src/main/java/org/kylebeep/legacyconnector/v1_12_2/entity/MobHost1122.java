@@ -286,6 +286,7 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
             if (!level().isClientSide()) discard();
             return;
         }
+        if (BlockedUpdates1122.blocks(this, legacy)) return;
         var ticking = legacy;
         ticking.mcc$beginTick();
         try {

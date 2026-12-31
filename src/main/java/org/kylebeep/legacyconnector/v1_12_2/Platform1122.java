@@ -973,5 +973,6 @@ public final class Platform1122 implements LegacyPlatform {
     @Override
     public void loadComplete(LegacyModRecord mod) throws Exception {
         dispatch(mod, new FMLLoadCompleteEvent());
+        legacyconnector.v1_12_2.net.minecraft.entity.SharedMonsterAttributes.mcc$carryLimits();
     }
 }
