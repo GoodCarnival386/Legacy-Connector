@@ -102,9 +102,7 @@ class WailaDecorator1710Test {
         }, stone.getClass());
 
         LocalPlayer player = Allocated.of(LocalPlayer.class);
-        Allocated.set(player, net.minecraft.world.entity.Entity.class, "position", new Vec3(0.0D, 64.0D, 0.0D));
         Camera camera = Allocated.of(Camera.class);
-        Allocated.set(camera, Camera.class, "entity", player);
         Allocated.set(camera, Camera.class, "position", new Vec3(0.0D, 65.62D, 0.0D));
         GameRenderer renderer = Allocated.of(GameRenderer.class);
         Allocated.set(renderer, GameRenderer.class, "mainCamera", camera);
@@ -143,7 +141,7 @@ class WailaDecorator1710Test {
             WailaBridge.INSTANCE.stack.byClass.remove(stone.getClass());
             field.set(null, before);
         }
-        // from the player's eyes, where 1.7.10 had the client player's place
+        // from where the world is drawn (a camera without a view entity: its own place), 1.62 above the ground
         assertEquals(List.of("3 64 2 seen 3.0 -162 2.0 true true null"), drawn, "the decorator of the stone looked at");
         calls.removeIf(call -> !call.matches("(PushAttrib|PopAttrib|PushMatrix|PopMatrix|Enable|Disable|DepthMask|BlendFunc|decorated).*"));
         assertEquals(List.of("PushAttrib[8256]", "Disable[3553]", "Enable[3042]", "BlendFunc[770, 771]", "DepthMask[false]", "PushMatrix[]", "PopMatrix[]",
