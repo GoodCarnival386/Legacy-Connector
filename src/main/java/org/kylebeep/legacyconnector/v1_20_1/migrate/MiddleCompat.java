@@ -608,9 +608,9 @@ public final class MiddleCompat {
         return OldText.FLAT;
     }
 
-    /** {@code Potion.getName(String prefix)}: the prefix and the potion's registry name. */
+    /** {@code Potion.getName(String prefix)}: the prefix and the potion's own name ("swiftness" for the long and the strong one too), else its registry name. */
     public static String potionName(net.minecraft.world.item.alchemy.Potion potion, String prefix) {
-        return prefix + net.minecraft.core.registries.BuiltInRegistries.POTION.getKey(potion).getPath();
+        return net.minecraft.world.item.alchemy.Potion.getName(java.util.Optional.of(net.minecraft.core.registries.BuiltInRegistries.POTION.wrapAsHolder(potion)), prefix);
     }
 
     // ------------------------------------------------------------------ plants and taming (override bridges and calls)

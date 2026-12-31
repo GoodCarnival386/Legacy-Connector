@@ -473,7 +473,9 @@ class SuperCallTargets1201Test implements Opcodes {
 
     @Test
     void whoMayBeLeashedIsTheParentsAnswer() throws ReflectiveOperationException {
-        for (Object[] c : new Object[][] {{"monster/Zoglin", true}, {"monster/Zombie", false}, {"animal/Dolphin", true}, {"npc/Villager", false}, {"animal/Turtle", false}}) {
+        for (Object[] c : new Object[][] {{"monster/Zoglin", true}, {"monster/Zombie", false}, {"animal/Dolphin", true}, {"npc/Villager", false}, {"animal/Turtle", false},
+                {"animal/Cod", false}, {"animal/Panda", false}, {"ambient/Bat", false}, {"animal/Squid", true}, {"monster/hoglin/Hoglin", true}, {"animal/axolotl/Axolotl", true},
+                {"animal/Cat", true}}) {
             Object mob = Allocated.of(legacy("1.20.1", "net/minecraft/world/entity/" + c[0], n -> callsSuper(n, "canBeLeashed", "(" + PLAYER + ")Z")));
             assertEquals(c[1], call(mob, "canBeLeashed", 1, boolean.class, (Object) null), (String) c[0]);
         }

@@ -53,12 +53,15 @@ public final class InventoryTicks1201 {
     /** {@code item.onInventoryTick(...)}: the item's own, else nothing. */
     public static void onInventoryTick(Item item, ItemStack stack, Level level, Player player, int slot, int selected) {
         Method own = OVERRIDE.get(item.getClass()).orElse(null);
-        if (own == null) return;
+        if (own != null) call(own, item, stack, level, player, slot, selected);
+    }
+
+    private static void call(Method own, Item item, Object... args) {
         try {
-            own.invoke(item, stack, level, player, slot, selected);
+            own.invoke(item, args);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             Throwable cause = e instanceof java.lang.reflect.InvocationTargetException && e.getCause() != null ? e.getCause() : e;
-            if (FAILURES.getAndIncrement() < 5) LOG.warn("onInventoryTick of {} failed: {}", item.getClass().getName(), cause.toString());
+            if (FAILURES.getAndIncrement() < 5) LOG.warn("{} of {} failed: {}", own.getName(), item.getClass().getName(), cause.toString());
         }
     }
 
@@ -73,13 +76,7 @@ public final class InventoryTicks1201 {
     /** {@code item.onArmorTick(stack, level, player)}: the item's own, else nothing. */
     public static void onArmorTick(Item item, ItemStack stack, Level level, Player player) {
         Method own = ARMOR.get(item.getClass()).orElse(null);
-        if (own == null) return;
-        try {
-            own.invoke(item, stack, level, player);
-        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
-            Throwable cause = e instanceof java.lang.reflect.InvocationTargetException && e.getCause() != null ? e.getCause() : e;
-            if (FAILURES.getAndIncrement() < 5) LOG.warn("onArmorTick of {} failed: {}", item.getClass().getName(), cause.toString());
-        }
+        if (own != null) call(own, item, stack, level, player);
     }
 
     /** {@code super.onArmorTick(...)}: Forge's default did nothing. */

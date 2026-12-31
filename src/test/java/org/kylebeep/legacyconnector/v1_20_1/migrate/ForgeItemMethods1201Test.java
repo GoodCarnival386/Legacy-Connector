@@ -37,8 +37,11 @@ class ForgeItemMethods1201Test {
             BothTicks.slot = slot;
         }
 
+        static ItemStack worn;
+
         public void onArmorTick(ItemStack stack, Level level, Player player) {
             armorTicks++;
+            worn = stack;
         }
 
         public int getDefaultTooltipHideFlags(ItemStack stack) {
@@ -76,6 +79,7 @@ class ForgeItemMethods1201Test {
     @Test
     void wornPiecesGetTheirArmourTick() throws ReflectiveOperationException {
         GameForTests.living();
+        BothTicks.armorTicks = 0; // another test asks for it too
         var player = org.kylebeep.legacyconnector.AServerPlayer.source(org.kylebeep.legacyconnector.BlocksLevel.of(java.util.Map.of()));
         player.getInventory().setItem(4, new ItemStack(worn));
         player.getInventory().setItem(40, new ItemStack(worn));
@@ -103,6 +107,20 @@ class ForgeItemMethods1201Test {
         assertEquals(40, BothTicks.slot);
         InventoryTicks1201.onInventoryTick(net.minecraft.world.item.Items.STICK, ItemStack.EMPTY, null, null, 1, 0);
         assertEquals(40, BothTicks.slot);
+    }
+
+    /** A mod ticks what it found in a slot of its own (a jetpack in a Curios slot). */
+    @Test
+    void anArmorTickAModAsksForRunsTheItemsOwn() {
+        ItemStack stack = new ItemStack(both);
+        InventoryTicks1201.onArmorTick(stack, null, null);
+        org.junit.jupiter.api.Assertions.assertSame(stack, BothTicks.worn);
+        ItemStack other = new ItemStack(both);
+        InventoryTicks1201.onArmorTick(both, other, null, null);
+        org.junit.jupiter.api.Assertions.assertSame(other, BothTicks.worn);
+        InventoryTicks1201.onArmorTick(new ItemStack(net.minecraft.world.item.Items.IRON_HELMET), null, null);
+        InventoryTicks1201.superOnArmorTick(both, stack, null, null); // super.onArmorTick
+        org.junit.jupiter.api.Assertions.assertSame(other, BothTicks.worn);
     }
 
     @Test
