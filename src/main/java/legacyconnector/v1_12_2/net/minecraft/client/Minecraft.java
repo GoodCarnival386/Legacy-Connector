@@ -915,16 +915,16 @@ public class Minecraft implements legacyconnector.v1_12_2.net.minecraft.util.ITh
         return report;
     }
 
-    private legacyconnector.v1_12_2.net.minecraft.client.audio.MusicTicker mcMusicTicker;
+    private legacyconnector.v1_12_2.net.minecraft.client.audio.MusicTicker musicTicker;
 
     public synchronized legacyconnector.v1_12_2.net.minecraft.client.audio.MusicTicker getMusicTicker() {
-        if (mcMusicTicker == null) mcMusicTicker = new legacyconnector.v1_12_2.net.minecraft.client.audio.MusicTicker(this);
-        return mcMusicTicker;
+        if (musicTicker == null) musicTicker = new legacyconnector.v1_12_2.net.minecraft.client.audio.MusicTicker(this);
+        return musicTicker;
     }
 
     /** The music ticker if a mod replaced it with its own (by reflection), else null (not a 1.12 method). */
     public synchronized legacyconnector.v1_12_2.net.minecraft.client.audio.MusicTicker mcc$replacedMusicTicker() {
-        var t = mcMusicTicker;
+        var t = musicTicker;
         return t == null || t.getClass() == legacyconnector.v1_12_2.net.minecraft.client.audio.MusicTicker.class ? null : t;
     }
 

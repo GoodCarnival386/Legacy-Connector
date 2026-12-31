@@ -123,6 +123,15 @@ public class EntityRenderer implements legacyconnector.v1_12_2.net.minecraft.cli
     public EntityRenderer(Minecraft mc, IResourceManager resourceManager) {
         this.mc = mc;
         this.itemRenderer = ItemRenderer.mcc$instance();
+        for (int z = 0; z < 32; z++) {
+            for (int x = 0; x < 32; x++) {
+                float dx = x - 16;
+                float dz = z - 16;
+                float distance = legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper.sqrt(dx * dx + dz * dz);
+                rainXCoords[z << 5 | x] = -dz / distance;
+                rainYCoords[z << 5 | x] = dx / distance;
+            }
+        }
     }
 
     /** The game's ({@code Minecraft.entityRenderer}). */
@@ -134,6 +143,12 @@ public class EntityRenderer implements legacyconnector.v1_12_2.net.minecraft.cli
     @Override
     public void onResourceManagerReload(IResourceManager resourceManager) {
     }
+
+    /** Half the width of a sheet of rain by its place around the viewer (a mod's own weather renderer draws with them). */
+    private final float[] rainXCoords = new float[1024];
+    private final float[] rainYCoords = new float[1024];
+    /** Weather renderers seed it by tick and column. */
+    private final java.util.Random random = new java.util.Random();
 
     /** The renderer's tick count (the game renderer's own, set before the world pass hooks run: they time view wobbles with it). */
     public int rendererUpdateCount;
