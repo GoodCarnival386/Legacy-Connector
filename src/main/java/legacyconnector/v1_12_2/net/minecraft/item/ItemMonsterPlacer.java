@@ -103,7 +103,7 @@ public class ItemMonsterPlacer extends Item {
 
     /**
      * Creates the named entity at a position and spawns it (a living one with a random facing and its initial-spawn setup). Null when the name is
-     * unknown or the entity cannot be created.
+     * unknown, the entity cannot be created or a mod refuses it: then nothing is spawned, and the caller uses no egg.
      */
     public static legacyconnector.v1_12_2.net.minecraft.entity.Entity spawnCreature(legacyconnector.v1_12_2.net.minecraft.world.World world,
             ResourceLocation id, double x, double y, double z) {
@@ -114,6 +114,9 @@ public class ItemMonsterPlacer extends Item {
             living.setLocationAndAngles(x, y, z, yaw, 0.0F);
             legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase.mcc$set$rotationYawHead(living, yaw);
             legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase.mcc$set$renderYawOffset(living, yaw);
+            if (legacyconnector.v1_12_2.net.minecraftforge.event.ForgeEventFactory.doSpecialSpawn(living, world, (float) x, (float) y, (float) z, null)) return null;
+            // a mod of today says it on the mob instead, which then is not let into the world
+            if (living.mcc$modern() instanceof net.minecraft.world.entity.Mob mob && mob.isSpawnCancelled()) return null;
             living.onInitialSpawn(world.getDifficultyForLocation(new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(x, y, z)), null);
             world.spawnEntity(living);
             living.playLivingSound();

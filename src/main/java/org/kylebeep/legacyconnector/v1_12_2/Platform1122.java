@@ -642,15 +642,15 @@ public final class Platform1122 implements LegacyPlatform {
                 org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.ITEMS));
         injectObjectHolders(); // later registry events (recipes) read the holders
         step("the block items", () -> org.kylebeep.legacyconnector.v1_12_2.bridge.ItemBridge1122.flushPendingBlockItems()); // an ItemBlock whose block came after its item is registered now
-        // Forge posted the other registries, the mods' own among them, sorted by name. The holders are filled around each: Vampirism's skills
-        // (vampirism:skills) are built from the actions registered before them (vampirism:actions) through holder fields. All are populated before
-        // the recipes: mods such as CraftTweaker snapshot entity and biome definitions at the start of the recipe registry event.
+        // Forge posted the other registries, the mods' own among them, sorted by name. The holders are filled around the mods' own: Vampirism's skills
+        // (vampirism:skills) are built from the actions registered before them (vampirism:actions) through holder fields; and before the events of
+        // the potion types and the professions, once the game's own are there. All are populated before the recipes:
+        // mods such as CraftTweaker snapshot entity and biome definitions at the start of the recipe registry event.
         for (var registry : org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122R.afterItems()) {
             if (registry == org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.POTIONS) {
                 step("the potion effects", () -> org.kylebeep.legacyconnector.v1_12_2.entity.Effects1122.flush());
             } else if (registry == org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.POTION_TYPES || registry == org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.VILLAGER_PROFESSIONS) {
-                injectObjectHolders();
-                step("the potion types and villagers", () -> org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122R.postSynthesized(registry, Platform1122::post));
+                step("the potion types and villagers", () -> org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122R.postSynthesized(registry, Platform1122::injectObjectHolders, Platform1122::post));
                 continue;
             } else if (org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.customRegistries().contains(registry)) {
                 step("a mod's own registry", () -> postCustom(registry));
