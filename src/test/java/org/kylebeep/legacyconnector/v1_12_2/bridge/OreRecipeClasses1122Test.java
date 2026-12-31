@@ -126,7 +126,7 @@ class OreRecipeClasses1122Test {
         Object[] ingots = {"III", "III", "III", 'I', new ItemStack(Items.IRON_INGOT)};
         Object[] nine = new Object[9];
         Arrays.fill(nine, new ItemStack(Items.IRON_INGOT));
-        List<IRecipe> ore = List.of(new ShapedOreRecipe(null, result(), ingots), new ShapelessOreRecipe(null, result(), nine));
+        List<IRecipe> ore = List.of(new ShapedOreRecipe((legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation) null, result(), ingots), new ShapelessOreRecipe(null, result(), nine));
         assertEquals(0, chamberRecipes(ore));
         assertEquals(0, factorizerRecipes(ore));
         GameRegistry.addShapedRecipe(name("games"), null, result(), ingots);
@@ -160,11 +160,11 @@ class OreRecipeClasses1122Test {
 
     @Test
     void anOreRecipeIsStillCraftedAsBefore() {
-        var shaped = written("shaped", new ShapedOreRecipe(null, result(), "II ", " S ", 'I', "ingotIron", 'S', Items.STICK));
+        var shaped = written("shaped", new ShapedOreRecipe((legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation) null, result(), "II ", " S ", 'I', "ingotIron", 'S', Items.STICK));
         assertEquals("minecraft:crafting_shaped", shaped.get("type").getAsString());
         assertEquals("[\"AA \",\" B \"]", shaped.getAsJsonArray("pattern").toString());
         assertTrue(shaped.getAsJsonObject("key").getAsJsonObject("A").has("tag"));
-        var shapeless = written("shapeless", new ShapelessOreRecipe(null, result(), "ingotIron", Items.STICK));
+        var shapeless = written("shapeless", new ShapelessOreRecipe((legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation) null, result(), "ingotIron", Items.STICK));
         assertEquals("minecraft:crafting_shapeless", shapeless.get("type").getAsString());
         assertEquals(2, shapeless.getAsJsonArray("ingredients").size());
         var own = written("own", new Upgrade(result(), "ingotIron", Items.STICK));
@@ -184,7 +184,7 @@ class OreRecipeClasses1122Test {
         assertEquals(2, shaped.getRecipeSize());
         assertTrue(shaped.canFit(2, 1));
         assertFalse(shaped.canFit(1, 2));
-        var shapeless = new ShapelessOreRecipe(null, result(), Items.STICK, Items.STICK, Items.STICK);
+        var shapeless = new ShapelessOreRecipe((legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation) null, result(), Items.STICK, Items.STICK, Items.STICK);
         assertEquals("", shapeless.getGroup());
         assertTrue(shapeless.canFit(3, 1));
         assertFalse(shapeless.canFit(2, 1));
