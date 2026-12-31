@@ -24,7 +24,10 @@ public final class ServerWork {
         if (d[0] > 0 && --d[0] == 0 && STEP.get()[0] == 0) THREADS.remove(Thread.currentThread());
     }
 
-    /** Asks a mod something as a server would, on any thread. Nothing is generated, so this alone does not put the thread on the list of {@link #threads}. */
+    /**
+     * Asks a mod something as a server would, on any thread. Nothing is generated, so the thread is not put on the list of
+     * {@link #threads}; nor is it for a chunk that is made inside the question, since {@link #enter} lists a thread only from outside.
+     */
     static <T> T asServer(java.util.function.Supplier<T> question) {
         int[] d = DEPTH.get();
         d[0]++;
