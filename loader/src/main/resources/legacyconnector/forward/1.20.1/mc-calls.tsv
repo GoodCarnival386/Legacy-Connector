@@ -117,13 +117,15 @@ com/mojang/blaze3d/vertex/VertexConsumer	overlayCoords	(II)Lcom/mojang/blaze3d/v
 com/mojang/blaze3d/vertex/VertexConsumer	overlayCoords	(I)Lcom/mojang/blaze3d/vertex/VertexConsumer;	VertexCompat	overlayCoords	-
 com/mojang/blaze3d/vertex/VertexConsumer	normal	(FFF)Lcom/mojang/blaze3d/vertex/VertexConsumer;	VertexCompat	normal	-
 com/mojang/blaze3d/vertex/VertexConsumer	normal	(Lorg/joml/Matrix3f;FFF)Lcom/mojang/blaze3d/vertex/VertexConsumer;	VertexCompat	normal	-
+# unequal factors: the normal matrix keeps the length 1.20.1 gave it (not for the super call of a mod's own stack: the helper asks the stack again)
+com/mojang/blaze3d/vertex/PoseStack	scale	(FFF)V@virtual	ClientCompat	scale	-
 com/mojang/blaze3d/vertex/VertexConsumer	endVertex	()V	VertexCompat	endVertex	-
 com/mojang/blaze3d/vertex/Tesselator	getBuilder	()Lorg/kylebeep/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;	CompatBufferBuilder	of	(Lcom/mojang/blaze3d/vertex/Tesselator;)Lorg/kylebeep/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;
 com/mojang/blaze3d/vertex/Tesselator	end	()V	CompatBufferBuilder	end	-
 # static until 1.16, an instance method in 1.21.1: a static invoker of it (a minimap's skin icons) runs it on a texture of its own
 net/minecraft/client/renderer/texture/HttpTexture	processLegacySkin	(Lcom/mojang/blaze3d/platform/NativeImage;)Lcom/mojang/blaze3d/platform/NativeImage;	ClientCompat	processLegacySkin	(Lcom/mojang/blaze3d/platform/NativeImage;)Lcom/mojang/blaze3d/platform/NativeImage;
 net/minecraft/client/Minecraft	getFrameTime	()F	ClientCompat	getFrameTime	-
-# 1.20.1's mulPoseMatrix changed the pose alone; 1.21.1's mulPose(Matrix4f) also changes the normals
+# 1.20.1's mulPoseMatrix left the length of the normals alone; 1.21.1's mulPose(Matrix4f) changes it
 com/mojang/blaze3d/vertex/PoseStack	mulPoseMatrix	(Lorg/joml/Matrix4f;)V	ClientCompat	mulPoseMatrix	-
 com/mojang/blaze3d/vertex/PoseStack	mulPoseMatrix	(Lorg/joml/Matrix4f;)V@special	ClientCompat	superMulPoseMatrix	-
 net/minecraft/world/item/ItemStack	isEdible	()Z	MiscCompat	stackIsEdible

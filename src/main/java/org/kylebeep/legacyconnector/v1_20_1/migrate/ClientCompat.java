@@ -90,6 +90,17 @@ public final class ClientCompat {
         return ((org.kylebeep.legacyconnector.mixin.HttpTextureLegacySkinAccess) texture).legacyconnector$processLegacySkin(image);
     }
 
+    /**
+     * 1.20.1's {@code PoseStack.scale} with unequal factors also multiplied the normal matrix by the cube root of their product; 1.21.1 only divides by them
+     * and normalises in its own vertex code. A mod that transforms normals with {@code pose.normal()} itself got them short by that root: dimmed.
+     */
+    public static void scale(PoseStack stack, float x, float y, float z) {
+        stack.scale(x, y, z);
+        if (Math.abs(x) == Math.abs(y) && Math.abs(y) == Math.abs(z)) return; // equal sizes: 1.21.1 keeps the length (1.20.1 too, unless one was negative)
+        float root = (float) Math.cbrt(Math.abs(x * y * z)); // of the size: 1.20.1's figure for a negative product was garbage that clamped
+        if (root > 0.0F && Float.isFinite(root)) stack.last().normal().scale(root);
+    }
+
     /** {@code Minecraft.getFrameTime()}: the partial tick of this frame. */
     public static float getFrameTime(Minecraft mc) {
         return mc.getTimer().getGameTimeDeltaPartialTick(false);
@@ -283,8 +294,8 @@ public final class ClientCompat {
     };
 
     /**
-     * 1.20.1 {@code PoseStack.mulPoseMatrix(matrix)}: multiplies the pose and leaves the normals alone. 1.21.1's {@code mulPose(Matrix4f)} also multiplies or
-     * recomputes the normals, so what a mod drew after it was lit differently (a mirrored or scaled model). A mod that corrected the normals itself did it twice.
+     * 1.20.1 {@code PoseStack.mulPoseMatrix(matrix)}, answered by the stack itself where it is a mod's own or the view of the model view stack; else
+     * {@link #superMulPoseMatrix}.
      */
     public static void mulPoseMatrix(PoseStack stack, Matrix4f matrix) {
         if (stack instanceof ModelViewStack view) view.mulPoseMatrix(matrix);
@@ -292,9 +303,24 @@ public final class ClientCompat {
         else superMulPoseMatrix(stack, matrix);
     }
 
-    /** {@code super.mulPoseMatrix(matrix)} in a mod's own pose stack. */
+    /**
+     * What the call did, also as {@code super.mulPoseMatrix(matrix)} in a mod's own pose stack. 1.20.1 multiplied the pose and left the normal matrix alone.
+     * 1.21.1's {@code mulPose(Matrix4f)} rebuilds it, and for a scaling one over 30 the normals of a mod that multiplies {@code pose.normal()} itself came
+     * out a thirtieth long: unlit. The new direction stays (the 1.21.1 inventory lights are mirrored to match it): what the matrix turns and mirrors is put
+     * on the normal matrix there was, its sizes are not. A size for each axis, so unequal ones count too; a matrix that turns first and then scales
+     * unequally keeps the length along the axes only. A flattening one has no direction to give and leaves the normals alone.
+     */
     public static void superMulPoseMatrix(PoseStack stack, Matrix4f matrix) {
-        stack.last().pose().mul(matrix);
+        org.joml.Matrix3f before = new org.joml.Matrix3f(stack.last().normal());
+        if (stack.getClass() == PoseStack.class) stack.mulPose(matrix); // the game's own, which also notes that normals want measuring
+        else stack.last().pose().mul(matrix);
+        org.joml.Matrix3f turn = new org.joml.Matrix3f(matrix).invert().transpose();
+        org.joml.Vector3f column = new org.joml.Vector3f();
+        float x = turn.getColumn(0, column).length();
+        float y = turn.getColumn(1, column).length();
+        float z = turn.getColumn(2, column).length();
+        boolean usable = x > 0.0F && y > 0.0F && z > 0.0F && Float.isFinite(x) && Float.isFinite(y) && Float.isFinite(z);
+        stack.last().normal().set(usable ? before.mul(turn.scale(1.0F / x, 1.0F / y, 1.0F / z)) : before);
     }
 
     /** Before {@code RenderSystem.applyModelViewMatrix()} takes the matrix: what mods changed in {@code getModelViewStack().last().pose()} counts, as it did. */
