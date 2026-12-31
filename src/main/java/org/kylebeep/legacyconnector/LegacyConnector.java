@@ -423,6 +423,7 @@ public final class LegacyConnector {
         modBus.addListener(org.kylebeep.legacyconnector.v1_7_10.entity.LegacySpawnEggs::addToTab);
 
         GeneratedPack.addContributor(new CoreData());
+        GeneratedPack.addContributor(org.kylebeep.legacyconnector.core.worldgen.DungeonMobWeights::contribute);
         GeneratedPack.addContributor(new org.kylebeep.legacyconnector.vb1_7_3.AudioB173());
         GeneratedPack.addContributor(new Data1710());
         GeneratedPack.addContributor(new org.kylebeep.legacyconnector.v1_12_2.Data1122());

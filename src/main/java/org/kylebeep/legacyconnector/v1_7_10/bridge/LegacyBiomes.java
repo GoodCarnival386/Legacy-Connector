@@ -276,9 +276,18 @@ public final class LegacyBiomes {
             if (inBiomeManagerList(b) || LegacyBiomeClimate.placedOtherwise(b)) templates.put(b.mcc$modernId().toString(), "minecraft:" + templateFor(b));
         }
         contributeTags(out, templates);
+        java.util.Set<String> villages = new java.util.TreeSet<>();
+        for (BiomeGenBase b : legacyconnector.v1_7_10.net.minecraft.world.gen.structure.MapGenVillage.villageSpawnBiomes) {
+            var id = LegacyEntitySpawns.modernBiome(b);
+            if (id != null) villages.add(id.toString());
+        }
+        org.kylebeep.legacyconnector.core.worldgen.VillageBiomes.contribute(out, templates, villages, List.of("minecraft:plains", "minecraft:desert", "minecraft:savanna"));
     }
 
-    /** Biome tags for legacy biomes of any version: each modern biome id joins the tags of its vanilla template ({@code minecraft:plains}). */
+    /**
+     * Biome tags for legacy biomes of any version: each modern biome id joins the tags of its vanilla template ({@code minecraft:plains}), except the ones
+     * that say where villages are ({@code VillageBiomes}).
+     */
     public static void contributeTags(Map<String, Supplier<byte[]>> out, Map<String, String> templateOf) {
         boolean cache = org.kylebeep.legacyconnector.core.LegacyConfig.perfBiomeJarCache();
         List<net.minecraft.tags.TagKey<net.minecraft.world.level.biome.Biome>> keys = cache ? TAG_KEYS : null;
@@ -290,6 +299,7 @@ public final class LegacyBiomes {
         for (var biome : templateOf.entrySet()) {
             String template = biome.getValue();
             for (var key : keys) {
+                if (org.kylebeep.legacyconnector.core.worldgen.VillageBiomes.decides(key.location().getPath())) continue;
                 java.util.Set<String> members;
                 synchronized (memberCache) {
                     members = resolveTag(key.location(), memberCache, new java.util.HashSet<>());
