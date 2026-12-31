@@ -227,6 +227,36 @@ class AskedEachTime1122Test {
         assertFalse(FluidBridge1122.givesWay(own, net.minecraft.world.level.material.Fluids.EMPTY));
     }
 
+    /** A mod whose material fails: the liquid's tick goes on, into a plain block and not into a fluid. */
+    @Test
+    void aMaterialThatFailsDoesNotStopTheLiquid() {
+        var broken = new legacyconnector.v1_12_2.net.minecraft.block.material.Material(legacyconnector.v1_12_2.net.minecraft.block.material.MapColor.PINK) {
+            private boolean fails;
+
+            @Override
+            public boolean blocksMovement() {
+                if (fails) throw new IllegalStateException("no material now");
+                return false;
+            }
+        };
+        // a state of the mod's own class: the game's asks the block and has an answer when that fails
+        var state = (legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState) java.lang.reflect.Proxy.newProxyInstance(getClass().getClassLoader(),
+                new Class<?>[] {legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState.class}, (self, method, args) -> {
+                    if (broken.fails || !method.getName().equals("getMaterial")) throw new IllegalStateException("no material now");
+                    return broken;
+                });
+        var fluid = new Block(broken) {
+            {
+                setDefaultState(state);
+            }
+        };
+        assertTrue(FluidBridge1122.givesWay(fluid, net.minecraft.world.level.material.Fluids.WATER));
+        var plain = host(new Asked1122.Thin(broken));
+        broken.fails = true;
+        assertFalse(FluidBridge1122.givesWay(fluid, net.minecraft.world.level.material.Fluids.WATER));
+        assertFalse(org.kylebeep.legacyconnector.core.FluidProof.refuses(plain, net.minecraft.world.level.material.Fluids.WATER));
+    }
+
     private static void assertWashedAway(boolean washed, legacyconnector.v1_12_2.net.minecraft.block.material.Material material, Block.EnumOffsetType type,
             String name) throws Exception {
         var block = new Asked1122.Shifty(material);

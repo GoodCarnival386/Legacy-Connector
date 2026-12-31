@@ -1087,6 +1087,16 @@ public final class FluidBridge1122 {
                 && (net.minecraft.world.level.material.Fluids.WATER.isSame(fluid) || net.minecraft.world.level.material.Fluids.LAVA.isSame(fluid));
     }
 
+    /** {@link #givesWay(legacyconnector.v1_12_2.net.minecraft.block.material.Material, Fluid)} of a mod's block; it stays when its own code fails. */
+    static boolean givesWay(legacyconnector.v1_12_2.net.minecraft.block.Block block, Fluid fluid) {
+        try {
+            return givesWay(block.getDefaultState().getMaterial(), fluid);
+        } catch (RuntimeException | LinkageError e) {
+            org.kylebeep.legacyconnector.core.degraded.LegacyCall.failed("getMaterial", block, e, null);
+            return false;
+        }
+    }
+
     /*
      * The source and flowing fluid of a legacy fluid block: the legacy block flows by its own ticks, so the modern fluid never ticks or
      * spreads. The game's own liquids take its place where BlockDynamicLiquid.canFlowInto let them ({@link #givesWay}); no other modern fluid does.
@@ -1105,7 +1115,7 @@ public final class FluidBridge1122 {
 
         @Override
         protected boolean canBeReplacedWith(FluidState state, BlockGetter level, BlockPos pos, Fluid fluid, Direction direction) {
-            return givesWay(binding.block.legacy().getDefaultState().getMaterial(), fluid);
+            return givesWay(binding.block.legacy(), fluid);
         }
 
         @Override
@@ -1142,7 +1152,7 @@ public final class FluidBridge1122 {
 
         @Override
         protected boolean canBeReplacedWith(FluidState state, BlockGetter level, BlockPos pos, Fluid fluid, Direction direction) {
-            return givesWay(binding.block.legacy().getDefaultState().getMaterial(), fluid);
+            return givesWay(binding.block.legacy(), fluid);
         }
 
         @Override
