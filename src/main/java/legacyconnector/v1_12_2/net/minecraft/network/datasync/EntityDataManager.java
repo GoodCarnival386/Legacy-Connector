@@ -239,12 +239,17 @@ public class EntityDataManager {
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
-    public synchronized void setEntryValues(List<DataEntry<?>> list) {
+    public void setEntryValues(List<DataEntry<?>> list) {
+        mcc$putValues(list);
+        if (entity == null) return;
+        for (DataEntry<?> e : list) if (mcc$entry(e.getKey()) != null) entity.notifyDataManagerChange(e.getKey()); // outside the lock: a mod's code
+    }
+
+    /** The values alone, for who tells the entity of each. */
+    public synchronized void mcc$putValues(List<DataEntry<?>> list) {
         for (DataEntry<?> e : list) {
             DataEntry existing = entries.get(e.getKey().getId());
-            if (existing == null) continue;
-            setEntryValue(existing, e);
-            if (entity != null) entity.notifyDataManagerChange(e.getKey());
+            if (existing != null) setEntryValue(existing, e);
         }
     }
 
