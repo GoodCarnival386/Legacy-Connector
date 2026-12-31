@@ -1973,6 +1973,11 @@ public class Block {
         return asked != null && asked.block == this ? asked.drops : null;
     }
 
+    /** Whether the game is asking this block for the list of its drops, and posts the event for them itself. */
+    public static boolean mcc$isListed(Block block) {
+        return block != null && block.mcc$listed() != null;
+    }
+
     /**
      * What the block's own {@link #dropBlockAsItemWithChance} drops, as a list: 1.7.10 broke, blew up and lost every block through it, the game now asks
      * for the stacks. What the block's code puts into the world some other way is there already.
