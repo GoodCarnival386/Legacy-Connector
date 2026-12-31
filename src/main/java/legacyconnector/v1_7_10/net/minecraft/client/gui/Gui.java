@@ -98,9 +98,18 @@ public class Gui {
         mcc$blitRaised(gui, x, y, u, v, width, height);
     }
 
+    /** Where the item on the cursor begins: the game draws it at 232 + 150, its model reaches some way towards the player and away. */
+    private static final float BELOW_CARRIED = 370.0F;
+
+    /** How far a rectangle at zLevel is raised from {@code base}: one below the old tooltips' 300 lay under the carried item, wherever the screen draws now. */
+    public static float mcc$raise(float base, float zLevel) {
+        if (zLevel <= 0.0F) return 0.0F;
+        return zLevel >= 300.0F ? zLevel : Math.max(0.0F, Math.min(zLevel, BELOW_CARRIED - base));
+    }
+
     /** The rectangle at zLevel, as 1.7.10's quad was: one that is raised above the items of a screen covers them. A lowered one stays at 0, like the gradient. */
     public final void mcc$blitRaised(net.minecraft.client.gui.GuiGraphics gui, int x, int y, int u, int v, int width, int height) {
-        float z = Math.max(0.0F, zLevel);
+        float z = mcc$raise(gui.pose().last().pose().m32(), zLevel);
         // a key list's translucent black background (it came out as a piece of the bound texture, narrower than its text)
         if (RenderContext.mcc$flat(gui, x, y, z, width, height)) return;
         org.kylebeep.legacyconnector.v1_7_10.client.SidePanels.drawn(gui.pose(), x, y, width, height);

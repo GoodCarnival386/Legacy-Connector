@@ -55,6 +55,17 @@ class DrawingDetails1710Test {
         assertEquals(0F, gui.pose().last().pose().m32());
     }
 
+    /** A window's foreground is drawn at 250 already; the carried item begins above 370, the tooltip lies at 400. */
+    @Test
+    void aCoverOverTheSlotsStaysUnderTheCarriedItem() {
+        assertEquals(200F, Gui.mcc$raise(0F, 200F));
+        assertEquals(120F, Gui.mcc$raise(250F, 200F));
+        assertEquals(50F, Gui.mcc$raise(250F, 50F));
+        assertEquals(300F, Gui.mcc$raise(250F, 300F), "as high as the old tooltips");
+        assertEquals(0F, Gui.mcc$raise(400F, 200F), "never lowered");
+        assertEquals(0F, Gui.mcc$raise(250F, -90F));
+    }
+
     private static final class Dust extends EntityFX {
         Dust() {
             super(null, 0, 0, 0, 0, 0, 0);
