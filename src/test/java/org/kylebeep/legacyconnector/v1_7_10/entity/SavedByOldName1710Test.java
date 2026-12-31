@@ -21,8 +21,10 @@ import org.kylebeep.legacyconnector.GameForTests;
 
 /** 1.7.10 saved an entity by its old name; the game's own whose old class makes nothing here come back too. */
 class SavedByOldName1710Test {
-    private static final Map<String, EntityType<?>> GAME = Map.of("Boat", EntityType.BOAT, "EnderDragon", EntityType.ENDER_DRAGON, "PrimedTnt", EntityType.TNT,
+    private static Map<String, EntityType<?>> old() {
+        return Map.of("Boat", EntityType.BOAT, "EnderDragon", EntityType.ENDER_DRAGON, "PrimedTnt", EntityType.TNT,
             "ThrownPotion", EntityType.POTION, "WitherSkull", EntityType.WITHER_SKULL, "SmallFireball", EntityType.SMALL_FIREBALL);
+    }
 
     @BeforeAll
     static void game() {
@@ -32,7 +34,7 @@ class SavedByOldName1710Test {
     @Test
     void theGamesOwnComeBackByTheirOldNames() throws ReflectiveOperationException {
         var level = BlocksLevel.of(Map.of()).withWorldData();
-        for (var e : GAME.entrySet()) {
+        for (var e : old().entrySet()) {
             var tag = new NBTTagCompound();
             tag.setString("id", e.getKey());
             Entity back = EntityList.createEntityFromNBT(tag, World.mcc$wrap(level));
