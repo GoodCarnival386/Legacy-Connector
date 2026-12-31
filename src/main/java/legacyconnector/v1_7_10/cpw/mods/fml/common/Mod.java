@@ -88,6 +88,12 @@ public @interface Mod {
     @interface ServerStopped {
     }
 
+    /** The static method without arguments that gives FML the mod's object, instead of its constructor. */
+    @Retention(RetentionPolicy.RUNTIME)
+    @Target(ElementType.METHOD)
+    @interface InstanceFactory {
+    }
+
     @Retention(RetentionPolicy.RUNTIME)
     @Target(ElementType.FIELD)
     @interface Instance {
