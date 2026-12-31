@@ -43,5 +43,11 @@ class BlockReach1710Test {
             assertEquals(5.0, manager.getBlockReachDistance());
         }
         assertEquals(plain + 0.5, range.getValue(), "as before");
+        range.addTransientModifier(new AttributeModifier(ResourceLocation.parse("test:long_arms"), 2.0, AttributeModifier.Operation.ADD_VALUE));
+        for (int i = 0; i < 3; i++) {
+            manager.setBlockReachDistance(manager.getBlockReachDistance() + 3.5);
+            manager.setBlockReachDistance(manager.getBlockReachDistance() - 3.5);
+        }
+        assertEquals(plain + 0.5 + 2.0, range.getValue(), "beside another mod's modifier");
     }
 }
