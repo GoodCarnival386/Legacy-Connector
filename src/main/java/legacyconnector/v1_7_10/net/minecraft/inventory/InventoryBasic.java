@@ -86,10 +86,13 @@ public class InventoryBasic implements IInventory {
 
     @Override
     public void setInventorySlotContents(int slot, ItemStack stack) {
-        if (stack != null && stack.mcc$count() > getInventoryStackLimit()) stack.mcc$setCount(getInventoryStackLimit());
         var live = mcc$live();
         if (live == null) inventoryContents[slot] = stack;
         else live.setItem(slot, stack == null ? net.minecraft.world.item.ItemStack.EMPTY : ItemStack.mcc$toModern(stack));
+        if (stack != null && stack.mcc$count() > getInventoryStackLimit()) {
+            stack.mcc$setCount(getInventoryStackLimit());
+            if (live != null) live.getItem(slot).setCount(getInventoryStackLimit()); // it may hold a copy
+        }
         markDirty();
     }
 
