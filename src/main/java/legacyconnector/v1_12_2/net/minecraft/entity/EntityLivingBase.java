@@ -1382,7 +1382,7 @@ public abstract class EntityLivingBase extends Entity {
     @Override
     public boolean isEntityAlive() {
         var l = mcc$living();
-        return l != null ? l.isAlive() : super.isEntityAlive();
+        return l != null ? !(l instanceof net.minecraft.world.entity.player.Player && mcc$get$isDead(this)) && l.isAlive() : super.isEntityAlive();
     }
 
     public boolean canBreatheUnderwater() {
