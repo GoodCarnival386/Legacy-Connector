@@ -22,7 +22,7 @@ public abstract class MobGearMixin {
         if (existing.isEmpty()) return;
         MobGear.Answer answer = MobGear.compare(candidate.getItem(), existing.getItem());
         if (answer == null) return;
-        if (answer != MobGear.Answer.LEAVE && EnchantmentHelper.has(existing, EnchantmentEffectComponents.PREVENT_ARMOR_CHANGE)) answer = MobGear.Answer.LEAVE;
+        if (answer != MobGear.Answer.LEAVE && MobGear.isArmor(candidate.getItem()) && EnchantmentHelper.has(existing, EnchantmentEffectComponents.PREVENT_ARMOR_CHANGE)) answer = MobGear.Answer.LEAVE;
         cir.setReturnValue(answer == MobGear.Answer.EQUAL ? canReplaceEqualItem(candidate, existing) : answer == MobGear.Answer.TAKE);
     }
 }

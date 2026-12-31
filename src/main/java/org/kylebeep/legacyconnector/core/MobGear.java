@@ -31,6 +31,10 @@ public record MobGear(Kind kind, float value) {
         return item instanceof BowItem ? BOW : OTHER;
     }
 
+    public static boolean isArmor(Item item) {
+        return of(item).kind == Kind.ARMOR;
+    }
+
     public enum Answer { TAKE, LEAVE, EQUAL }
 
     /** Whether a mob takes {@code found} for what it has; null when neither is an old mod's and the game decides. */
