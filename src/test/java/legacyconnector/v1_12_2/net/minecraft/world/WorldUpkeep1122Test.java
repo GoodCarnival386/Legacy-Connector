@@ -239,7 +239,7 @@ class WorldUpkeep1122Test {
         assertEquals(0, modern.ticks);
         world.updateEntityWithOptionalForce(entity, true);
         assertEquals(1, modern.ticks);
-        entity.updateBlocked = true;
+        Entity.mcc$set$updateBlocked(entity, true);
         world.updateEntityWithOptionalForce(entity, true);
         assertEquals(1, modern.ticks);
     }

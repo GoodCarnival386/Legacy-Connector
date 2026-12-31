@@ -143,8 +143,18 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     @Deprecated
     public int timeUntilPortal;
     private int mcc$local_timeUntilPortal;
-    /** Forge: the entity is in an unloaded area and does not update. */
+    /** Phantom ({@link #mcc$set$updateBlocked}): Forge's switch that keeps the entity from updating; its age and a ride go on. */
+    @Deprecated
     public boolean updateBlocked;
+    private boolean mcc$local_updateBlocked;
+
+    public static boolean mcc$get$updateBlocked(Entity e) {
+        return e.mcc$local_updateBlocked;
+    }
+
+    public static void mcc$set$updateBlocked(Entity e, boolean blocked) {
+        e.mcc$local_updateBlocked = blocked;
+    }
     @Deprecated
     public int fire;
     private int mcc$local_fire;

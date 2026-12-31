@@ -3060,7 +3060,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     public void updateEntityWithOptionalForce(Entity entity, boolean forceUpdate) {
-        if (entity != null) org.kylebeep.legacyconnector.core.EntityUpdates.tick(entity.mcc$entity, forceUpdate, entity.updateBlocked);
+        if (entity != null) org.kylebeep.legacyconnector.core.EntityUpdates.tick(entity.mcc$entity, forceUpdate, Entity.mcc$get$updateBlocked(entity));
     }
 
     /** The level ticks its entities and tile entities itself; only the marked ones are left to do. */
