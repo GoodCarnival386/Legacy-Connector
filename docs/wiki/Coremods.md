@@ -150,6 +150,18 @@ replays what the patch did instead. State: experimental; it is keyed by Minecraf
    - `GuiInventory.drawEntityOnScreen`, right after the scale: a hook's model lift (Fisk's Superheroes answers `yOffset - 1.62`; only the local client
      player had yOffset 1.62 in 1.7.10, and its legacy view keeps it) -> `INVENTORY_ENTITY_LIFT`, added to the post-scale model translation of
      `renderEntityInInventoryFollowsAngle` (`InventoryScreenEntityHookMixin`). Client scenario `fisk1710-inventory-lift`.
+   - Code a coremod put at the start of a method or before its returns, in a method only legacy mods call (`NBTTagCompound.hasNoTags`,
+     `TileEntityBanner.getPatterns`): no place is written for it. The loader copies it into the shim's method (`CoremodMethodEnds`, a generated mixin
+     `<Class>Ends` in the coremod's jar, for 1.7.10 and 1.12.2). It asks `CoremodShimPlaces` first and does nothing when a place of the modern game, or the modern
+     game itself, has the hook. A method no coremod changes has no extra code. Left to the places: changes inside a method, code that writes a parameter,
+     has a switch or a lambda, throws, or reads the method's own variables; the loader's debug log names them. Where the modern game does the work of such a
+     method there are places too (`CoremodEnds1122`: `FunctionManager.update`, `KeyBinding.isKeyDown`, `Biome.canRain`; the ends of the profiler's section
+     switch and the start of `EnchantmentHelper.getEnchantmentLevel`), with mixins applied only for such a hook. Forge's own classes (`TerrainGen`) are not
+     shown to the coremods, so code put there is not replayed.
+   - What a transformer noted in static fields while it patched Minecraft (`coremod-state-<mc>.txt`, `CoremodStatics`): the original had one copy of a
+     coremod's classes, here the game loads a second one, which gets the changed fields once the coremod plugins are set up (`CoremodStaticState`). Values:
+     primitives, strings, enum constants, arrays, atomics and the JDK's collections of these; a class that changed a field of another kind keeps its own. What it
+     notes about other mods' classes is not carried.
    - Places that 1.21's chunk meshing threads reach (`SKY_LIGHT`, `SIDE_RENDERED`; 1.7.10 meshed on the client thread) run their hooks one call at
      a time, and a hook that fails off the client thread makes the place answer its own value there for 10 s (`CoremodSites.Client.meshing`; logged
      at most once a minute). Client scenario `fisk1710-meshing-guard`.
