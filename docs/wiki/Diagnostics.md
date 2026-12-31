@@ -153,7 +153,19 @@ Heading "exception swallowed by the layer". `Ledgers.swallowed(site, legacyObjec
 
 Headings "call reached a stub or default return of the legacy API" (every synthesized method calls `Synth.stub`), "reflection lookup by name that found nothing" (`ReflectionHelper`/`ObfuscationReflectionHelper` of 1.7.10 and 1.12.2: fields, methods), "legacy class lookup by name of an absent class" (`ReflectionHelper.getClass`, `LaunchClassLoader.findClass`), "lookup of an absent block, item, entity, sound, fluid or ore name" (`GameRegistry.findBlock/findItem`, `Block.getBlockFromName`, `EntityList.createEntityByName`, `OreDictionary.getOres` that is empty), "legacy network packet dropped" (unknown channel, no handler for a discriminator), and "legacy event with subscribers that the layer never posted" (derived at write time: handlers whose event class, or a subclass, was never posted on any legacy bus in the session; the count is the number of handlers).
 
-These call sites can be hot, so the calling mod is not read from the stack on every call: every call is counted exactly per key, and at the 1st, 2nd, 4th, 8th ... and every 65536th call the stack is read and the calls since the last sample are charged to the calling mod. A key hit by several mods is therefore attributed approximately; the total is exact. At most 3000 keys per heading are tracked (names looked up and absent can be thousands); more are counted under one overflow key. Direct `Class.forName` calls of a mod are not seen (the loader's offline audits cover constant lookups).
+These call sites can be hot, so the calling mod is not read from the stack on every call: every call is counted exactly per key, and at the 1st, 2nd, 4th, 8th ... and every 65536th call the stack is read and the calls since the last sample are charged to the calling mod. A key hit by several mods is therefore attributed approximately; the total is exact. At most 3000 keys per heading are tracked (names looked up and absent can be thousands); more are counted under one overflow key. A mod with more than 200 keys under a heading keeps the first 200. Direct `Class.forName` calls of a mod are not seen (the loader's offline audits cover constant lookups).
+
+**Loading, opening a world, playing.** The two headings of unfinished API, "call reached a stub or default return of the legacy API" and "member missing in 1.21.1 answered by a stand-in", also count per stage of the session (`LedgerStage`), and every entry says so: `x13: [playing 9, opening a world 0, loading 4]`.
+
+| Stage | From | To |
+|---|---|---|
+| loading | the start of the game | every mod has handled load complete |
+| opening a world | load complete, or leaving a world | the client has joined; on a dedicated server, the server has started |
+| playing | the client joins a world or server; on a dedicated server, the server has started | the client leaves; the server stops or crashes |
+
+The title screen and the closing of a world count as "opening a world". A pause does not end playing, and a dedicated server plays with nobody on it, because its levels tick. The stage is one for the whole game: a call on any thread counts for the stage of its moment, and a second world goes on with the same counts.
+
+Each stage has a counter of its own per member, sampled from its own first call. So the first call while playing always has its mod and its stack, however often the member was called before; the file shows that stack under "first call while playing" when it is not the first one of all. The limits hold per stage: 3000 members, and a mod whose 200 places were used up while loading has 200 more for members called while playing ("of the others, called while playing"). What a call costs more than before is the read of one field, the stage, which picks the counter; the count itself is still one atomic add.
 
 ### 3. World generation and spawn audit (`diag.worldgen`)
 
