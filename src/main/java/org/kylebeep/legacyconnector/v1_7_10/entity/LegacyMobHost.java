@@ -165,7 +165,7 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
         }
         float health, max;
         if (legacy instanceof legacyconnector.v1_7_10.net.minecraft.entity.boss.IBossDisplayData boss) {
-            health = boss.getHealth();
+            health = boss.mcc$bossHealth();
             max = boss.getMaxHealth();
         } else {
             return;
