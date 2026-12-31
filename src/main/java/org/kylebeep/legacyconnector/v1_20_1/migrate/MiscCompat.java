@@ -322,7 +322,14 @@ public final class MiscCompat {
         return net.minecraft.core.registries.Registries.elementsDirPath(type.registryKey());
     }
 
+    private static final ClassValue<java.util.Optional<java.lang.invoke.MethodHandle>>
+            OWN_DEFAULT_STACK = OwnMethods1201.own("getDefaultInstance", ItemStack.class),
+            OWN_STACK_CHECK = OwnMethods1201.own("verifyComponentsAfterLoad", void.class, ItemStack.class);
+
     public static boolean isEdible(Item item) {
+        // a stack of an item that overrides neither has exactly the item's components: none is built to ask them
+        if (OWN_DEFAULT_STACK.get(item.getClass()).isEmpty() && OWN_STACK_CHECK.get(item.getClass()).isEmpty())
+            return item.components().has(net.minecraft.core.component.DataComponents.FOOD);
         return item.getDefaultInstance().has(net.minecraft.core.component.DataComponents.FOOD);
     }
 
