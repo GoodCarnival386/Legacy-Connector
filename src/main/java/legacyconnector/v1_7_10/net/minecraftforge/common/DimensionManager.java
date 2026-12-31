@@ -322,8 +322,14 @@ public class DimensionManager {
         }
     }
 
-    /** Forge let mods swap the world of a dimension; the host owns its levels, so the call changes nothing. */
+    /**
+     * No world: the dimension's one is unloaded (mods do that before they delete its folder). The server makes its levels itself, so a world handed in here is not
+     * adopted: the real one, put back after a wrapper of a mod, never left.
+     */
     public static void setWorld(int id, WorldServer world) {
+        MinecraftServer server = world == null ? ServerLifecycleHooks.getCurrentServer() : null;
+        ServerLevel level = server == null ? null : org.kylebeep.legacyconnector.v1_7_10.bridge.DimensionBridge.loaded(server, id);
+        if (level != null) org.kylebeep.legacyconnector.core.LevelUnloads.drop(level);
     }
 
     public static WorldServer getWorld(int id) {
@@ -437,7 +443,7 @@ public class DimensionManager {
             WorldProvider provider = (WorldProvider) Declared.constructor(cls).newInstance();
             provider.setDimension(dim);
             return provider;
-        } catch (ReflectiveOperationException | RuntimeException e) {
+        } catch (ReflectiveOperationException | RuntimeException | NoClassDefFoundError e) {
             org.slf4j.LoggerFactory.getLogger("LegacyConnector/Dimensions").warn("Could not create the provider {} for dimension {}", cls.getName(), dim, e);
             return null;
         }

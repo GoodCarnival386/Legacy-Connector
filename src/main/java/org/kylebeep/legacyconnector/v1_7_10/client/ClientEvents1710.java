@@ -69,8 +69,12 @@ public final class ClientEvents1710 {
         });
         SectionEvents1710.register(bus);
         bus.addListener(ClientEvents1710::onFog);
+        bus.addListener(VoidFog1710::tick);
+        org.kylebeep.legacyconnector.client.OldFogColor.register(bus);
+        org.kylebeep.legacyconnector.client.OldMobView.register(bus);
         bus.addListener((net.neoforged.neoforge.event.entity.player.ItemTooltipEvent e) -> org.kylebeep.legacyconnector.compat.nei.NeiBridge.nameTooltip(e.getItemStack(), e.getToolTip()));
         bus.addListener((net.neoforged.neoforge.event.entity.player.ItemTooltipEvent e) -> org.kylebeep.legacyconnector.v1_7_10.bridge.ItemBridge.hideNoCooldownLine(e));
+        bus.addListener(net.neoforged.bus.api.EventPriority.HIGH, (net.neoforged.neoforge.event.entity.player.ItemTooltipEvent e) -> org.kylebeep.legacyconnector.v1_7_10.adapter.ItemCallbacks.durabilityLine(e.getItemStack(), e.getToolTip(), e.getFlags().isAdvanced()));
         bus.addListener(ClientEvents1710::onFov);
         bus.addListener(ClientEvents1710::onCameraAngles);
         bus.addListener(ClientEvents1710::onBlockOverlay);
@@ -145,23 +149,27 @@ public final class ClientEvents1710 {
      * with glFogf (captured by {@link LegacyFog}).
      */
     private static void onFog(net.neoforged.neoforge.client.event.ViewportEvent.RenderFog e) {
+        VoidFog1710.fog(e);
         boolean density = wants(EntityViewRenderEvent.FogDensity.class);
         boolean render = wants(EntityViewRenderEvent.RenderFogEvent.class);
-        if (!density && !render) return;
+        if (!density && !render && (!org.kylebeep.legacyconnector.core.LegacyMods.hasFamily("1.7.10") || FluidFog1710.at(e.getCamera()) == null)) return;
         if (!(EntityBridge.wrap(e.getCamera().getEntity()) instanceof EntityLivingBase living)) return;
+        if (!density && !render) {
+            fluidFog(e, living);
+            return;
+        }
         LegacyFog.begin();
         try {
             if (density) {
                 var event = new EntityViewRenderEvent.FogDensity(living, e.getPartialTick(), 0.1F);
                 if (MinecraftForge.EVENT_BUS.post(event)) {
-                    LegacyFog.setExp(e, event.density);
+                    LegacyFog.setExpDensity(e, event.density);
                     e.setCanceled(true);
                     return;
                 }
             }
-            if (!render || e.getType() != net.minecraft.world.level.material.FogType.NONE) return;
-            if (e.getCamera().getEntity() instanceof net.minecraft.world.entity.LivingEntity l
-                    && (l.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS) || l.hasEffect(net.minecraft.world.effect.MobEffects.DARKNESS))) return;
+            if (fluidFog(e, living)) return;
+            if (!render || !LegacyFog.ofDistance(e.getType(), e.getCamera().getEntity())) return;
             int mode = e.getMode() == net.minecraft.client.renderer.FogRenderer.FogMode.FOG_SKY ? -1 : 0;
             float far = Minecraft.getInstance().gameRenderer.getRenderDistance();
             MinecraftForge.EVENT_BUS.post(new EntityViewRenderEvent.RenderFogEvent(living, e.getPartialTick(), mode, far));
@@ -182,6 +190,25 @@ public final class ClientEvents1710 {
             failed("fog", ex);
         } finally {
             LegacyFog.end();
+        }
+    }
+
+    private static boolean fluidFog(net.neoforged.neoforge.client.event.ViewportEvent.RenderFog e, EntityLivingBase living) {
+        try {
+            return FluidFog1710.fog(e, living);
+        } catch (RuntimeException | LinkageError ex) {
+            failed("fluid fog", ex);
+            return false;
+        }
+    }
+
+    /** The fog colour inside a mod's fluid, before FogColors. */
+    public static void fluidFogColor(net.neoforged.neoforge.client.event.ViewportEvent.ComputeFogColor e) {
+        if (!org.kylebeep.legacyconnector.core.LegacyMods.hasFamily("1.7.10") || FluidFog1710.at(e.getCamera()) == null || !(EntityBridge.wrap(e.getCamera().getEntity()) instanceof EntityLivingBase living)) return;
+        try {
+            FluidFog1710.color(e, living);
+        } catch (RuntimeException | LinkageError ex) {
+            failed("fluid fog colour", ex);
         }
     }
 
@@ -246,25 +273,7 @@ public final class ClientEvents1710 {
             var er = legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft().entityRenderer;
             var ir = er == null ? null : er.itemRenderer;
             boolean overridden = ir != null && ir.mcc$isItemToRenderOverridden();
-            if (overridden) {
-                var stack = ir.itemToRender;
-                if (stack != null) {
-                    var custom = legacyconnector.v1_7_10.net.minecraftforge.client.MinecraftForgeClient.getItemRenderer(
-                            stack, legacyconnector.v1_7_10.net.minecraftforge.client.IItemRenderer.ItemRenderType.EQUIPPED_FIRST_PERSON);
-                    if (custom != null) {
-                        RenderContext.beginWorld(e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), OverlayTexture.NO_OVERLAY);
-                        try {
-                            custom.renderItem(legacyconnector.v1_7_10.net.minecraftforge.client.IItemRenderer.ItemRenderType.EQUIPPED_FIRST_PERSON, stack);
-                        } catch (RuntimeException | LinkageError ex) {
-                            failed("hand-override", ex);
-                        } finally {
-                            RenderContext.end();
-                        }
-                        handCanceled = true;
-                    }
-                }
-            }
-            if (!handCanceled && wants(RenderHandEvent.class)) {
+            if (wants(RenderHandEvent.class)) {
                 // 1.7.10 replaced ItemRenderer.itemToRender with the held item every tick before the hand was drawn; handlers decide by it (#236)
                 if (!overridden) syncEquipped();
                 RenderContext.beginWorld(e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), OverlayTexture.NO_OVERLAY);
@@ -387,27 +396,13 @@ public final class ClientEvents1710 {
 
     // ---------------------------------------------------------------- armor
 
-    /**
-     * SetArmorModel for a piece of legacy armor about to be drawn on a player ({@code type}: 0 helmet .. 3 boots, the
-     * event's slot counts the other way). False when a handler answered that nothing is drawn for it.
-     */
-    public static boolean armorPiece(net.minecraft.world.entity.LivingEntity entity, int type, net.minecraft.world.item.ItemStack stack, float partial) {
-        if (!(entity instanceof net.minecraft.world.entity.player.Player) || !wants(RenderPlayerEvent.SetArmorModel.class)) return true;
-        if (!(EntityBridge.wrap(entity) instanceof EntityPlayer player)) return true;
-        try {
-            var event = new RenderPlayerEvent.SetArmorModel(player,
-                    legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderManager.instance.mcc$playerRenderer(), 3 - type, partial,
-                    legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(stack));
-            MinecraftForge.EVENT_BUS.post(event);
-            return event.result == -1 || event.result > 0;
-        } catch (RuntimeException | LinkageError ex) {
-            failed("armor model", ex);
-            return true;
-        }
+    /** Whether a mod listens to SetArmorModel (see {@link ArmorPasses1710}). */
+    static boolean wantsArmorPasses() {
+        return wants(RenderPlayerEvent.SetArmorModel.class);
     }
 
     /**
-     * SetArmorModel for an armour pass of the legacy player renderer ({@code slot}: 3 helmet .. 0 boots): the handler's answer is the result of the pass,
+     * SetArmorModel for an armour pass of the player ({@code slot}: 3 helmet .. 0 boots): the handler's answer is the result of the pass,
      * -1 when nobody answered.
      */
     public static int armorPass(EntityPlayer player, legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderPlayer renderer, int slot, float partial,

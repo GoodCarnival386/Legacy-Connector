@@ -52,6 +52,8 @@ public final class Ids {
     private static final java.util.Map<Object, String> LOADER_VERSION = new java.util.concurrent.ConcurrentHashMap<>();
     /** Mods hosted as another version's (1.2.5 ones run as 1.4.7 mods): their own version, keyed as {@link #LOADER_VERSION}. */
     private static final java.util.Map<Object, String> SOURCE_VERSION = new java.util.concurrent.ConcurrentHashMap<>();
+    /** The Minecraft version each mod's jar is for, "1.3.2" too, keyed as {@link #LOADER_VERSION}. */
+    private static final java.util.Map<Object, String> RELEASE = new java.util.concurrent.ConcurrentHashMap<>();
     private static volatile String phaseVersion;
     private static Space current;
     private static String currentVersion;
@@ -86,13 +88,28 @@ public final class Ids {
      * when it read fields by position.
      */
     public static String sourceVersionOnStack() {
+        return onStack(SOURCE_VERSION);
+    }
+
+    /** Notes the version a mod's jar is for, for {@link #releaseOnStack}. */
+    public static void markRelease(String release, ClassLoader modLoader, Class<?> mainClass) {
+        if (mainClass != null && mainClass.getModule().isNamed()) RELEASE.putIfAbsent(mainClass.getModule(), release);
+        else if (modLoader != null) RELEASE.putIfAbsent(modLoader, release);
+    }
+
+    /** The version the jar of the mod whose code is on the stack is for ("1.3.2" where {@link #sourceVersionOnStack} says "1.4.7"), or null when none is. */
+    public static String releaseOnStack() {
+        return onStack(RELEASE);
+    }
+
+    private static String onStack(java.util.Map<Object, String> own) {
         if (LOADER_VERSION.isEmpty()) return null;
         return StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE).walk(frames -> frames
                 .map(f -> {
                     Class<?> c = f.getDeclaringClass();
                     Object key = spaceKey(c);
                     if (key == null || !LOADER_VERSION.containsKey(key)) return null;
-                    String source = SOURCE_VERSION.get(key);
+                    String source = own.get(key);
                     return source != null ? source : LOADER_VERSION.get(key);
                 }).filter(java.util.Objects::nonNull).findFirst().orElse(null));
     }
@@ -131,6 +148,25 @@ public final class Ids {
         var mod = constructedBy(content);
         if (mod == null) mod = constructedIn(content);
         return mod == null ? before16(content.getClass()) : java.util.Set.of("1.5.2", "1.4.7", "1.3.2", "1.2.5").contains(mod.version);
+    }
+
+    /** The same for a mod for 1.6.4 or older. */
+    public static boolean madeBefore17(Object content) {
+        if (LOADER_VERSION.isEmpty()) return false;
+        var mod = constructedBy(content);
+        if (mod == null) mod = constructedIn(content);
+        return mod == null ? idEraClass(content.getClass()) : !"1.7.10".equals(mod.version);
+    }
+
+    /** Whether a mod for Minecraft 1.2.5 made this block or item (such a mod is hosted as 1.4.7). */
+    public static boolean madeFor125(Object content) {
+        if (SOURCE_VERSION.isEmpty()) return false;
+        Object key = spaceKey(content.getClass());
+        String own = key == null ? null : SOURCE_VERSION.get(key);
+        if (own != null) return "1.2.5".equals(own);
+        var mod = constructedBy(content);
+        if (mod == null) mod = constructedIn(content);
+        return mod != null && mod.metadata != null && mod.metadata.has("sourceVersion") && "1.2.5".equals(mod.metadata.get("sourceVersion").getAsString());
     }
 
     /** The version of the mod a class belongs to, null for any other class (JDK frames have no class loader: the map takes no null key). */

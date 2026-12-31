@@ -178,6 +178,13 @@ final class InputEvents1122 {
     }
 
     private static void onFov(net.neoforged.neoforge.client.event.ComputeFovModifierEvent e) {
+        org.kylebeep.legacyconnector.client.OldBowZoom.before1122(e);
+        float before = e.getNewFovModifier();
+        postFov(e);
+        org.kylebeep.legacyconnector.client.OldBowZoom.afterOlder(e, before);
+    }
+
+    private static void postFov(net.neoforged.neoforge.client.event.ComputeFovModifierEvent e) {
         if (!ScreenEvents1122.wants(FOVUpdateEvent.class)) return;
         if (!(EntityBridge1122.wrap(e.getPlayer()) instanceof legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player)) return;
         FOVUpdateEvent legacy = new FOVUpdateEvent(player, e.getNewFovModifier());

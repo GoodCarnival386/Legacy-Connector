@@ -76,12 +76,13 @@ public abstract class FluidRegistry {
     }
 
     public static synchronized Map<String, Fluid> getRegisteredFluids() {
-        return java.util.Collections.unmodifiableMap(new LinkedHashMap<>(FLUIDS));
+        // read-only and live, as Forge's ({@code Maps.unmodifiableBiMap(fluids)})
+        return java.util.Collections.unmodifiableMap(FLUIDS);
     }
 
     /** Fluid to numeric id (assigned in registration order). */
     public static synchronized Map<Fluid, Integer> getRegisteredFluidIDs() {
-        return java.util.Collections.unmodifiableMap(new HashMap<>(IDS));
+        return java.util.Collections.unmodifiableMap(IDS);
     }
 
     /** The fluid whose block this is (vanilla water and lava, flowing or still, included); null for other blocks. */

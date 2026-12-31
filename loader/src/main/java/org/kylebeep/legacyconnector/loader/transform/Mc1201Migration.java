@@ -148,6 +148,7 @@ public final class Mc1201Migration {
         // calls to methods 1.21.1 made protected, on objects that are not the caller's own class
         c.calls += ProtectedCalls1201.apply(node, h);
         c.current = null;
+        compartmentSlots(node, h, c);
         addBridges(node, h, t, c);
         addDefaults(node, h, t, c);
         defaultSuperCalls(node, h, t, c);
@@ -1297,11 +1298,13 @@ public final class Mc1201Migration {
             decl.name = newName;
             c.bridges++;
             if (disable) continue;
+            // a super call with a row of its own means something else than the method the override is now (PoseStack.mulPoseMatrix)
+            boolean ownSuper = superCallRow(row, t);
             for (MethodNode m : node.methods) {
                 if (m.instructions == null) continue;
                 for (AbstractInsnNode in = m.instructions.getFirst(); in != null; in = in.getNext()) {
                     if (in instanceof MethodInsnNode call && call.name.equals(row[1]) && call.desc.equals(row[2])
-                            && (call.getOpcode() == Opcodes.INVOKESPECIAL ? h.isSubclassOf(call.owner, row[0]) && !call.owner.equals(node.name)
+                            && (call.getOpcode() == Opcodes.INVOKESPECIAL ? !ownSuper && h.isSubclassOf(call.owner, row[0]) && !call.owner.equals(node.name)
                                     : call.getOpcode() == Opcodes.INVOKEVIRTUAL && call.owner.equals(node.name))) {
                         call.name = newName;
                     }
@@ -1310,14 +1313,18 @@ public final class Mc1201Migration {
         }
     }
 
+    private static boolean superCallRow(String[] row, Mc1201Tables t) {
+        return t.calls.containsKey(row[0] + "." + row[1] + row[2] + "@special");
+    }
+
     /**
      * The name an override of the mod has after {@link #renameOverrides}, for a call from another class ({@code dynamicPack.getName()} in a class
      * translated before the pack's own class still finds {@code getName} declared there, and the rename left the call without a target). Only for a row
-     * whose old name is gone from the game (a member row renames it the same way): a widget's {@code render} stays callable. Null: the call keeps its name.
+     * whose old name is gone from the game (a member row renames it the same way, or its super calls have a row): a widget's {@code render} stays callable. Null: the call keeps its name.
      */
     private static String renamedOverride(String owner, String name, String desc, Mc1201Hierarchy h, Mc1201Tables t) {
         for (String[] row : t.overrides) {
-            if (!row[1].equals(name) || !row[2].equals(desc) || row[3].equals("-") || !row[3].equals(t.renamedMember(row[0], name, desc))) continue;
+            if (!row[1].equals(name) || !row[2].equals(desc) || row[3].equals("-") || !row[3].equals(t.renamedMember(row[0], name, desc)) && !superCallRow(row, t)) continue;
             if (h.isSubclassOf(owner, row[0]) && h.nearestDeclares(owner, name + desc, row[3] + desc)) return row[3];
         }
         return null;
@@ -1649,7 +1656,8 @@ public final class Mc1201Migration {
                 // a class of the jar itself keeps its own field (Farmer's Delight translated as a mod reads its ModBiomeFeatures.WILD_CROP RegistryObject;
                 // the rows exist for other mods that use it as a library)
                 Field rule = h.isMod(f.owner) ? null : t.fields.get(f.owner + "." + f.name + ":" + f.desc);
-                if (rule == null && !h.declaredByModOrPeer(f.owner, f.name, f.desc)) {
+                boolean own = rule == null && h.ownStatic(f.owner, f.name, f.desc);
+                if (rule == null && !own) {
                     // a static field inherited from a Minecraft class (a mod item reading Item.BASE_ATTACK_DAMAGE_UUID through its own class)
                     for (String owner : h.minecraftAncestors(f.owner)) {
                         rule = t.fields.get(owner + "." + f.name + ":" + f.desc);
@@ -1659,14 +1667,14 @@ public final class Mc1201Migration {
                 if (rule != null) {
                     rewriteField(m, f, rule);
                     c.fields++;
-                } else if (codecBecameMapCodec(m, f, h) || LibraryRegistryFields1201.apply(m, f, h)) {
+                } else if (!own && codecBecameMapCodec(m, f, h) || LibraryRegistryFields1201.apply(m, f, h)) {
                     c.fields++;
                 }
             } else if (in instanceof FieldInsnNode f && f.getOpcode() == Opcodes.PUTSTATIC && !h.isMod(f.owner)) {
                 // a static field of Minecraft that mods WRITE and that no longer exists (Chicken.FOOD_ITEMS = ...): mc-calls.tsv rows named $put$field
                 // (descriptor "(T)V") with a static helper taking the value
                 Call rule = null;
-                for (String owner : h.minecraftAncestors(f.owner)) {
+                if (!h.ownStatic(f.owner, f.name, f.desc)) for (String owner : h.minecraftAncestors(f.owner)) {
                     rule = t.calls.get(owner + ".$put$" + f.name + "(" + f.desc + ")V");
                     if (rule != null) break;
                 }
@@ -2161,19 +2169,30 @@ public final class Mc1201Migration {
         String key = call.name + call.desc;
         AbstractInsnNode before = call.getPrevious();
         if (!redirect(m, call, h, t)) return false;
-        if (!mark) return true;
+        // rewritten in place, it still is the super call: nothing comes back (and what stands in front of it may be a converter of its arguments)
+        if (!mark || m.instructions.contains(call)) return true;
         AbstractInsnNode now = before == null ? m.instructions.getFirst() : before.getNext();
         if (!(now instanceof MethodInsnNode helper) || helper.getOpcode() != Opcodes.INVOKESTATIC) return true;
         if (selfSuper) superReentryGuard(m, key, caller);
         InsnList enter = new InsnList();
         enter.add(new VarInsnNode(Opcodes.ALOAD, 0));
         enter.add(new org.objectweb.asm.tree.LdcInsnNode(key));
-        enter.add(new org.objectweb.asm.tree.LdcInsnNode(caller.name));
-        enter.add(new MethodInsnNode(Opcodes.INVOKESTATIC, SUPER_CALLS, "enter", "(Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;)V", false));
+        superCallsWithClass(enter, "enter", caller, "V");
         m.instructions.insertBefore(helper, enter);
         exitAfter(m, helper);
         m.maxStack += 3;
         return true;
+    }
+
+    /**
+     * {@code SuperCalls.<name>(self, key, the class this code runs in)}. A mixin's code runs in its target, which only Mixin knows: it turns the mixin's
+     * own class constant into the target's, and leaves a string alone.
+     */
+    private static void superCallsWithClass(InsnList il, String name, ClassNode in, String returns) {
+        boolean mixin = isMixinClass(in);
+        il.add(new org.objectweb.asm.tree.LdcInsnNode(mixin ? Type.getObjectType(in.name) : in.name));
+        il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, SUPER_CALLS, name, "(Ljava/lang/Object;Ljava/lang/String;" + (mixin ? "Ljava/lang/Class;)" : "Ljava/lang/String;)")
+                + returns, false));
     }
 
     /**
@@ -2216,8 +2235,7 @@ public final class Mc1201Migration {
         LabelNode run = new LabelNode();
         g.add(new VarInsnNode(Opcodes.ALOAD, 0));
         g.add(new org.objectweb.asm.tree.LdcInsnNode(key));
-        g.add(new org.objectweb.asm.tree.LdcInsnNode(caller.name));
-        g.add(new MethodInsnNode(Opcodes.INVOKESTATIC, SUPER_CALLS, "reentered", "(Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;)Z", false));
+        superCallsWithClass(g, "reentered", caller, "Z");
         g.add(new JumpInsnNode(Opcodes.IFEQ, run));
         g.add(new VarInsnNode(Opcodes.ALOAD, 0));
         g.add(new org.objectweb.asm.tree.LdcInsnNode(Type.getObjectType(caller.name)));
@@ -2872,6 +2890,31 @@ public final class Mc1201Migration {
 
     // ------------------------------------------------------------------ bridge methods
 
+    private static final String TICK_DESC = "(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/Entity;IZ)V";
+
+    /**
+     * A mod item's own {@code inventoryTick} gets the slot number its version passed (runtime {@code core.CompartmentSlots}): turned back at the start of the
+     * method. A super call passes a number that is turned back already, which the helper leaves alone.
+     */
+    static void compartmentSlots(ClassNode node, Mc1201Hierarchy h, Counts c) {
+        if ((node.access & Opcodes.ACC_INTERFACE) != 0) return;
+        MethodNode m = declared(node, "inventoryTick", TICK_DESC);
+        if (m == null || (m.access & (Opcodes.ACC_ABSTRACT | Opcodes.ACC_STATIC)) != 0 || !h.mayInherit(node.name, "net/minecraft/world/item/Item")) return;
+        String helper = "org/kylebeep/legacyconnector/core/CompartmentSlots", args = "(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/Entity;I";
+        var head = new org.objectweb.asm.tree.InsnList();
+        for (boolean selected : new boolean[] {true, false}) {
+            head.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 1));
+            head.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 3));
+            head.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ILOAD, 4));
+            if (selected) head.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ILOAD, 5));
+            head.add(new MethodInsnNode(Opcodes.INVOKESTATIC, helper, selected ? "selected" : "slot", args + (selected ? "Z)Z" : ")I"), false));
+            head.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ISTORE, selected ? 5 : 4));
+        }
+        m.instructions.insert(head);
+        m.maxStack = Math.max(m.maxStack, 4);
+        c.calls++;
+    }
+
     private static void addBridges(ClassNode node, Mc1201Hierarchy h, Mc1201Tables t, Counts c) {
         boolean isInterface = (node.access & Opcodes.ACC_INTERFACE) != 0;
         for (Bridge b : t.bridges) {
@@ -2960,7 +3003,7 @@ public final class Mc1201Migration {
         if ((node.access & (Opcodes.ACC_INTERFACE | Opcodes.ACC_ABSTRACT)) != 0 || t.defaults.isEmpty()) return;
         for (Mc1201Tables.Default d : t.defaults) {
             if (declared(node, d.name(), d.desc()) != null) continue;
-            if (!h.isSubclassOf(node.name, d.owner())) continue;
+            if (!h.isSubclassOf(node.name, d.owner()) || d.except() != null && h.isSubclassOf(node.name, d.except())) continue;
             if (Boolean.FALSE.equals(h.isInterface(d.owner()))) {
                 // a class owner: only the superclass chain can implement it (an interface default never answers a superclass's abstract method)
                 Boolean below = h.implementedBelowInClasses(node.name, d.owner(), d.name() + d.desc());
@@ -2996,6 +3039,7 @@ public final class Mc1201Migration {
                 for (Mc1201Tables.Default d : t.defaults) {
                     if (d.also() != null || "none".equals(d.superHelper()) || !d.name().equals(call.name) || !d.desc().equals(call.desc) || call.owner.equals(node.name)) continue;
                     if (!Boolean.FALSE.equals(h.isInterface(d.owner())) || !h.isSubclassOf(node.name, d.owner())) continue;
+                    if (d.except() != null && h.isSubclassOf(node.name, d.except())) continue;
                     if (!Boolean.FALSE.equals(h.implementedBelowInClasses(node.name, d.owner(), d.name() + d.desc(), false))) continue;
                     if (d.requires() != null && !declaresConcrete(node, d.requires()) && !h.implementedBelow(node.name, d.owner(), d.requires())) continue;
                     if (oldFormAbove(node, h, t, d)) continue;
@@ -3134,8 +3178,7 @@ public final class Mc1201Migration {
         org.objectweb.asm.tree.LabelNode run = new org.objectweb.asm.tree.LabelNode();
         il.add(new VarInsnNode(Opcodes.ALOAD, 0));
         il.add(new org.objectweb.asm.tree.LdcInsnNode(b.oldName() + b.oldDesc()));
-        il.add(new org.objectweb.asm.tree.LdcInsnNode(node.name));
-        il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, SUPER_CALLS, "forward", "(Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;)Z", false));
+        superCallsWithClass(il, "forward", node, "Z");
         il.add(new org.objectweb.asm.tree.JumpInsnNode(Opcodes.IFEQ, run));
         int slot = 1;
         for (Type a : Type.getArgumentTypes(b.newDesc())) slot += a.getSize();

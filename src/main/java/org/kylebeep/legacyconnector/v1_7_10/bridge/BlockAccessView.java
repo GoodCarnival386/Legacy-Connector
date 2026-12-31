@@ -266,6 +266,8 @@ public final class BlockAccessView implements IBlockAccess {
     @Override
     public boolean isSideSolid(int x, int y, int z, ForgeDirection side, boolean defaultValue) {
         BlockPos p = at(x, y, z);
+        Boolean game = Block.mcc$gameSideSolid(getBlock(x, y, z), this, x, y, z, side);
+        if (game != null) return game;
         var d = side.mcc$modern();
         return d == null ? defaultValue : org.kylebeep.legacyconnector.core.SolidFaces.isSideSolid(getter.getBlockState(p), getter, p, d);
     }

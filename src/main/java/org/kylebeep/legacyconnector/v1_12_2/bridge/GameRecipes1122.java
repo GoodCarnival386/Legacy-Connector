@@ -98,6 +98,7 @@ public final class GameRecipes1122 {
             }
         }
         if (failed > 0) LOG.warn("{} of the game's recipes are missing in the 1.12.2 recipe registry", failed);
+        byId = null;
         byName = made;
         made.values().forEach(registry::registerVanilla);
     }
@@ -252,6 +253,22 @@ public final class GameRecipes1122 {
     /** Whether a mod's recipe is registered in the place of one of the game's. */
     static boolean replaces(IRecipe recipe) {
         return !isGame(recipe) && byName.containsKey(recipe.getRegistryName()) && Registries1122.RECIPES.containsValue(recipe);
+    }
+
+    /** The entry that stands for a recipe of the game, by the recipe's present id. */
+    private static volatile Map<net.minecraft.resources.ResourceLocation, IRecipe> byId;
+
+    /** Whether the registry still holds the entry of this recipe of the game; true for one 1.12.2 had no entry for. */
+    static boolean answers(net.minecraft.resources.ResourceLocation id) {
+        if (byName.isEmpty()) return true; // never read: nobody removed any
+        var entries = byId;
+        if (entries == null) {
+            entries = new HashMap<>();
+            for (IRecipe entry : byName.values()) for (var each : GAME.get(entry).ids()) entries.put(each, entry);
+            byId = entries;
+        }
+        IRecipe entry = entries.get(id);
+        return entry == null || Registries1122.RECIPES.containsValue(entry);
     }
 
     /** How many of the game's recipes mods took out of the registry without another in their place. */

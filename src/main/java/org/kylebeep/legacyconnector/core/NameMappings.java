@@ -647,6 +647,27 @@ public final class NameMappings {
         return OWN_IDS.contains(id) || taken != null && taken.test(id) ? null : id;
     }
 
+    /** Keeps an id from every other content of this start ({@link #reserved}). */
+    public static void reserve(ResourceLocation id) {
+        synchronized (ALIASES) {
+            OWN_IDS.add(id);
+        }
+    }
+
+    /**
+     * Whether an id is spoken for although no entry may be registered under it: an id the layer gave out or renamed away from (saved worlds
+     * hold it), or a subtype's learned name.
+     */
+    public static boolean reserved(ResourceLocation id) {
+        synchronized (ALIASES) {
+            if (OWN_IDS.contains(id) || FORMER_IDS.contains(id)) return true;
+            for (var m : ALIASES.values()) if (m.containsKey(id) || m.containsValue(id)) return true;
+            for (var m : RENAMED.values()) if (m.containsKey(id)) return true;
+            for (var s : AMBIGUOUS.values()) if (s.contains(id)) return true;
+        }
+        return LearnedNames.used(id.getNamespace(), id.getPath());
+    }
+
     /** Old id -> mapped id of the content of a kind renamed so far. */
     public static Map<ResourceLocation, ResourceLocation> aliases(Kind kind) {
         synchronized (ALIASES) {

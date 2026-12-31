@@ -201,15 +201,8 @@ public final class CoremodHookScan {
             }
             StringBuilder text = new StringBuilder();
             for (CoremodHookDiscovery.Hook h : hooks) {
-                // pre-1.7 lists name 1.7.10's classes: the run time's places (CoremodSites) are keyed by those (PreSeventeenKeys)
-                text.append(PreSeventeenKeys.toSeventeen(mc, h.site())).append('\t').append(h.owner()).append('\t').append(h.name()).append('\t')
-                        .append(PreSeventeenKeys.toSeventeen(mc, h.desc())).append('\t').append(h.combineOp());
                 String store = h.store();
-                if (!store.isEmpty() && !addedFields.contains(store)) store = "";
-                // seventh column: the key the instruction diff gave before the insertion was moved to its real place (the run time's fallback)
-                if (!h.raw().isEmpty()) text.append('\t').append(store).append('\t').append(PreSeventeenKeys.toSeventeen(mc, h.raw()));
-                else if (!store.isEmpty()) text.append('\t').append(store);
-                text.append('\n');
+                text.append(line(h, addedFields.contains(store) ? store : "", mc)).append('\n');
             }
             Files.createDirectories(file.getParent());
             Files.writeString(file, text, StandardCharsets.UTF_8);
@@ -219,6 +212,19 @@ public final class CoremodHookScan {
             LOG.warn("Legacy Connector: the hooks legacy coremods put into Minecraft's classes could not be listed: {}", e.toString());
             LOG.debug("Legacy Connector: coremod hook scan failure", e);
         }
+    }
+
+    /**
+     * A hook as a line of the list, without the empty columns at its end: key, owner, name, descriptor, op, stored field, the key the instruction diff gave
+     * before the insertion was moved to its real place (the run time's fallback), the mixin's listing ({@link VanillaMixinHooks} writes those lines), the
+     * constants the transformer passes for the hook's last parameters ({@link CoremodHookDiscovery.Hook#pushed}).
+     */
+    static String line(CoremodHookDiscovery.Hook h, String store, String mc) {
+        // pre-1.7 lists name 1.7.10's classes: the run time's places (CoremodSites) are keyed by those (PreSeventeenKeys)
+        List<String> columns = new java.util.ArrayList<>(List.of(PreSeventeenKeys.toSeventeen(mc, h.site()), h.owner(), h.name(), PreSeventeenKeys.toSeventeen(mc, h.desc()),
+                h.combineOp(), store, h.raw().isEmpty() ? "" : PreSeventeenKeys.toSeventeen(mc, h.raw()), "", h.pushed()));
+        while (columns.size() > 5 && columns.getLast().isEmpty()) columns.removeLast();
+        return String.join("\t", columns);
     }
 
     /** The structural additions of every change, each once ({@code kind TAB class TAB name TAB desc TAB access} per line); an empty list removes the file. */

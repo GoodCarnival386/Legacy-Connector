@@ -42,6 +42,90 @@ public final class LegacyFakePlayers {
         }
     }
 
+    /** How {@link #own} makes one; a test has no server to make it in. */
+    static java.util.function.BiFunction<ServerLevel, GameProfile, FakePlayer> making = Own::new;
+
+    /**
+     * The player behind a server player a mod constructs itself ({@code new EntityPlayerMP(...)}), another one each time: no client belongs to it, but
+     * only Forge's fake player was safe from harm, this one is hurt, dies and ticks as any.
+     */
+    public static FakePlayer own(ServerLevel level, GameProfile profile) {
+        return making.apply(level, profile);
+    }
+
+    /** A {@link FakePlayer} for what it sends and stores, a plain server player for what happens to it. */
+    public static final class Own extends FakePlayer {
+        private static final java.lang.invoke.MethodHandle INVULNERABLE = plain("isInvulnerableTo", boolean.class, net.minecraft.world.damagesource.DamageSource.class),
+                HARM = plain("canHarmPlayer", boolean.class, net.minecraft.world.entity.player.Player.class),
+                DIE = plain("die", void.class, net.minecraft.world.damagesource.DamageSource.class), TICK = plain("tick", void.class);
+        /**
+         * The mod's object. Nothing removes such a player from the game, so a table of views would keep it and its view for ever; here both go when the
+         * mod lets go of them.
+         */
+        public volatile Object view;
+
+        Own(ServerLevel level, GameProfile profile) {
+            super(level, profile);
+        }
+
+        /** The method of the game's class, past {@link FakePlayer}'s. */
+        private static java.lang.invoke.MethodHandle plain(String name, Class<?> answer, Class<?>... asked) {
+            try {
+                var type = net.minecraft.server.level.ServerPlayer.class;
+                return java.lang.invoke.MethodHandles.privateLookupIn(type, java.lang.invoke.MethodHandles.lookup())
+                        .findSpecial(type, name, java.lang.invoke.MethodType.methodType(answer, asked), type);
+            } catch (ReflectiveOperationException e) {
+                throw new ExceptionInInitializerError(e);
+            }
+        }
+
+        private static RuntimeException thrown(Throwable t) {
+            if (t instanceof Error e) throw e;
+            return t instanceof RuntimeException r ? r : new IllegalStateException(t);
+        }
+
+        @Override
+        public BlockPos adjustSpawnLocation(ServerLevel level, BlockPos pos) {
+            return pos;
+        }
+
+        @Override
+        public boolean isInvulnerableTo(net.minecraft.world.damagesource.DamageSource source) {
+            try {
+                return (boolean) INVULNERABLE.invokeExact((net.minecraft.server.level.ServerPlayer) this, source);
+            } catch (Throwable t) {
+                throw thrown(t);
+            }
+        }
+
+        @Override
+        public boolean canHarmPlayer(net.minecraft.world.entity.player.Player other) {
+            try {
+                return (boolean) HARM.invokeExact((net.minecraft.server.level.ServerPlayer) this, other);
+            } catch (Throwable t) {
+                throw thrown(t);
+            }
+        }
+
+        @Override
+        public void die(net.minecraft.world.damagesource.DamageSource source) {
+            try {
+                DIE.invokeExact((net.minecraft.server.level.ServerPlayer) this, source);
+            } catch (Throwable t) {
+                throw thrown(t);
+            }
+        }
+
+        @Override
+        public void tick() {
+            try {
+                TICK.invokeExact((net.minecraft.server.level.ServerPlayer) this);
+            } catch (Throwable t) {
+                throw thrown(t);
+            }
+        }
+    }
+
     /** A fake player that keeps the spawn position as given (no spot search, so no chunk loads). */
     static final class Placed extends FakePlayer {
         Placed(ServerLevel level, GameProfile profile) {

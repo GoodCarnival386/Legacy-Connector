@@ -52,6 +52,7 @@ import org.objectweb.asm.tree.VarInsnNode;
  * call's value to the old one's meaning, {@code (newType) -> oldType}) and {@code back=Helper.method} (the handler's answer and the new call's value to
  * the value the method goes on with, {@code (oldType, newType) -> newType}) let it modify the new call's value: 1.20.1's Lure level of
  * {@code getFishingSpeedBonus(stack)} is 1.21.1's seconds of {@code getFishingTimeReduction(level, stack, entity)}.
+ * The new "call" may be a field read ({@code :type}): the old field with another type.
  * <p>
  * A {@code @ModifyArg} whose old argument is only a part of a new one (a colour channel of the packed colour) needs the flag {@code argN=Helper.method}
  * (N: the old call's argument index, as {@code index} names it; {@code (newArg, answer) -> newArg}); without it such a hook does not follow the call.
@@ -99,14 +100,32 @@ public final class CallShape1201 {
             return new Row(owner, name, newDesc, operands, KEPT, null, isStatic, null, null, null, java.util.Map.of(), null, java.util.Map.of(), List.of(), isStatic, null, null);
         }
 
-        /** The {@code @At} target string of the new call. */
+        /**
+         * The same call with a game object passed or answered in a {@code Holder} now ({@link #HELD}); no table row. {@code operands}: the place of an old
+         * operand, or {@link #HELD_VALUE}{@code @place} for a held one. {@code heldAnswer}: the call answers a holder where the old one answered the object.
+         */
+        static Row held(String owner, String name, String newDesc, List<String> operands, boolean isStatic, boolean heldAnswer) {
+            java.util.Map<Integer, String> back = new java.util.HashMap<>();
+            int receiver = isStatic ? 0 : 1;
+            for (int i = receiver; i < operands.size(); i++) if (operands.get(i).indexOf('@') > 0) back.put(i - receiver, "HeldCalls1201.replaced");
+            return new Row(owner, name, newDesc, operands, HELD, null, isStatic, null, heldAnswer ? HELD_VALUE : null, heldAnswer ? "HeldCalls1201.answered" : null,
+                    java.util.Map.copyOf(back), null, java.util.Map.of(), List.of(), isStatic, null, null);
+        }
+
+        /** The {@code @At} target string of the new call; a constructor that answers its class is a {@code NEW} point, named by its descriptor. */
         public String target() {
+            if (newName.equals("<init>") && !newDesc.endsWith(")V")) return newDesc;
             return "L" + newOwner + ";" + newName + newDesc;
         }
     }
 
     /** Operation of a call that only gained parameters: the old operands go back to their places among the new ones, which stay what the game passed. */
     private static final String KEPT = "kept";
+    /** Operation of a call that passes or answers a game object in a {@code Holder} now ({@link Row#held}). */
+    private static final String HELD = "held";
+    /** The object in a holder, as the type the handler knows. */
+    static final String HELD_VALUE = "HeldCalls1201.value";
+    static final Type HOLDER = Type.getObjectType("net/minecraft/core/Holder");
 
     /**
      * One {@code X} row: a {@code @Redirect} of an {@code instanceof} test ({@code (Object, Class) -> boolean}, found by the call it follows,
@@ -228,6 +247,8 @@ public final class CallShape1201 {
         Integer ordinal = row.ordinals().isEmpty() ? row.ordinal() : row.ordinals().get(ordinalOf(annotation));
         if (!row.ordinals().isEmpty() && ordinal == null) return false;
         if (!wrapOp && !condition && !redirect && !receiver) return false;
+        // a field read has no operands to rebuild; "-" names one the new call has nothing for
+        if (row.newDesc().startsWith(":") || row.operands().stream().anyMatch(o -> o.trim().equals("-"))) return false;
         List<Type> oldOps = new ArrayList<>();
         if (!row.oldStatic()) oldOps.add(Type.getObjectType(oldOwner));
         oldOps.addAll(List.of(Type.getArgumentTypes(oldDesc)));
@@ -258,7 +279,9 @@ public final class CallShape1201 {
         Type newRet = Type.getReturnType(row.newDesc());
         boolean primitive = !condition && row.combine() == null && row.ret() != null && newRet.getSort() > Type.VOID && newRet.getSort() < Type.ARRAY
                 && Type.getReturnType(oldDesc).getSort() > Type.VOID && Type.getReturnType(oldDesc).getSort() < Type.ARRAY;
-        if (!receiver && !fluent && !primitive && row.combine() == null && !Type.getReturnType(oldDesc).equals(newRet)) return false;
+        // the old call answered the object, the new one its holder
+        boolean heldAnswer = !condition && !receiver && HELD.equals(row.operation()) && row.val() != null;
+        if (!receiver && !fluent && !primitive && !heldAnswer && row.combine() == null && !Type.getReturnType(oldDesc).equals(newRet)) return false;
         if (receiver ? !Type.getReturnType(handler.desc).equals(oldOps.get(0)) || !oldOps.get(0).equals(newOps.get(0)) : condition ? !Type.getReturnType(handler.desc).equals(Type.BOOLEAN_TYPE) || !Type.getReturnType(oldDesc).equals(Type.VOID_TYPE)
                 : !Type.getReturnType(handler.desc).equals(Type.getReturnType(oldDesc))) return false;
 
@@ -267,7 +290,7 @@ public final class CallShape1201 {
         if (wrapOp) wrapperArgs.add(Type.getObjectType(OPERATION));
         wrapperArgs.addAll(trailing);
         for (String p : row.params()) wrapperArgs.add(Type.getType(p));
-        String desc = Type.getMethodDescriptor(fluent || receiver ? newOps.get(0) : primitive || row.combine() != null ? newRet
+        String desc = Type.getMethodDescriptor(fluent || receiver ? newOps.get(0) : primitive || heldAnswer || row.combine() != null ? newRet
                 : Type.getReturnType(handler.desc), wrapperArgs.toArray(new Type[0]));
         String name = handler.name + "$mcc1201call";
         for (MethodNode m : node.methods) if (m.name.equals(name)) return false;
@@ -319,7 +342,7 @@ public final class CallShape1201 {
             }
             w.instructions.add(helper(tok.substring(0, at), from.append(')').append(oldOps.get(p).getDescriptor()).toString()));
         }
-        if (wrapOp && row.operation().equals(KEPT)) {
+        if (wrapOp && (row.operation().equals(KEPT) || row.operation().equals(HELD))) {
             w.instructions.add(new VarInsnNode(Opcodes.ALOAD, slots[newOps.size()]));
             w.instructions.add(new org.objectweb.asm.tree.IntInsnNode(Opcodes.BIPUSH, newOps.size()));
             w.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(Opcodes.ANEWARRAY, "java/lang/Object"));
@@ -330,8 +353,10 @@ public final class CallShape1201 {
                 box(w.instructions, newOps.get(i));
                 w.instructions.add(new InsnNode(Opcodes.AASTORE));
             }
-            w.instructions.add(new org.objectweb.asm.tree.LdcInsnNode(String.join(",", row.operands())));
-            w.instructions.add(helper("GainedCalls1201.operation", "(L" + OPERATION + ";[Ljava/lang/Object;Ljava/lang/String;)L" + OPERATION + ";"));
+            boolean held = row.operation().equals(HELD);
+            w.instructions.add(new org.objectweb.asm.tree.LdcInsnNode(!held ? String.join(",", row.operands())
+                    : String.join(",", row.operands()).replace(HELD_VALUE + "@", "h") + (heldAnswer ? ">h" : "")));
+            w.instructions.add(helper(held ? "HeldCalls1201.operation" : "GainedCalls1201.operation", "(L" + OPERATION + ";[Ljava/lang/Object;Ljava/lang/String;)L" + OPERATION + ";"));
             for (int i = 0; i < trailing.size(); i++) w.instructions.add(new VarInsnNode(trailing.get(i).getOpcode(Opcodes.ILOAD), slots[newOps.size() + 1 + i]));
         } else if (wrapOp) {
             String tok = row.operation().trim();
@@ -361,6 +386,9 @@ public final class CallShape1201 {
                 cd.append(newOps.get(i).getDescriptor());
             }
             w.instructions.add(helper(row.combine(), cd.append(')').append(Type.getReturnType(desc).getDescriptor()).toString()));
+        } else if (heldAnswer) {
+            w.instructions.add(new InsnNode(Opcodes.ACONST_NULL));
+            w.instructions.add(helper(row.back(), "(" + Type.getReturnType(oldDesc).getDescriptor() + HOLDER.getDescriptor() + ")" + HOLDER.getDescriptor()));
         } else if (primitive) w.instructions.add(helper(row.ret(), "(" + Type.getReturnType(oldDesc).getDescriptor() + ")" + newRet.getDescriptor()));
         else if (row.ret() != null && Type.getReturnType(desc).getSort() >= Type.ARRAY) {
             w.instructions.add(helper(row.ret(), "(Ljava/lang/Object;)Ljava/lang/Object;"));
@@ -455,7 +483,7 @@ public final class CallShape1201 {
     private static boolean wrapExpression(ClassNode node, MethodNode handler, AnnotationNode annotation, String oldDesc, Row row) {
         if (row.val() == null || row.back() == null) return false;
         Type oldRet = Type.getReturnType(oldDesc);
-        Type newRet = Type.getReturnType(row.newDesc());
+        Type newRet = row.newDesc().startsWith(":") ? Type.getType(row.newDesc().substring(1)) : Type.getReturnType(row.newDesc());
         if (oldRet.getSort() == Type.VOID || newRet.getSort() == Type.VOID) return false;
         Type[] ha = Type.getArgumentTypes(handler.desc);
         if (ha.length < 1 || !ha[0].equals(oldRet) || !Type.getReturnType(handler.desc).equals(oldRet)) return false;
@@ -486,6 +514,8 @@ public final class CallShape1201 {
         w.maxLocals = slot;
         w.maxStack = slot + 4;
         for (List<AnnotationNode> l : java.util.Arrays.asList(handler.invisibleAnnotations, handler.visibleAnnotations)) if (l != null) l.remove(annotation);
+        // a @Share or @Local argument is marked on the method Mixin calls
+        if (!trailing.isEmpty()) TargetRemap.moveSugar(handler, 0, w, 1);
         TargetRemap.retire(handler);
         setTarget(annotation, row);
         if (w.visibleAnnotations == null) w.visibleAnnotations = new ArrayList<>();
@@ -613,9 +643,20 @@ public final class CallShape1201 {
         return first == 1 || first == 0 && row.oldStatic() ? first : -1;
     }
 
+    /** The place of the only argument of type {@code wanted}, which Mixin takes for a {@code @ModifyArg} without {@code index}; -1 when there is none or more than one. */
+    private static int onlyArgument(Type[] args, Type wanted) {
+        int found = -1;
+        for (int i = 0; i < args.length; i++) {
+            if (!args[i].equals(wanted)) continue;
+            if (found >= 0) return -1;
+            found = i;
+        }
+        return found;
+    }
+
     /**
-     * A {@code @ModifyArg} (explicit {@code index}) of the old call: it modifies the new call's argument that the row's operand map makes the old one
-     * from (a plain new operand, or {@code Helper.method@N} of one). A wrapper takes the new argument (or all new arguments, for a handler that takes all
+     * A {@code @ModifyArg} (its {@code index}, or the only argument of the handler's type) of the old call: it modifies the new call's
+     * argument that the row's operand map makes the old one from (a plain new operand, or {@code Helper.method@N} of one). A wrapper takes the new argument (or all new arguments, for a handler that takes all
      * old ones), makes the old value(s), asks the handler and converts its answer to the new argument's type: the same type, or a primitive number cast
      * (1.19.2 {@code font.drawShadow(poseStack, text, float x, float y, color)}, 1.21.1 {@code graphics.drawString(font, text, int x, int y, color)}).
      * In the all-arguments form an old argument the new arguments cannot make (one made from the new receiver) is passed as null or zero, and only
@@ -624,8 +665,8 @@ public final class CallShape1201 {
     private static boolean wrapModifyArg(ClassNode node, MethodNode handler, AnnotationNode annotation, String oldDesc, Row row) {
         Object idxValue = null;
         for (int i = 0; annotation.values != null && i + 1 < annotation.values.size(); i += 2) if ("index".equals(annotation.values.get(i))) idxValue = annotation.values.get(i + 1);
-        if (!(idxValue instanceof Integer index)) return false;
         Type[] oldArgs = Type.getArgumentTypes(oldDesc);
+        int index = idxValue instanceof Integer i ? i : onlyArgument(oldArgs, Type.getReturnType(handler.desc));
         Type[] newArgs = Type.getArgumentTypes(row.newDesc());
         int recv = row.newStatic() ? 0 : 1;
         int first = firstArgument(row, oldArgs);
@@ -694,7 +735,7 @@ public final class CallShape1201 {
         if (!trailing.isEmpty()) TargetRemap.moveSugar(handler, lead - 1, w, base);
         TargetRemap.retire(handler);
         setTarget(annotation, row);
-        for (int i = 0; i + 1 < annotation.values.size(); i += 2) if ("index".equals(annotation.values.get(i))) annotation.values.set(i + 1, from);
+        set(annotation, "index", from);
         if (w.visibleAnnotations == null) w.visibleAnnotations = new ArrayList<>();
         w.visibleAnnotations.add(annotation);
         node.methods.add(w);
@@ -782,11 +823,22 @@ public final class CallShape1201 {
         return false;
     }
 
-    private static MethodInsnNode helper(String token, String desc) {
+    private static InsnList helper(String token, String desc) {
         int dot = token.lastIndexOf('.');
         String cls = token.substring(0, dot);
         if (!cls.contains("/")) cls = HELPER_PACKAGE + cls;
-        return new MethodInsnNode(Opcodes.INVOKESTATIC, cls, token.substring(dot + 1), desc, false);
+        InsnList il = new InsnList();
+        if (!cls.equals(HELPER_PACKAGE + "HeldCalls1201") || token.endsWith(".operation")) {
+            il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, cls, token.substring(dot + 1), desc, false));
+            return il;
+        }
+        // these take every kind of game object
+        StringBuilder any = new StringBuilder("(");
+        for (Type t : Type.getArgumentTypes(desc)) any.append(t.equals(HOLDER) ? t.getDescriptor() : "Ljava/lang/Object;");
+        Type ret = Type.getReturnType(desc);
+        il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, cls, token.substring(dot + 1), any.append(')').append(ret.equals(HOLDER) ? ret.getDescriptor() : "Ljava/lang/Object;").toString(), false));
+        if (!ret.equals(HOLDER)) il.add(new org.objectweb.asm.tree.TypeInsnNode(Opcodes.CHECKCAST, ret.getInternalName()));
+        return il;
     }
 
     /** Aims the annotation's {@code @At}(s) at the row's new call. */
@@ -795,12 +847,14 @@ public final class CallShape1201 {
         if (row.ordinal() != null) for (AnnotationNode at : ats(injector)) set(at, "ordinal", row.ordinal());
     }
 
-    /** Sets {@code target} of the annotation's {@code @At}(s), a call; one that named a field read becomes an {@code INVOKE}. */
+    /** Sets {@code target} of the annotation's {@code @At}(s); one that named a field read becomes an {@code INVOKE} when the target is a call. */
     private static void setTarget(AnnotationNode injector, String target) {
+        boolean call = target.indexOf('(') >= 0;
         for (AnnotationNode at : ats(injector)) {
             if (at.values == null) continue;
             for (int j = at.values.size() - 2; j >= 0; j -= 2) {
                 if ("target".equals(at.values.get(j))) at.values.set(j + 1, target);
+                if (!call) continue;
                 if ("value".equals(at.values.get(j)) && "FIELD".equals(at.values.get(j + 1))) at.values.set(j + 1, "INVOKE");
                 if ("opcode".equals(at.values.get(j))) at.values.subList(j, j + 2).clear();
             }

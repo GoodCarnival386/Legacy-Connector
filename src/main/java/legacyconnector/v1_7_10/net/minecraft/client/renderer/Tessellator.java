@@ -534,7 +534,7 @@ public class Tessellator {
             raw[o + 4] = Float.floatToRawIntBits((float) v[4]);
             int argb = (int) (long) v[5];
             raw[o + 5] = argb & 0xFF00FF00 | (argb & 255) << 16 | (argb >> 16) & 255;
-            raw[o + 6] = (int) v[6];
+            raw[o + 7] = (int) v[6]; // 6 holds the normal
             color |= v.length > 7 && v[7] != 0.0D;
         }
         var state = new legacyconnector.v1_7_10.net.minecraft.client.shader.TesselatorVertexState(raw, raw.length, list.size(), true, true, false, color);
@@ -567,7 +567,7 @@ public class Tessellator {
             int abgr = raw[o + 5];
             long argb = (abgr & 0xFF00FF00 | (abgr & 255) << 16 | (abgr >> 16) & 255) & 0xFFFFFFFFL;
             list.add(new double[] {Float.intBitsToFloat(raw[o]), Float.intBitsToFloat(raw[o + 1]), Float.intBitsToFloat(raw[o + 2]),
-                    Float.intBitsToFloat(raw[o + 3]), Float.intBitsToFloat(raw[o + 4]), argb, state.getHasBrightness() ? raw[o + 6] : -1,
+                    Float.intBitsToFloat(raw[o + 3]), Float.intBitsToFloat(raw[o + 4]), argb, state.getHasBrightness() ? raw[o + 7] : -1,
                     state.getHasColor() ? 1.0D : 0.0D});
         }
     }

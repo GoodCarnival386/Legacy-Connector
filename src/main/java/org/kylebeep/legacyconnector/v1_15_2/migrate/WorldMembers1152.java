@@ -201,7 +201,7 @@ public final class WorldMembers1152 {
         }
         HoverEvent.EntityTooltipInfo entity = event.getValue(HoverEvent.Action.SHOW_ENTITY);
         if (entity == null) return Component.empty();
-        entity.name.ifPresent(n -> tag.putString("name", Component.Serializer.toJson(n, net.minecraft.core.RegistryAccess.EMPTY)));
+        entity.name.ifPresent(n -> tag.putString("name", org.kylebeep.legacyconnector.v1_20_1.migrate.TextJson1201.toJson(n, net.minecraft.core.RegistryAccess.EMPTY)));
         tag.putString("type", BuiltInRegistries.ENTITY_TYPE.getKey(entity.type).toString());
         tag.putString("id", entity.id.toString());
         return Component.literal(tag.toString());

@@ -235,6 +235,40 @@ public final class ItemStackNbt {
         }
     }
 
+    /** Forge's field {@code ItemStack.delegate}, the holder {@code getItem()} read. */
+    public static net.minecraft.core.Holder.Reference<Item> delegate(ItemStack stack) {
+        if (ITEM == null) return stack.isEmpty() ? null : stack.getItem().builtInRegistryHolder();
+        try {
+            Item item = (Item) ITEM.get(stack);
+            return item == null ? null : item.builtInRegistryHolder();
+        } catch (IllegalAccessException e) {
+            return null;
+        }
+    }
+
+    /**
+     * A write of {@code ItemStack.delegate}: the stack becomes one of that item and keeps its count and tag (Create: Steam 'n' Rails fills a paint pitcher
+     * in place). 1.21.1's components sit on the item's defaults, so what the stack changed goes onto the new item's.
+     */
+    public static void setDelegate(ItemStack stack, net.minecraft.core.Holder.Reference<Item> delegate) {
+        if (stack == ItemStack.EMPTY || delegate == null || ITEM == null || COMPONENTS == null) return;
+        try {
+            Item item = delegate.value();
+            var old = (net.minecraft.core.component.PatchedDataComponentMap) COMPONENTS.get(stack);
+            if (old == null) return;
+            var patch = old.asPatch();
+            ITEM.set(stack, item);
+            COMPONENTS.set(stack, net.minecraft.core.component.PatchedDataComponentMap.fromPatch(item.components(), patch));
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException("The item of a stack cannot be changed", e);
+        }
+    }
+
+    /** Forge's private {@code ItemStack.forgeInit()}: the capabilities are gathered anew, for the item the stack is of now (here on the next question). */
+    public static void forgeInit(ItemStack stack) {
+        legacyconnector.v1_20_1.Caps1201.forget(stack);
+    }
+
     /** The stack of one sharing the components of {@code stack}, whose count is 0; null for a stack without an item. */
     private static ItemStack emptied(ItemStack stack) {
         if (stack == ItemStack.EMPTY || ITEM == null || COMPONENTS == null || OVER == null) return null;
@@ -383,6 +417,7 @@ public final class ItemStackNbt {
         out.putInt("count", stack.getCount());
         CompoundTag legacy = getTag(stack);
         if (legacy != null) out.put("tag", legacy.copy()); // a copy: a saved form that is changed is no longer the stack's
+        putCaps(stack, out);
         // 1.21.1's codec throws on a count above 99, which mods' own stacks reach (a barrel's contents); only the components are taken here
         Tag modern = (stack.getCount() > 99 ? stack.copyWithCount(1) : stack).save(provider);
         if (modern instanceof CompoundTag m && m.contains("components", Tag.TAG_COMPOUND)) out.put("components", m.getCompound("components"));
@@ -424,14 +459,37 @@ public final class ItemStackNbt {
             ItemStack parsed = ItemStack.parseOptional(MigrateContext.provider(), modern);
             if (!parsed.isEmpty()) {
                 if (saved > 99) parsed.setCount(saved);
+                takeCaps(parsed, tag);
                 return parsed;
             }
         }
         int count = tag.contains("count", Tag.TAG_ANY_NUMERIC) ? tag.getInt("count") : tag.contains("Count", Tag.TAG_ANY_NUMERIC) ? tag.getByte("Count") : 1;
         ItemStack stack = new ItemStack(item, count);
         if (tag.contains("tag", Tag.TAG_COMPOUND)) setTag(stack, tag.getCompound("tag"));
+        takeCaps(stack, tag);
         loaded(stack, MigrateContext.provider());
         return stack;
+    }
+
+    private static final String FORGE_CAPS = "ForgeCaps";
+
+    /** What the capabilities attached to a stack save now, where Forge's {@code ItemStack.save} wrote it. */
+    private static void putCaps(ItemStack stack, CompoundTag out) {
+        if (!org.kylebeep.legacyconnector.core.data.CompatComponents.FORGE_CAPS.isBound()) return;
+        legacyconnector.v1_20_1.Caps1201.writeBack(stack);
+        CompoundTag caps = stack.get(org.kylebeep.legacyconnector.core.data.CompatComponents.FORGE_CAPS.get());
+        if (caps != null && !caps.isEmpty()) out.put(FORGE_CAPS, caps.copy());
+    }
+
+    /**
+     * Forge's {@code ItemStack(CompoundTag)} read that data back; the capabilities get it when they are attached. It goes before the component written beside it,
+     * which a mod that changes a saved stack does not know.
+     */
+    private static void takeCaps(ItemStack stack, CompoundTag saved) {
+        if (stack.isEmpty() || !saved.contains(FORGE_CAPS) || !org.kylebeep.legacyconnector.core.data.CompatComponents.FORGE_CAPS.isBound()) return;
+        CompoundTag caps = saved.getCompound(FORGE_CAPS);
+        if (caps.isEmpty()) stack.remove(org.kylebeep.legacyconnector.core.data.CompatComponents.FORGE_CAPS.get());
+        else stack.set(org.kylebeep.legacyconnector.core.data.CompatComponents.FORGE_CAPS.get(), caps.copy());
     }
 
     /** 0 not asked yet, 1 no translated mixin hooks the constructor, 2 one does. The old form is made for such a mod only: every stack of a world is read here. */
@@ -452,6 +510,7 @@ public final class ItemStackNbt {
         old.putByte("Count", (byte) Math.min(stack.getCount(), 127));
         CompoundTag tag = stack.isComponentsPatchEmpty() ? null : getTagCopy(stack, provider);
         if (tag != null) old.put("tag", tag);
+        putCaps(stack, old);
         l.lc$loaded(old);
     }
 

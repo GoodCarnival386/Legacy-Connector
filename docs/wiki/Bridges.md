@@ -328,7 +328,8 @@ translated in place) meet through that modern object. One copy of a mod serves t
   all of the members exist, that mod counts as loaded for the
   version: `Loader.isModLoaded`, `@Optional` and integrations run. If the API was rewritten between the versions, the mod stays absent
   for that version, as before, and the log names one missing member. The same holds for a class in the other mod's own package that no installed
-  jar has (Guide-API 1.7.10's `EntryUniText`, gone in 1.12.2). A rewritten API needs an adapter in `compat/` that feeds the
+  jar has (Guide-API 1.7.10's `EntryUniText`, gone in 1.12.2). A method the translation takes out because its signature names a class that
+  exists nowhere (a handler for an event the other mod dropped) does not count (`transform/StrippedAhead`). A rewritten API needs an adapter in `compat/` that feeds the
   other version's registry (Tinkers' Construct 1.12.2 add-ons on 1.7.10 Tinkers is one, see `compat/tinkers/Tinkers1122On1710`). The
   result is cached in `.legacyconnector/cache/cross-version-fit.txt` and reaches the runtime as `legacyconnector.crossVersionMods`.
 - **Optional interfaces of a mod hosted in another version.** An `@Optional.Interface` stays on a class when only another version's jar holds
@@ -786,7 +787,13 @@ do not see it. `LegacyBlockCore.entityInside` gives entities in it the motion 1.
 whatever mod made it: drag 0.8 in water and 0.5 in lava, a fall of 0.02 per tick instead of the normal one, a lift of 0.04 while jumping,
 the block's own flow (`velocityToAddToEntity`, scaled 0.014 as `handleMaterialAcceleration` did), no fall damage, fire put out in water,
 fire and damage in lava. It runs once per entity per tick, skips flying players and water-material plants (those hold vanilla water already),
-and other liquid materials get no motion, as in 1.7.10. Swimming poses, the underwater fog and drowning are not emulated.
+and other liquid materials get no motion, as in 1.7.10. Of what is not alive, the game's arrows, thrown things and fireballs keep 0.8 of their motion in
+water, and items and experience orbs are thrown up by lava. A mod's own entity that is not alive looks for a mod's water itself at the start of its tick
+(`ModWater1710`, 1.7.10's `handleWaterMovement`), so `isInWater`, the splash, the fire and the drag of its own update are the old ones. Swimming poses and drowning are not emulated.
+
+With the eyes in a mod's own fluid the fog is the old game's: exponential, thick in the water material (thinner with Respiration or water breathing) and
+nearly opaque in the lava material, in the colour of `updateFogColor` (1.7.10: the material's, 1.12.2: the block's `getFogColor`), darkened by the light at
+the viewer, the depth and a boss (`FluidFog1710`, `Fluids1122`, `OldFogColor`). The game's own water and lava keep the fog of 1.21.1.
 
 ## Waterlogging of legacy blocks
 
@@ -1338,7 +1345,7 @@ for a later one (loadComplete, a postInit deferred for native callers, in game) 
 own component map, so the adapters answer stack size and durability from the item's current defaults (`getMaxStackSize`/`getMaxDamage` of
 `IItemExtension`) and `ItemBridge.onAttributeModifiers` (`ItemAttributeModifierEvent`) gives them the current modifiers. One thing stays: whether
 such an old stack wears by damage, which `ItemStack.isDamageableItem` reads from the stack's own map (logged with the swap when it differs). A
-vanilla item replaced on its id stays `VanillaReplacements`' case (its recipes make the replacement) (`ItemSwapRebindTest`, `NumericIdItemSwapTest`).
+vanilla item replaced on its id stays `VanillaReplacements`' case (its recipes make the replacement, and a right click with the game's own item runs the replacement: `ReplacedItemUse`, for the click the stack in the hand is the mod's, and a bow once drawn stays it) (`ItemSwapRebindTest`, `NumericIdItemSwapTest`, `ReplacedItemUseTest`).
 
 **Beta 1.7.3.** ModLoader mods replace a block the same two ways through `Block.BLOCKS`. Mods load before the bridge registers anything
 (`BridgeB173.registerAll` runs after `ModsLoaded()`), so the block that holds an id then is the one that becomes the modern block and the replaced

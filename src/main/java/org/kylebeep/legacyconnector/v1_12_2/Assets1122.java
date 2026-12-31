@@ -199,6 +199,19 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         return publishedFallbackStates.contains(location.id() + "#" + location.variant());
     }
 
+    /**
+     * The item locations ("ns:name#variant") drawn from a {@code forge:forgebucket} variant. The json written for them is a flat stand-in; on the client
+     * CustomModels1122 puts Forge's dynamic bucket in its place, also when no mod has a model loader.
+     */
+    private static final java.util.Set<String> DYNAMIC_BUCKETS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** Whether any item is drawn by Forge's dynamic bucket (waits for a translation still running, as {@link #loaderSubs}). */
+    public static boolean hasDynamicBuckets() {
+        synchronized (Assets1122.class) {
+            return !DYNAMIC_BUCKETS.isEmpty();
+        }
+    }
+
     /** The block variants whose models come from the mods' custom model loaders. */
     public static List<LoaderVariant> loaderVariants() {
         synchronized (Assets1122.class) {
@@ -375,6 +388,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         if (clientPack) org.kylebeep.legacyconnector.core.pack.GameResourcesFolderPack.setTranslatedBlockstates(java.util.Map.of());
         LOADER_VARIANTS.clear();
         LOADER_SUBS.clear();
+        DYNAMIC_BUCKETS.clear();
         FALLBACK_STATES.clear();
         MOD_MODEL_COPIES.clear();
         GENERATED_MODELS.clear();
@@ -1222,7 +1236,10 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             }
             // the other blockstate variants the item registered (ModelBakery.registerItemVariants), which no mesh definition of it names: a mod's
             // baked model asks for them by name
-            for (var registered : legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$itemVariants(item)) {
+            var others = new ArrayList<legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation>(
+                    legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$itemVariants(item));
+            others.addAll(legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$modelsBeside(item));
+            for (var registered : others) {
                 if (registered instanceof legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelResourceLocation variant
                         && variantModel(variant.toString()) == null) registeredVariantModel(variant, out);
             }
@@ -1251,7 +1268,8 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         String ns = UnitIds1122.namespace(mrl.getNamespace()), name = Ids.normalizePath(mrl.getPath());
         if (ObjAssets1122.isObj(mrl.getPath()) || !modelExists(ns, "item/" + name)) return false;
         JsonObject named = namedVariantModel(mrl, out, readOriginal(ResourceLocation.fromNamespaceAndPath(ns, name)));
-        if (named == null) return false;
+        // a dynamic bucket is put in place after the baking; a binding to the stand-in would take its place again
+        if (named == null || DYNAMIC_BUCKETS.contains(mrl.toString())) return false;
         if (named.has("parent") && shadowed.contains(named.get("parent").getAsString())) {
             named.addProperty("parent", named.get("parent").getAsString() + SHADOW);
         }
@@ -1416,6 +1434,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             return item;
         }
         if (m.equals("forge:forgebucket") || m.equals("forge:bucket")) {
+            if (m.equals("forge:forgebucket")) DYNAMIC_BUCKETS.add(mrl.toString());
             // Forge's dynamic bucket (a mod's own bucket: its "base", the stack's fluid and its "cover" on top): drawn as the empty bucket, the
             // base with the cover over it; Forge's default base is the vanilla bucket
             JsonObject t = alt.has("textures") && alt.get("textures").isJsonObject() ? alt.getAsJsonObject("textures") : new JsonObject();
@@ -1937,6 +1956,8 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         boolean translucentMeta = false;
         boolean cutoutMeta = false;
         List<String> reasons = new ArrayList<>();
+        // an animated block's renderer draws the part that moves: when the part that stands still is an empty model, the chunk draws nothing
+        boolean animated = StatesBridge1122.animated(block);
         for (var entry : byMeta.entrySet()) {
             int meta = entry.getKey();
             List<IBlockState> candidates = new ArrayList<>(entry.getValue());
@@ -1960,7 +1981,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
                     best = r;
                     bestState = state;
                 }
-                if (!r.empty) {
+                if (!r.empty || animated) {
                     best = r;
                     bestState = state;
                     break;
@@ -4211,6 +4232,15 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             // a vanilla model of 1.12 that 1.13 renamed (the loader renames the same ones in the mod's own model files)
             modelPath = VANILLA_MODEL_RENAMES.get(modelPath);
             model = "minecraft:" + modelPath;
+        }
+        // a variant with a "type" of the mod's own: its reader of that type could name a model at the root of models/, where the game's own
+        // variants only ever mean block/. Taken only when there is no file under block/ and there is one at the root
+        if (source.has("type") && !modelNs.equals("minecraft") && modelPath.startsWith("block/")) {
+            String bare = modelPath.substring(6);
+            if (!modelExists(modelNs, modelPath) && modelExists(modelNs, bare)) {
+                modelPath = bare;
+                model = modelNs + ":" + bare;
+            }
         }
         if (ObjAssets1122.isObj(model)) {
             // a Forge OBJ model: NeoForge's OBJ loader draws it (with the variant's texture overrides and flip-v)

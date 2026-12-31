@@ -239,7 +239,7 @@ public final class RenderContext {
         int depthFunc = 515; // GL_LEQUAL
         boolean depthWrite = true;
         int colorWrite = 0xF; // r, g, b, a bits
-        long quadCount;
+        long quadCount, gameDraws;
         /** While the box of a list is found ({@link #measure}): it, and what takes corners back to the space the list was called in. */
         float[] box;
         org.joml.Matrix4f boxSpace;
@@ -1120,8 +1120,11 @@ public final class RenderContext {
         return f == null ? null : f.pose;
     }
 
+    /** The buffers for one of the game's own renderers to draw into, for legacy code that asked for an item, a text or an entity ({@link #drawCount}). */
     public static MultiBufferSource buffers() {
-        return buffers(st());
+        State s = st();
+        s.gameDraws++;
+        return buffers(s);
     }
 
     private static MultiBufferSource buffers(State s) {
@@ -1282,6 +1285,7 @@ public final class RenderContext {
         }
         st.texture = rl;
         st.sheet = null;
+        if (RenderSystem.isOnRenderThread()) boundById = -1;
         if(st.capture!=null)return;
         // a mod may draw while it initialises, before the game has a texture manager: nothing to bind it in yet
         var game = Minecraft.getInstance(); // none in unit tests, which watch the binding
@@ -1302,7 +1306,34 @@ public final class RenderContext {
             if (t != 0) com.mojang.blaze3d.platform.GlStateManager._bindTexture(t);
             return null;
         }
+        if (boundById >= 0) {
+            com.mojang.blaze3d.platform.GlStateManager._bindTexture(boundById);
+            return null;
+        }
         return bindMainTextureToGl();
+    }
+
+    /** The texture legacy code bound by its number after the last one it bound by name, without drawing with it (an upload); -1 when the name came last. */
+    private static int boundById = -1;
+
+    public static int mcc$boundById() {
+        return boundById;
+    }
+
+    /** Legacy code bound this GL texture and no location stands for it (render thread). */
+    public static void mcc$boundById(int id) {
+        boundById = id;
+    }
+
+    /**
+     * Before a GL call that reads or changes the bound texture itself (glGetTexImage, glTexSubImage2D, glGetTexParameter ...): the texture legacy code bound,
+     * which {@link #bindTexture} only noted. The tiles of a 1.4.7 sheet stand in the block atlas, which is not the texture the mod means.
+     */
+    public static void mcc$bindForGl(int target) {
+        if (target != org.lwjgl.opengl.GL11.GL_TEXTURE_2D) return;
+        State st = st();
+        if (st.activeUnit == 0 && boundById < 0 && st.sheet != null && net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS.equals(st.texture)) return;
+        bindCurrentTextureToGl();
     }
 
     /** {@link #bindCurrentTextureToGl} for the main unit's texture whatever unit is active (the texture legacy geometry draws with). */
@@ -2674,6 +2705,12 @@ public final class RenderContext {
         return st().quadCount;
     }
 
+    /** {@link #quadCount} and what was handed to the game's own renderers: whether a legacy renderer drew at all, an item through RenderItem included. */
+    public static long drawCount() {
+        State s = st();
+        return s.quadCount + s.gameDraws;
+    }
+
     /** Diagnostics: min x,y,z / max x,y,z of the quads this thread draws while non-null. */
     public static double[] bounds() {
         return st().bounds;
@@ -3020,7 +3057,7 @@ public final class RenderContext {
             boolean colorSum, float[] secondary, boolean polygonStipple, int[] stippleRows, float[] rasterAt, float[] rasterColour,
             boolean rasterValid, float zoomX, float zoomY, boolean fogCoord, boolean colorMaterial, int colorMaterialMode,
             PixelTransfer.Modes pixels, Evaluators.Saved evaluators, float fogAt, boolean edge, Buffers buffers,
-            int polygonFront, int polygonBack) {}
+            int polygonFront, int polygonBack, int boundById) {}
 
     /**
      * The buffers read from (GL_PIXEL_MODE_BIT) and drawn to (GL_COLOR_BUFFER_BIT) as they were before the code after a push chose others. They are asked for only
@@ -3130,7 +3167,7 @@ public final class RenderContext {
                 org.kylebeep.legacyconnector.core.glsl.LegacyFixedState.current().colorMaterial(), org.kylebeep.legacyconnector.core.glsl.LegacyFixedState.current().colorMaterialMode(),
                 (mask & GL_PIXEL_MODE_BIT) != 0 ? PixelTransfer.modes() : null,
                 (mask & (GL_ENABLE_BIT | GL_EVAL_BIT)) != 0 ? Evaluators.modes() : null, s.fogAt, s.immediate.edge(),
-                (mask & (GL_COLOR_BUFFER_BIT | GL_PIXEL_MODE_BIT)) != 0 ? new Buffers() : null, s.polygonFront, s.polygonBack));
+                (mask & (GL_COLOR_BUFFER_BIT | GL_PIXEL_MODE_BIT)) != 0 ? new Buffers() : null, s.polygonFront, s.polygonBack, boundById));
     }
 
     private static float[][] copyPlanes(float[][] planes) {
@@ -3256,6 +3293,7 @@ public final class RenderContext {
             bindTexture(s.texture());
             st.sheet = s.sheet();
         }
+        if ((m & GL_TEXTURE_BIT) != 0 && RenderSystem.isOnRenderThread()) boundById = s.boundById();
         st.activeUnit = (m & GL_TEXTURE_BIT) != 0 ? s.activeUnit() : current;
         st.bakeOwn = own;
     }

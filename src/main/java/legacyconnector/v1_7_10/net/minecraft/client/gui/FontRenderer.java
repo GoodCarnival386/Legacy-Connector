@@ -151,15 +151,22 @@ public class FontRenderer implements IResourceManagerReloadListener {
     }
 
     /**
-     * Registers the game's font renderer with the mods' resource manager, as 1.7.10's startGame did after preInit (with the texture
+     * Registers the game's font renderer and the enchanting table's with the mods' resource manager, as 1.7.10's startGame did after preInit (with the texture
      * manager): it is told right away and on every reload.
      */
     public static void mcc$registerGameFont() {
         if (mcc$gameFontRegistered) return;
         mcc$gameFontRegistered = true;
-        var manager = legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft().getResourceManager();
-        if (manager instanceof legacyconnector.v1_7_10.net.minecraft.client.resources.IReloadableResourceManager reloadable)
+        var game = legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft();
+        // startGame made the enchanting table's alphabet right after the game's font: a renderer on the sheet the game still has
+        if (game.standardGalacticFontRenderer == INSTANCE) {
+            game.standardGalacticFontRenderer = new FontRenderer(legacyconnector.v1_7_10.net.minecraft.client.Minecraft.mcc$get$gameSettings(game),
+                    new ResourceLocation("textures/font/ascii_sga.png"), TextureManager.INSTANCE, false);
+        }
+        if (game.getResourceManager() instanceof legacyconnector.v1_7_10.net.minecraft.client.resources.IReloadableResourceManager reloadable) {
             reloadable.registerReloadListener(INSTANCE);
+            reloadable.registerReloadListener(game.standardGalacticFontRenderer);
+        }
     }
 
     private static boolean mcc$gameFontRegistered;
@@ -265,6 +272,7 @@ public class FontRenderer implements IResourceManagerReloadListener {
     }
 
     public int drawString(String text, int x, int y, int color, boolean shadow) {
+        enableAlpha(); // as 1.7.10 did first, whatever the text
         if (text == null) return 0;
         if (!mcc$bitmap) {
             // DragonAPI's font keys (the text of another font; DelegateFontRenderer hands keyed strings it has no font
@@ -289,7 +297,6 @@ public class FontRenderer implements IResourceManagerReloadListener {
             return font().drawInBatch(text, x, y, argb, shadow, pose.last().pose(), RenderContext.buffers(),
                     RenderContext.depthTest() ? Font.DisplayMode.NORMAL : Font.DisplayMode.SEE_THROUGH, 0, RenderContext.vertexLight());
         }
-        enableAlpha();
         resetStyles();
         int end;
         if (shadow) {

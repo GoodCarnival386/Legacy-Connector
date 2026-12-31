@@ -328,8 +328,10 @@ public final class Harvest1165 {
         };
     }
 
-    /** The Forge 36 level of a vanilla tier (by the blocks it cannot mine; 1.20.5 dropped the number). */
+    /** The Forge 36 level of a tier: its own, or by the blocks it cannot mine (1.20.5 dropped the number). */
     private static int tierLevel(TieredItem item) {
+        java.util.OptionalInt declared = org.kylebeep.legacyconnector.v1_20_1.migrate.EntityCompat.declaredTierLevel(item.getTier());
+        if (declared.isPresent()) return declared.getAsInt();
         TagKey<Block> incorrect = item.getTier().getIncorrectBlocksForDrops();
         if (incorrect.equals(BlockTags.INCORRECT_FOR_NETHERITE_TOOL)) return 4;
         if (incorrect.equals(BlockTags.INCORRECT_FOR_DIAMOND_TOOL)) return 3;
@@ -635,6 +637,23 @@ public final class Harvest1165 {
             contributing = true;
             GeneratedPack.addContributor(Harvest1165::tags);
         }
+    }
+
+    /** The blocks whose recorded harvest level is higher than {@code level}. */
+    public static List<net.minecraft.resources.ResourceLocation> blocksAbove(int level) {
+        if (!contributing) return List.of();
+        List<net.minecraft.resources.ResourceLocation> out = new ArrayList<>();
+        for (Block block : BuiltInRegistries.BLOCK) {
+            Harvest recorded = BLOCKS.get(block.properties());
+            boolean overrides = override(block.getClass(), "getHarvestLevel", int.class, BlockState.class) != null;
+            if (recorded == null && !overrides) continue;
+            try {
+                if (getHarvestLevel(block, block.defaultBlockState()) > level) out.add(BuiltInRegistries.BLOCK.getKey(block));
+            } catch (RuntimeException | LinkageError e) {
+                // a harvest rule that needs a world: the mining tags leave the block out too
+            }
+        }
+        return out;
     }
 
     /** The mining and tier tags of the blocks built with recorded properties (or answering through a legacy override). */

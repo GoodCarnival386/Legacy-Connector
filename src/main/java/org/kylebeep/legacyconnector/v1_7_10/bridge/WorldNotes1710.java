@@ -101,4 +101,15 @@ public final class WorldNotes1710 implements WorldNotes.Lane {
         last.clear();
         WorldInfo.mcc$properties = null;
     }
+
+    /** {@code handleWorldDataSave}: what the coremods write into the level data of a world a mod saves itself. */
+    public static void save(SaveHandler handler, WorldInfo info, NBTTagCompound tag) {
+        save(legacyconnector.v1_7_10.cpw.mods.fml.common.Loader.mcc$coreContainers(), handler, info, tag);
+    }
+
+    static void save(List<ModContainer> containers, SaveHandler handler, WorldInfo info, NBTTagCompound tag) {
+        for (ModContainer mod : containers) {
+            if (mod instanceof WorldAccessContainer access) tag.setTag(mod.getModId(), access.getDataForWriting(handler, info));
+        }
+    }
 }

@@ -22,6 +22,7 @@ public abstract class LivingRenderLayerGuardMixin {
             require = 0)
     private void legacyconnector$guardTranslatedLayer(RenderLayer<?, ?> layer, PoseStack pose, MultiBufferSource buffers, int light, Entity entity, float a,
             float b, float c, float d, float e, float f, Operation<Void> original) {
+        if (entity instanceof net.minecraft.client.player.AbstractClientPlayer && org.kylebeep.legacyconnector.v1_7_10.client.HiddenSpecials.hides(layer)) return;
         TranslatedRenderGuard.render(layer, pose, () -> original.call(layer, pose, buffers, light, entity, a, b, c, d, e, f));
     }
 }

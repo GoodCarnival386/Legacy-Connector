@@ -81,6 +81,7 @@ public final class PopulationOrder {
 
     public static void register(IEventBus bus) {
         LatePopulation.register(TYPES);
+        RefusedAnimals.register(TYPES);
         TYPES.register(bus);
     }
 

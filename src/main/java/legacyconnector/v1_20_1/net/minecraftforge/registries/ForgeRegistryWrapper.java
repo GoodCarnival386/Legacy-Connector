@@ -259,12 +259,20 @@ public final class ForgeRegistryWrapper<V> extends ForgeRegistry<V> {
 
         @Override
         public TagKey<V> createOptionalTagKey(ResourceLocation location, Set<? extends Supplier<V>> defaults) {
-            return createTagKey(location);
+            TagKey<V> tag = createTagKey(location);
+            addOptionalTagDefaults(tag, defaults);
+            return tag;
         }
 
+        /** A tag no data pack defines holds these values, or is known and empty when there are none; the registry's tag loader adds it on every data load. */
         @Override
         public void addOptionalTagDefaults(TagKey<V> name, Set<? extends Supplier<V>> defaults) {
-            org.kylebeep.legacyconnector.v1_20_1.migrate.Stubs1201.hit("ITagManager.addOptionalTagDefaults");
+            java.util.Objects.requireNonNull(name);
+            java.util.Objects.requireNonNull(defaults);
+            // asked as late as Forge did, when the tags load: a mod names its tags before its content is registered
+            java.util.LinkedHashSet<Supplier<ResourceLocation>> ids = new java.util.LinkedHashSet<>();
+            for (Supplier<V> value : defaults) ids.add(() -> getResourceKey(value.get()).map(ResourceKey::location).orElse(null));
+            org.kylebeep.legacyconnector.v1_16_5.migrate.OptionalTagDefaults1165.addKnown(key, name.location(), ids);
         }
 
         @Override

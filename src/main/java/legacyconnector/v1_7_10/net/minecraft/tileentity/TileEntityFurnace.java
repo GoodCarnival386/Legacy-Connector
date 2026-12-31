@@ -88,18 +88,19 @@ public class TileEntityFurnace extends TileEntity implements ISidedInventory, le
         if (stack == null || stack.getItem() == null) return 0;
         net.minecraft.world.item.ItemStack modern = ItemStack.mcc$toModern(stack);
         if (modern == null || modern.isEmpty()) return 0;
-        // NeoForge: -1 means "use the vanilla fuel table"; the event lets handlers (legacy IFuelHandlers) override.
-        int time = modern.getBurnTime(RecipeType.SMELTING);
-        if (time < 0) {
-            time = net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity.getFuel().getOrDefault(modern.getItem(), 0);
-        }
-        // The modern table is a data map, which is empty while mods load; mods read burn times then (to scale their own
-        // recipes), so fall back to the 1.7.10 table.
+        // the item's own time without the event: that is asked once, below
+        int time = modern.getItem().getBurnTime(modern, RecipeType.SMELTING);
+        // the modern table is a data map, which is empty while mods load; mods read burn times then to scale their own
         if (time <= 0) time = vanillaBurnTime(modern);
-        return Math.max(0, net.neoforged.neoforge.event.EventHooks.getItemBurnTime(modern, time, RecipeType.SMELTING));
+        if (org.kylebeep.legacyconnector.core.OldFuels.loading()) return Math.max(0, org.kylebeep.legacyconnector.v1_7_10.bridge.FuelBridge.whileLoading(modern, time));
+        return Math.max(0, net.neoforged.neoforge.event.EventHooks.getItemBurnTime(modern, Math.max(0, time), RecipeType.SMELTING));
     }
 
     /** The fuel values of the 1.7.10 {@code TileEntityFurnace.getItemBurnTime}. */
+    public static int mcc$usualBurnTime(net.minecraft.world.item.ItemStack stack) {
+        return vanillaBurnTime(stack);
+    }
+
     private static int vanillaBurnTime(net.minecraft.world.item.ItemStack stack) {
         net.minecraft.world.item.Item item = stack.getItem();
         String path = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item).getPath();
@@ -122,6 +123,9 @@ public class TileEntityFurnace extends TileEntity implements ISidedInventory, le
     }
 
     public static boolean isItemFuel(ItemStack stack) {
+        // coremod hook site (no-op unless listed)
+        Boolean hooked = org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesHeads.FUEL.active() ? org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesHeads.FUEL.answers(stack) : null;
+        if (hooked != null) return hooked;
         return getItemBurnTime(stack) > 0;
     }
 

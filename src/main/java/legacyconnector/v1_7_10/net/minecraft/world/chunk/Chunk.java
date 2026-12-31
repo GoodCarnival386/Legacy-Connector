@@ -453,6 +453,19 @@ public class Chunk {
         return modern;
     }
 
+    /** The chunk of a mod's own world, which no level of the game stands behind: its blocks and tile entities are here or nowhere. */
+    private boolean mcc$alone() {
+        return modern == null && worldObj != null && worldObj.mcc$ownWorld();
+    }
+
+    /** Room for the blocks of a chunk that has none yet (a mod's own chunk class; see the constructor). */
+    private void mcc$storage() {
+        if (mcc$blocks != null) return;
+        mcc$blocks = new Block[65536];
+        mcc$meta = new byte[65536];
+        mcc$height = 256;
+    }
+
     private int wx(int x) {
         return (xPosition << 4) + (x & 15);
     }
@@ -522,6 +535,7 @@ public class Chunk {
             Block b = mcc$blocks[index(x, y, z)];
             return b == null ? legacyconnector.v1_7_10.net.minecraft.init.Blocks.air : b;
         }
+        if (mcc$alone()) return legacyconnector.v1_7_10.net.minecraft.init.Blocks.air;
         return worldObj.getBlock(wx(x), y, wz(z));
     }
 
@@ -529,10 +543,12 @@ public class Chunk {
         var fast = mcc$directState(x, y, z);
         if (fast != null) return org.kylebeep.legacyconnector.v1_7_10.bridge.BlockBridge.legacyMeta(fast);
         if (mcc$blocks != null) return y < 0 || y >= mcc$height ? 0 : mcc$meta[index(x, y, z)] & 15;
+        if (mcc$alone()) return 0;
         return worldObj.getBlockMetadata(wx(x), y, wz(z));
     }
 
     public boolean setBlockMetadata(int x, int y, int z, int meta) {
+        if (mcc$alone()) mcc$storage();
         if (mcc$blocks != null) {
             if (y < 0 || y >= mcc$height) return false;
             mcc$meta[index(x, y, z)] = (byte) meta;
@@ -584,6 +600,11 @@ public class Chunk {
     }
 
     public boolean func_150807_a(int x, int y, int z, Block block, int meta) {
+        if (mcc$alone()) return mcc$setAlone(x & 15, y, z & 15, block == null ? legacyconnector.v1_7_10.net.minecraft.init.Blocks.air : block, meta);
+        return mcc$setPlain(x, y, z, block, meta);
+    }
+
+    private boolean mcc$setPlain(int x, int y, int z, Block block, int meta) {
         if (mcc$blocks != null) {
             if (y < 0 || y >= mcc$height) return false;
             int i = index(x, y, z);
@@ -595,6 +616,40 @@ public class Chunk {
             return true;
         }
         return World.mcc$ownSetBlock(worldObj, wx(x), y, wz(z), block, meta, 2);
+    }
+
+    /** 1.7.10's whole write: in a mod's own world nobody else tells the blocks that they go and come, or makes their tile entities. */
+    private boolean mcc$setAlone(int x, int y, int z, Block block, int meta) {
+        mcc$storage();
+        if (y < 0 || y >= mcc$height) return false;
+        Block old = getBlock(x, y, z);
+        int oldMeta = getBlockMetadata(x, y, z);
+        if (old == block && oldMeta == meta) return false;
+        int gx = wx(x), gz = wz(z);
+        boolean remote = worldObj.isRemote;
+        if (!remote) old.onBlockPreDestroy(worldObj, gx, y, gz, oldMeta);
+        mcc$setPlain(x, y, z, block, meta);
+        var key = new legacyconnector.v1_7_10.net.minecraft.world.ChunkPosition(x, y, z);
+        if (!remote) {
+            old.breakBlock(worldObj, gx, y, gz, old, oldMeta);
+            TileEntity te = mcc$tiles.get(key);
+            if (te != null && te.shouldRefresh(old, getBlock(x, y, z), oldMeta, getBlockMetadata(x, y, z), worldObj, gx, y, gz)) removeTileEntity(x, y, z);
+        } else if (old.hasTileEntity(oldMeta)) {
+            TileEntity te = mcc$tiles.get(key);
+            if (te != null && te.shouldRefresh(old, block, oldMeta, meta, worldObj, gx, y, gz)) worldObj.removeTileEntity(gx, y, gz);
+        }
+        if (getBlock(x, y, z) != block) return false; // the old block put something else here
+        setBlockMetadata(x, y, z, meta);
+        if (!remote) block.onBlockAdded(worldObj, gx, y, gz);
+        if (block.hasTileEntity(meta)) {
+            TileEntity te = func_150806_e(x, y, z);
+            if (te != null) {
+                te.updateContainingBlockInfo();
+                te.blockMetadata = meta;
+            }
+        }
+        mcc$modified = true;
+        return true;
     }
 
     public int getHeightValue(int x, int z) {
@@ -719,6 +774,21 @@ public class Chunk {
     }
 
     public TileEntity func_150806_e(int x, int y, int z) {
+        if (mcc$alone()) {
+            var key = new legacyconnector.v1_7_10.net.minecraft.world.ChunkPosition(x & 15, y, z & 15);
+            TileEntity te = mcc$tiles.get(key);
+            if (te != null && te.isInvalid()) {
+                mcc$tiles.remove(key);
+                te = null;
+            }
+            if (te != null) return te;
+            Block block = getBlock(x, y, z);
+            int meta = getBlockMetadata(x, y, z);
+            if (!block.hasTileEntity(meta)) return null;
+            te = block.createTileEntity(worldObj, meta);
+            worldObj.setTileEntity(wx(x), y, wz(z), te);
+            return te;
+        }
         if (mcc$blocks != null || modern == null) return mcc$tiles.get(new legacyconnector.v1_7_10.net.minecraft.world.ChunkPosition(x & 15, y, z & 15));
         return worldObj.getTileEntity(wx(x), y, wz(z));
     }
@@ -862,6 +932,11 @@ public class Chunk {
     }
 
     public void removeTileEntity(int x, int y, int z) {
+        if (mcc$alone()) {
+            TileEntity te = mcc$loaded ? mcc$tiles.remove(new legacyconnector.v1_7_10.net.minecraft.world.ChunkPosition(x & 15, y, z & 15)) : null;
+            if (te != null) te.invalidate();
+            return;
+        }
         worldObj.removeTileEntity(wx(x), y, wz(z));
     }
 
@@ -1006,6 +1081,17 @@ public class Chunk {
     }
 
     public void setBlockTileEntityInChunk(int x, int y, int z, legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntity tile) {
+        if (mcc$alone()) {
+            tile.setWorldObj(worldObj);
+            tile.xCoord = wx(x);
+            tile.yCoord = y;
+            tile.zCoord = wz(z);
+            if (!getBlock(x, y, z).hasTileEntity(getBlockMetadata(x, y, z))) return;
+            tile.validate();
+            TileEntity before = mcc$tiles.put(new legacyconnector.v1_7_10.net.minecraft.world.ChunkPosition(x & 15, y, z & 15), tile);
+            if (before != null && before != tile) before.invalidate();
+            return;
+        }
         worldObj.setTileEntity(wx(x), y, wz(z), tile);
     }
 

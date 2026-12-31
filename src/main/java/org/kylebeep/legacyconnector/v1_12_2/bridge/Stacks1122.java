@@ -40,7 +40,7 @@ public final class Stacks1122 {
             if (stack.getTagCompound() != null) item.mcc$stackView.write(stack.getTagCompound().mcc$modern());
         } else if ((item.isDamageable() || item.mcc$vanillaModern != null && modern.components().has(DataComponents.MAX_DAMAGE)) && stack.mcc$rawDamage() > 0
                 && !(subtypeItem && !modern.components().has(DataComponents.MAX_DAMAGE))) {
-            out.setDamageValue(stack.mcc$rawDamage());
+            storeDamage(out, stack.mcc$rawDamage());
         }
         // 1.12 kept a filled map's id in its metadata
         if (modern == net.minecraft.world.item.Items.FILLED_MAP) out.set(DataComponents.MAP_ID, new net.minecraft.world.level.saveddata.maps.MapId(stack.mcc$rawDamage()));
@@ -229,6 +229,8 @@ public final class Stacks1122 {
     static {
         org.kylebeep.legacyconnector.core.WorldStateReset.onServerStopped(SERVER_TOUCHED::clear);
         org.kylebeep.legacyconnector.core.WorldStateReset.onClientLogout(CLIENT_TOUCHED::clear);
+        // Pool threads can remain live indefinitely, even if no further tick flushes their views.
+        org.kylebeep.legacyconnector.core.WorldStateReset.onWorldLeft(WORKERS_TOUCHED::clear);
     }
 
     private static java.util.Set<ItemStack> views() {
@@ -246,6 +248,34 @@ public final class Stacks1122 {
         static boolean is() {
             var game = net.minecraft.client.Minecraft.getInstance();
             return game != null && game.isSameThread();
+        }
+    }
+
+    /** Set while the damage a modern stack stores is read or written itself, past the legacy item's own {@code getDamage}/{@code setDamage}. */
+    private static final ThreadLocal<Boolean> STORED_DAMAGE = new ThreadLocal<>();
+
+    /** Whether the item is asked for the stored damage value: the legacy item's own answer comes from it. */
+    public static boolean storedDamageAsked() {
+        return STORED_DAMAGE.get() != null;
+    }
+
+    public static int storedDamage(net.minecraft.world.item.ItemStack stack) {
+        Boolean outer = STORED_DAMAGE.get();
+        STORED_DAMAGE.set(Boolean.TRUE);
+        try {
+            return stack.getDamageValue();
+        } finally {
+            if (outer == null) STORED_DAMAGE.remove();
+        }
+    }
+
+    public static void storeDamage(net.minecraft.world.item.ItemStack stack, int damage) {
+        Boolean outer = STORED_DAMAGE.get();
+        STORED_DAMAGE.set(Boolean.TRUE);
+        try {
+            stack.setDamageValue(damage);
+        } finally {
+            if (outer == null) STORED_DAMAGE.remove();
         }
     }
 
@@ -452,7 +482,7 @@ public final class Stacks1122 {
         if (!standIn && legacy.getHasSubtypes() && stack.getMaxDamage() <= 0 && variantMeta(stack.getItem()) >= 0) {
             // keeps the variant's subtype
         } else if (legacy.isDamageable() || stack.isDamageableItem()) {
-            meta = stack.getDamageValue();
+            meta = storedDamage(stack);
         }
         if (standIn) {
             int foreign = org.kylebeep.legacyconnector.core.crossversion.CrossVersion.foreignDamage("1.12.2", stack);

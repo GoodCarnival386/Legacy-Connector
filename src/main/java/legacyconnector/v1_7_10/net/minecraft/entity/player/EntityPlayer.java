@@ -138,14 +138,16 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
      * to every player. The view of a player that exists already (a coremod's class swap) gets the event from the bridge.
      */
     protected final void mcc$madeByMod() {
-        if (mcc$entity instanceof net.neoforged.neoforge.common.util.FakePlayer) mcc$fireConstructing();
+        if (!(mcc$entity instanceof net.neoforged.neoforge.common.util.FakePlayer)) return;
+        org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.bind(this, mcc$entity); // what the game answers for it is this object
+        mcc$fireConstructing();
     }
 
     private static Player mcc$fakeFor(World world, GameProfile profile) {
         // a coremod's class swap constructs a mod subclass of the player class as the view of the game's own player
         if (org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.takeViewBinding() instanceof Player bound) return bound;
         if (world != null && world.mcc$fullLevel() instanceof net.minecraft.server.level.ServerLevel s) {
-            return org.kylebeep.legacyconnector.core.LegacyFakePlayers.get(s, profile);
+            return org.kylebeep.legacyconnector.core.LegacyFakePlayers.own(s, profile); // the shared one is Forge's fake player, whose view is a FakePlayer
         }
         // A client level has no fake players: use the integrated server's overworld when there is one.
         net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
@@ -464,7 +466,7 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
     }
 
     public boolean canHarvestBlock(Block block) {
-        return mcc$player().hasCorrectToolForDrops(BlockBridge.toModern(block, 0));
+        return legacyconnector.v1_7_10.net.minecraftforge.event.ForgeEventFactory.doPlayerHarvestCheck(this, block, mcc$player().hasCorrectToolForDrops(BlockBridge.toModern(block, 0)));
     }
 
     public float getCurrentPlayerStrVsBlock(Block block, boolean useTool) {
@@ -472,6 +474,16 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
     }
 
     /** Forge: the digging speed at a position ({@code y} -1: none), which {@code PlayerEvent.BreakSpeed} tells its handlers. */
+    /** The speed without a place: Forge's hooks are told y -1. */
+    @Deprecated
+    public float getBreakSpeed(Block block, boolean useTool, int meta) {
+        return getBreakSpeed(block, useTool, meta, 0, -1, 0);
+    }
+
+    /** Only the client's own player asks for a respawn. */
+    public void respawnPlayer() {
+    }
+
     public float getBreakSpeed(Block block, boolean useTool, int meta, int x, int y, int z) {
         return mcc$player().getDigSpeed(BlockBridge.toModern(block, meta), y == -1 ? null : new net.minecraft.core.BlockPos(x, y, z));
     }
@@ -502,7 +514,7 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
         // the hand that holds this stack (1.7.10 had only one); the main hand when it is in neither
         var modern = stack == null ? null : stack.mcc$modern();
         boolean off = modern != null && !modern.isEmpty() && p.getMainHandItem() != modern && p.getOffhandItem() == modern;
-        p.startUsingItem(off ? net.minecraft.world.InteractionHand.OFF_HAND : net.minecraft.world.InteractionHand.MAIN_HAND);
+        org.kylebeep.legacyconnector.core.ItemUse.start(p, off ? net.minecraft.world.InteractionHand.OFF_HAND : net.minecraft.world.InteractionHand.MAIN_HAND, duration);
     }
 
     public ItemStack getItemInUse() {
@@ -602,15 +614,20 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
         else mcc$world().playSoundToNearExcept(this, name, volume, pitch);
     }
 
+    /**
+     * Throws the stack out, with the toss event; Forge's 1.7.10 did not look at {@code randomly}. Up to 1.6.4 this name was the bare drop: the jars of those
+     * versions reach {@link #func_146097_a} instead (forward/1.6.4/bridge-methods.tsv), and come here with {@code dropPlayerItem}.
+     */
     public EntityItem dropPlayerItemWithRandomChoice(ItemStack stack, boolean randomly) {
-        var dropped = mcc$player().drop(ItemStack.mcc$toModern(stack), randomly, false);
-        return dropped == null ? null : (EntityItem) org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(dropped);
+        return legacyconnector.v1_7_10.net.minecraftforge.common.ForgeHooks.onPlayerTossEvent(this, stack, false);
     }
 
-    /** Throws one item of the held stack, or all of it, and returns the item entity (null with an empty hand or when a mod cancels it). */
+    /** Throws one item of the held stack, or all of it, and returns the item entity (null with an empty hand, when the item refuses or when a mod cancels it). */
     public EntityItem dropOneItem(boolean wholeStack) {
-        var dropped = mcc$player().drop(mcc$player().getInventory().removeFromSelected(wholeStack), false, true);
-        return dropped != null && org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(dropped) instanceof EntityItem item ? item : null;
+        var inventory = mcc$player().getInventory();
+        var held = inventory.getSelected();
+        if (held.isEmpty() || !held.onDroppedByPlayer(mcc$player())) return null;
+        return legacyconnector.v1_7_10.net.minecraftforge.common.ForgeHooks.onPlayerTossEvent(this, ItemStack.mcc$wrap(inventory.removeFromSelected(wholeStack)), true);
     }
 
     public void openGui(Object mod, int id, World world, int x, int y, int z) {
@@ -1033,9 +1050,9 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
         return mcc$player().interactOn(entity.mcc$entity, net.minecraft.world.InteractionHand.MAIN_HAND).consumesAction();
     }
 
-    /** Attacks an entity with the held item (criticals, sweeping, knockback and enchantments included). */
+    /** Attacks an entity with the held item (criticals, sweeping, knockback and enchantments included); a fake player's hit always has its full strength. */
     public void attackTargetEntityWithCurrentItem(legacyconnector.v1_7_10.net.minecraft.entity.Entity target) {
-        if (target != null && target.mcc$entity != null) mcc$player().attack(target.mcc$entity);
+        if (target != null && target.mcc$entity != null) org.kylebeep.legacyconnector.core.FakePlayerAttacks.attack(mcc$player(), target.mcc$entity);
     }
 
     /** Opens the trading screen of a merchant (a villager or a mod's trader). */
@@ -1128,7 +1145,13 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
         var modern = stack.mcc$modern();
         if (modern.isEmpty()) return null;
         var dropped = mcc$player().drop(modern, scatter, setThrower);
+        if (dropped != null && !setThrower) mcc$countDrop();
         return dropped == null ? null : (legacyconnector.v1_7_10.net.minecraft.entity.item.EntityItem) org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(dropped);
+    }
+
+    /** Up to 1.7.10 every drop counted in the "items dropped" statistic; the game today counts only one that names its thrower. */
+    public final void mcc$countDrop() {
+        mcc$player().awardStat(net.minecraft.stats.Stats.DROP);
     }
 
     /** 1.7.10: a player walks with its movement speed attribute (sprinting and potions included). */
@@ -1292,9 +1315,17 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
         legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$set$timeUntilPortal(p, v);
     }
 
-    /** 1.2.5 {@code EntityPlayer.dropItem()} (Feather name; 1.3 called it {@code dropOneItem}): throws one item of the held stack and returns the dropped item entity. */
+    /** 1.3.2 {@code EntityPlayer.dropItem()} (Feather name; MCP {@code dropOneItem}): throws one item of the held stack, with the toss event, and returns the dropped item entity. */
     public legacyconnector.v1_7_10.net.minecraft.entity.item.EntityItem mcc125$dropItem() {
         return dropOneItem(false);
+    }
+
+    /** The same method of 1.2.5, which had no toss event (the loader's Pre13Drops): the item may still refuse. */
+    public legacyconnector.v1_7_10.net.minecraft.entity.item.EntityItem mcc125$dropHeld() {
+        var inventory = mcc$player().getInventory();
+        var held = inventory.getSelected();
+        if (held.isEmpty() || !held.onDroppedByPlayer(mcc$player())) return null;
+        return func_146097_a(ItemStack.mcc$wrap(inventory.removeFromSelected(false)), false, false);
     }
 
     /** 1.2.5 {@code EntityPlayer.pickUp(entity, count)}: plays the animation of {@code entity} flying into the player (1.3: {@code onItemPickup}). */
@@ -1355,14 +1386,14 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
         if (mcc$player() != null) mcc$player().refreshDimensions();
     }
 
-    /** 1.0 and 1.1 {@code dropPlayerItem}, which returned nothing. */
+    /** 1.0 and 1.1 {@code dropPlayerItem}, which returned nothing and had no toss event. */
     public void mcc125$dropItem(ItemStack stack) {
-        dropPlayerItemWithRandomChoice(stack, false);
+        func_146097_a(stack, false, false);
     }
 
-    /** 1.0 and 1.1 {@code dropPlayerItemWithRandomChoice}, which returned nothing. */
+    /** 1.0 and 1.1 {@code dropPlayerItemWithRandomChoice}, which returned nothing and had no toss event. */
     public void mcc125$dropItem(ItemStack stack, boolean randomly) {
-        dropPlayerItemWithRandomChoice(stack, randomly);
+        func_146097_a(stack, randomly, false);
     }
 
     /** 1.7.10's player keys, for a mod that saves a player itself; the layer's own save leaves them to the modern player. */

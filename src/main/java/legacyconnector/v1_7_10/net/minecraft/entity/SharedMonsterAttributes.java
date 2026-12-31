@@ -132,9 +132,51 @@ public class SharedMonsterAttributes {
 
         @Override
         public Collection<AttributeModifier> getModifiersByOperation(int operation) {
-            Collection<AttributeModifier> out = new java.util.LinkedHashSet<>(); // a set as in 1.7.10: mods cast it
-            for (var m : modern.getModifiers()) if (m.operation().id() == operation) out.add(wrap(m));
-            return out;
+            if (operation < 0 || operation > 2) return null;
+            // a live set, as 1.7.10's stored one: a mod that changes it changes the modifiers
+            return new java.util.AbstractSet<>() {
+                private java.util.List<net.minecraft.world.entity.ai.attributes.AttributeModifier> now() {
+                    return modern.getModifiers().stream().filter(m -> m.operation().id() == operation).toList();
+                }
+
+                @Override
+                public java.util.Iterator<AttributeModifier> iterator() {
+                    var walk = now().iterator();
+                    return new java.util.Iterator<>() {
+                        private net.minecraft.world.entity.ai.attributes.AttributeModifier last;
+
+                        @Override
+                        public boolean hasNext() {
+                            return walk.hasNext();
+                        }
+
+                        @Override
+                        public AttributeModifier next() {
+                            last = walk.next();
+                            return wrap(last);
+                        }
+
+                        @Override
+                        public void remove() {
+                            if (last == null) throw new IllegalStateException();
+                            modern.removeModifier(last.id());
+                            last = null;
+                        }
+                    };
+                }
+
+                @Override
+                public int size() {
+                    return now().size();
+                }
+
+                @Override
+                public boolean add(AttributeModifier modifier) {
+                    if (modifier.getOperation() != operation || find(modifier.getID()) != null) return false;
+                    applyModifier(modifier);
+                    return true;
+                }
+            };
         }
 
         @Override
