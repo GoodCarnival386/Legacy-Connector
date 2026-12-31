@@ -342,11 +342,14 @@ public final class ItemCallbacks {
         return (float) sum;
     }
 
-    /** The item classes below the shim's with an onBlockDestroyed of a mod: the client calls those too. */
+    /**
+     * The item classes with an onBlockDestroyed that does something: a mod's own, or that of the old tools, swords and shears. The client calls those too:
+     * the tool wears there, and its player hears and sees it break (the server plays that for the others alone).
+     */
     static final ClassValue<Boolean> OWN_DESTROYED = new ClassValue<>() {
         @Override
         protected Boolean computeValue(Class<?> type) {
-            for (Class<?> c = type; c != null && !c.getName().startsWith("legacyconnector."); c = c.getSuperclass()) {
+            for (Class<?> c = type; c != null && c != Item.class; c = c.getSuperclass()) {
                 if (org.kylebeep.legacyconnector.util.OwnMethods.declares(c, "onBlockDestroyed", ItemStack.class, World.class,
                         legacyconnector.v1_7_10.net.minecraft.block.Block.class, int.class, int.class, int.class, EntityLivingBase.class)) return true;
             }

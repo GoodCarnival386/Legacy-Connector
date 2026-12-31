@@ -824,6 +824,14 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
             }
         }
         if (attemptDamageItem(amount, new java.util.Random(), null)) {
+            if (entity != null) {
+                entity.renderBrokenItemStack(this); // before the shrink: the particles are the item's
+                // the server lets the game tell of a held item's break (above); the holder's hand is empty here by then
+                var holder = entity.mcc$living();
+                if (holder != null && holder.level().isClientSide) {
+                    org.kylebeep.legacyconnector.core.BrokenOnClient.heard(holder, org.kylebeep.legacyconnector.core.BrokenOnClient.hand(holder, b));
+                }
+            }
             shrink(1);
             mcc$setRawDamage(0); // the field itself: an item that keeps its damage elsewhere was not asked
         }
