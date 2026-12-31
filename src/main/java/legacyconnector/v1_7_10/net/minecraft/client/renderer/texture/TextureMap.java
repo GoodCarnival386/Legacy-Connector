@@ -106,7 +106,7 @@ public class TextureMap extends AbstractTexture implements IIconRegister, ITicka
                 sprites = map.mapRegisteredSprites.values().toArray();
             }
             for (Object o : sprites) {
-                if (o instanceof TextureAtlasSprite sprite && sprite.getIconName() != null && sprite.getIconName().indexOf(':') > 0) out.add(sprite.getIconName());
+                if (o instanceof TextureAtlasSprite sprite && sprite.mcc$modernName() != null && sprite.mcc$modernName().indexOf(':') > 0) out.add(sprite.mcc$modernName());
             }
         }
         return out;
@@ -165,9 +165,8 @@ public class TextureMap extends AbstractTexture implements IIconRegister, ITicka
     }
 
     /**
-     * A name a mod built from {@code getIconName()} of one of its icons. 1.7.10 returned the registered name ("hbm:glass");
-     * here icons are named by their modern sprite id ("hbm:blocks/glass"), so a derived name ("hbm:blocks/glass_ct", HBM's
-     * connected textures) carries the atlas folder twice once it becomes a sprite id. When the mod has no texture under the
+     * A name built from an icon's modern sprite id ("hbm:blocks/glass"), which carries the atlas folder twice once it becomes a sprite id again.
+     * {@code getIconName()} answers the registered name ("hbm:glass") as in 1.7.10, so only code that asks for the sprite id gets here. When the mod has no texture under the
      * doubled folder but has one without it, the folder is dropped.
      */
     private static String mcc$derivedName(String name, String folder) {
@@ -191,13 +190,22 @@ public class TextureMap extends AbstractTexture implements IIconRegister, ITicka
         TextureAtlasSprite sprite = (TextureAtlasSprite) mapRegisteredSprites.get(name);
         if (sprite == null) {
             sprite = TextureAtlasSprite.makeAtlasSprite(id(name));
+            sprite.mcc$legacyName = name;
             mapRegisteredSprites.put(name, sprite);
         }
         return sprite;
     }
 
+    /** The icon of a texture of the game under its 1.7.10 name, which is also the name it reports: the game registered its own icons without a domain. */
+    public IIcon mcc$vanillaIcon(String name) {
+        IIcon icon = registerIcon("minecraft:" + name);
+        ((TextureAtlasSprite) icon).mcc$legacyName = name;
+        return icon;
+    }
+
     public synchronized boolean setTextureEntry(String name, TextureAtlasSprite sprite) {
         if (mapRegisteredSprites.containsKey(name)) return false;
+        if (sprite.mcc$legacyName == null) sprite.mcc$legacyName = sprite.iconName; // 1.7.10 left the name the sprite was made with
         sprite.iconName = id(name);
         mapRegisteredSprites.put(name, sprite);
         org.kylebeep.legacyconnector.v1_7_10.client.OwnSpriteTicks1710.registered(sprite);
@@ -211,7 +219,10 @@ public class TextureMap extends AbstractTexture implements IIconRegister, ITicka
         // an icon some other code registered (or a vanilla one): name it the way registerIcon would
         try {
             String id = id(name);
-            return org.kylebeep.legacyconnector.v1_7_10.client.AtlasUV.isMissing(id) ? missingImage : TextureAtlasSprite.makeAtlasSprite(id);
+            if (org.kylebeep.legacyconnector.v1_7_10.client.AtlasUV.isMissing(id)) return missingImage;
+            sprite = TextureAtlasSprite.makeAtlasSprite(id);
+            sprite.mcc$legacyName = name;
+            return sprite;
         } catch (RuntimeException e) {
             return missingImage;
         }

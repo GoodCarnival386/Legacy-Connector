@@ -2491,7 +2491,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
 
     public void notifyBlocksOfNeighborChange(int x, int y, int z, Block block) {
         if (editingBlocks) return;
-        org.kylebeep.legacyconnector.core.NeighbourUpdates.notifying(lvl(), pos(x, y, z), () -> lvl().blockUpdated(pos(x, y, z), BlockBridge.modernBlock(block)));
+        org.kylebeep.legacyconnector.core.NeighbourUpdates.notifyingAround(lvl(), pos(x, y, z), null, () -> lvl().blockUpdated(pos(x, y, z), BlockBridge.modernBlock(block)));
     }
 
     public void notifyBlocksOfNeighborChange(int x, int y, int z, Block block, int skipSide) {
@@ -2499,13 +2499,13 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         Level level = mcc$liveLevel();
         if (level == null) return;
         Direction skip = skipSide >= 0 && skipSide < 6 ? Direction.from3DDataValue(skipSide) : null;
-        org.kylebeep.legacyconnector.core.NeighbourUpdates.notifying(level, pos(x, y, z), () -> level.updateNeighborsAtExceptFromFacing(pos(x, y, z), BlockBridge.modernBlock(block), skip));
+        org.kylebeep.legacyconnector.core.NeighbourUpdates.notifyingAround(level, pos(x, y, z), skip, () -> level.updateNeighborsAtExceptFromFacing(pos(x, y, z), BlockBridge.modernBlock(block), skip));
     }
 
     public void notifyBlockOfNeighborChange(int x, int y, int z, Block block) {
         if (editingBlocks) return;
         Level level = mcc$liveLevel();
-        if (level != null) org.kylebeep.legacyconnector.core.NeighbourUpdates.notifying(level, pos(x, y, z), () -> level.neighborChanged(pos(x, y, z), BlockBridge.modernBlock(block), pos(x, y, z)));
+        if (level != null) org.kylebeep.legacyconnector.core.NeighbourUpdates.notifyingOne(level, pos(x, y, z), pos(x, y, z), () -> level.neighborChanged(pos(x, y, z), BlockBridge.modernBlock(block), pos(x, y, z)));
     }
 
     public void notifyBlockChange(int x, int y, int z, Block block) {
@@ -2598,7 +2598,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         if (state.isAir()) return;
         var from = neighbor == null ? state.getBlock() : BlockBridge.modernBlock(neighbor);
         // plain: a mod's block that took the place of the game's passed the call on, which must not come back to it
-        org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaSwap1710.plain(seen, "onNeighborBlockChange", () -> org.kylebeep.legacyconnector.core.NeighbourUpdates.tell(level, p, state, from, p));
+        org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaSwap1710.plain(seen, "onNeighborBlockChange", () -> org.kylebeep.legacyconnector.core.NeighbourUpdates.tellAndLook(level, p, state, from, p));
     }
 
     @Override

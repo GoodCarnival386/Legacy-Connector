@@ -294,12 +294,12 @@ public class ForgeHooks {
     /** A note block was retuned: posts {@code NoteBlockEvent.Change}; false (and the old note restored) when cancelled. */
     public static boolean onNoteChange(legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityNote te, byte old) {
         var event = new legacyconnector.v1_7_10.net.minecraftforge.event.world.NoteBlockEvent.Change(te.getWorldObj(), te.xCoord, te.yCoord,
-                te.zCoord, te.getBlockMetadata(), old, te.note);
+                te.zCoord, te.getBlockMetadata(), old, legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityNote.mcc$get$note(te));
         if (MinecraftForge.EVENT_BUS.post(event)) {
-            te.note = old;
+            legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityNote.mcc$set$note(te, old);
             return false;
         }
-        te.note = (byte) event.getVanillaNoteId();
+        legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityNote.mcc$set$note(te, (byte) event.getVanillaNoteId());
         return true;
     }
 

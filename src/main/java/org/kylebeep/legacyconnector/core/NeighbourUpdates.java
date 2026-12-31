@@ -5,6 +5,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.ObserverBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import org.kylebeep.legacyconnector.v1_7_10.bridge.DeferredGenWrites;
 
@@ -54,6 +55,59 @@ public final class NeighbourUpdates {
      */
     public static void tell(ServerLevel level, BlockPos pos, BlockState state, Block neighbor, BlockPos from) {
         notifying(level, pos, () -> state.handleNeighborChanged(level, pos, neighbor, from, false));
+    }
+
+    private static final Direction[] AROUND = {Direction.WEST, Direction.EAST, Direction.DOWN, Direction.UP, Direction.NORTH, Direction.SOUTH};
+
+    /**
+     * {@link #notifying} for the blocks around {@code pos} (but {@code skip}, which may be null). Up to 1.12.2 a torch, a plant or a door looked at its
+     * support when it was notified; today that is the shape update, which a notification does not make. So the game's blocks look around after it.
+     */
+    public static void notifyingAround(LevelAccessor level, BlockPos pos, Direction skip, Runnable notify) {
+        notifying(level, pos, notify);
+        if (!(level instanceof ServerLevel server) || !server.getServer().isSameThread()) return;
+        for (Direction side : AROUND) if (side != skip) lookAround(server, pos.relative(side), side.getOpposite());
+    }
+
+    /** {@link #notifying} for the one block at {@code told}, which looks around as in {@link #notifyingAround}; {@code source} is the block that changed. */
+    public static void notifyingOne(LevelAccessor level, BlockPos told, BlockPos source, Runnable notify) {
+        notifying(level, source, notify);
+        if (level instanceof ServerLevel server && server.getServer().isSameThread()) lookAround(server, told, null);
+    }
+
+    /**
+     * The shape update of a block of the game (or of a modern mod) from the side {@code from}, and from the others when its support is gone. Nothing is
+     * written unless the block changes, so two blocks that notify each other come to rest. The hosted legacy blocks have been asked by the notification
+     * itself; an observer would take it for a change of the block it watches. Beside a chunk that is not loaded nothing is read: the server never waits here.
+     */
+    private static void lookAround(ServerLevel level, BlockPos pos, Direction from) {
+        if (level.isOutsideBuildHeight(pos) || !ReadyChunks.ready(level, pos.getX() >> 4, pos.getZ() >> 4)) return;
+        BlockState state = level.getBlockState(pos);
+        if (state.isAir() || state.getBlock() instanceof ObserverBlock || HOSTED.get(state.getBlock().getClass())
+                || besideMissing(pos, (cx, cz) -> ReadyChunks.ready(level, cx, cz))) return;
+        BlockState now = state;
+        if (from != null) {
+            BlockPos beside = pos.relative(from);
+            now = state.updateShape(from, level.getBlockState(beside), level, pos, beside);
+        }
+        if (now == state && !state.canSurvive(level, pos)) now = connected(state, level, pos);
+        if (now != state) Block.updateOrDestroy(state, now, level, pos, Block.UPDATE_ALL);
+    }
+
+    /** Whether a block class runs a legacy mod's block, whose own neighbour callback decides. */
+    private static final ClassValue<Boolean> HOSTED = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            return org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockHostBase.class.isAssignableFrom(type)
+                    || org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockHostBase.class.isAssignableFrom(type)
+                    || org.kylebeep.legacyconnector.vb1_7_3.LegacyB173Block.class.isAssignableFrom(type);
+        }
+    };
+
+    /** {@link #tell} up to 1.12.2, where the block also looked at its support ({@link #notifyingAround}). */
+    public static void tellAndLook(ServerLevel level, BlockPos pos, BlockState state, Block neighbor, BlockPos from) {
+        tell(level, pos, state, neighbor, from);
+        lookAround(level, pos, null);
     }
 
     private static boolean enter(LevelAccessor access, BlockPos pos) {

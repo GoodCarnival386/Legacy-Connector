@@ -531,7 +531,11 @@ public final class EventBridge1710 {
                     return;
                 }
             }
-            if (block instanceof legacyconnector.v1_7_10.net.minecraft.block.IGrowable growable && !(e.getState().getBlock() instanceof net.minecraft.world.level.block.BonemealableBlock)) {
+            // the game's grass grows the flowers of its own biome data, which know nothing of a mod's addFlower
+            boolean flowers = e.getState().is(net.minecraft.world.level.block.Blocks.GRASS_BLOCK) && block instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockGrass
+                    && LegacyEntitySpawns.ownFlowers(e.getLevel().getBiome(p).unwrapKey().map(k -> k.location()).orElse(null));
+            if (block instanceof legacyconnector.v1_7_10.net.minecraft.block.IGrowable growable
+                    && (flowers || !(e.getState().getBlock() instanceof net.minecraft.world.level.block.BonemealableBlock))) {
                 boolean remote = e.getLevel().isClientSide;
                 if (growable.canFertilize(world, p.getX(), p.getY(), p.getZ(), remote)) {
                     if (!remote && growable.shouldFertilize(world, world.rand, p.getX(), p.getY(), p.getZ())) {

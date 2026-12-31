@@ -88,6 +88,21 @@ public class ChunkProviderServer implements IChunkProvider {
         p.mcc$generator = generator;
     }
 
+    /**
+     * 1.7.10 passed the question on to the generator. A mod's own answers for its dimension; where the game generates, and its stand-in has no lists of its
+     * own, the biome's list is the answer 1.7.10's generators gave (inside a witch hut or a fortress they named that structure's mobs, which are not known here).
+     */
+    @Override
+    public List getPossibleCreatures(legacyconnector.v1_7_10.net.minecraft.entity.EnumCreatureType type, int x, int y, int z) {
+        IChunkProvider generator = mcc$get$currentChunkProvider(this);
+        List list = generator == null || generator == this ? null : generator.getPossibleCreatures(type, x, y, z);
+        if (list != null) return list;
+        String name = generator == null ? "legacyconnector." : generator.getClass().getName();
+        if (!name.startsWith("legacyconnector.") && !name.startsWith("org.kylebeep.")) return null;
+        var biome = mcc$world.getBiomeGenForCoords(x, z);
+        return biome == null ? null : biome.getSpawnableList(type);
+    }
+
     /** The generator set so far, without creating one (the legacy dimension's generator installs its own while none is set). */
     public IChunkProvider mcc$generatorIfSet() {
         return mcc$generator;

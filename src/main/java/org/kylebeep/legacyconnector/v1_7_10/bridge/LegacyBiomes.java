@@ -440,6 +440,7 @@ public final class LegacyBiomes {
                 var entries = b.getSpawnableList(types[i]);
                 if (entries == null) continue;
                 for (var entry : entries) {
+                    if (entry.mcc$registered == b) continue; // added with addSpawn: a biome modifier brings it
                     ResourceLocation typeId = SpawnClasses.modernId(entry.entityClass);
                     if (typeId == null || entry.itemWeight <= 0) continue;
                     // a type has one modern category and the modifiers' lists must match it ("added under AMBIENT but registered as CREATURE"

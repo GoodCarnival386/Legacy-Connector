@@ -783,7 +783,7 @@ public class Item {
         if (!net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) return null;
         var modern = new ItemStack(this, 1, damage).mcc$modern();
         String name = org.kylebeep.legacyconnector.v1_7_10.client.VanillaModelIcons.itemName(modern.getItem(), pass);
-        if (name != null) return VANILLA_ICONS.registerIcon("minecraft:" + name);
+        if (name != null) return VANILLA_ICONS.mcc$vanillaIcon(name);
         // a modern item no 1.7.10 name stands for (another version's mod item a legacy renderer draws): its own model's sprite
         String sprite = org.kylebeep.legacyconnector.v1_7_10.client.VanillaModelIcons.itemSprite(modern.getItem(), pass);
         return sprite == null ? null : MODERN_ICONS.computeIfAbsent(sprite,

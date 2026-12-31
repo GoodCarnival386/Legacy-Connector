@@ -191,6 +191,13 @@ public final class BiomeBridge1122 {
         return main != null && modern.equals(ResourceLocation.withDefaultNamespace(main)) ? legacy : null;
     }
 
+    /** Whether bone meal on the game's grass grows what the 1.12 biome names there: a mod's biome, or one whose flowers a mod changed. */
+    public static boolean ownFlowers(net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> holder) {
+        ResourceLocation key = holder.unwrapKey().map(net.minecraft.resources.ResourceKey::location).orElse(null);
+        Biome biome = key == null ? null : ownLegacy(key);
+        return biome != null && biome.mcc$ownFlowers();
+    }
+
     /** The paths of the modern vanilla biomes that have a 1.12 counterpart. */
     public static java.util.Set<String> vanillaModernPaths() {
         return java.util.Set.copyOf(VANILLA.keySet());

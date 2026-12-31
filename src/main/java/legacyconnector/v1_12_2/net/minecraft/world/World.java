@@ -2293,7 +2293,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     public void notifyNeighborsOfStateChange(BlockPos pos, Block blockType, boolean updateObservers) {
         Level live = mcc$liveLevel();
-        if (live != null) org.kylebeep.legacyconnector.core.NeighbourUpdates.notifying(live, modern(pos), () -> live.updateNeighborsAt(modern(pos), modernBlock(blockType)));
+        if (live != null) org.kylebeep.legacyconnector.core.NeighbourUpdates.notifyingAround(live, modern(pos), null, () -> live.updateNeighborsAt(modern(pos), modernBlock(blockType)));
         if (updateObservers) updateObservingBlocksAt(pos, blockType);
     }
 
@@ -2303,12 +2303,12 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     public void notifyNeighborsOfStateExcept(BlockPos pos, Block blockType, EnumFacing skipSide) {
         Level live = mcc$liveLevel();
-        if (live != null) org.kylebeep.legacyconnector.core.NeighbourUpdates.notifying(live, modern(pos), () -> live.updateNeighborsAtExceptFromFacing(modern(pos), modernBlock(blockType), skipSide == null ? null : skipSide.mcc$modern()));
+        if (live != null) org.kylebeep.legacyconnector.core.NeighbourUpdates.notifyingAround(live, modern(pos), skipSide == null ? null : skipSide.mcc$modern(), () -> live.updateNeighborsAtExceptFromFacing(modern(pos), modernBlock(blockType), skipSide == null ? null : skipSide.mcc$modern()));
     }
 
     public void neighborChanged(BlockPos pos, Block blockIn, BlockPos fromPos) {
         Level live = mcc$liveLevel();
-        if (live != null) org.kylebeep.legacyconnector.core.NeighbourUpdates.notifying(live, modern(fromPos), () -> live.neighborChanged(modern(pos), modernBlock(blockIn), modern(fromPos)));
+        if (live != null) org.kylebeep.legacyconnector.core.NeighbourUpdates.notifyingOne(live, modern(pos), modern(fromPos), () -> live.neighborChanged(modern(pos), modernBlock(blockIn), modern(fromPos)));
     }
 
     /** The block of the game at {@code pos}, seen as {@code seen}, hears from a mod that {@code neighbor} beside it changed. False when it cannot from here. */
@@ -2317,7 +2317,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         var at = modern(pos);
         var state = level.getBlockState(at);
         if (state.isAir()) return false;
-        org.kylebeep.legacyconnector.core.NeighbourUpdates.tell(level, at, state, neighbor == null ? state.getBlock() : modernBlock(neighbor), from == null ? at : modern(from));
+        org.kylebeep.legacyconnector.core.NeighbourUpdates.tellAndLook(level, at, state, neighbor == null ? state.getBlock() : modernBlock(neighbor), from == null ? at : modern(from));
         return true;
     }
 

@@ -62,6 +62,23 @@ public class TileEntityFlowerPot extends TileEntity implements org.kylebeep.lega
     public void setItemStack(ItemStack stack) {
         flowerPotItem = stack == null || stack.isEmpty() ? null : stack.getItem();
         flowerPotData = stack == null || stack.isEmpty() ? 0 : stack.mcc$rawDamage();
+        mcc$plant(stack);
+    }
+
+    /** The game's own pot is a block for each plant: it becomes the one with the new plant, the empty one when the plant cannot be potted. */
+    private void mcc$plant(ItemStack stack) {
+        var level = world == null || pos == null ? null : world.mcc$access();
+        if (level == null) return;
+        var at = new net.minecraft.core.BlockPos(pos.getX(), pos.getY(), pos.getZ());
+        if (level instanceof net.minecraft.server.level.ServerLevel s && !org.kylebeep.legacyconnector.core.ReadyChunks.ready(s, at.getX() >> 4, at.getZ() >> 4)) return;
+        if (!(level.getBlockState(at).getBlock() instanceof net.minecraft.world.level.block.FlowerPotBlock current)) return;
+        var empty = current.getEmptyPot();
+        net.minecraft.world.level.block.Block target = empty;
+        if (flowerPotItem != null && org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(stack).getItem() instanceof net.minecraft.world.item.BlockItem plant) {
+            var full = empty.getFullPotsView().get(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(plant.getBlock()));
+            if (full != null && full.get() != net.minecraft.world.level.block.Blocks.AIR) target = full.get();
+        }
+        if (target != current) level.setBlock(at, target.defaultBlockState(), net.minecraft.world.level.block.Block.UPDATE_ALL);
     }
 
     public ItemStack getFlowerItemStack() {

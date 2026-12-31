@@ -472,12 +472,12 @@ public class ForgeHooks {
         var pos = te.getPos();
         if (level == null || pos == null) return true;
         var p = pos(pos);
-        int result = CommonHooks.onNoteChange(level, p, level.getBlockState(p), old, te.note);
+        int result = CommonHooks.onNoteChange(level, p, level.getBlockState(p), old, legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityNote.mcc$get$note(te));
         if (result == -1) {
-            te.note = old;
+            legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityNote.mcc$set$note(te, old);
             return false;
         }
-        te.note = (byte) result;
+        legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityNote.mcc$set$note(te, (byte) result);
         return true;
     }
 

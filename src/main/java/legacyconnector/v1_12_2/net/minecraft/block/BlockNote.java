@@ -30,9 +30,9 @@ public class BlockNote extends BlockContainer {
         if (mcc$tellGame(worldIn, pos, blockIn, fromPos)) return;
         boolean powered = worldIn.isBlockPowered(pos);
         TileEntity te = worldIn.getTileEntity(pos);
-        if (te instanceof TileEntityNote note && note.previousRedstoneState != powered) {
+        if (te instanceof TileEntityNote note && TileEntityNote.mcc$get$previousRedstoneState(note) != powered) {
             if (powered) note.triggerNote(worldIn, pos);
-            note.previousRedstoneState = powered;
+            TileEntityNote.mcc$set$previousRedstoneState(note, powered);
         }
     }
 

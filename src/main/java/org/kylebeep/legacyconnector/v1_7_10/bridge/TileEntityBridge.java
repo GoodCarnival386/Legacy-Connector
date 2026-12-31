@@ -366,7 +366,7 @@ public final class TileEntityBridge {
 
     /**
      * 1.7.10 note blocks and flower pots had tile entities; their modern blocks keep that state in the block itself. Legacy code
-     * asking a live world for one gets a view over the block (a new one each time: it reads the block when made).
+     * asking a live world for one gets a view over the block (a new one each time: it reads and writes the block's own state).
      */
     private static TileEntity stateView(World world, BlockPos pos) {
         var level = world.mcc$liveLevel();
