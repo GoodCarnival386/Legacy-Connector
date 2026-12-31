@@ -151,7 +151,7 @@ public final class Round4Compat {
     /** {@code item.appendHoverText(stack, level, lines, flag)}: 1.21.1 takes a tooltip context (the level is all a 1.20.1 caller can give). */
     public static void itemAppendHoverText(net.minecraft.world.item.Item item, ItemStack stack, Level level, java.util.List<net.minecraft.network.chat.Component> lines,
                                            net.minecraft.world.item.TooltipFlag flag) {
-        item.appendHoverText(stack, level == null ? net.minecraft.world.item.Item.TooltipContext.EMPTY : net.minecraft.world.item.Item.TooltipContext.of(level), lines, flag);
+        item.appendHoverText(stack, BridgeHelpers.tooltipContext(level), lines, flag);
     }
 
     /** {@code ItemUtils.onContainerDestroyed(entity, stacks)}: takes the stacks as an iterable now. */
@@ -271,7 +271,12 @@ public final class Round4Compat {
         return entity.getLootTable().location();
     }
 
-    /** {@code super.getLootTable()} and {@code super.getDefaultLootTable()} of a mod's entity: the default table of its type, as the id 1.20.1 returned. */
+    /** What {@code super.getLootTable()} and {@code super.getDefaultLootTable()} of a mod's entity got from the parent, as the id 1.20.1 returned. */
+    public static Object tableName(net.minecraft.resources.ResourceKey<?> table) {
+        return table.location();
+    }
+
+    /** {@code super.getDefaultLootTable()} of an entity that is no mob: the default table of its type. */
     public static net.minecraft.resources.ResourceLocation superLootTableLocation(LivingEntity entity) {
         return entity.getType().getDefaultLootTable().location();
     }

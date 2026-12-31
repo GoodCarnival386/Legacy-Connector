@@ -51,6 +51,34 @@ public class LegacyContainerScreen extends AbstractContainerScreen<LegacyMenu> {
         return legacy;
     }
 
+    /** Whether the GUI has a say in what the mouse is over; found out at the first question. */
+    private Boolean ownRegion;
+
+    /** The old screen asked itself whether the mouse is over a slot: one that covers slots or moves them answers for them. */
+    @Override
+    protected boolean isHovering(int x, int y, int w, int h, double mouseX, double mouseY) {
+        boolean plain = super.isHovering(x, y, w, h, mouseX, mouseY);
+        if (legacy == null || failed) return plain;
+        if (ownRegion == null) ownRegion = ClientGui.overrides(legacy, "isPointInRegion", int.class, int.class, int.class, int.class, int.class, int.class)
+                || ClientGui.overrides(legacy, "func_146978_c", int.class, int.class, int.class, int.class, int.class, int.class);
+        if (!ownRegion) return plain;
+        boolean[] over = {plain};
+        ask(() -> over[0] = legacy.mcc$pointInRegion(x, y, w, h, (int) mouseX, (int) mouseY));
+        return over[0];
+    }
+
+    /** Alone in its world, the game stands still while a screen that says so is open. */
+    @Override
+    public boolean isPauseScreen() {
+        boolean[] pauses = {super.isPauseScreen()};
+        if (legacy != null && !failed) ask(() -> pauses[0] = legacy.doesGuiPauseGame());
+        return pauses[0];
+    }
+
+    private void ask(Runnable question) {
+        if (!ScreenGuard.run(this, question)) failed = true;
+    }
+
     @Override
     protected void init() {
         if (legacy != null) {
@@ -88,6 +116,9 @@ public class LegacyContainerScreen extends AbstractContainerScreen<LegacyMenu> {
         imageHeight = legacy.mcc$ySize();
     }
 
+    /** The kind of split a held button starts: 0 even shares, 1 one each. */
+    private int dragKind;
+
     /** Legacy GUIs move their slots at run time (CoFH's tabs slide the augment slots in and out): the modern slot only copied the position at creation. */
     private void syncSlotPositions() {
         for (var slot : menu.slots) {
@@ -109,7 +140,7 @@ public class LegacyContainerScreen extends AbstractContainerScreen<LegacyMenu> {
             for (var slot : quickCraftSlots) {
                 if (slot instanceof org.kylebeep.legacyconnector.v1_7_10.gui.LegacySlot ls) dragged.add(ls.legacy());
             }
-            legacy.mcc$setDragSplitting(isQuickCrafting, dragged);
+            legacy.mcc$setDragSplitting(isQuickCrafting, dragged, dragKind);
         }
         sidePanels.begin(leftPos, imageWidth, width);
         // The slot tooltip waits until the legacy screen has drawn: its drawScreen draws on top of the slots (ProjectE's menus showed none).
@@ -275,6 +306,7 @@ public class LegacyContainerScreen extends AbstractContainerScreen<LegacyMenu> {
 
     @Override
     public boolean mouseClicked(double x, double y, int button) {
+        if (!isQuickCrafting) dragKind = button == 0 ? 0 : 1;
         if (legacy != null) syncSlotPositions();
         if (legacy != null && !failed) {
             boolean[] onButton = {false};
@@ -341,6 +373,7 @@ public class LegacyContainerScreen extends AbstractContainerScreen<LegacyMenu> {
         return super.mouseReleased(x, y, button);
     }
 
+    /** Every movement, with a button held or without: the game calls this once for each, and {@link #mouseDragged} after it for the same one. */
     @Override
     public void mouseMoved(double x, double y) {
         if (legacy != null && !failed) failed = !ScreenGuard.run(this, () -> legacy.mcc$mouseMoved((int) x, (int) y));
@@ -349,7 +382,6 @@ public class LegacyContainerScreen extends AbstractContainerScreen<LegacyMenu> {
 
     @Override
     public boolean mouseDragged(double x, double y, int button, double dx, double dy) {
-        if (legacy != null && !failed) failed = !ScreenGuard.run(this, () -> legacy.mcc$mouseDragged((int) x, (int) y, button));
         return super.mouseDragged(x, y, button, dx, dy);
     }
 

@@ -40,6 +40,39 @@ public final class CritCompat {
         return decodeWith(codec, json, ops());
     }
 
+    /**
+     * A predicate a mod reads, from 1.20.1's keys ({@code tag}, {@code nbt}, {@code biome}...) as well: the codec ignores a key it does not know, and a
+     * predicate that lost its tag matches everything. The loader's converter does it, reached by name as {@link ConventionTags1201} reaches its tag table.
+     */
+    static <T> T decodeOld(String kind, Codec<T> codec, JsonElement json) {
+        if (json == null || json.isJsonNull()) return null;
+        if (Converter.LEGACY_PREDICATE != null) {
+            try {
+                json = com.google.gson.JsonParser.parseString((String) Converter.LEGACY_PREDICATE.invokeExact(kind, json.toString()));
+            } catch (Throwable t) {
+                LOG.warn("Cannot convert the {} predicate {}: {}", kind, json, t.toString());
+            }
+        }
+        // without a decode in progress a tag may not be known yet (loot tables are read before the tags are bound): it is made, as the game's own loot reader does
+        DynamicOps<?> ops = CURRENT.get();
+        if (ops == null) ops = RegistryOps.create(JsonOps.INSTANCE, LootTableRegistries.tagAdding(MigrateContext.registries()));
+        return decodeWith(codec, json, ops);
+    }
+
+    private static final class Converter {
+        static final java.lang.invoke.MethodHandle LEGACY_PREDICATE = find();
+
+        private static java.lang.invoke.MethodHandle find() {
+            try {
+                Class<?> c = Class.forName("org.kylebeep.legacyconnector.loader.resource.DataConverter1201", true, CritCompat.class.getClassLoader());
+                return java.lang.invoke.MethodHandles.publicLookup().findStatic(c, "legacyPredicate",
+                        java.lang.invoke.MethodType.methodType(String.class, String.class, String.class));
+            } catch (ReflectiveOperationException | LinkageError e) {
+                return null;
+            }
+        }
+    }
+
     private static <T, U> T decodeWith(Codec<T> codec, JsonElement json, DynamicOps<U> ops) {
         U converted = JsonOps.INSTANCE.convertTo(ops, json);
         var result = codec.parse(ops, converted);
@@ -99,7 +132,7 @@ public final class CritCompat {
 
     /** {@code EntityPredicate.fromJson(json, name, context)}: a list of loot conditions, or one entity predicate (what most files have). */
     public static ContextAwarePredicate entityFromJson(JsonObject json, String name, LegacyDeserializationContext context) {
-        ContextAwarePredicate p = json.has(name) ? decode(EntityPredicate.ADVANCEMENT_CODEC, json.get(name)) : null;
+        ContextAwarePredicate p = json.has(name) ? decodeOld("entity", EntityPredicate.ADVANCEMENT_CODEC, json.get(name)) : null;
         return p == null ? anyPlayer() : p;
     }
 
@@ -114,12 +147,18 @@ public final class CritCompat {
         return ItemPredicate.Builder.item().build();
     }
 
+    /** 1.20.1 had one constant of each, which mods compare with {@code ==}. */
+    private static final class Any {
+        static final EntityPredicate ENTITY = EntityPredicate.Builder.entity().build();
+        static final LocationPredicate LOCATION = LocationPredicate.Builder.location().build();
+    }
+
     public static EntityPredicate anyEntity() {
-        return EntityPredicate.Builder.entity().build();
+        return Any.ENTITY;
     }
 
     public static LocationPredicate anyLocation() {
-        return LocationPredicate.Builder.location().build();
+        return Any.LOCATION;
     }
 
     /** 1.20.1's {@code ItemPredicate.register(id, factory)}: custom predicate types, read from a {@code "type"} key of the JSON before the vanilla fields. */
@@ -163,7 +202,7 @@ public final class CritCompat {
             var factory = type == null ? null : CUSTOM_ITEM_PREDICATES.get(type);
             if (factory != null) return factory.apply(json.getAsJsonObject());
         }
-        ItemPredicate p = decode(ItemPredicate.CODEC, json);
+        ItemPredicate p = decodeOld("item", ItemPredicate.CODEC, json);
         return p == null ? anyItem() : p;
     }
 
@@ -180,7 +219,7 @@ public final class CritCompat {
     }
 
     public static EntityPredicate entityPredicateFromJson(JsonElement json) {
-        EntityPredicate p = decode(EntityPredicate.CODEC, json);
+        EntityPredicate p = decodeOld("entity", EntityPredicate.CODEC, json);
         return p == null ? anyEntity() : p;
     }
 
@@ -190,17 +229,37 @@ public final class CritCompat {
 
     /** {@code DamageSourcePredicate.fromJson(JsonElement)} (1.20.1): a predicate that is codec-decoded in 1.21.1; absent or malformed JSON is the match-anything predicate. */
     public static net.minecraft.advancements.critereon.DamageSourcePredicate damageSourceFromJson(JsonElement json) {
-        net.minecraft.advancements.critereon.DamageSourcePredicate p = decode(net.minecraft.advancements.critereon.DamageSourcePredicate.CODEC, json);
+        net.minecraft.advancements.critereon.DamageSourcePredicate p = decodeOld("damage", net.minecraft.advancements.critereon.DamageSourcePredicate.CODEC, json);
         return p == null ? new net.minecraft.advancements.critereon.DamageSourcePredicate(java.util.List.of(), java.util.Optional.empty(), java.util.Optional.empty(), java.util.Optional.empty()) : p;
     }
 
     public static LocationPredicate locationFromJson(JsonElement json) {
-        LocationPredicate p = decode(LocationPredicate.CODEC, json);
+        LocationPredicate p = decodeOld("location", LocationPredicate.CODEC, json);
         return p == null ? anyLocation() : p;
     }
 
     public static JsonElement locationToJson(LocationPredicate predicate) {
         return encode(LocationPredicate.CODEC, predicate);
+    }
+
+    /** {@code DistancePredicate.fromJson(JsonElement)}: nothing or JSON null is the predicate without a condition. */
+    public static net.minecraft.advancements.critereon.DistancePredicate distanceFromJson(JsonElement json) {
+        if (json == null || json.isJsonNull()) return RemovedMembers1201.distanceAny();
+        JsonObject o = net.minecraft.util.GsonHelper.convertToJsonObject(json, "distance");
+        return new net.minecraft.advancements.critereon.DistancePredicate(RoundCompat.doublesFromJson(o.get("x")), RoundCompat.doublesFromJson(o.get("y")),
+                RoundCompat.doublesFromJson(o.get("z")), RoundCompat.doublesFromJson(o.get("horizontal")), RoundCompat.doublesFromJson(o.get("absolute")));
+    }
+
+    /** {@code DistancePredicate.serializeToJson()}: JSON null without a condition (1.20.1's ANY), else all five ranges, an open one as JSON null. */
+    public static JsonElement distanceToJson(net.minecraft.advancements.critereon.DistancePredicate predicate) {
+        if (predicate.equals(RemovedMembers1201.distanceAny())) return com.google.gson.JsonNull.INSTANCE;
+        JsonObject o = new JsonObject();
+        o.add("x", Round11Compat.doublesToJson(predicate.x()));
+        o.add("y", Round11Compat.doublesToJson(predicate.y()));
+        o.add("z", Round11Compat.doublesToJson(predicate.z()));
+        o.add("horizontal", Round11Compat.doublesToJson(predicate.horizontal()));
+        o.add("absolute", Round11Compat.doublesToJson(predicate.absolute()));
+        return o;
     }
 
     public static boolean matches(ItemPredicate predicate, ItemStack stack) {
@@ -274,7 +333,7 @@ public final class CritCompat {
                 try {
                     JsonObject json = (JsonObject) Declared.publicMethod(instance.getClass(), "serializeToJson", LegacySerializationContext.class).invoke(instance, LegacySerializationContext.INSTANCE);
                     return com.mojang.serialization.DataResult.success(JsonOps.INSTANCE.convertTo(ops, (JsonElement) json));
-                } catch (ReflectiveOperationException | RuntimeException e) {
+                } catch (ReflectiveOperationException | RuntimeException | NoClassDefFoundError e) {
                     return com.mojang.serialization.DataResult.error(() -> "Cannot write the conditions of trigger " + name + ": " + e);
                 }
             }

@@ -83,6 +83,10 @@ Back to [Home](Home.md); see also [Entities](Entities.md). The GL emulation is c
   (1.12.2: the box joined with the block and its neighbours).
 - **Zero-size quads** are dropped when a capture is baked: DragonAPI's renderers (all of ChromatiCraft's) end `renderWorldBlock` with four
   `addVertex(0, 0, 0)` so 1.7.10's chunk pass was never empty, which baked into a quad at the world origin in both layers of every such block.
+- **Inherited shapes (1.7.10):** 1.7.10 asked `setBlockBoundsBasedOnState` before it drew any block, also when a mod's trapdoor, button, pressure plate or cake only
+  inherits it from the game's class. `StateShapes1710` asks that class once per metadata value over a view that holds nothing but the block: a box that follows the
+  metadata alone goes into the generated model of that value, one that looks at a neighbour (a portal) is drawn by place. Grass of a mod that inherits its icons is
+  drawn by place only where they differ from its model, under snow.
 - **Full opaque cubes have no holes:** for a block that is a full opaque cube in 1.7.10's terms (`isOpaqueCube`, `renderAsNormalBlock`, full bounds),
   modern neighbours cull their faces against it. After the handler ran, every face the modern pipeline shows (`Block.shouldRenderFace`) but no
   captured quad lies on is drawn as `RenderBlocks`' standard face with the block's world icon (logged once per block class). A face the handler

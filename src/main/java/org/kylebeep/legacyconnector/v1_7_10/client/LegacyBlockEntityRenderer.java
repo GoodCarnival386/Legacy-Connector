@@ -152,9 +152,9 @@ public class LegacyBlockEntityRenderer implements BlockEntityRenderer<LegacyBloc
                 if (!org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesRender.TILE_RENDER.listed()
                         || !org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesRender.legacyTile(renderer, te, x, y, z, partialTick)) {
                     boolean audit = org.kylebeep.legacyconnector.core.degraded.RenderAudit.sampling(renderer.getClass());
-                    long quads0 = audit ? RenderContext.quadCount() : 0;
+                    long quads0 = audit ? RenderContext.quadCount() : 0, draws0 = audit ? RenderContext.drawCount() : 0;
                     renderer.renderTileEntityAt(te, x, y, z, partialTick);
-                    if (audit) org.kylebeep.legacyconnector.core.degraded.RenderAudit.sampled("tile entity", renderer.getClass(), RenderContext.quadCount() - quads0, RenderContext.texture());
+                    if (audit) org.kylebeep.legacyconnector.core.degraded.RenderAudit.sampled("tile entity", renderer.getClass(), RenderContext.quadCount() - quads0, RenderContext.drawCount() - draws0, RenderContext.texture());
                 }
             }
         }
@@ -230,8 +230,9 @@ public class LegacyBlockEntityRenderer implements BlockEntityRenderer<LegacyBloc
     @Override
     public net.minecraft.world.phys.AABB getRenderBoundingBox(LegacyBlockEntity be) {
         TileEntity te = be.legacy();
+        if (!TileEntityRendererDispatcher.instance.hasSpecialRenderer(te)) return BlockEntityRenderer.super.getRenderBoundingBox(be); // RenderGlobal asked only these
         Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-        if (te == null || !placed(be, camera)) return BlockEntityRenderer.super.getRenderBoundingBox(be);
+        if (!placed(be, camera)) return BlockEntityRenderer.super.getRenderBoundingBox(be);
         try {
             var box = te.getRenderBoundingBox();
             if (box == null) return BlockEntityRenderer.super.getRenderBoundingBox(be);

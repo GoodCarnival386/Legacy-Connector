@@ -115,16 +115,21 @@ public final class CommandFunctionCompat {
     /** A function run is in progress on this thread (1.21.1's {@code Commands.CURRENT_EXECUTION_CONTEXT}). */
     static boolean running() {
         try {
-            java.lang.reflect.Field f = currentContext;
-            if (f == null) {
-                f = Commands.class.getDeclaredField("CURRENT_EXECUTION_CONTEXT");
-                f.setAccessible(true);
-                currentContext = f;
-            }
-            return ((ThreadLocal<?>) f.get(null)).get() != null;
+            return context().get() != null;
         } catch (ReflectiveOperationException e) {
             return false;
         }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static ThreadLocal<Object> context() throws ReflectiveOperationException {
+        java.lang.reflect.Field f = currentContext;
+        if (f == null) {
+            f = Commands.class.getDeclaredField("CURRENT_EXECUTION_CONTEXT");
+            f.setAccessible(true);
+            currentContext = f;
+        }
+        return (ThreadLocal<Object>) f.get(null);
     }
 
     /**
