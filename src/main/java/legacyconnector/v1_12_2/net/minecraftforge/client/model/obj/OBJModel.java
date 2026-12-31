@@ -203,7 +203,7 @@ public class OBJModel implements IModel {
                     case "mtllib" -> materialLibrary.parseMaterialLibrary(manager, data, objFrom);
                     case "usemtl" -> {
                         Material m = materialLibrary.materials.get(data);
-                        material = m != null ? m : materialLibrary.getMaterial(Material.DEFAULT_NAME);
+                        if (m != null) material = m; // a name the library does not have: the faces go on with the material before it
                     }
                     case "v" -> vertices.add(new Vertex(parseVector4(parts), material));
                     case "vn" -> normals.add(new Normal(parseVector3(parts)));

@@ -134,6 +134,10 @@ public class TextureUtil {
         return pixels;
     }
 
+    static void bindTexture(int id) {
+        com.mojang.blaze3d.platform.GlStateManager._bindTexture(id);
+    }
+
     public static void deleteTexture(int id) {
         if (org.kylebeep.legacyconnector.v1_7_10.client.PendingTextures.isPending(id)) {
             org.kylebeep.legacyconnector.v1_7_10.client.PendingTextures.delete(id);
@@ -253,13 +257,33 @@ public class TextureUtil {
             org.kylebeep.legacyconnector.v1_7_10.client.PendingTextures.recordBound(real -> uploadTextureMipmap(copy, width, height, x, y, blur, clamp)); // replayed with its texture bound
             return;
         }
+        if (org.kylebeep.legacyconnector.client.OwnSpriteUploads.keep(levels, width, height, x, y)) return;
         for (int level = 0; level < levels.length; level++) {
-            int w = Math.max(1, width >> level);
-            int h = Math.max(1, height >> level);
-            IntBuffer buffer = org.kylebeep.legacyconnector.v1_7_10.client.GlPixels.ints(levels[level]);
-            org.kylebeep.legacyconnector.v1_7_10.client.GlPixels.unpackDefaults();
-            GL11C.glTexSubImage2D(GL11C.GL_TEXTURE_2D, level, x >> level, y >> level, w, h, org.lwjgl.opengl.GL12C.GL_BGRA, GL11C.GL_UNSIGNED_BYTE, buffer);
+            uploadTextureSub(level, levels[level], Math.max(1, width >> level), Math.max(1, height >> level), x >> level, y >> level, blur, clamp, levels.length > 1);
         }
+    }
+
+    /**
+     * Fills a part of one level of the texture bound now, and sets the texture's filters and edges as 1.7.10 did. The game's own atlas keeps its own:
+     * every draw of the game sets them.
+     */
+    private static void uploadTextureSub(int level, int[] pixels, int width, int height, int x, int y, boolean blur, boolean clamp, boolean mipmap) {
+        if (!com.mojang.blaze3d.systems.RenderSystem.isOnRenderThread()) {
+            int[] copy = org.kylebeep.legacyconnector.v1_7_10.client.PendingTextures.copy(pixels);
+            org.kylebeep.legacyconnector.v1_7_10.client.PendingTextures.recordBound(real -> uploadTextureSub(level, copy, width, height, x, y, blur, clamp, mipmap));
+            return;
+        }
+        if (!mcc$isModernAtlas(GL11C.glGetInteger(GL11C.GL_TEXTURE_BINDING_2D))) {
+            GL11C.glTexParameteri(GL11C.GL_TEXTURE_2D, GL11C.GL_TEXTURE_MIN_FILTER, blur ? mipmap ? GL11C.GL_LINEAR_MIPMAP_LINEAR : GL11C.GL_LINEAR
+                    : mipmap ? GL11C.GL_NEAREST_MIPMAP_LINEAR : GL11C.GL_NEAREST);
+            GL11C.glTexParameteri(GL11C.GL_TEXTURE_2D, GL11C.GL_TEXTURE_MAG_FILTER, blur ? GL11C.GL_LINEAR : GL11C.GL_NEAREST);
+            int wrap = clamp ? 33071 : GL11C.GL_REPEAT;
+            GL11C.glTexParameteri(GL11C.GL_TEXTURE_2D, GL11C.GL_TEXTURE_WRAP_S, wrap);
+            GL11C.glTexParameteri(GL11C.GL_TEXTURE_2D, GL11C.GL_TEXTURE_WRAP_T, wrap);
+        }
+        IntBuffer buffer = org.kylebeep.legacyconnector.v1_7_10.client.GlPixels.ints(pixels);
+        org.kylebeep.legacyconnector.v1_7_10.client.GlPixels.unpackDefaults();
+        GL11C.glTexSubImage2D(GL11C.GL_TEXTURE_2D, level, x, y, width, height, org.lwjgl.opengl.GL12C.GL_BGRA, GL11C.GL_UNSIGNED_BYTE, buffer);
     }
 
     private static int field_147958_e = -1;

@@ -176,12 +176,20 @@ public final class ClasspathTextures {
     /** "domain:path" -> whether the game itself has the file. */
     private static final Map<String, Boolean> GAME_HAS = new ConcurrentHashMap<>();
 
-    /** The legacy pack that has {@code path} when the game does not (newest first: runtime packs, then mods' custom packs), or null. */
+    /** On while this thread asks the packs. */
+    private static final ThreadLocal<Boolean> ASKING_PACKS = new ThreadLocal<>();
+
+    /**
+     * The legacy pack that has {@code path} when the game does not (newest first: runtime packs, then mods' custom packs), or null. A pack that looks
+     * on the class path itself comes back here for a file the game may have ({@code ResourceCompat}); it is told what the game has, never what the
+     * packs have, or the two would ask each other until the stack is full.
+     */
     private static legacyconnector.v1_7_10.net.minecraft.client.resources.IResourcePack legacyPackOnly(String domain, String path,
             legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation legacy) {
         String key = domain + ":" + path;
         Long missed = NOT_IN_PACKS.get(key);
-        if (missed != null && System.currentTimeMillis() - missed < RECHECK_MS) return null;
+        if (missed != null && System.currentTimeMillis() - missed < RECHECK_MS || ASKING_PACKS.get() != null) return null;
+        ASKING_PACKS.set(true);
         try {
             boolean gameHas = GAME_HAS.computeIfAbsent(key, k -> {
                 var mc = net.minecraft.client.Minecraft.getInstance();
@@ -209,6 +217,8 @@ public final class ClasspathTextures {
             if (custom != null) return custom;
         } catch (RuntimeException | LinkageError e) {
             return null; // no legacy client (server, or before it exists)
+        } finally {
+            ASKING_PACKS.remove();
         }
         NOT_IN_PACKS.put(key, System.currentTimeMillis());
         return null;

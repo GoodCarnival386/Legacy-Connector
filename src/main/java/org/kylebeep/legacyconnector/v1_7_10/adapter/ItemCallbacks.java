@@ -184,21 +184,28 @@ public final class ItemCallbacks {
     /**
      * The modern maximum of a stack: {@code fallback} (the item's component), or for an item that answers per stack its answer plus the one use a
      * modern stack needs more ({@link org.kylebeep.legacyconnector.core.LegacyDurability}). Without it the modern stack clamped the damage at the
-     * item's own maximum, so a stack with a higher one never broke, and the game's own wear ended a stack with a lower one too late.
+     * item's own maximum, so a stack with a higher one never broke, and the game's own wear ended a stack with a lower one too late. A stack whose
+     * answer is 0 or less could not be damaged and never broke: it gets a maximum it never reaches ({@link #wear}).
      */
     static int maxDamage(Item legacy, net.minecraft.world.item.ItemStack stack, int fallback) {
         if (fallback <= 0 || !OWN_MAX.get(legacy.getClass()) || READING_MAX.get() != null) return fallback;
         READING_MAX.set(Boolean.TRUE);
         try {
             ItemStack view = ItemStack.mcc$wrap(stack);
-            int own = view == null ? 0 : legacy.getMaxDamage(view);
-            return own > 0 ? org.kylebeep.legacyconnector.core.LegacyDurability.modern(own) : fallback;
+            if (view == null) return fallback;
+            int own = legacy.getMaxDamage(view);
+            return own > 0 ? org.kylebeep.legacyconnector.core.LegacyDurability.modern(own) : org.kylebeep.legacyconnector.core.LegacyDurability.UNBREAKING;
         } catch (RuntimeException | LinkageError e) {
             LegacyCall.failed("getMaxDamage", legacy, e, null);
             return fallback;
         } finally {
             READING_MAX.remove();
         }
+    }
+
+    /** The damage a use does: none to a stack the legacy item gives no maximum. */
+    static int wear(net.minecraft.world.item.ItemStack stack, int amount) {
+        return org.kylebeep.legacyconnector.core.LegacyDurability.wear(stack.getMaxDamage(), amount);
     }
 
     static int barWidth(Item legacy, net.minecraft.world.item.ItemStack stack) {

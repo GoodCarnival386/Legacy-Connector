@@ -2017,7 +2017,8 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         if (m != null) {
             mcc$positionFromBox();
             try (var scope = org.kylebeep.legacyconnector.core.swap.SwapGuard.forward(m, org.kylebeep.legacyconnector.core.swap.SwapSlot.MOVE)) {
-                m.move(type == null ? net.minecraft.world.entity.MoverType.SELF : type.mcc$modern(), new net.minecraft.world.phys.Vec3(x, y, z));
+                org.kylebeep.legacyconnector.v1_12_2.entity.HostForwards1122.baseMove(this, () ->
+                        m.move(type == null ? net.minecraft.world.entity.MoverType.SELF : type.mcc$modern(), new net.minecraft.world.phys.Vec3(x, y, z)));
             }
             // 1.21's move drops a move of length² <= 1e-7 (about 3e-4 blocks); 1.12 had no such cutoff. Move helpers that ease into their
             // target (speed in proportion to the distance left) never arrive without the last tiny steps and hover forever: apply them

@@ -224,7 +224,7 @@ public final class CreativeTabBridge1122 {
         return stack.getItem().builtInRegistryHolder().isBound();
     }
 
-    private static ResourceKey<CreativeModeTab> vanillaKey(String label) {
+    static ResourceKey<CreativeModeTab> vanillaKey(String label) {
         return switch (label) {
             case "buildingBlocks" -> CreativeModeTabs.BUILDING_BLOCKS;
             case "decorations" -> CreativeModeTabs.FUNCTIONAL_BLOCKS;
@@ -235,6 +235,22 @@ public final class CreativeTabBridge1122 {
             case "misc" -> CreativeModeTabs.INGREDIENTS;
             default -> null;
         };
+    }
+
+    /** What an item lists in one of the game's tabs; two tabs of 1.12.2 may be one today (redstone and transportation), and each has its list. */
+    static java.util.List<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> listed(Item item, net.minecraft.resources.ResourceKey<CreativeModeTab> key) {
+        NonNullList<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> all = NonNullList.create();
+        try {
+            for (CreativeTabs named : ItemBridge1122.tabsOf(item)) {
+                if (named.getTabIndex() >= VANILLA_TABS || !key.equals(vanillaKey(named.getTabLabel()))) continue;
+                NonNullList<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> list = NonNullList.create();
+                item.getSubItems(named, list);
+                all.addAll(list);
+            }
+        } catch (RuntimeException | LinkageError e) {
+            // what it listed before that
+        }
+        return all;
     }
 
     public static void onBuildContents(BuildCreativeModeTabContentsEvent event) {
@@ -264,20 +280,7 @@ public final class CreativeTabBridge1122 {
             }
         }
         for (Item item : ItemBridge1122.modItems()) {
-            CreativeTabs tab;
-            try {
-                tab = item.getCreativeTab();
-            } catch (RuntimeException | LinkageError e) {
-                continue;
-            }
-            if (tab == null || tab.getTabIndex() >= VANILLA_TABS || !event.getTabKey().equals(vanillaKey(tab.getTabLabel()))) continue;
-            NonNullList<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> list = NonNullList.create();
-            try {
-                item.getSubItems(tab, list);
-            } catch (RuntimeException | LinkageError e) {
-                continue;
-            }
-            for (var s : list) {
+            for (var s : listed(item, event.getTabKey())) {
                 var modern = Stacks1122.toModern(s);
                 if (modern.isEmpty() || !registered(modern) || event.getParentEntries().contains(modern) || event.getSearchEntries().contains(modern)) continue;
                 try {

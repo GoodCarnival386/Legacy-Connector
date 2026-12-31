@@ -124,6 +124,7 @@ public final class Hands1122 {
         var player = mc.player;
         float pitch = net.minecraft.util.Mth.lerp(partialTicks, player.xRotO, player.getXRot());
         var swinging = player.swingingArm == null ? net.minecraft.world.InteractionHand.MAIN_HAND : player.swingingArm;
+        RenderContext.beginHeldItems();
         try {
             Object which = whichHands.invoke(null, player);
             for (var hand : net.minecraft.world.InteractionHand.values()) {
@@ -138,6 +139,8 @@ public final class Hands1122 {
             }
         } catch (ReflectiveOperationException | RuntimeException e) {
             RenderErrors1122.report("drawing the first-person hands", e);
+        } finally {
+            RenderContext.endHeldItems();
         }
     }
 

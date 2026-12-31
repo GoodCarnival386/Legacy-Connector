@@ -48,6 +48,7 @@ public class ModCandidate {
 
     /** The mods of the file ({@link ContainerType#findMods}). */
     public List<ModContainer> explore(ASMDataTable table) {
+        mcc$table = table;
         return sourceType.findMods(this, table);
     }
 
@@ -105,5 +106,28 @@ public class ModCandidate {
 
     public boolean isMinecraftJar() {
         return isMinecraft;
+    }
+
+    /** Phantom: the mods of the file ({@link #getContainedMods}): the layer has explored every file before a mod runs. */
+    @Deprecated
+    private List<ModContainer> mods;
+    /** Phantom: the class table the file was explored with ({@link #mcc$get$table}). */
+    @Deprecated
+    private ASMDataTable table;
+    private ASMDataTable mcc$table;
+
+    public static List<ModContainer> mcc$get$mods(ModCandidate c) {
+        return c.getContainedMods();
+    }
+
+    public static void mcc$set$mods(ModCandidate c, List<ModContainer> value) {
+    }
+
+    public static ASMDataTable mcc$get$table(ModCandidate c) {
+        return c.mcc$table != null ? c.mcc$table : ASMDataTable.mcc$get();
+    }
+
+    public static void mcc$set$table(ModCandidate c, ASMDataTable value) {
+        c.mcc$table = value;
     }
 }

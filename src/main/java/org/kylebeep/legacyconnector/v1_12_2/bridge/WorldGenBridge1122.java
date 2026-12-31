@@ -131,21 +131,22 @@ public final class WorldGenBridge1122 {
      * of the generation region. A failure is logged (throttled) and swallowed.
      */
     private static void generateOne(WorldGenLevel level, int chunkX, int chunkZ, IWorldGenerator g, String modId) {
-        World world = WorldBridge1122.wrap(level);
-        legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk.mcc$beginPopulating(chunkX, chunkZ);
-        // a generator with a shifted pass leaves its ores to it (the normal pass refuses ore writes)
-        boolean shifted = level.getMinBuildHeight() < 0 && org.kylebeep.legacyconnector.compat.DeepGenerationPolicy.permitsShiftedPass(g)
-                && org.kylebeep.legacyconnector.core.LegacyConfig.deepLayerMode(modId, g.getClass().getName())
-                == org.kylebeep.legacyconnector.core.LegacyConfig.DeepMode.SHIFTED;
-        if (shifted) World.mcc$setRefuseOres(true);
-        try {
-            // what the generator builds in place is recorded as a locatable structure, and a call that builds into a modern structure is undone
-            org.kylebeep.legacyconnector.core.worldgen.InPlaceStructureGuard.run(level, g,
-                    () -> runOne(world, chunkX, chunkZ, g, new Random(chunkSeed(level.getSeed(), chunkX, chunkZ)), world.getChunkProvider()));
-        } finally {
-            if (shifted) World.mcc$setRefuseOres(false);
-            legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk.mcc$endPopulating();
-            WorldBridge1122.mcc$releaseRegion();
+        try (var step = WorldBridge1122.generation(level)) {
+            World world = step.world();
+            legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk.mcc$beginPopulating(chunkX, chunkZ);
+            // a generator with a shifted pass leaves its ores to it (the normal pass refuses ore writes)
+            boolean shifted = level.getMinBuildHeight() < 0 && org.kylebeep.legacyconnector.compat.DeepGenerationPolicy.permitsShiftedPass(g)
+                    && org.kylebeep.legacyconnector.core.LegacyConfig.deepLayerMode(modId, g.getClass().getName())
+                    == org.kylebeep.legacyconnector.core.LegacyConfig.DeepMode.SHIFTED;
+            if (shifted) World.mcc$setRefuseOres(true);
+            try {
+                // what the generator builds in place is recorded as a locatable structure, and a call that builds into a modern structure is undone
+                org.kylebeep.legacyconnector.core.worldgen.InPlaceStructureGuard.run(level, g,
+                        () -> runOne(world, chunkX, chunkZ, g, new Random(chunkSeed(level.getSeed(), chunkX, chunkZ)), world.getChunkProvider()));
+            } finally {
+                if (shifted) World.mcc$setRefuseOres(false);
+                legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk.mcc$endPopulating();
+            }
         }
     }
 
@@ -155,15 +156,16 @@ public final class WorldGenBridge1122 {
      * the world bottoms, in whole veins.
      */
     private static void generateShifted(WorldGenLevel level, int chunkX, int chunkZ, IWorldGenerator g, int bottomY) {
-        World world = WorldBridge1122.wrap(level);
-        legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk.mcc$beginPopulating(chunkX, chunkZ);
-        World.mcc$enterShifted(bottomY);
-        try {
-            runOne(world, chunkX, chunkZ, g, new Random(chunkSeed(level.getSeed(), chunkX, chunkZ)), world.getChunkProvider());
-        } finally {
-            World.mcc$leaveShifted();
-            legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk.mcc$endPopulating();
-            WorldBridge1122.mcc$releaseRegion();
+        try (var step = WorldBridge1122.generation(level)) {
+            World world = step.world();
+            legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk.mcc$beginPopulating(chunkX, chunkZ);
+            World.mcc$enterShifted(bottomY);
+            try {
+                runOne(world, chunkX, chunkZ, g, new Random(chunkSeed(level.getSeed(), chunkX, chunkZ)), world.getChunkProvider());
+            } finally {
+                World.mcc$leaveShifted();
+                legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk.mcc$endPopulating();
+            }
         }
     }
 
@@ -210,7 +212,12 @@ public final class WorldGenBridge1122 {
         // a mod dimension's own generator posts its events; posting the overworld's as well ran every handler twice there
         boolean events = !modDimension && TerrainEvents1122.wanted();
         if (gens.isEmpty() && !events) return;
-        World world = WorldBridge1122.wrap(level);
+        try (var step = WorldBridge1122.generation(level)) {
+            decorate(level, chunkX, chunkZ, worldSeed, modDimension, gens, events, step.world());
+        }
+    }
+
+    private static void decorate(WorldGenLevel level, int chunkX, int chunkZ, long worldSeed, boolean modDimension, List<IWorldGenerator> gens, boolean events, World world) {
         try {
             WorldEvents1122.earlyLoad(level, chunkX, chunkZ);
         } catch (RuntimeException | LinkageError e) {
@@ -240,7 +247,6 @@ public final class WorldGenBridge1122 {
             }
         } finally {
             legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk.mcc$endPopulating();
-            WorldBridge1122.mcc$releaseRegion();
         }
     }
 

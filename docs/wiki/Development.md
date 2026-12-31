@@ -1,8 +1,9 @@
 # Development
 
-Building and testing Legacy Connector. Requires JDK 21 (newer JDKs fail with "Unsupported class file major version"). Back to [Home](Home.md).
+Building and testing Legacy Connector. Back to [Home](Home.md).
 
-Requires JDK 21.
+`JAVA_HOME` can be a JDK 21 or a JDK 25: the build compiles with the one it finds there. The classes are for Java 21 either way, and the game, the
+tests and the helper tools run on a Java 21, which Gradle finds on the machine or downloads. With another JDK that Gradle can run on, a JDK 21 compiles.
 
 ```sh
 ./gradlew build                 # runtime mod + loader (also builds the distributable jar)
@@ -113,6 +114,7 @@ python3 tools/extract_legacy_hierarchy.py 1.7.10
   `--rerun` forces a full recompile, needed only if the incremental state is suspect. Then
   `./gradlew generateShimIndex`, which catches "phantom field access" errors: shim code must read legacy fields that exist only as virtual
   fields through the `mcc$get$`/`mcc$set$` accessors.
+  `widenShimClasses` opens only the class files whose size or time changed since its last run (`build/widen-state.txt`); delete that file to have all read again.
 - The runtime and loader tests run in two JVMs each (`maxParallelForks`, capped by `--max-workers`; `-PtestForks=N` changes it): a
   test class always stays in one JVM, so a test must not share a fixed file with another class.
 - `./gradlew checkShimMembers` (part of `check`) compares the public/protected members of the shim with `tools/dev/shim-members.txt.gz`:
@@ -491,7 +493,7 @@ committed baseline (no argument runs every suite; about 2 to 5 minutes per suite
   total drops, look at these first. The comparison stays on the totals: within one run of 14 villages the first 6 differ from the whole by up to a
   quarter, so the ratio needs a tolerance of its own, which takes several runs of one suite with different counts to measure.
 - **Jars** are never downloaded or committed. They are looked up in the gitignored folders of the main checkout
-  (`JAR_ROOT`, default `Y:/Programming/Minecraft/Retrofit`: `test-mods*`, `run-subtest/mods`, `run-screenshots/mods`, ...; the list is `SEARCH` in the
+  (`JAR_ROOT` overrides it: `test-mods*`, `run-subtest/mods`, `run-screenshots/mods`, ...; the list is `SEARCH` in the
   script; jar folders elsewhere, e.g. on another drive: absolute entries of `SEARCH_EXTRA`, `VERIFY_JAR_DIRS` (separated by newlines or `;`, so
   names may hold spaces) or the gitignored `tools/dev/verify/jar-dirs.local`, one folder per line, see `jar-dirs.example`; a worktree without one
   reads the main checkout's) by `tools/dev/verify/picker.py`. Each jar has an inferred Minecraft version (a version token in its file name. A mod's own version can read as one, as in `Baubles-1.12-1.5.2` or `twilightforest-1.20.1` for 1.6.4: a version folder that agrees with the token settles it; else the jar's `mcmod.info` `mcversion` decides when it names another Minecraft line (1.12 against 1.5.2; within one line, 1.7.2 against 1.7.10, the name wins, since those files are often left from an older build), then a version folder the name also carries, then a Minecraft major.minor written before the token. Without a token, its folder such as
@@ -757,6 +759,8 @@ time; no argument runs every scenario). Scenarios are `tools/dev/verify/scenario
 ```
 mods: 1.7.10 Thaumcraft-1.7.10        one line per jar: <version-folder> <jar fragment>, looked up in SEARCH (verify/client.py) for that version (below); folder . = mods/ itself
 world: minecraft:flat                 optional (default flat)
+player: mortal                        optional: mortal (takes harm), falls (falls) or real (both). Otherwise the test player takes no harm and hovers where there is no ground within four blocks
+                                      below it, in survival too; a scenario whose steps look at health, damage, effects, falling or flight gets the matching mode by itself
 script: 1.12.2 zen-client-forms.zs    a legacy script beside the scenario, copied to legacy-scripts/<version>/ (with KubeJS among the mods; version `.`: to scripts/, where the original CraftTweaker reads without a native one beside it)
 kubejs: old1201                       the folder tools/dev/verify/scenarios/kubejs/old1201 is the game's kubejs/ folder from the start (startup scripts included)
 data: Millenaire_0.9_data_b173        a zip found like the jars, extracted into the game directory (a mod's "put in the minecraft folder" part; empty folders kept)
@@ -806,7 +810,7 @@ properties, config or other files of the game folder, `title`, `connect`, `quit`
 `VERIFY_NO_GROUP=1`) runs every scenario alone, and so do runs with `VERIFY_KEEP_SAVES` or `-PshotLoadWorld`. Results stay per scenario: a
 scenario's `logabsent` reads the launch part of the log and its own part, its folder gets its screenshots, the group's `latest.log` and
 `group.txt`. The first failure ends the group: the scenarios after it run again alone, each in its own client. A launch is about 60% of a
-scenario's time (36 s median on lcbox), so a group of n saves about n-1 launches.
+scenario's time (36 s median on a Linux machine), so a group of n saves about n-1 launches.
 
 Shipped: `tc4-book`, `tc4-bow`, `villager-professions`, `fluid-bucket`, `te147-gauge`, `zen-client-forms`
 (legacy ZenScript on KubeJS with TConstruct 1.12.2: a liquid's tooltip on its bucket, a `setLocalization` name, an ore-tag fuel burning, a script-hardened
@@ -842,8 +846,8 @@ on a heap buffer instead of reading its raw address; that found the xycraft147 c
 ATM 6) places Botania blocks, checks their block entities, opens the lexicon (Patchouli's book) and the inventory:
 
 ```
-NOPERF=1 LEGACYCONNECTOR_TMP=H:/legacyconnector-temp/<worktree> SEARCH_EXTRA=H:/legacyconnector-test-mods/<worktree>/test-mods-1165-client \
-  VERIFY_CLIENT_DIR=H:/legacyconnector-temp/<worktree>/verify-client tools/dev/verify-client.sh botania1165
+NOPERF=1 LEGACYCONNECTOR_TMP=<temp-folder>/<worktree> SEARCH_EXTRA=<folder-of-test-jars>/<worktree>/test-mods-1165-client \
+  VERIFY_CLIENT_DIR=<temp-folder>/<worktree>/verify-client tools/dev/verify-client.sh botania1165
 ```
 
 **Missing blocks and items.** A world saved with mods that are gone is asked about before it opens ([Configuration](Configuration.md#worlds-with-missing-mods)), which
@@ -1298,8 +1302,8 @@ actually installed beside the set, and only their libraries are left out.
 **Temporary folders.** Without `-Pgap.translated.dir` the gap tools translate into a temporary folder (`gap1201-*`), and the offline check (`checkLegacyMod`, `probe.py`)
 into `legacyconnector-check*` folders; a run over a few hundred jars fills gigabytes. The tools (`loader/.../tools/ToolTemp`) delete these folders when they end, after a
 failure or `System.exit` too; `-Dlegacyconnector.tmp.keep=true` keeps them. To keep them off the system drive, give every tool, game run and test one temporary root:
-`-PlcTmp=<dir>` on the Gradle command line, or the environment variable `LEGACYCONNECTOR_TMP` once for the shell (on this project's Windows machines
-`H:\legacyconnector-temp`). It sets `legacyconnector.tmp` (the tools' folders) and `java.io.tmpdir` (everything else the JVM writes to the temp folder) for every
+`-PlcTmp=<dir>` on the Gradle command line, or the environment variable `LEGACYCONNECTOR_TMP` once for the shell (for example a folder on a drive
+with room). It sets `legacyconnector.tmp` (the tools' folders) and `java.io.tmpdir` (everything else the JVM writes to the temp folder) for every
 `JavaExec` and `Test` task of both builds. Test: `ToolTempTest` (the folder is gone after a tool ends normally, with an exception and with `System.exit`).
 The scripts follow the same variable: `tools/compat/probe.py` makes its scratch folders (`probe-links-*`, `gap1165-*`... with the translated jars) under
 `LEGACYCONNECTOR_TMP` and deletes them when it ends (`LEGACYCONNECTOR_TMP_KEEP=1` keeps them); `tools/dev/verify.sh` starts the server from the launch file
@@ -1307,8 +1311,8 @@ Gradle writes, which carries the two properties. Every local build also deletes 
 `loader/build/libs`; release builds with `-Pmod_version` keep theirs).
 
 ```
-$env:LEGACYCONNECTOR_TMP = 'H:\legacyconnector-temp'      # PowerShell, or: export LEGACYCONNECTOR_TMP=/h/legacyconnector-temp
-./gradlew gap1165 -Pgap.translate=true ... -PlcTmp=H:/legacyconnector-temp                    # or per command
+$env:LEGACYCONNECTOR_TMP = '<temp-folder>'      # PowerShell, or: export LEGACYCONNECTOR_TMP='<temp-folder>'
+./gradlew gap1165 -Pgap.translate=true ... -PlcTmp='<temp-folder>'                    # or per command
 ```
 
 - **`tools/compat/link_rate_1192.py`**: a jar links when no Minecraft/Forge symbol is unresolved, "fully" when nothing is. Since 2026-12-17 a missing member of the layer's own
@@ -1419,6 +1423,50 @@ levels and anything caching a result computed from them are world-dependent. Do 
   player presentation state are released at client logout, even if no subsequent gameplay tick or draw runs.
 - Reset on stop/logout, not on server start: the data pack reload of an integrated server runs before `ServerAboutToStartEvent`, so state remembered
   there belongs to the new world and a start-time clear would erase it.
+
+**Removal (RFC 2.3).** Check the readers before adding a reset. For example, the 1.7.10 shim's private `Enchantment.BOOK_LIST`
+only accumulated `addToBookList` arguments. It was not the public `enchantmentsBookList` used by villager trades: that array is built
+from `enchantmentsList` at class initialization. The shim widener exposes `BOOK_LIST`, so its mutable `List` field must still link. Remove the
+automatic retention instead: the method remains a compatibility no-op. `VanillaEnchantmentsTest` checks that repeated calls
+leave both the compatibility list and the public snapshot unchanged.
+
+**Thread inventory (RFC 2.5).** Run both checks from the repository root with JDK 21:
+
+```sh
+python tools/dev/static_state_audit.py --check --out build/state.tsv --locals-out build/locals.tsv
+java -Xmx4g tools/dev/ThreadLocalSites.java src/main/java loader/src/main/java loader/src/coremodApi/java loader/src/coremodApi1122/java loader/src/coremodApi164/java > build/sites.tsv
+```
+
+The first report lists runtime and shim fields with same-file operations. The second parses Java syntax independently, including loader
+and coremod sources. It reports fields, bindings (including parameters and aliases), and creation sites separately. Do not sum them as
+unique slots. Inspect creation sites even without a matching declaration: both network codecs put a fresh local into a channel attribute.
+`WorldLocal.local` and `ThreadRegion.place` are the backing slots; their payloads are not just plain atomic references.
+
+Filter `risk` for `candidate` to find possible level, server, entity, registry and resource holders. Keep erased types, closures,
+containers and indirect views in scope. `scalar` describes the declared payload only, not what a supplier captures. Check external writers,
+container mutations, `finally` helpers and scope callers. For example, the loader's `Datagen1201.VIEW` can hold jar resources, while
+`SafeLog` borrows a logging depth counter. Rhino's `OldScope` uses a context-owned key, not a Java `ThreadLocal` declaration.
+This is a conservative source inventory, not a proof of reachability or release. It does not inspect generated bytecode, reflective
+allocations, third-party implementations or arbitrary mod code.
+
+Coverage check for the RFC 2 follow-up (base `ceaf7e8421`): the two inventories agree on 536 runtime/shim fields. The syntax
+scan adds 24 loader/coremod fields. Of 560 declarations, 346 have a potentially reference-bearing payload and 214 have scalar
+payloads. There are also six typed bindings and 557 creation expressions. These counts are a snapshot, not thresholds.
+
+To cross-check a build, count `ThreadLocal.withInitial` and constructors of `ThreadLocal`, `WorldLocal` and `ThreadRegion` in the
+main and loader class files by source file and line. The 564 calls here include three `this`/`super` delegations in `WorldLocal`
+and four instance initializers each emitted twice by the two 1.7.10 `Block` constructors. The other 557 match the source sites
+(allow the declaration line for a multiline initializer). Investigate unmatched calls rather than accepting equal totals alone.
+
+| Owner | What may survive the call | Release or reason |
+|---|---|---|
+| Generation workers | Last region view and stand-in chunks | `ThreadRegion` checks region identity, releases idle slots on stop and rejects construction spanning a stop. `StepRandom` is a nested call stack, not a last-region cache. |
+| Generation passes | Sign write-back set, sky chunk, decoration and village lookups | Sign flush empties the set before callbacks. Server stop drops the slots; computations publishing views check their starting generation. |
+| Client and integrated callbacks | Beta focus and player override, tooltip handoffs, last boss packet | Logout or stop clears worker slots. A nested Beta close cannot restore a previous generation, even when its saved override was null. |
+| Registry and loot bridges | Registry provider, failed decoding diagnostics, pending loot additions | Reset drops worker slots and provider fallbacks. Retry clears diagnostics even on the last failure. Loot additions apply to the matching table only. |
+| Resource translation | `GameResourcesFolderPack.TRANSLATED_BLOCKSTATES` | One pack set's paths and content suppliers, not a level lookup. `Assets1122.translateAllLocked` replaces them on client pack translation; each opened pack freezes its own snapshot. |
+| Diagnostics and rendering | `PacketFailures.LAST`, `IsbrhQuads.LAST`, block ID history | Weak throwable, captured geometry with texture names, or registered blocks and numeric IDs. Replaced by subsequent work or discarded with the thread. No live level is needed. |
+| Per-call adapters | Spawn and skin guards, model bakery, sprite and pack callbacks | Restore the caller or remove in `finally`; retaining the resource or entity between calls is not intended. |
 
 **Scanner.** `python tools/dev/static_state_audit.py [--summary] [--check]` reads the sources (no build needed) and writes
 `tools/dev/agent-tasks/static-state-audit.tsv` (class, field, type, category, lifecycle, cleared-where) for every static whose type or name suggests

@@ -28,7 +28,7 @@ public class BiomeProvider {
         @Override
         protected Boolean computeValue(Class<?> type) {
             try {
-                return type.getMethod("getTemperatureAtHeight", float.class, int.class).getDeclaringClass() != BiomeProvider.class;
+                return Declared.publicOwner(type, "getTemperatureAtHeight", float.class, int.class) != BiomeProvider.class;
             } catch (NoSuchMethodException | LinkageError e) {
                 return false;
             }
@@ -113,7 +113,7 @@ public class BiomeProvider {
     private boolean overrides(String name, Class<?>... params) {
         return mcc$overrides.computeIfAbsent(name, n -> {
             try {
-                return Declared.publicMethod(getClass(), n, params).getDeclaringClass() != BiomeProvider.class;
+                return Declared.publicOwner(getClass(), n, params) != BiomeProvider.class;
             } catch (ReflectiveOperationException | LinkageError e) {
                 return false;
             }

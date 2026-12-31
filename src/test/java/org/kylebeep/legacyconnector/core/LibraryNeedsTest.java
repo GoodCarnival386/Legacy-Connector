@@ -32,6 +32,17 @@ class LibraryNeedsTest {
     }
 
     @Test
+    void aMissingClassOfAnotherModIsNotTheLayersApi() {
+        assertEquals("needs Player API for Minecraft 1.12.2, which is not installed", need(new NoClassDefFoundError("api/player/server/ServerPlayerBase"), Set.of(), Set.of()));
+        assertEquals("needs Render Player API for Minecraft 1.12.2, which is not installed", need(new NoClassDefFoundError("api/player/model/ModelPlayerBase"), Set.of(), Set.of()));
+        assertTrue(LegacyModException.hint(new NoClassDefFoundError("some/library/Thing")).contains("another mod or library"));
+        assertTrue(LegacyModException.hint(new NoClassDefFoundError("legacyconnector/v1_7_10/net/minecraft/world/World")).contains("does not implement this legacy API"));
+        assertTrue(LegacyModException.hint(new NoSuchMethodError("'void legacyconnector.v1_12_2.net.minecraft.world.World.x()'")).contains("does not implement this legacy API"));
+        assertTrue(LegacyModException.hint(new NoClassDefFoundError("Could not initialize class some.library.Thing")).contains("failed before"));
+        assertEquals("", LegacyModException.hint(new IllegalStateException("legacyconnector.")));
+    }
+
+    @Test
     void theMessageOfTheFailedModSaysIt() {
         var meta = new JsonObject();
         meta.addProperty("modernId", "da");

@@ -26,6 +26,11 @@ the scenario: the steps after it run too and every failure is reported), and `la
   serverexpect <regex> :: <JavaScript>   an expect evaluated on the dedicated server's thread (binding `server`; needs `server:`)
   serverlogabsent <regex>          the same for the scenario's dedicated server (needs `server:`)
   # comment
+  player safe|mortal|falls|real    see `player:`; from this step on
+The test player takes no harm and hovers where there is no ground within four blocks below it (ServerPlayerScript), so a scenario can place it anywhere, in
+survival too. A header line `player: mortal` (takes harm), `player: falls` (falls) or `player: real` (both) says that a scenario needs otherwise. Without the
+header a scenario whose steps look at harm (HARM) or at falling and flight (FALL) gets it by itself (player_mode).
+A scenario also fails when the layer gave up a mod's renderer during it ("the renderer <class> failed and is left out from now on"), whatever its steps say.
 
 Speed: one Gradle run per client.py run (writeScreenshotTestLaunch) builds the game and writes the client's java command; every scenario then
 starts java itself in its game directory (tools/dev/quick-shots.sh, LAUNCH_FILE) instead of a Gradle run of its own. VERIFY_CLIENT_GRADLE=1: a
@@ -119,6 +124,7 @@ class Scenario:
         self.kubejs = None  # folder under scenarios/kubejs that is the game's kubejs folder, as a player copies a pack's
         self.original = None  # spec of a world the original game's server makes first, as saves/original-<spec> (original_world.py)
         self.server_only = []  # jar fragments of `mods:` that only that original server gets: the client opens the world without them
+        self.player = None  # `player:` header: safe, mortal, falls or real; None: what its steps ask for (player_mode)
         self.later = []  # jar fragments of `mods:` that are not installed at the first start
         self.props = list(props)  # "legacyconnector.<name>=<value>"
         self.all_failures = all_failures  # goes on after a failed expect
@@ -177,7 +183,7 @@ def parse_scenario(name, text, scenario_dir=None, seen=None):
     mods, world, steps, scripts, data, server, props = [], "minecraft:flat", [], [], [], None, []
     seen = list(seen) if seen else [name]
     steps_from, all_failures, heap = [], False, []
-    original = kubejs = None
+    original = kubejs = player = None
     server_only, later = [], []
     for no, raw in enumerate(text.splitlines(), 1):
         line = raw.strip()
@@ -215,6 +221,14 @@ def parse_scenario(name, text, scenario_dir=None, seen=None):
             heap = line[5:].split()
             if not heap or any(not re.match(r"[A-Za-z_][\w.$]*$", c) for c in heap):
                 raise ScenarioError("%s:%d: heap needs '<class> ...' (full names, the owner first: a server, then its levels)" % (name, no))
+        elif low.startswith("player:") or low.startswith("player "):
+            mode = low[7:].strip()
+            if mode not in PLAYER_MODES:
+                raise ScenarioError("%s:%d: player takes %s" % (name, no, ", ".join(PLAYER_MODES)))
+            if low[6] == ":":
+                player = mode
+            else:
+                steps.append(Step("control", line, no, text="player " + mode))
         elif low.startswith("world:"):
             world = line[6:].strip()
         elif low.startswith("original:"):
@@ -288,11 +302,49 @@ def parse_scenario(name, text, scenario_dir=None, seen=None):
     scenario.kubejs = kubejs
     scenario.server_only = server_only
     scenario.later = later
+    scenario.player = player
     return scenario
+
+
+PLAYER_MODES = ("safe", "mortal", "falls", "real")
+# what a scenario about harm to the player, or about falling and flight, has in its steps
+HARM = re.compile(r"getHealth|getLastDamage|\.hurt\(|attackEntityFrom|damageSources|/damage |/kill (?:@s|@a|@p|Dev)|isDead|isDeadOrDying|isAlive|[gG]etEffect|"
+                  r"hasEffect|isPotionActive|getActiveEffects|getAbsorption|setTarget|setAttackTarget|respawn|isOnFire|getRemainingFireTicks|invulnerab|DEAD")
+FALL = re.compile(r"fallDamage true|fallDistance|isFallFlying|elytra|jet ?pack|parachute|glider|grappl|levitat|feather_?fall|slow_?fall|"
+                  r"isFlying|onGround", re.I)
+
+
+def player_mode(sc):
+    """How the test player of the scenario behaves: its `player:` header, else what its steps look at."""
+    if sc.player:
+        return sc.player
+    text = "\n".join(st.line for st in sc.steps)
+    return {(False, False): "safe", (True, False): "mortal", (False, True): "falls", (True, True): "real"}[bool(HARM.search(text)), bool(FALL.search(text))]
+
+
+def set_player_mode(cl, sc, server):
+    mode = player_mode(sc)
+    answer = cl.send("player " + mode, 60)
+    if server is not None:
+        server.eval('Java.type("org.kylebeep.legacyconnector.core.ServerPlayerScript").mode("%s")' % mode, 60)
+    print("test player: %s" % answer, file=sys.stderr, flush=True)
 
 
 def matches(pattern, answer):
     return re.search(pattern, answer.strip(), re.S) is not None
+
+
+# a mod's renderer that threw: the layer goes on without it, so its blocks are drawn incompletely (TranslatedRenderGuard)
+DROPPED_RENDERER = r"the renderer \S+ failed and is left out from now on"
+
+
+def dropped_renderer(sc, log_text):
+    """The failure text when a mod's renderer was given up during the scenario, whatever its steps said; None when not, or when a step of the scenario
+    names that line itself."""
+    if any("left out from now on" in st.line for st in sc.steps):
+        return None
+    hit = log_hit(DROPPED_RENDERER, log_text)
+    return "log contains: " + hit[:200] if hit else None
 
 
 def log_hit(pattern, log_text):
@@ -1144,6 +1196,7 @@ def run_scenarios(scs, out_root, without=()):
                     break
                 cl.log_skip = (launch_end, skip_from)
             status, detail, failures = "PASS", "", []
+            set_player_mode(cl, sc, server)
             print("--- steps of " + sc.name, file=sys.stderr, flush=True)   # whose the step lines below are (ci_client.py)
             for st in sc.steps:
                 gone = False
@@ -1163,6 +1216,9 @@ def run_scenarios(scs, out_root, without=()):
                     if gone or not goes_on(sc, st):
                         break
                     print("  FAILED line %d, going on: %s" % (st.no, bad[:ANSWER_CHARS + 300]), file=sys.stderr, flush=True)
+            dropped = dropped_renderer(sc, cl.log())
+            if dropped:
+                status, detail = "FAIL", " | ".join(failures + [dropped])
             copy_shots(game_dir, shots_of[sc.name], since)
             results.append((status, detail))
             ran.append(sc.name)
@@ -1659,7 +1715,8 @@ def check_main(argv):
     for n in names:
         try:
             with open(os.path.join(d, n + ".txt"), encoding="utf-8") as f:
-                fall = fatal_fall(parse_scenario(n, f.read()))
+                sc = parse_scenario(n, f.read())
+                fall = fatal_fall(sc) if player_mode(sc) == "real" else None  # any other test player hovers or takes no harm
             if fall:  # a note, not an error: some scenarios need no living player
                 print("%s: note: line %d sets survival while the player hovers at y 150: it falls to its death; first "
                       "'cmd /gamerule fallDamage false', or ground and /tp" % (n, fall))

@@ -105,4 +105,46 @@ class OreLists1122Test {
         assertSame(OreDictionary.EMPTY_LIST, OreDictionary.getOres("testNobodyHasThis", false));
         assertFalse(OreDictionary.doesOreNameExist("testNobodyHasThis"));
     }
+
+    /** The ids of a stack come from an index; every way a list can change has to reach it. */
+    @Test
+    @SuppressWarnings("unchecked")
+    void idsFollowEveryChangeOfTheLists() throws Exception {
+        ItemStack arrow = new ItemStack(Items.ARROW);
+        int byCall = OreDictionary.getOreID("testIndexCall"), byList = OreDictionary.getOreID("testIndexList");
+        int byOwn = OreDictionary.getOreID("testIndexOwn"), bySet = OreDictionary.getOreID("testIndexSet");
+        assertFalse(has(arrow, byCall));
+        OreDictionary.registerOre("testIndexCall", Items.ARROW);
+        assertTrue(has(arrow, byCall));
+
+        OreDictionary.getOres("testIndexList").add(new ItemStack(Items.ARROW));
+        assertTrue(has(arrow, byList));
+        OreDictionary.getOres("testIndexList").clear();
+        assertFalse(has(arrow, byList));
+
+        OreDictionary.registerOre("testIndexSet", Items.APPLE);
+        OreDictionary.getOres("testIndexSet").set(0, new ItemStack(Items.ARROW));
+        assertTrue(has(arrow, bySet));
+        assertFalse(has(new ItemStack(Items.APPLE), bySet));
+
+        // a list of the mod's own at the id, changed behind the dictionary's back, before and after getOres has seen it
+        var field = OreDictionary.class.getDeclaredField("idToStack");
+        field.setAccessible(true);
+        NonNullList<ItemStack> own = NonNullList.create();
+        ((List<NonNullList<ItemStack>>) field.get(null)).set(byOwn, own);
+        assertFalse(has(arrow, byOwn));
+        own.add(new ItemStack(Items.ARROW));
+        assertTrue(has(arrow, byOwn));
+        own.clear();
+        OreDictionary.getOres("testIndexOwn");
+        assertFalse(has(arrow, byOwn));
+        own.add(new ItemStack(Items.ARROW));
+        assertTrue(has(arrow, byOwn));
+        assertTrue(has(arrow, byCall));
+    }
+
+    private static boolean has(ItemStack stack, int id) {
+        for (int i : OreDictionary.getOreIDs(stack)) if (i == id) return true;
+        return false;
+    }
 }

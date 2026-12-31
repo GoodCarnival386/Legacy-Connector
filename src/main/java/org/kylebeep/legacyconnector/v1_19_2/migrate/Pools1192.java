@@ -346,13 +346,39 @@ public final class Pools1192 {
                         }
                         rawList.add(Pair.of(element.result().get(), add.getSecond()));
                     }
+                    Map<StructurePoolElement, Integer> before = weights(pool);
                     raw.set(pool, List.copyOf(rawList));
-                    templates.clear();
-                    for (var entry : rawList) for (int i = 0; i < entry.getSecond(); i++) templates.add(entry.getFirst());
+                    carryOver(before, rawList, templates);
                 } catch (ReflectiveOperationException | RuntimeException ex) {
                     log.warn("Elements of 1.19.2 mods could not be added to template pool {}: {}", key.location(), ex.toString());
                 }
             }
+        }
+    }
+
+    /**
+     * Brings the list the game chooses from ({@code templates}, an element once per weight) to the new weights. Only elements whose weight changed are
+     * touched: other mods add to or take from this list alone, which the weighted list does not show.
+     */
+    private static void carryOver(Map<StructurePoolElement, Integer> before, List<Pair<StructurePoolElement, Integer>> now, List<StructurePoolElement> templates) {
+        Map<StructurePoolElement, Integer> change = new java.util.IdentityHashMap<>();
+        List<StructurePoolElement> order = new java.util.ArrayList<>(); // elements that are new or weigh more, as they stand in the pool
+        for (var entry : now) {
+            if (change.merge(entry.getFirst(), entry.getSecond(), Integer::sum) == (int) entry.getSecond()) order.add(entry.getFirst());
+        }
+        before.forEach((element, weight) -> change.merge(element, -weight, Integer::sum));
+        for (int k = templates.size() - 1; k >= 0; k--) {
+            Integer left = change.get(templates.get(k));
+            if (left == null || left >= 0) continue;
+            change.put(templates.remove(k), left + 1);
+        }
+        for (StructurePoolElement element : order) {
+            int more = change.getOrDefault(element, 0);
+            if (more <= 0) continue;
+            change.put(element, 0);
+            int last = templates.size() - 1;
+            while (last >= 0 && templates.get(last) != element) last--;
+            templates.addAll(last < 0 ? templates.size() : last + 1, Collections.nCopies(more, element));
         }
     }
 
