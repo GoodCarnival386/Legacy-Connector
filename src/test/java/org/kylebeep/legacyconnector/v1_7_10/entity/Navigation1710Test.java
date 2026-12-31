@@ -137,6 +137,10 @@ class Navigation1710Test {
             var firm = low(legacyconnector.v1_7_10.net.minecraft.block.material.Material.iron);
             var water = Blocks.WATER.defaultBlockState();
             var stone = Blocks.STONE.defaultBlockState();
+            var mob = Allocated.of(Walker.class);
+            var cells = under(mob, loose, firm, water, stone);
+            assertEquals(List.of(PathType.OPEN, PathType.BLOCKED, PathType.WATER, PathType.BLOCKED), List.of(cells.getPathTypeFromState(0, 99, 0),
+                    cells.getPathTypeFromState(0, 99, 1), cells.getPathTypeFromState(1, 99, 0), cells.getPathTypeFromState(1, 99, 1)));
             assertEquals(false, standsOn(loose, water, stone, stone), "free, then water");
             assertEquals(true, standsOn(firm, water, stone, stone), "ground first");
             assertEquals(true, standsOn(loose, stone, water, stone), "free, then ground");
@@ -152,16 +156,28 @@ class Navigation1710Test {
         return state;
     }
 
-    /** The four cells under the mob in the order 1.7.10 looked at them; the mob avoids water. */
-    private static boolean standsOn(net.minecraft.world.level.block.state.BlockState... under) throws ReflectiveOperationException {
+    /** The four cells under the mob in the order 1.7.10 looked at them. Water is told by its tag in the game, and a unit test has no tags. */
+    private static PathfindingContext under(Walker mob, net.minecraft.world.level.block.state.BlockState... under) throws ReflectiveOperationException {
         var at = new java.util.HashMap<BlockPos, net.minecraft.world.level.block.state.BlockState>();
         for (int i = 0; i < 4; i++) at.put(new BlockPos(i / 2, 99, i % 2), under[i]);
+        var level = org.kylebeep.legacyconnector.BlocksLevel.of(at);
+        return new PathfindingContext(level, mob) {
+            @Override
+            public PathType getPathTypeFromState(int x, int y, int z) {
+                PathType type = super.getPathTypeFromState(x, y, z);
+                return level.getBlockState(new BlockPos(x, y, z)).is(Blocks.WATER) ? PathType.WATER : type;
+            }
+        };
+    }
+
+    /** Whether a mob of two blocks that avoids water may stand there. */
+    private static boolean standsOn(net.minecraft.world.level.block.state.BlockState... under) throws ReflectiveOperationException {
         var mob = Allocated.of(Walker.class);
         mob.avoidsWater = true;
         var search = new Navigation1710.Walk();
         search.mob = mob;
         for (var size : List.of("entityWidth", "entityDepth", "entityHeight")) Allocated.set(search, NodeEvaluator.class, size, 2);
-        return mob.getPathfindingMalus(search.getPathTypeOfMob(new PathfindingContext(org.kylebeep.legacyconnector.BlocksLevel.of(at), mob), 0, 100, 0, mob)) >= 0.0F;
+        return mob.getPathfindingMalus(search.getPathTypeOfMob(under(mob, under), 0, 100, 0, mob)) >= 0.0F;
     }
 
     @Test
