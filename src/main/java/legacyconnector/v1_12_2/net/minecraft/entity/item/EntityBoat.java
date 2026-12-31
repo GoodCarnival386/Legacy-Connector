@@ -553,6 +553,7 @@ public class EntityBoat extends Entity {
     public void setBoatType(Type type) {
         if (type == null) return;
         var b = mcc$boat();
+        if (b != null && type == getBoatType()) return; // a boat of a wood 1.12.2 did not know reads as one it did
         if (b != null) b.setVariant(type.mcc$modern());
         else getDataManager().set(BOAT_TYPE, type.ordinal());
     }

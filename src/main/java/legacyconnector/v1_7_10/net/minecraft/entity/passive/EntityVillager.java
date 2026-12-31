@@ -374,8 +374,11 @@ public class EntityVillager extends EntityAgeable implements legacyconnector.v1_
             if (mcc$own()) dataWatcher.updateObject(16, Integer.valueOf(id));
             return;
         }
+        // a new villager is a farmer unless told otherwise; one of the game's without work reads as one, and stays without when told the number it reads as
+        if (v.getVillagerData().getProfession() == net.minecraft.world.entity.npc.VillagerProfession.NONE
+                && org.kylebeep.legacyconnector.core.EntityKinds.unspawned(v)) mcc$employ(v, id);
         // a number no profession has stays in the watcher, as in 1.7.10
-        if (!mcc$employ(v, id)) dataWatcher.updateObject(16, Integer.valueOf(id));
+        dataWatcher.updateObject(16, Integer.valueOf(id));
     }
 
     /** Gives one of the game's villagers the profession of a 1.7.10 number; false when none has it. */

@@ -590,7 +590,7 @@ public class EntityHorse extends EntityAnimal implements legacyconnector.v1_7_10
     public void setHorseArmorStack(ItemStack armor) {
         var h = mcc$horse();
         if (h != null) {
-            h.setItemSlot(net.minecraft.world.entity.EquipmentSlot.BODY, armor == null ? net.minecraft.world.item.ItemStack.EMPTY : ItemStack.mcc$toModern(armor));
+            h.setBodyArmorItem(armor == null ? net.minecraft.world.item.ItemStack.EMPTY : ItemStack.mcc$toModern(armor)); // dropped with its chest
         } else {
             int type = armor == null || armor.getItem() == null ? 0 : armor.getItem() == Items.iron_horse_armor ? 1 : armor.getItem() == Items.golden_horse_armor ? 2
                     : armor.getItem() == Items.diamond_horse_armor ? 3 : 0;
@@ -605,14 +605,6 @@ public class EntityHorse extends EntityAnimal implements legacyconnector.v1_7_10
 
     /** The armor worn: 0 none, 1 iron, 2 gold, 3 diamond. */
     public int func_110241_cb() {
-        var h = mcc$horse();
-        if (h != null) {
-            var armor = h.getBodyArmorItem().getItem();
-            if (armor == net.minecraft.world.item.Items.IRON_HORSE_ARMOR) return 1;
-            if (armor == net.minecraft.world.item.Items.GOLDEN_HORSE_ARMOR) return 2;
-            if (armor == net.minecraft.world.item.Items.DIAMOND_HORSE_ARMOR) return 3;
-            return 0;
-        }
         return dataWatcher.getWatchableObjectInt(22);
     }
 

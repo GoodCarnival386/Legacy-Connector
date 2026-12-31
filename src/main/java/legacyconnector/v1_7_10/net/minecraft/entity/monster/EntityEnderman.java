@@ -111,6 +111,7 @@ public class EntityEnderman extends EntityMob {
     public void setCarriedBlock(Block block) {
         var e = mcc$enderman();
         if (e != null) {
+            if (e.getCarriedBlock() != null && block == getCarriedBlock()) return; // with the metadata it has
             // the metadata may have been set first: 1.7.10 kept the two apart
             int meta = e.getCarriedBlock() == null ? dataWatcher.getWatchableObjectByte(17) & 255 : 0;
             e.setCarriedBlock(block == null || block == legacyconnector.v1_7_10.net.minecraft.init.Blocks.air ? null
