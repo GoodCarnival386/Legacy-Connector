@@ -8,7 +8,6 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.HashSet;
-import java.util.Map;
 import java.util.Set;
 import legacyconnector.v1_7_10.net.minecraft.init.Blocks;
 import legacyconnector.v1_7_10.net.minecraft.world.World;
@@ -53,7 +52,7 @@ class LeavingChunk1710Test {
 
     @BeforeEach
     void aMachineInAChunk() throws Exception {
-        var level = BlocksLevel.of(Map.of()).withServer();
+        var level = BlocksLevel.of(LeavingChunk.blocks(X, Z)).withServer();
         Allocated.set(level.getServer(), net.minecraft.server.MinecraftServer.class, "running", true);
         chunks = LeavingChunk.of(level);
         var host = new LegacyBlockEntity(new BlockPos(X, Y, Z), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
@@ -105,6 +104,12 @@ class LeavingChunk1710Test {
         assertEquals(there, world.checkChunksExist(X, Y, Z, X, Y, Z), "checkChunksExist, " + when);
         assertEquals(there ? 41 : 0, world.getHeightValue(X, Z), "getHeightValue, " + when);
         assertFalse(world.chunkExists(CX + 1, CZ), "the next chunk, " + when);
+        var up = legacyconnector.v1_7_10.net.minecraftforge.common.util.ForgeDirection.UP;
+        assertEquals(there, world.isSideSolid(X, Y, Z, up, false), "isSideSolid, " + when);
+        assertEquals(!there, world.isSideSolid(X, 50, Z, up, true), "isSideSolid of air, " + when);
+        assertEquals(there, world.isBlockNormalCubeDefault(X, Y, Z, false), "isBlockNormalCubeDefault, " + when);
+        assertEquals(there, world.isBlockFullCube(X, Y, Z), "isBlockFullCube, " + when);
+        assertEquals(there ? 15 : 0, world.isBlockProvidingPowerTo(CX * 16 + 9, 41, CZ * 16 + 9, 1), "isBlockProvidingPowerTo, " + when);
     }
 
     /** The game saves the chunk when it lets go of it, if it is marked, and marks it itself only while it hands it out. */

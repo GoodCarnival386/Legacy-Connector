@@ -1239,7 +1239,9 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
 
     /** What a read at the place may ask: this world's level, the live land where a mod kept a finished generation region, or null where nothing can be read. */
     private net.minecraft.world.level.LevelReader mcc$land(BlockPos p) {
-        return mcc$readable(p) ? lvl() : lvl() instanceof net.minecraft.server.level.WorldGenRegion region ? org.kylebeep.legacyconnector.core.worldgen.KeptLand.over(region, p.getX() >> 4, p.getZ() >> 4) : null;
+        if (mcc$readable(p)) return lvl();
+        return lvl() instanceof net.minecraft.server.level.WorldGenRegion region ? org.kylebeep.legacyconnector.core.worldgen.KeptLand.over(region, p.getX() >> 4, p.getZ() >> 4)
+                : org.kylebeep.legacyconnector.core.worldgen.KeptLand.leaving(lvl(), p.getX() >> 4, p.getZ() >> 4);
     }
 
     /** {@link #mcc$hasChunkAt} for a read that loaded the chunk in 1.7.10; {@code blockExists} and its like only look. */

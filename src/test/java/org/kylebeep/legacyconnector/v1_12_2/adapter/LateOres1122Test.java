@@ -85,6 +85,7 @@ class LateOres1122Test {
         theModIsTold();
         tick(mod::tick);
         int ores = chunks.count(Blocks.COAL_ORE);
+        assertTrue(ores > 0);
         tick(mod::tick);
         chunks.isNeeded();
         tick(mod::tick);
@@ -123,6 +124,7 @@ class LateOres1122Test {
         assertTrue(world.isAirBlock(new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(X, 30, Z)), "outside a tick callback");
         tick(() -> {
             assertFalse(world.isAirBlock(new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(X, 30, Z)));
+            assertTrue(world.isSideSolid(new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(X, 30, Z), legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.UP, false));
             assertEquals(41, world.getHeight(X, Z));
             assertFalse(((ChunkProviderServer) world.getChunkProvider()).chunkExists(CX, CZ));
             assertFalse(world.isBlockLoaded(new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(X, 30, Z)));
