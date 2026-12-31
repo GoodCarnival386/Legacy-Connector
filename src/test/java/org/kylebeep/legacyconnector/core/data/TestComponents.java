@@ -32,20 +32,15 @@ public final class TestComponents {
         bind(CompatComponents.FORGE_CAPS, FORGE_CAPS_STAND_IN);
     }
 
-    /** The same, and registers it: for a test that has the game save a stack. */
+    /** The same, and registers it: for a test that has the game save a stack, and for code that asks a type for its name. */
     public static synchronized void registerForgeCaps() {
         bindForgeCaps();
-        register("forge_caps", CompatComponents.FORGE_CAPS.get());
+        register(CompatComponents.FORGE_CAPS, FORGE_CAPS_STAND_IN);
     }
 
     /** Binds {@link CompatComponents#FORGE_CAPS_1122} unless something bound it already. */
     public static synchronized void bindForgeCaps1122() {
         bind(CompatComponents.FORGE_CAPS_1122, FORGE_CAPS_1122_STAND_IN);
-    }
-
-    /** Registers {@link CompatComponents#FORGE_CAPS} under its name too, for code that asks a type for it. */
-    public static synchronized void registerForgeCaps() {
-        register(CompatComponents.FORGE_CAPS, FORGE_CAPS_STAND_IN);
     }
 
     /** Registers the component unless it is; {@code type} stands in when nothing bound it yet. */
