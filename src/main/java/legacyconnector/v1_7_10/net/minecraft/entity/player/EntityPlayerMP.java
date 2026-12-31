@@ -51,7 +51,7 @@ public class EntityPlayerMP extends EntityPlayer implements legacyconnector.v1_7
 
     /**
      * A server player no client is connected to, as mods built with {@code new EntityPlayerMP(server, world, profile,
-     * new ItemInWorldManager(world))} (Thaumcraft reading offline research): backed by NeoForge's fake player.
+     * new ItemInWorldManager(world))} (Thaumcraft reading offline research): one of its own each time, which can be hurt and die.
      */
     public EntityPlayerMP(MinecraftServer server, WorldServer world, com.mojang.authlib.GameProfile profile,
             legacyconnector.v1_7_10.net.minecraft.server.management.ItemInWorldManager manager) {
@@ -59,10 +59,10 @@ public class EntityPlayerMP extends EntityPlayer implements legacyconnector.v1_7
         mcc$madeByMod();
     }
 
-    /** The server player a coremod's class swap is constructing this class as a view of, else NeoForge's fake player of the profile. */
+    /** The server player a coremod's class swap is constructing this class as a view of, else a new player of the profile. */
     private static ServerPlayer mcc$boundOrFake(WorldServer world, com.mojang.authlib.GameProfile profile) {
         if (org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.takeViewBinding() instanceof ServerPlayer bound) return bound;
-        return org.kylebeep.legacyconnector.core.LegacyFakePlayers.get((net.minecraft.server.level.ServerLevel) world.mcc$fullLevel(), profile);
+        return org.kylebeep.legacyconnector.core.LegacyFakePlayers.own((net.minecraft.server.level.ServerLevel) world.mcc$fullLevel(), profile);
     }
 
     /** 1.6.4 shape {@code new EntityPlayerMP(server, world, name, manager)}: an offline profile of that name. */

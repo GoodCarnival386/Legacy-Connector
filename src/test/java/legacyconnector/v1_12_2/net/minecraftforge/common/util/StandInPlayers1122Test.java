@@ -9,6 +9,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayerMP;
 import legacyconnector.v1_12_2.net.minecraft.world.WorldServer;
 import legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge;
 import legacyconnector.v1_12_2.net.minecraftforge.event.entity.EntityEvent;
@@ -67,5 +68,50 @@ class StandInPlayers1122Test {
         var made = new FakePlayer((WorldServer) org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122.wrap(level), profile);
         assertEquals(1, listener.seen.size());
         assertSame(made, listener.seen.get(0));
+    }
+
+    private static Object making(Object now) throws ReflectiveOperationException {
+        var field = LegacyFakePlayers.class.getDeclaredField("making");
+        field.setAccessible(true);
+        Object before = field.get(null);
+        field.set(null, now);
+        return before;
+    }
+
+    private net.neoforged.neoforge.common.util.FakePlayer modern(Class<? extends net.neoforged.neoforge.common.util.FakePlayer> type) throws ReflectiveOperationException {
+        var modern = Allocated.of(type);
+        Allocated.set(modern, net.minecraft.world.entity.Entity.class, "level", level);
+        Allocated.set(modern, net.minecraft.world.entity.player.Player.class, "inventory", new net.minecraft.world.entity.player.Inventory(modern));
+        Allocated.set(modern, net.minecraft.world.entity.player.Player.class, "foodData", new net.minecraft.world.food.FoodData());
+        Allocated.set(modern, net.minecraft.server.level.ServerPlayer.class, "server", level.getServer());
+        return modern;
+    }
+
+    private java.util.function.BiFunction<net.minecraft.server.level.ServerLevel, GameProfile, net.neoforged.neoforge.common.util.FakePlayer> own() {
+        return (l, p) -> {
+            try {
+                return modern(LegacyFakePlayers.Own.class);
+            } catch (ReflectiveOperationException e) {
+                throw new AssertionError(e);
+            }
+        };
+    }
+
+    private WorldServer world() {
+        return (WorldServer) org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122.wrap(level);
+    }
+
+    @Test
+    void aServerPlayerIsOneOfItsOwn() throws Exception {
+        Object before = making(own());
+        try {
+            var one = new EntityPlayerMP(null, world(), profile, null);
+            var two = new EntityPlayerMP(null, world(), profile, null);
+            org.junit.jupiter.api.Assertions.assertNotSame(one.mcc$entity, two.mcc$entity);
+            assertSame(one, org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.wrap(one.mcc$entity));
+            assertSame(two, org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.existing(two.mcc$entity));
+        } finally {
+            making(before);
+        }
     }
 }

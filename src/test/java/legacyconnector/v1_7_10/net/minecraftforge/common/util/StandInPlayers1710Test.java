@@ -72,10 +72,46 @@ class StandInPlayers1710Test {
     }
 
     @Test
-    void aServerPlayer() {
-        var made = new EntityPlayerMP(null, (WorldServer) legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(level), profile, null);
-        assertEquals(1, listener.seen.size());
-        assertSame(made, listener.seen.get(0));
+    void aServerPlayer() throws Exception {
+        Object before = making(own());
+        try {
+            var made = new EntityPlayerMP(null, (WorldServer) legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(level), profile, null);
+            assertEquals(1, listener.seen.size());
+            assertSame(made, listener.seen.get(0));
+            var two = new EntityPlayerMP(null, (WorldServer) legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(level), profile, null);
+            org.junit.jupiter.api.Assertions.assertNotSame(made.mcc$entity, two.mcc$entity);
+            assertSame(made, org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(made.mcc$entity));
+            assertSame(two, org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.existing(two.mcc$entity));
+        } finally {
+            making(before);
+        }
+    }
+
+    private static Object making(Object now) throws ReflectiveOperationException {
+        var field = LegacyFakePlayers.class.getDeclaredField("making");
+        field.setAccessible(true);
+        Object before = field.get(null);
+        field.set(null, now);
+        return before;
+    }
+
+    private net.neoforged.neoforge.common.util.FakePlayer modern(Class<? extends net.neoforged.neoforge.common.util.FakePlayer> type) throws ReflectiveOperationException {
+        var modern = Allocated.of(type);
+        Allocated.set(modern, net.minecraft.world.entity.Entity.class, "level", level);
+        Allocated.set(modern, net.minecraft.world.entity.player.Player.class, "inventory", new net.minecraft.world.entity.player.Inventory(modern));
+        Allocated.set(modern, net.minecraft.world.entity.player.Player.class, "foodData", new net.minecraft.world.food.FoodData());
+        Allocated.set(modern, net.minecraft.server.level.ServerPlayer.class, "server", level.getServer());
+        return modern;
+    }
+
+    private java.util.function.BiFunction<net.minecraft.server.level.ServerLevel, GameProfile, net.neoforged.neoforge.common.util.FakePlayer> own() {
+        return (l, p) -> {
+            try {
+                return modern(LegacyFakePlayers.Own.class);
+            } catch (ReflectiveOperationException e) {
+                throw new AssertionError(e);
+            }
+        };
     }
 
     @Test
