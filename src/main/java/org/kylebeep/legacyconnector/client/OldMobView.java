@@ -5,6 +5,7 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.Animal;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
@@ -70,7 +71,13 @@ public final class OldMobView {
     }
 
     static float yaw(Entity entity, boolean headOfAnimals, float partial) {
-        if (headOfAnimals && entity instanceof Animal animal) return Mth.lerp(partial, animal.yHeadRotO, animal.yHeadRot);
+        if (headOfAnimals && entity instanceof LivingEntity living && isAnimal(entity)) return Mth.lerp(partial, living.yHeadRotO, living.yHeadRot);
         return Mth.lerp(partial, entity.yRotO, entity.getYRot());
+    }
+
+    /** 1.12.2 asked for its EntityAnimal; a mod's own one stands in the world as a mob of the layer. */
+    private static boolean isAnimal(Entity entity) {
+        return entity instanceof Animal || entity instanceof org.kylebeep.legacyconnector.v1_12_2.entity.Host1122 host
+                && host.mcc$legacy() instanceof legacyconnector.v1_12_2.net.minecraft.entity.passive.EntityAnimal;
     }
 }
