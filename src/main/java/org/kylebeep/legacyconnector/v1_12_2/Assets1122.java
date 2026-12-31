@@ -471,6 +471,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             }
         }
         itemFallbackModels(out);
+        if (clientPack) VanillaLooks1122.write(out);
         LOG.info("[LegacyConnector/Perf] 1.12.2 assets: item models {} ms, blockstates {} ms", itemsMs, (System.nanoTime() - t0) / 1_000_000 - itemsMs);
         grantStateModels();
         stateModels = Map.copyOf(STATE_MODELS_BUILDING);
