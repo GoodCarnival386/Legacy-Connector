@@ -72,10 +72,13 @@ public final class ItemCallbacks1122 {
     final boolean lifespan;
     final boolean readDamage;
     final boolean writeDamage;
+    /** An item of a 1.8 mod: there {@code InventoryPlayer.decrementAnimations} ticked the main inventory only; 1.9 brought the armour and the offhand. */
+    boolean mainSlotsOnly;
     private int failures;
 
     ItemCallbacks1122(Item legacy) {
         this.legacy = legacy;
+        mainSlotsOnly = org.kylebeep.legacyconnector.util.LegacyCallers.sourceVersion(legacy.getClass()).startsWith("1.8");
         Class<?> S = ItemStack.class, W = World.class, P = EntityPlayer.class, L = EntityLivingBase.class, H = EnumHand.class, F = EnumFacing.class,
                 B = BlockPos.class, f = float.class;
         rightClick = o("onItemRightClick", W, P, H);
@@ -494,12 +497,11 @@ public final class ItemCallbacks1122 {
     }
 
     void update(net.minecraft.world.item.ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
+        if (mainSlotsOnly && entity instanceof Player player && slot >= player.getInventory().items.size()) return;
         try {
             ItemStack view = tickView(stack, entity, slot);
-            // 1.12.2's inventory counted inside each list: worn armour is 0 to 3, the off hand 0
-            int own = entity instanceof Player player ? org.kylebeep.legacyconnector.core.InventorySlots.inList(player.getInventory(), stack, slot) : slot;
-            if (own != slot) selected = own == ((Player) entity).getInventory().selected;
-            legacy.onUpdate(view, world(level), EntityBridge1122.wrap(entity), own, selected);
+            legacy.onUpdate(view, world(level), EntityBridge1122.wrap(entity), org.kylebeep.legacyconnector.core.CompartmentSlots.slot(stack, entity, slot),
+                    org.kylebeep.legacyconnector.core.CompartmentSlots.selected(stack, entity, slot, selected));
             if (legacy instanceof legacyconnector.v1_12_2.net.minecraft.item.ItemMapBase map && entity instanceof net.minecraft.server.level.ServerPlayer holder) {
                 org.kylebeep.legacyconnector.v1_12_2.bridge.Maps1122.send(map, view, world(level), holder);
             }

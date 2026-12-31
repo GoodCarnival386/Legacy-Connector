@@ -141,6 +141,12 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
         }
 
         private OfBlocks chunk;
+        private java.util.List<BlockPos> changed;
+
+        @Override
+        public void blockChanged(BlockPos pos) {
+            if (changed != null) changed.add(pos.immutable());
+        }
 
         @Override
         public net.minecraft.server.level.ChunkHolder getVisibleChunkIfPresent(long pos) {
@@ -204,6 +210,11 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
     @Override
     public net.minecraft.server.level.ServerChunkCache getChunkSource() {
         return chunks != null ? chunks : super.getChunkSource(); // a test may set its own
+    }
+
+    /** The positions the clients are told of from now on (see {@link #withServer}). */
+    public java.util.List<BlockPos> changes() {
+        return ((Chunks) chunks).changed = new java.util.ArrayList<>();
     }
 
     /** The list of portals and the builder of new ones, for tests that need them. */

@@ -47,7 +47,8 @@ public final class Mc1201Tables {
      */
     /** {@code also}: a second type the class must extend, whose own chain must not implement the method either (null: none); see mc-defaults.tsv. */
     /** {@code superHelper}: the helper of a super call, when {@code helper} first looks for the class's own old form, which made that call (null: the same; {@code none}: such a call stays). */
-    record Default(String owner, String name, String desc, String helper, String requires, String also, String superHelper) {}
+    /** {@code except}: a game class whose old body of the method the layer's mixin brings back (null: none): the classes below it inherit that, and their super calls reach it. */
+    record Default(String owner, String name, String desc, String helper, String requires, String also, String superHelper, String except) {}
 
     final Map<String, String> classes = new HashMap<>();
     /** key: owner.name+desc (desc "*" for any) to the new name. */
@@ -355,7 +356,7 @@ public final class Mc1201Tables {
         }
         for (String[] f : rows(stage, "mc-defaults.tsv", 4)) {
             t.defaults.add(new Default(f[0], f[1], f[2], f[3], f.length > 4 && !f[4].equals("-") ? f[4] : null, f.length > 5 && !f[5].equals("-") ? f[5] : null,
-                    f.length > 6 && !f[6].equals("-") ? f[6] : null));
+                    f.length > 6 && !f[6].equals("-") ? f[6] : null, f.length > 7 && !f[7].equals("-") ? f[7] : null));
         }
         return t;
     }

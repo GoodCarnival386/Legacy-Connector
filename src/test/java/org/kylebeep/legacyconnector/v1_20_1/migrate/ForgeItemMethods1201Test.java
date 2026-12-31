@@ -20,10 +20,11 @@ import org.kylebeep.legacyconnector.GameForTests;
 
 /** Forge item methods 1.21.1 lacks, found by their signature on a hosted item: the per-slot inventory tick and the default tooltip hide flags. */
 class ForgeItemMethods1201Test {
-    private static Item both;
+    private static Item both, worn;
 
     public static class BothTicks extends Item {
         static int slot = -1;
+        static int armorTicks;
 
         BothTicks() {
             super(new Properties());
@@ -34,6 +35,10 @@ class ForgeItemMethods1201Test {
 
         public void onInventoryTick(ItemStack stack, Level level, Player player, int slot, int selected) {
             BothTicks.slot = slot;
+        }
+
+        public void onArmorTick(ItemStack stack, Level level, Player player) {
+            armorTicks++;
         }
 
         public int getDefaultTooltipHideFlags(ItemStack stack) {
@@ -47,8 +52,49 @@ class ForgeItemMethods1201Test {
         if (BuiltInRegistries.ITEM instanceof net.minecraft.core.MappedRegistry<?> r) r.unfreeze();
         MigrateContext.remember(net.minecraft.core.HolderLookup.Provider.create(java.util.stream.Stream.of(BuiltInRegistries.ITEM.asLookup(),
                 BuiltInRegistries.DATA_COMPONENT_TYPE.asLookup())));
-        ShareTags1201.hosted = c -> c == BothTicks.class;
+        ShareTags1201.hosted = c -> c == BothTicks.class || c == WornOnly.class;
         both = Registry.register(BuiltInRegistries.ITEM, ResourceLocation.fromNamespaceAndPath("itemmethods", "both"), new BothTicks());
+        worn = Registry.register(BuiltInRegistries.ITEM, ResourceLocation.fromNamespaceAndPath("itemmethods", "worn"), new WornOnly());
+    }
+
+    public static class WornOnly extends Item {
+        static int ticks;
+
+        WornOnly() {
+            super(new Properties());
+        }
+
+        @Override
+        public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {}
+
+        public void onArmorTick(ItemStack stack, Level level, Player player) {
+            ticks++;
+        }
+    }
+
+    /** Forge's armour tick: once a tick for a worn piece, also of a class with an inventoryTick of its own, and not for a carried one. */
+    @Test
+    void wornPiecesGetTheirArmourTick() throws ReflectiveOperationException {
+        GameForTests.living();
+        var player = org.kylebeep.legacyconnector.AServerPlayer.source(org.kylebeep.legacyconnector.BlocksLevel.of(java.util.Map.of()));
+        player.getInventory().setItem(4, new ItemStack(worn));
+        player.getInventory().setItem(40, new ItemStack(worn));
+        InventoryTicks1201.tick(player);
+        assertEquals(0, WornOnly.ticks);
+        for (int slot = 36; slot < 40; slot++) player.getInventory().setItem(slot, new ItemStack(worn));
+        InventoryTicks1201.tick(player);
+        assertEquals(4, WornOnly.ticks);
+        // an own onInventoryTick took the place of Forge's default, which asked onArmorTick; its super call is that default
+        player.getInventory().setItem(38, new ItemStack(both));
+        InventoryTicks1201.tick(player);
+        assertEquals(7, WornOnly.ticks);
+        assertEquals(0, BothTicks.armorTicks);
+        InventoryTicks1201.superOnInventoryTick(both, player.getInventory().getItem(38), player.level(), player, 38, 0);
+        assertEquals(1, BothTicks.armorTicks);
+        InventoryTicks1201.superOnInventoryTick(both, player.getInventory().getItem(38), player.level(), player, 3, 0);
+        assertEquals(1, BothTicks.armorTicks);
+        InventoryTicks1201.onArmorTick(new ItemStack(worn), player.level(), player);
+        assertEquals(8, WornOnly.ticks);
     }
 
     @Test
