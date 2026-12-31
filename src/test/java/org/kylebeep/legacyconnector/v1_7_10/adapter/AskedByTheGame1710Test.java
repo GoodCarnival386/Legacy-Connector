@@ -58,6 +58,26 @@ class AskedByTheGame1710Test {
         assertFalse(org.kylebeep.legacyconnector.core.FluidProof.refuses(LegacyBlockAdapter.create(new Asked1710.Plain()).block().defaultBlockState()));
     }
 
+    /** BlockDynamicLiquid.func_149807_p asked the material alone: a collision box of the mod's own keeps no water out. */
+    @Test
+    void waterFlowsIntoALooseBlockWithABox() {
+        var carpet = state(new Asked1710.Boxed(legacyconnector.v1_7_10.net.minecraft.block.material.Material.circuits));
+        assertFalse(carpet.getCollisionShape(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, BlockPos.ZERO).isEmpty(), "it still stops an entity");
+        assertFalse(carpet.blocksMotion());
+        assertTrue(carpet.canBeReplaced(net.minecraft.world.level.material.Fluids.WATER));
+        var iron = state(new Asked1710.Boxed(legacyconnector.v1_7_10.net.minecraft.block.material.Material.iron));
+        assertTrue(iron.blocksMotion());
+        assertFalse(iron.canBeReplaced(net.minecraft.world.level.material.Fluids.WATER));
+        var plant = state(new Asked1710.Boxed(legacyconnector.v1_7_10.net.minecraft.block.material.Material.water));
+        assertFalse(plant.canBeReplaced(net.minecraft.world.level.material.Fluids.WATER), "a plant that stands in water stays");
+    }
+
+    private static net.minecraft.world.level.block.state.BlockState state(legacyconnector.v1_7_10.net.minecraft.block.Block block) {
+        var state = LegacyBlockAdapter.create(block).block().defaultBlockState();
+        state.initCache();
+        return state;
+    }
+
     @Test
     void theClientTellsTheItemAfterTheBlockWent() throws Exception {
         var registry = RegistryAsItWas.open(BuiltInRegistries.ITEM);
