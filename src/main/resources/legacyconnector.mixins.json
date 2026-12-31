@@ -864,6 +864,7 @@
     "HttpTextureHookRender1122bMixin",
     "ItemInHandRendererHookRender1122bMixin",
     "ItemInHandRendererCustomUseAction1122Mixin",
+    "ItemInHandRendererModBowMixin",
     "ItemInHandRendererStackSwapMixin",
     "MultiPlayerGameModeHookRender1122bMixin",
     "RenderSystemHookRender1122bMixin",
