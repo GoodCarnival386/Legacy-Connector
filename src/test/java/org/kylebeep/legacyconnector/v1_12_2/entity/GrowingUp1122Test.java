@@ -32,17 +32,18 @@ class GrowingUp1122Test {
     @Test
     void itIsToldOnce() throws ReflectiveOperationException {
         var calf = HostedMob1122.of(Calf.class);
+        HostedMob1122.host(calf).still = true;
         calf.setGrowingAge(-2);
-        calf.mcc$growTick();
+        calf.onLivingUpdate();
         assertEquals(-1, calf.getGrowingAge());
         assertEquals(0, calf.grown);
-        calf.mcc$growTick();
+        calf.onLivingUpdate();
         assertEquals(1, calf.grown);
-        calf.mcc$growTick();
+        calf.onLivingUpdate();
         assertEquals(1, calf.grown);
         calf.setGrowingAge(2);
-        calf.mcc$growTick();
-        calf.mcc$growTick();
+        calf.onLivingUpdate();
+        calf.onLivingUpdate();
         assertEquals(0, calf.getGrowingAge());
         assertEquals(1, calf.grown, "the wait after breeding ends without it");
     }

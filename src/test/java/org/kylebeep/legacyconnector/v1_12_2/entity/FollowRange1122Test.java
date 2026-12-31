@@ -7,7 +7,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.kylebeep.legacyconnector.GameForTests;
 
-/** A mod's mob sees 16 blocks far unless it says otherwise, also before it is in a world. */
+/** A mod's mob sees 16 blocks far unless it says otherwise, also before it is in a world (a hosted one has it from its type). */
 class FollowRange1122Test {
     @BeforeAll
     static void boot() {
@@ -23,8 +23,7 @@ class FollowRange1122Test {
     }
 
     @Test
-    void sixteen() throws ReflectiveOperationException {
-        assertEquals(16.0, HostedMob1122.of(Plain.class).getEntityAttribute(SharedMonsterAttributes.FOLLOW_RANGE).getBaseValue());
+    void sixteenBeforeItIsInAWorld() {
         assertEquals(16.0, new Plain(null).getEntityAttribute(SharedMonsterAttributes.FOLLOW_RANGE).getBaseValue());
     }
 }

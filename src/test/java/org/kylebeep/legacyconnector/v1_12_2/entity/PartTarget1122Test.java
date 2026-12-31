@@ -50,13 +50,18 @@ class PartTarget1122Test {
 
     @Test
     void aPartIsReachedThroughItsBox() throws ReflectiveOperationException {
-        var mob = HostedMob1122.in(Long.class, BlocksLevel.of(Map.of()).withWorldData());
-        assertSame(HostedMob1122.host(mob), mob.mcc$target());
+        var level = BlocksLevel.of(Map.of()).withWorldData();
+        var mob = HostedMob1122.in(Long.class, level);
         var boxes = HostedMob1122.host(mob).getParts();
         assertEquals(2, boxes.length);
-        assertSame(boxes[0], mob.head.mcc$target());
-        assertSame(boxes[1], mob.tail.mcc$target());
-        assertSame(mob.tail, ((LegacyPartEntity) mob.tail.mcc$target()).legacy());
+        var player = org.kylebeep.legacyconnector.RecordingPlayer.in(level, net.minecraft.world.phys.Vec3.ZERO);
+        var old = (legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer) org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.wrap(player);
+        old.attackTargetEntityWithCurrentItem(mob.head);
+        old.attackTargetEntityWithCurrentItem(mob);
+        old.interactOn(mob.tail, legacyconnector.v1_12_2.net.minecraft.util.EnumHand.MAIN_HAND);
+        assertEquals(java.util.List.of(boxes[0], HostedMob1122.host(mob)), player.attacked);
+        assertEquals(java.util.List.of(boxes[1]), player.used);
+        assertSame(mob.tail, ((LegacyPartEntity) boxes[1]).legacy());
         assertEquals(boxes[1].getId(), mob.tail.getEntityId());
     }
 }

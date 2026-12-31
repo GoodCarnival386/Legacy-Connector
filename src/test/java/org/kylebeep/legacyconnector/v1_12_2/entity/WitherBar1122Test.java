@@ -30,6 +30,25 @@ class WitherBar1122Test {
         }
     }
 
+    /** The field as a mod's reflection reads it: through the accessor when it has one. */
+    private static BossInfoServer bar(EntityWither wither) throws ReflectiveOperationException {
+        for (var m : EntityWither.class.getDeclaredMethods()) if (m.getName().equals("mcc$get$bossInfo")) return (BossInfoServer) m.invoke(null, wither);
+        var field = EntityWither.class.getDeclaredField("bossInfo");
+        field.setAccessible(true);
+        return (BossInfoServer) field.get(wither);
+    }
+
+    private static void bar(EntityWither wither, BossInfoServer bar) throws ReflectiveOperationException {
+        for (var m : EntityWither.class.getDeclaredMethods()) {
+            if (!m.getName().equals("mcc$set$bossInfo")) continue;
+            m.invoke(null, wither, bar);
+            return;
+        }
+        var field = EntityWither.class.getDeclaredField("bossInfo");
+        field.setAccessible(true);
+        field.set(wither, bar);
+    }
+
     private static Object shown(WitherBoss wither) {
         return new ModernField1122(WitherBoss.class, "bossEvent").getObject(wither);
     }
@@ -38,24 +57,33 @@ class WitherBar1122Test {
     void theGamesWitherShowsTheModsBar() throws ReflectiveOperationException {
         var wither = new WitherBoss(EntityType.WITHER, BlocksLevel.of(Map.of()).withWorldData());
         var view = (EntityWither) EntityBridge1122.wrap(wither);
-        var bar = EntityWither.mcc$get$bossInfo(view);
+        var bar = bar(view);
+        assertNotNull(bar, "the game's bar");
         assertSame(shown(wither), bar.mcc$modern());
-        assertSame(bar, EntityWither.mcc$get$bossInfo(view));
+        assertSame(bar, bar(view));
         assertEquals(BossInfo.Color.PURPLE, bar.getColor());
         var own = new BossInfoServer(new TextComponentString("Mine"), BossInfo.Color.GREEN, BossInfo.Overlay.NOTCHED_6);
-        EntityWither.mcc$set$bossInfo(view, own);
+        bar(view, own);
         assertSame(own.mcc$modern(), shown(wither));
-        assertSame(own, EntityWither.mcc$get$bossInfo(view));
+        assertSame(own, bar(view));
+    }
+
+    @Test
+    void theModsBarIsTheOneShown() throws ReflectiveOperationException {
+        var wither = new WitherBoss(EntityType.WITHER, BlocksLevel.of(Map.of()).withWorldData());
+        var own = new BossInfoServer(new TextComponentString("Mine"), BossInfo.Color.GREEN, BossInfo.Overlay.NOTCHED_6);
+        bar((EntityWither) EntityBridge1122.wrap(wither), own);
+        assertSame(own.mcc$modern(), shown(wither));
     }
 
     @Test
     void aModsWitherKeepsItsOwn() throws ReflectiveOperationException {
         var wither = HostedMob1122.of(Own.class);
-        var bar = EntityWither.mcc$get$bossInfo(wither);
+        var bar = bar(wither);
         assertNotNull(bar);
         var own = new BossInfoServer(new TextComponentString("Mine"), BossInfo.Color.GREEN, BossInfo.Overlay.NOTCHED_6);
-        EntityWither.mcc$set$bossInfo(wither, own);
-        assertSame(own, EntityWither.mcc$get$bossInfo(wither));
+        bar(wither, own);
+        assertSame(own, bar(wither));
         wither.setCustomNameTag("Named");
         assertEquals("Named", own.mcc$modern().getName().getString());
     }
