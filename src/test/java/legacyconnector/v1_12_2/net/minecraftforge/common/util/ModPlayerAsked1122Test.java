@@ -42,6 +42,17 @@ class ModPlayerAsked1122Test {
         return (Map<Object, Object>) field.get(null);
     }
 
+    /** The players made for {@code new FakePlayer}: a test has no server to make one in. */
+    private static Object placing(Object now) throws ReflectiveOperationException {
+        var field = LegacyFakePlayers.class.getDeclaredField("placing");
+        field.setAccessible(true);
+        Object before = field.get(null);
+        field.set(null, now);
+        return before;
+    }
+
+    private Object before;
+
     @BeforeEach
     void world() throws Exception {
         GameForTests.boot();
@@ -67,11 +78,14 @@ class ModPlayerAsked1122Test {
         Allocated.set(modern, net.minecraft.world.entity.player.Player.class, "foodData", new net.minecraft.world.food.FoodData());
         Allocated.set(modern, net.minecraft.server.level.ServerPlayer.class, "server", level.getServer());
         players().put(level, new HashMap<>(Map.of(profile, modern)));
+        java.util.function.BiFunction<net.minecraft.server.level.ServerLevel, GameProfile, net.neoforged.neoforge.common.util.FakePlayer> made = (l, p) -> modern;
+        before = placing(made);
     }
 
     @AfterEach
     void forget() throws Exception {
         players().remove(level);
+        placing(before);
     }
 
     private Machine1122.Operator operator() {

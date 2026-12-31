@@ -165,7 +165,7 @@ public final class EntityBridge {
                 && slot.legacyconnector$slot1710() instanceof Entity known) {
             return known;
         }
-        if (modern instanceof org.kylebeep.legacyconnector.core.LegacyFakePlayers.Own own && own.view instanceof Entity mods) return mods;
+        if (modern instanceof org.kylebeep.legacyconnector.core.LegacyFakePlayers.Made own && own.view instanceof Entity mods) return mods;
         Entity view = VIEWS.get(modern);
         if (view != null) {
             remember(modern, view);
@@ -208,7 +208,7 @@ public final class EntityBridge {
 
     /** The view already made for a modern entity, or null (no view is created). */
     public static Entity existing(net.minecraft.world.entity.Entity modern) {
-        if (modern instanceof org.kylebeep.legacyconnector.core.LegacyFakePlayers.Own own && own.view instanceof Entity mods) return mods;
+        if (modern instanceof org.kylebeep.legacyconnector.core.LegacyFakePlayers.Made own && own.view instanceof Entity mods) return mods;
         return knownView(modern);
     }
 
@@ -270,7 +270,7 @@ public final class EntityBridge {
         if (modern instanceof org.kylebeep.legacyconnector.core.LegacyFakePlayers.Made made) {
             made.calls(org.kylebeep.legacyconnector.v1_7_10.entity.PlayerCalls1710.of(legacy));
         }
-        if (modern instanceof org.kylebeep.legacyconnector.core.LegacyFakePlayers.Own own) own.view = legacy;
+        if (modern instanceof org.kylebeep.legacyconnector.core.LegacyFakePlayers.Made own && own.single()) own.view = legacy;
         else if (MAKING.bind(modern, legacy)) remember(modern, legacy);
     }
 

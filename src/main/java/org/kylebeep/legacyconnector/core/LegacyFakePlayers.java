@@ -8,7 +8,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.neoforged.neoforge.common.util.FakePlayer;
 
 /**
- * The fake players legacy mods ask for ({@code FakePlayerFactory.get}, {@code new FakePlayer(world, profile)}), one per level and profile.
+ * The fake players legacy mods ask for: one per level and profile from {@code FakePlayerFactory.get}, one of its own for each
+ * {@code new FakePlayer(world, profile)}, as in Forge (two machines of one profile have their own hands, places and windows).
  *
  * <p>Vanilla's {@code ServerPlayer} constructor places a new player near the world spawn and, in a world with a sky, searches that area for
  * a free spot, loading the chunks there and waiting for them. Legacy mods make fake players during world generation (an NPC whose farming
@@ -39,8 +40,18 @@ public final class LegacyFakePlayers {
     public static FakePlayer get(ServerLevel level, GameProfile profile) {
         synchronized (PLAYERS) {
             // one a mod has ended (setDead) is over: whoever asks for the profile next gets another
-            return PLAYERS.computeIfAbsent(level, l -> new HashMap<>()).compute(profile, (p, now) -> now != null && !now.isRemoved() ? now : placing.apply(level, p));
+            return PLAYERS.computeIfAbsent(level, l -> new HashMap<>()).compute(profile, (p, now) -> {
+                if (now != null && !now.isRemoved()) return now;
+                FakePlayer made = placing.apply(level, p);
+                if (made instanceof Made ours) ours.kept = true;
+                return made;
+            });
         }
+    }
+
+    /** The player behind a {@code new FakePlayer(world, profile)}: another one each time, made without loading a chunk. */
+    public static FakePlayer made(ServerLevel level, GameProfile profile) {
+        return placing.apply(level, profile);
     }
 
     /** How {@link #own} makes one; a test has no server to make it in. */
@@ -59,9 +70,21 @@ public final class LegacyFakePlayers {
     /** A fake player behind the object a mod holds: what a class of the mod's own overrides is asked of that object ({@link PlayerCalls}). */
     public abstract static class Made extends FakePlayer {
         private volatile PlayerCalls calls;
+        /** Whether {@link #get} keeps it for whoever asks for the profile next. */
+        private volatile boolean kept;
+        /**
+         * The mod's object. Nothing removes such a player from the game, so a table of views would keep it and its view for ever; here both go when the
+         * mod lets go of them.
+         */
+        public volatile Object view;
 
         Made(ServerLevel level, GameProfile profile) {
             super(level, profile);
+        }
+
+        /** Whether the player belongs to the one object a mod made and knows it by {@link #view}; a kept one is in the table of views. */
+        public final boolean single() {
+            return !kept;
         }
 
         /** The mod's object behind this player, or null for one of no class of its own. */
@@ -117,11 +140,6 @@ public final class LegacyFakePlayers {
         private static final java.lang.invoke.MethodHandle INVULNERABLE = plain("isInvulnerableTo", boolean.class, net.minecraft.world.damagesource.DamageSource.class),
                 HARM = plain("canHarmPlayer", boolean.class, net.minecraft.world.entity.player.Player.class),
                 DIE = plain("die", void.class, net.minecraft.world.damagesource.DamageSource.class), TICK = plain("tick", void.class);
-        /**
-         * The mod's object. Nothing removes such a player from the game, so a table of views would keep it and its view for ever; here both go when the
-         * mod lets go of them.
-         */
-        public volatile Object view;
 
         Own(ServerLevel level, GameProfile profile) {
             super(level, profile);
