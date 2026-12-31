@@ -39,6 +39,7 @@ class KeptModListTest {
         presentBefore = System.getProperty(PRESENT);
         activeBefore = controllers("activeModList").get(controller());
         listedBefore = controllers("mcc$listed").get(controller());
+        controllers("activeModList").set(controller(), null); // the tests clear the list they get: one made for them, not the one put back afterwards
         before1710 = legacyconnector.v1_7_10.cpw.mods.fml.common.Loader.instance().getLoaderState();
         before1122 = legacyconnector.v1_12_2.net.minecraftforge.fml.common.Loader.instance().getLoaderState();
         state(true);

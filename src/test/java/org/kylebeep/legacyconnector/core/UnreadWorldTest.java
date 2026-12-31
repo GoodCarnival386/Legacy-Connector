@@ -28,6 +28,7 @@ import org.kylebeep.legacyconnector.core.original.OriginalIds;
 import org.kylebeep.legacyconnector.v1_20_1.migrate.MissingMappings1201;
 
 /** The game writes level.dat of a world nobody opened: what it does not know stays as it was. */
+@org.junit.jupiter.api.extension.ExtendWith(org.kylebeep.legacyconnector.NumberTablesReset.class)
 class UnreadWorldTest {
     @TempDir
     Path saves;

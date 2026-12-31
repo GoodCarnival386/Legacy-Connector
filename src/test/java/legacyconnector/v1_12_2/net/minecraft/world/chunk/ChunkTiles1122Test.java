@@ -187,7 +187,7 @@ class ChunkTiles1122Test {
         here.mcc$dropMarked();
         assertEquals(java.util.List.of("unload"), tile.told);
         assertTrue(tile.mcc$untickable && tile.mcc$unlisted);
-        World.mcc$get$tickableTileEntities(here).add(tile);
+        World.mcc$get$tickableTileEntities(world).add(tile); // any world's: this one's is made of a chunk map, which a test has not
         assertEquals(false, tile.mcc$untickable);
         World.mcc$get$tileEntitiesToBeRemoved(here).add(tile);
         here.mcc$dropMarked();
@@ -257,6 +257,12 @@ class ChunkTiles1122Test {
         assertEquals(java.util.List.of("taken 3, 64, 2", "given 3, 64, 2"), level.chunk.done);
         world.addTileEntity(tile);
         assertEquals(2, level.chunk.done.size(), "it was not dropped");
+        world.markTileEntityForRemoval(tile);
+        world.mcc$dropMarked();
+        var ticked = World.mcc$get$tickableTileEntities(world);
+        ticked.add(tile);
+        ticked.add(tile);
+        assertEquals(java.util.List.of("taken 3, 64, 2", "given 3, 64, 2"), level.chunk.done.subList(2, level.chunk.done.size()), "put back into the ticked ones only");
     }
 
     /** A mod's own world: marked while the mod walks through the list, out of it after that. */
