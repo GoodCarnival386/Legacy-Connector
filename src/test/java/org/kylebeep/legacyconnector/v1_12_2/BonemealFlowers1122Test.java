@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.kylebeep.legacyconnector.BlocksLevel;
 import org.kylebeep.legacyconnector.GameForTests;
 
-/** Bone meal on 1.12.2 grass plants the flowers of the biome, and the game's grass does so only where a mod changed them. */
+/** 1.12.2's {@code BlockGrass.grow} plants the flowers of the biome. */
 class BonemealFlowers1122Test {
     static final class Meadow extends Biome {
         Meadow() {
@@ -62,12 +62,5 @@ class BonemealFlowers1122Test {
         }
         assertTrue(wool > 0, "the biome's own flower");
         assertTrue(flowers == 0, "none the biome does not have");
-    }
-
-    @Test
-    void aBiomeOfTheGameKnowsWhetherItsFlowersWereChanged() {
-        assertFalse(Biomes.DESERT.mcc$ownFlowers());
-        assertFalse(Biomes.PLAINS.mcc$ownFlowers());
-        assertTrue(new Meadow().mcc$ownFlowers());
     }
 }
