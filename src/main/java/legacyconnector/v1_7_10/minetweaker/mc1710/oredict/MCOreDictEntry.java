@@ -54,7 +54,7 @@ public class MCOreDictEntry implements IOreDictEntry {
         ItemStack stack = MineTweakerMC.getItemStack(item);
         if (stack == null) return;
         String name = getName();
-        change("Adding " + stack.getDisplayName() + " to ore dictionary entry " + name, "Removing " + stack.getDisplayName() + " from ore dictionary entry " + name, () -> List.of(stack), List::of);
+        change("Adding " + stack.getDisplayName() + " to ore dictionary entry " + name, "Removing " + stack.getDisplayName() + " from ore dictionary entry " + name, () -> OreDictionary.mcc$add(name, List.of(stack)));
     }
 
     @Override public void addItems(IItemStack[] items) { for (IItemStack item : items) add(item); }
@@ -66,17 +66,24 @@ public class MCOreDictEntry implements IOreDictEntry {
             return;
         }
         change("Copying contents of ore dictionary entry " + from.getName() + " to " + getName(), "Removing contents of ore dictionary entry " + from.getName() + " from " + getName(),
-                () -> OreDictionary.getOres(from.id), List::of);
+                () -> OreDictionary.mcc$add(getName(), OreDictionary.getOres(from.id)));
     }
 
     @Override
     public void remove(IItemStack item) {
         for (ItemStack stack : OreDictionary.getOres(id)) {
             if (!item.matches(MineTweakerMC.getIItemStackWildcardSize(stack))) continue;
-            change("Removing " + stack.getDisplayName() + " from ore dictionary entry " + getName(), "Restoring " + stack.getDisplayName() + " to ore dictionary entry " + getName(),
-                    List::of, () -> List.of(stack));
+            takeOut(stack);
             return;
         }
+        // not in the entry yet: scripts can run before the tags of this start are bound, and a tag must not bring in later what a script removes
+        ItemStack stack = MineTweakerMC.getItemStack(item);
+        if (stack != null && !stack.hasTagCompound()) takeOut(stack);
+    }
+
+    private void takeOut(ItemStack stack) {
+        change("Removing " + stack.getDisplayName() + " from ore dictionary entry " + getName(), "Restoring " + stack.getDisplayName() + " to ore dictionary entry " + getName(),
+                () -> OreDictionary.mcc$takeOut(getName(), List.of(stack)));
     }
 
     @Override public void removeItems(IItemStack[] items) { for (IItemStack item : items) remove(item); }
@@ -87,29 +94,16 @@ public class MCOreDictEntry implements IOreDictEntry {
             MineTweakerAPI.logError("not a valid oredict entry");
             return;
         }
-        change("Mirroring " + from.getName() + " to " + getName(), "Undoing mirror of " + from.getName() + " to " + getName(), () -> OreDictionary.getOres(from.id), () -> OreDictionary.getOres(id));
+        change("Mirroring " + from.getName() + " to " + getName(), "Undoing mirror of " + from.getName() + " to " + getName(), () -> OreDictionary.mcc$mirror(getName(), from.getName()));
     }
 
-    /** Takes some stacks out of the entry and puts others in; undone by setting the entry back to what it held. */
-    private void change(String what, String back, Supplier<List<ItemStack>> in, Supplier<List<ItemStack>> out) {
-        String name = getName();
+    /** @param how makes the change and returns what undoes it */
+    private static void change(String what, String back, Supplier<Runnable> how) {
         MineTweakerAPI.apply(new IUndoableAction() {
-            private List<ItemStack> before = List.of();
+            private Runnable undo = () -> {};
 
-            @Override
-            public void apply() {
-                before = OreDictionary.mcc$registered(name);
-                List<ItemStack> more = List.copyOf(in.get()), less = List.copyOf(out.get());
-                OreDictionary.mcc$unregister(name, less);
-                for (ItemStack stack : more) OreDictionary.registerOre(name, stack);
-            }
-
-            @Override
-            public void undo() {
-                OreDictionary.mcc$unregister(name, OreDictionary.mcc$registered(name));
-                for (ItemStack stack : before) OreDictionary.registerOre(name, stack);
-            }
-
+            @Override public void apply() { undo = how.get(); }
+            @Override public void undo() { undo.run(); }
             @Override public boolean canUndo() { return true; }
             @Override public String describe() { return what; }
             @Override public String describeUndo() { return back; }
