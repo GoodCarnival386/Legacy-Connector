@@ -15,6 +15,7 @@ import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 import java.util.jar.JarOutputStream;
 import java.util.stream.Collectors;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -107,6 +108,28 @@ class BundledClassesTest {
 
     @ParameterizedTest
     @EnumSource(value = LegacyVersion.class, names = {"V1_7_10", "V1_12_2"})
+    void aBundledLibraryClassTheGamesCopyLacksStays(LegacyVersion version) throws Exception {
+        String here = "com/google/gson/Gson", gone = "com/google/gson/GoneSince", through = "com/google/gson/internal/GoneToo", text = "com/google/gson/GoneByName",
+                unasked = "com/google/gson/GoneUnasked";
+        assertNotNull(getClass().getClassLoader().getResource(here + ".class"), "the test's own library");
+        var mine = new LinkedHashMap<String, byte[]>();
+        mine.put("mod/Mine.class", type("mod/Mine", List.of(here, gone), text.replace('/', '.')));
+        mine.put(here + ".class", type(here, List.of()));
+        mine.put(gone + ".class", type(gone, List.of(here, through)));
+        for (String n : List.of(through, text, unasked)) mine.put(n + ".class", type(n, List.of()));
+        var out = translated(version, mine, Map.of());
+        assertTrue(out.keySet().stream().noneMatch(n -> n.startsWith("com/google/")), "the packages are the game's: " + out.keySet());
+        assertTrue(out.keySet().stream().noneMatch(n -> n.endsWith("/Gson.class") || n.endsWith("/GoneUnasked.class")), out.keySet().toString());
+        String moved = only(out.keySet(), "/" + gone + ".class").replace(".class", "");
+        assertTrue(moved.startsWith(EXTRA), moved);
+        String root = moved.substring(0, moved.length() - gone.length());
+        assertEquals(List.of(here, moved, (root + text).replace('/', '.')), uses(out.get("mod/Mine.class")));
+        assertEquals(List.of(here, root + through), uses(out.get(moved + ".class")));
+        assertTrue(out.containsKey(root + through + ".class") && out.containsKey(root + text + ".class"));
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = LegacyVersion.class, names = {"V1_7_10", "V1_12_2"})
     void aNestedJarIsUnpackedAndStillAFile(LegacyVersion version) throws Exception {
         byte[] nested = zip(Map.of("other/Library.class", type("other/Library", List.of())));
         var out = translated(version, Map.of("mod/Mine.class", type("mod/Mine", List.of("other/Library")), "META-INF/libs/library.jar", nested), Map.of());
@@ -127,5 +150,13 @@ class BundledClassesTest {
         assertEquals(List.of("base"), uses(out.get("mod/Mine.class")));
         assertTrue(!out.containsKey("mod/OnlyNine.class"), out.keySet().toString());
         assertArrayEquals(nine, out.get("META-INF/versions/9/mod/Mine.class"), "a file like any other");
+    }
+
+    @Test
+    void theTextsOfAClassFileAreRead() {
+        var texts = ConstantPoolTexts.of(type("mod/Mine", List.of("a/B"), "c.D"));
+        assertTrue(texts.containsAll(List.of("mod/Mine", "a/B", "c.D")), texts.toString());
+        assertEquals(List.of("(La/B<Lc/D;>;I)[Le/F;", "a/B", "c/D", "e/F"), ConstantPoolTexts.classesIn("(La/B<Lc/D;>;I)[Le/F;"));
+        assertEquals(List.of(), ConstantPoolTexts.of(new byte[0]));
     }
 }
