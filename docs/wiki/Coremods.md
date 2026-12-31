@@ -155,6 +155,12 @@ replays what the patch did instead. State: experimental; it is keyed by Minecraf
     or `damageDropped` still follow the loot table) and the moon phase, only for classes in the loader's swap list, read once at start.
   - 1.12.2 gravity places take a hook that stands in for the number and one put right after its load, which gets the number (`#after:ldc`, as 1.7.10's
     `GRAVITY`). `MobSpawnerBaseLogic.isActivated`: `SPAWNER_ACTIVE`, on `BaseSpawner.isNearPlayer`, for spawner blocks and minecarts.
+  - 1.12.2 methods every class of a family has, hooked at their start or end (`CoremodAsked1122`): the places are made from the hook list, one per class it
+    names, and asked where the modern game asks its own object: `Container.canInteractWith` (where a player's tick or a click asks the menu),
+    `Render.getEntityTexture` (`LivingEntityRenderer.getRenderType`, so the layers drawn over a mob keep their textures) and `initGui` of the game's screens
+    (around the building of their button list, before `InitGuiEvent.Post`). `Biome.getTemperature(pos)` (`TEMPERATURE`, outside the game's cache) and
+    `NetHandlerPlayServer.processChatMessage` (`CHAT`: chat and commands, on the server thread before and after the message; it cannot stop one). The
+    temperature and texture mixins are applied only with such a hook.
   - 1.12.2 starts and ends of methods many coremods patch (`CoremodSitesMore1122`): `World.setBlockState` (`BLOCK_CHANGING`, on `Level.setBlock`; blocks
     placed by world generation go through the generation region and do not ask it), `EntityPlayer.onUpdate` and `updateSize` (`PLAYER_TICK_START`,
     `PLAYER_SIZE_UPDATED`, `PLAYER_TICK_END`, on NeoForge's player tick events), `EntityPlayer.getEyeHeight` (`PLAYER_EYE_HEIGHT` for a hook that gives the

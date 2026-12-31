@@ -724,6 +724,7 @@ public final class CoremodSitesMore1122 {
         if (ENTITY_UPDATE_END.listed()) gameBus.addListener((net.neoforged.neoforge.event.tick.EntityTickEvent.Post e) -> entityFires(ENTITY_UPDATE_END, e.getEntity()));
         if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
             Client.touch();
+            CoremodAsked1122.Client.touch();
             // the other client site classes of 1.12.2 (initialised here so the start report sees their keys)
             org.kylebeep.legacyconnector.v1_12_2.client.CoremodSitesRender1122.touch();
             org.kylebeep.legacyconnector.v1_12_2.client.CoremodSitesRender1122b.touch();
@@ -733,6 +734,7 @@ public final class CoremodSitesMore1122 {
             CoremodSitesModern1122.Client.touch();
             CoremodSitesWeather1122.touch();
         }
+        CoremodAsked1122.touch();
         CoremodSitesModern1122.touch();
         CoremodSitesGame1122.touch();
         CoremodSitesGame1122b.touch();

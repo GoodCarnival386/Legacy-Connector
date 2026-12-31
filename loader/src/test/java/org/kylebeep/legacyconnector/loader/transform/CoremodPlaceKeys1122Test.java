@@ -146,4 +146,39 @@ class CoremodPlaceKeys1122Test {
             hook(m, "(L" + BIPED + ";)V");
         }, copy);
     }
+
+    /** A hook at the start that begins with what the method begins with is keyed after that load, any other at the head. */
+    @Test
+    void theStartAndTheEndOfAnAnswer() {
+        String biome = MC + "world/biome/Biome", bench = MC + "inventory/ContainerWorkbench", cow = MC + "client/renderer/entity/RenderCow";
+        Consumer<MethodNode> enter = m -> {
+            m.visitIntInsn(Opcodes.BIPUSH, 7);
+            hook(m, "(I)V");
+        };
+        Consumer<MethodNode> height = m -> {
+            load(m, 1);
+            m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, MC + "util/math/BlockPos", "func_177956_o", "()I", false);
+            m.visitInsn(Opcodes.I2F);
+        };
+        key("head", biome, "func_180626_a", "(" + POS + ")F", NOTHING, enter, height.andThen(m -> m.visitInsn(Opcodes.FRETURN)));
+        key("tail", biome, "func_180626_a", "(" + POS + ")F", height, m -> {
+            m.visitIntInsn(Opcodes.BIPUSH, 7);
+            hook(m, "(FI)F");
+        }, m -> m.visitInsn(Opcodes.FRETURN));
+        key("after:aload 0", bench, "func_75145_c", "(L" + PLAYER + ";)Z", NOTHING, m -> {
+            load(m, 0, 1);
+            hook(m, "(L" + bench + ";L" + PLAYER + ";)V");
+        }, m -> {
+            load(m, 0);
+            m.visitFieldInsn(Opcodes.GETFIELD, bench, "field_75161_g", "L" + MC + "world/World;");
+            m.visitInsn(Opcodes.POP);
+            m.visitInsn(Opcodes.ICONST_1);
+            m.visitInsn(Opcodes.IRETURN);
+        });
+        Consumer<MethodNode> texture = m -> m.visitFieldInsn(Opcodes.GETSTATIC, cow, "field_110833_a", "L" + MC + "util/ResourceLocation;");
+        key("tail", cow, "func_110775_a", "(L" + MC + "entity/passive/EntityCow;)L" + MC + "util/ResourceLocation;", texture, m -> {
+            load(m, 0, 1);
+            hook(m, "(L" + MC + "util/ResourceLocation;L" + cow + ";L" + MC + "entity/Entity;)L" + MC + "util/ResourceLocation;");
+        }, m -> m.visitInsn(Opcodes.ARETURN));
+    }
 }

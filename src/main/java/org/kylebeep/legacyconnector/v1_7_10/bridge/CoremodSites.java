@@ -2025,6 +2025,11 @@ public final class CoremodSites {
         return s;
     }
 
+    /** The keys the loader listed hooks under (without the {@code @n} of repeats), for places made from the list. */
+    public static java.util.Set<String> listedKeys() {
+        return java.util.Collections.unmodifiableSet(LISTED.keySet());
+    }
+
     /** Whether the loader listed any hook at all (cheap; false in a pack without coremods that patch Minecraft). */
     public static boolean any() {
         return !LISTED.isEmpty();
