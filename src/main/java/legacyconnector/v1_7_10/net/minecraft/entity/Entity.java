@@ -342,6 +342,7 @@ public abstract class Entity implements ICommandSender {
 
     /** Forge's EntityConstructing (legacy fired it at the end of the base constructor). */
     public final void mcc$fireConstructing() {
+        if (dataWatcher != null) dataWatcher.mcc$ownDone();
         try {
             legacyconnector.v1_7_10.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(
                     new legacyconnector.v1_7_10.net.minecraftforge.event.entity.EntityEvent.EntityConstructing(this));
@@ -1577,6 +1578,13 @@ public abstract class Entity implements ICommandSender {
     public static void mcc$set$entityId(Entity e, int id) {
         if (e.mcc$entity == null) e.mcc$localId = id;
         else e.mcc$entity.setId(id);
+    }
+
+    /** What the game attacks and uses in place of this entity: its modern one, or its owner's hit box for a part that is no entity of the level itself. */
+    public final net.minecraft.world.entity.Entity mcc$target() {
+        if (mcc$partOwner == null || mcc$partOwner.mcc$entity == null || mcc$entity != null && mcc$entity.isAddedToLevel()) return mcc$entity;
+        var box = org.kylebeep.legacyconnector.core.host.LegacyPartEntity.of(mcc$partOwner.mcc$entity, mcc$partIndex);
+        return box != null ? box : mcc$entity;
     }
 
     private int mcc$localId = -1;

@@ -154,6 +154,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
 
     public static void mcc$set$updateBlocked(Entity e, boolean blocked) {
         e.mcc$local_updateBlocked = blocked;
+        if (blocked && !e.mcc$hosted()) org.kylebeep.legacyconnector.v1_12_2.entity.BlockedUpdates1122.listen(net.neoforged.neoforge.common.NeoForge.EVENT_BUS);
     }
     @Deprecated
     public int fire;
@@ -363,6 +364,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         // data keys then failed with "Duplicate id value")
         if (mcc$constructingFired) return;
         mcc$constructingFired = true;
+        if (getDataManager() != null) getDataManager().mcc$ownDone();
         try {
             legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(
                     new legacyconnector.v1_12_2.net.minecraftforge.event.entity.EntityEvent.EntityConstructing(this));
@@ -1499,6 +1501,13 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         return vehicle.mcc$partOwner != null && vehicle.mcc$partOwner.mcc$entity != null
                 // a part the mod put into the level as an entity of its own is ridden as that entity; the client's copy of one is not
                 && (vehicle.mcc$entity == null || !vehicle.mcc$entity.isAddedToLevel() || mcc$entity.level().isClientSide());
+    }
+
+    /** What the game attacks and uses in place of this entity: its modern one, or its owner's hit box for a part that is no entity of the level itself. */
+    public final net.minecraft.world.entity.Entity mcc$target() {
+        if (mcc$partOwner == null || mcc$partOwner.mcc$entity == null || mcc$entity != null && mcc$entity.isAddedToLevel()) return mcc$entity;
+        var box = org.kylebeep.legacyconnector.core.host.LegacyPartEntity.of(mcc$partOwner.mcc$entity, mcc$partIndex);
+        return box != null ? box : mcc$entity;
     }
 
     private int mcc$localId = -1;
