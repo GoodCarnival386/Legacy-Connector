@@ -69,6 +69,13 @@ public final class OwnLandForTests {
 
     /** Gives the level the game's three plain biomes, whose last step lists the generators as the layer's pack does; the first of them twice. */
     public static void listing(BlocksLevel level, java.util.Map<String, Object> generators, java.util.function.Consumer<String> runs) throws ReflectiveOperationException {
+        var made = new java.util.LinkedHashMap<String, LegacyGenerators.Generator>();
+        generators.forEach((name, generator) -> made.put(name, new LegacyGenerators.Generator(generator, "listed", (region, x, z) -> runs.accept(name + " " + x + "," + z))));
+        listing(level, made);
+    }
+
+    /** The same for generators that run as they do in the game. */
+    public static void listing(BlocksLevel level, java.util.Map<String, LegacyGenerators.Generator> generators) throws ReflectiveOperationException {
         var byId = LegacyGenerators.class.getDeclaredField("BY_ID");
         byId.setAccessible(true);
         @SuppressWarnings("unchecked")
@@ -78,7 +85,7 @@ public final class OwnLandForTests {
         for (int pass = 0; pass < 2; pass++) {
             for (var e : generators.entrySet()) {
                 var id = ResourceLocation.fromNamespaceAndPath("listed", "legacy_worldgen/" + e.getKey());
-                known.put(id, new LegacyGenerators.Generator(e.getValue(), "listed", (region, x, z) -> runs.accept(e.getKey() + " " + x + "," + z)));
+                known.put(id, e.getValue());
                 settings.addFeature(last, Holder.direct(new net.minecraft.world.level.levelgen.placement.PlacedFeature(Holder.direct(
                         new net.minecraft.world.level.levelgen.feature.ConfiguredFeature<>(new LegacyGeneratorFeature(), new LegacyGeneratorFeature.Config(id))), List.of())));
                 if (pass == 1) break;

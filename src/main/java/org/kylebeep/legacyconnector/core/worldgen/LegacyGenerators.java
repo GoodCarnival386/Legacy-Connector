@@ -149,8 +149,28 @@ public final class LegacyGenerators {
         boolean ownPassed = listed.stream().noneMatch(id -> own.isInstance(byId(id).generator())); // none of its own here: all come after its population
         for (ResourceLocation id : listed) {
             if (own.isInstance(byId(id).generator())) ownPassed = true;
-            else if (ownPassed != before) LegacyGeneratorFeature.generate(level, chunkX, chunkZ, id);
+            else if (ownPassed != before) withoutDeepPass(() -> LegacyGeneratorFeature.generate(level, chunkX, chunkZ, id));
         }
+    }
+
+    private static final ThreadLocal<Boolean> NO_DEEP_PASS = new ThreadLocal<>();
+
+    private static void withoutDeepPass(Runnable generator) {
+        Boolean before = NO_DEEP_PASS.get();
+        NO_DEEP_PASS.set(Boolean.TRUE);
+        try {
+            generator.run();
+        } finally {
+            if (before == null) NO_DEEP_PASS.remove();
+        }
+    }
+
+    /**
+     * Whether the generator that runs on this thread has no deep pass in this land, so its normal pass places all its ores: the deep passes are features of
+     * the biomes, which a mod's own land does not run.
+     */
+    public static boolean noDeepPass() {
+        return NO_DEEP_PASS.get() != null;
     }
 
     /** All generators of all families in legacy order, with their ids (assigned on first sight). */
