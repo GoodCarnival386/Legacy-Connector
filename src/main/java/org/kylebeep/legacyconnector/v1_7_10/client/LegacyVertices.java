@@ -131,6 +131,19 @@ public final class LegacyVertices {
         for (int i = 0; i < vertices.size(); i++) vertices.get(i)[7] = 1.0D;
     }
 
+    /** The current texture coordinates, which every vertex takes that brings none; they outlive a draw. */
+    double currentU() {
+        return u;
+    }
+
+    double currentV() {
+        return v;
+    }
+
+    double currentQ() {
+        return q;
+    }
+
     public void color(float r, float g, float b, float a) {
         if (colorDisabled) return;
         argb = clamp(a) << 24 | clamp(r) << 16 | clamp(g) << 8 | clamp(b);

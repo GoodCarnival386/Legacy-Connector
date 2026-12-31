@@ -1,5 +1,6 @@
 package org.kylebeep.legacyconnector.v1_7_10.client;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -149,16 +150,25 @@ public final class DisplayLists {
      * GL calls check it before building the action they would record (a lambda per call otherwise).
      */
     private static final AtomicInteger COMPILING = new AtomicInteger();
+    /** Whether the render thread compiles one: a list another thread began and never ended would cost each of its calls the lookup. */
+    private static boolean renderThreadRecords;
+
+    /** Sets the list this thread compiles; null: none. */
+    private static void recordingIs(Recording r) {
+        if (r == null) RECORDING.remove();
+        else RECORDING.set(r);
+        if (RenderSystem.isOnRenderThread()) renderThreadRecords = r != null;
+    }
 
     public static void begin(int list, int mode) {
         if (RECORDING.get() == null) COMPILING.incrementAndGet();
-        RECORDING.set(new Recording(list, new ArrayList<>(), mode == GL_COMPILE_AND_EXECUTE, new ArrayList<>(0)));
+        recordingIs(new Recording(list, new ArrayList<>(), mode == GL_COMPILE_AND_EXECUTE, new ArrayList<>(0)));
     }
 
     public static void end() {
         Recording r = RECORDING.get();
         if (r == null) return;
-        RECORDING.remove();
+        recordingIs(null);
         COMPILING.decrementAndGet();
         Entry made = new Entry(r.actions.toArray(EMPTY));
         if (!r.sprites.isEmpty()) made.sprites = r.sprites.toArray(new String[0]);
@@ -169,7 +179,7 @@ public final class DisplayLists {
     public static void compile(int id, Runnable body) {
         Recording outer = RECORDING.get();
         if (outer != null) {
-            RECORDING.remove();
+            recordingIs(null);
             COMPILING.decrementAndGet();
         }
         try {
@@ -182,7 +192,7 @@ public final class DisplayLists {
         } finally {
             if (outer != null) {
                 COMPILING.incrementAndGet();
-                RECORDING.set(outer);
+                recordingIs(outer);
             }
         }
     }
@@ -207,7 +217,7 @@ public final class DisplayLists {
     }
 
     public static boolean recording() {
-        return COMPILING.get() != 0 && RECORDING.get() != null;
+        return COMPILING.get() != 0 && (RenderSystem.isOnRenderThread() ? renderThreadRecords : RECORDING.get() != null);
     }
 
     /**
@@ -264,7 +274,7 @@ public final class DisplayLists {
 
     /** Baked list counts for logs and probes. */
     public static String bakeStats() {
-        return BakedLists.stats() + ", " + KeptDraw.Layers.writtenOut + " written out for another pass";
+        return BakedLists.stats() + ", " + COMPILING.get() + " being compiled, " + KeptArrays.stats() + ", " + KeptDraw.Layers.writtenOut + " written out for another pass";
     }
 
     /** Drops every baked mesh (the atlas was stitched again: the baked texture coordinates are stale). */

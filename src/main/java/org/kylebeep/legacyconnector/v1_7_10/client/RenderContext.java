@@ -2087,6 +2087,11 @@ public final class RenderContext {
         s.shortNormal = s.rescaleNormal && length > 1.0E-4F && length < 0.95F ? new float[] {x / length, y / length, z / length, length} : null;
     }
 
+    /** Whether a draw without a normal of its own is lit by a current one that a copy would not hold (see {@link #currentNormal}). */
+    static boolean litByCurrentNormal() {
+        return st().shortNormal != null;
+    }
+
     /** The normal, as long as GL had it, of a draw without one of its own; null for the usual way. */
     static org.joml.Vector3f shortNormal(State s, PoseStack.Pose pose) {
         float[] n = s.shortNormal;
