@@ -36,7 +36,11 @@ public class TextureAtlasSprite implements IIcon {
         this.iconName = name;
     }
 
+    /** The names sprites were made with here, which are sprite ids: {@link TextureMap#mcc$spriteId} leaves them as they are. */
+    static final java.util.Set<String> mcc$MADE = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
     public static TextureAtlasSprite makeAtlasSprite(String name) {
+        if (name != null) mcc$MADE.add(name);
         return new TextureAtlasSprite(name);
     }
 
@@ -395,6 +399,11 @@ public class TextureAtlasSprite implements IIcon {
 
     @Override
     public String mcc$modernName() {
+        return iconName;
+    }
+
+    @Override
+    public String mcc$modernName(boolean block) {
         return iconName;
     }
 

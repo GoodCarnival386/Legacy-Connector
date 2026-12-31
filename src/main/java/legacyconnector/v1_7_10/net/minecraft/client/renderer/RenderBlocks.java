@@ -786,6 +786,7 @@ public class RenderBlocks {
             public float getMaxV() { return v0 + size; }
             public float getInterpolatedV(double v) { return v0 + (float) (v / 16.0D) * size; }
             public String getIconName() { return "legacy147:tile" + tile; }
+            public String mcc$modernName(boolean block) { return getIconName(); }
         };
     }
 

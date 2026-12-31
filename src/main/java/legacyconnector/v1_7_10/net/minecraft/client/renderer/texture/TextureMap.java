@@ -137,6 +137,38 @@ public class TextureMap extends AbstractTexture implements IIconRegister, ITicka
         return own != null ? own : items;
     }
 
+    /** The registered sprites by the name they report ({@code getIconName}), which a mod may have chosen apart from the name of the entry. */
+    private final Map<String, TextureAtlasSprite> mcc$reported = new java.util.concurrent.ConcurrentHashMap<>();
+    /** The ids of names no atlas has registered, see {@link #mcc$spriteId}. */
+    private final Map<String, String> mcc$unregistered = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * The sprite id behind the name an icon reports: that of the icon registered under it, in the block or item atlas (the one asked for first) or a mod's own.
+     * What an icon class adds for a part of its sheet ("chisel:technical/fan|0.0") stays behind the id. A name nobody registered is named as registering it
+     * would; one that is a sprite id stays.
+     */
+    public static String mcc$spriteId(String reported, boolean block) {
+        if (reported == null) return null;
+        int bar = reported.indexOf('|');
+        String name = bar > 0 ? reported.substring(0, bar) : reported;
+        if (name.isEmpty() || name.endsWith("missingno")) return reported;
+        TextureMap blocks = org.kylebeep.legacyconnector.v1_7_10.Assets1710.blockAtlas(), items = org.kylebeep.legacyconnector.v1_7_10.Assets1710.itemAtlas();
+        TextureMap first = block ? blocks : items, second = block ? items : blocks;
+        TextureAtlasSprite sprite = first == null ? null : first.mcc$reported.get(name);
+        if (sprite == null && second != null) sprite = second.mcc$reported.get(name);
+        if (sprite == null) for (TextureMap own : MOD_MAPS.values()) if ((sprite = own.mcc$reported.get(name)) != null) break;
+        String id;
+        if (sprite != null) {
+            id = sprite.mcc$modernName();
+        } else {
+            String path = name.substring(name.indexOf(':') + 1);
+            boolean isId = name.indexOf(':') > 0 && (path.startsWith("blocks/") || path.startsWith("items/") || path.startsWith("block/") || path.startsWith("item/"));
+            if (isId || TextureAtlasSprite.mcc$MADE.contains(name)) return reported;
+            id = first == null ? Assets1710.texture(name, block) : first.mcc$unregistered.computeIfAbsent(name, first::id);
+        }
+        return bar > 0 ? id + reported.substring(bar) : id;
+    }
+
     private String id(String name) {
         if ((textureType == 0 || textureType == 1) && name != null) name = mcc$derivedName(name, textureType == 0 ? "blocks/" : "items/");
         String sub = basePath == null ? "" : basePath.startsWith("textures/") ? basePath.substring("textures/".length()) : basePath;
@@ -192,6 +224,7 @@ public class TextureMap extends AbstractTexture implements IIconRegister, ITicka
             sprite = TextureAtlasSprite.makeAtlasSprite(id(name));
             sprite.mcc$legacyName = name;
             mapRegisteredSprites.put(name, sprite);
+            mcc$reported.put(name, sprite);
         }
         return sprite;
     }
@@ -208,6 +241,8 @@ public class TextureMap extends AbstractTexture implements IIconRegister, ITicka
         if (sprite.mcc$legacyName == null) sprite.mcc$legacyName = sprite.iconName; // 1.7.10 left the name the sprite was made with
         sprite.iconName = id(name);
         mapRegisteredSprites.put(name, sprite);
+        String reported = sprite.getIconName();
+        if (reported != null) mcc$reported.put(reported, sprite);
         org.kylebeep.legacyconnector.v1_7_10.client.OwnSpriteTicks1710.registered(sprite);
         return true;
     }
