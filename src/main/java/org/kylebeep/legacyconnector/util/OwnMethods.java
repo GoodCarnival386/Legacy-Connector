@@ -177,31 +177,37 @@ public final class OwnMethods {
         }
     }
 
-    /** Who has the public method {@code name} of {@code type}, its own or inherited, super classes before interfaces; null when nobody has. */
+    /**
+     * Who has the public method {@code name} of {@code type}, its own or inherited, as {@link Class#getMethod} picks: a class before any interface; of the
+     * interfaces the most specific, and of unrelated ones the super class's before the class's own. Null when nobody has.
+     */
     static Class<?> publicOwner(Class<?> type, String name, Class<?>... params) {
-        for (Class<?> c = type; c != null; c = c.getSuperclass()) if (declaresPublic(c, name, params)) return c;
-        for (Class<?> c = type; c != null; c = c.getSuperclass()) {
-            Class<?> in = publicInterface(c, name, params);
-            if (in != null) return in;
-        }
+        for (Class<?> c = type; c != null; c = c.getSuperclass()) if (declaresPublic(c, false, name, params)) return c;
+        List<Class<?>> found = new ArrayList<>();
+        interfaces(found, type, name, params);
+        for (Class<?> in : found) if (found.stream().noneMatch(other -> other != in && in.isAssignableFrom(other))) return in;
         return null;
     }
 
-    private static Class<?> publicInterface(Class<?> c, String name, Class<?>... params) {
+    /** The interfaces that declare the method for {@code c}: an interface does not inherit a static one. */
+    private static void interfaces(List<Class<?>> found, Class<?> c, String name, Class<?>... params) {
+        if (c.getSuperclass() != null) interfaces(found, c.getSuperclass(), name, params);
         for (Class<?> i : c.getInterfaces()) {
-            if (declaresPublic(i, name, params)) return i;
-            Class<?> above = publicInterface(i, name, params);
-            if (above != null) return above;
+            if (declaresPublic(i, true, name, params)) found.add(i);
+            else interfaces(found, i, name, params);
         }
-        return null;
     }
 
-    private static boolean declaresPublic(Class<?> owner, String name, Class<?>... params) {
-        return declaresAny(owner, s -> {
-            if (!Modifier.isPublic(s.access) || !s.name.equals(name) || s.count() != params.length) return false;
+    private static boolean declaresPublic(Class<?> owner, boolean instanceOnly, String name, Class<?>... params) {
+        Predicate<Sig> wanted = s -> {
+            if (!Modifier.isPublic(s.access) || instanceOnly && s.isStatic() || !s.name.equals(name) || s.count() != params.length) return false;
             for (int i = 0; i < params.length; i++) if (!s.takes(i, params[i])) return false;
             return true;
-        });
+        };
+        // the class file first: reflection would ask the loader for the type that failed again (a second line of the loader's in the log). Reflection
+        // then finds what a mixin added
+        for (Sig s : ofFile(owner)) if (wanted.test(s)) return true;
+        return declaresAny(owner, wanted);
     }
 
     /** Whether {@code owner} itself declares a method {@code wanted} accepts. */

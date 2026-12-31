@@ -437,7 +437,7 @@ public class DimensionManager {
             WorldProvider provider = (WorldProvider) Declared.constructor(cls).newInstance();
             provider.setDimension(dim);
             return provider;
-        } catch (ReflectiveOperationException | RuntimeException e) {
+        } catch (ReflectiveOperationException | RuntimeException | NoClassDefFoundError e) {
             org.slf4j.LoggerFactory.getLogger("LegacyConnector/Dimensions").warn("Could not create the provider {} for dimension {}", cls.getName(), dim, e);
             return null;
         }
