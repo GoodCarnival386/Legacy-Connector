@@ -79,6 +79,16 @@ public class ItemTool extends Item {
         this.toolClass = mcc$classOf(this);
     }
 
+    /** 1.6.4: the blocks it mines at full speed as an array (the id is claimed by the version's facade). */
+    protected ItemTool(float damage, Item.ToolMaterial material, Block[] effectiveBlocks) {
+        this(damage, material, effectiveBlocks == null ? null : new java.util.HashSet<>(java.util.Arrays.asList(effectiveBlocks)));
+    }
+
+    /** Up to 1.5.2: as above, with the damage as a whole number. */
+    protected ItemTool(int damage, Item.ToolMaterial material, Block[] effectiveBlocks) {
+        this((float) damage, material, effectiveBlocks);
+    }
+
     static TagKey<net.minecraft.world.level.block.Block> mineable(String toolClass) {
         return switch (toolClass == null ? "" : toolClass) {
             case "pickaxe" -> BlockTags.MINEABLE_WITH_PICKAXE;
