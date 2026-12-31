@@ -76,6 +76,10 @@ class EnchantmentWireId1201Test {
             net.minecraft.core.Holder fortune = registry.wrapAsHolder(named("fortune"));
             assertTrue(fortune.is(tag));
             assertEquals(named("fortune"), fortune.value());
+            net.minecraft.core.Holder again = registry.wrapAsHolder(named("fortune"));
+            assertEquals(fortune, again, "the registry has one holder for it");
+            assertEquals(1, new java.util.HashSet<>(List.of(fortune, again)).size(), "also as a key");
+            org.junit.jupiter.api.Assertions.assertNotEquals(fortune, registry.wrapAsHolder(named("protection")));
             org.junit.jupiter.api.Assertions.assertFalse(registry.wrapAsHolder(named("protection")).is(tag));
         } finally {
             real.resetTags();

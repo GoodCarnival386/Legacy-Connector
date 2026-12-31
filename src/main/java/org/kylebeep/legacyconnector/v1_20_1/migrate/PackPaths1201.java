@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.WeakHashMap;
+import net.minecraft.resources.FileToIdConverter;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackResources;
 import net.minecraft.server.packs.PackType;
@@ -126,9 +127,44 @@ public final class PackPaths1201 {
         if (modern.equals(directory)) return manager.listResources(directory, filter);
         Map<ResourceLocation, Resource> out = new java.util.LinkedHashMap<>();
         manager.listResources(modern, loc -> filter.test(ResourceLocation.fromNamespaceAndPath(loc.getNamespace(), toLegacy(loc.getPath()))))
-                .forEach((loc, r) -> out.put(ResourceLocation.fromNamespaceAndPath(loc.getNamespace(), toLegacy(loc.getPath())), r));
+                .forEach((loc, r) -> {
+                    ResourceLocation asked = ResourceLocation.fromNamespaceAndPath(loc.getNamespace(), toLegacy(loc.getPath()));
+                    out.put(asked, legacyRecipe(asked, r));
+                });
         manager.listResources(directory, filter).forEach(out::putIfAbsent);
         return out;
+    }
+
+    /** {@code resourceManager.listResourceStacks(directory, filter)}, the same: under one name the files of the folder as written come first, those of today's above them. */
+    public static Map<ResourceLocation, List<Resource>> listResourceStacks(ResourceManager manager, String directory, java.util.function.Predicate<ResourceLocation> filter) {
+        String modern = toModern(directory);
+        if (modern.equals(directory)) return manager.listResourceStacks(directory, filter);
+        Map<ResourceLocation, List<Resource>> out = new java.util.LinkedHashMap<>();
+        manager.listResourceStacks(directory, filter).forEach((loc, all) -> out.put(loc, new java.util.ArrayList<>(all)));
+        manager.listResourceStacks(modern, loc -> filter.test(ResourceLocation.fromNamespaceAndPath(loc.getNamespace(), toLegacy(loc.getPath())))).forEach((loc, all) -> {
+            ResourceLocation asked = ResourceLocation.fromNamespaceAndPath(loc.getNamespace(), toLegacy(loc.getPath()));
+            List<Resource> into = out.computeIfAbsent(asked, k -> new java.util.ArrayList<>());
+            for (Resource r : all) into.add(legacyRecipe(asked, r));
+        });
+        return out;
+    }
+
+    /** {@code converter.listMatchingResources(manager)} of a converter for a 1.20.1 folder ({@code FileToIdConverter.json("loot_tables")}); it cuts that name off again. */
+    public static Map<ResourceLocation, Resource> listMatchingResources(FileToIdConverter converter, ResourceManager manager) {
+        String[] ends = ends(converter);
+        return listResources(manager, ends[0], loc -> loc.getPath().endsWith(ends[1]));
+    }
+
+    public static Map<ResourceLocation, List<Resource>> listMatchingResourceStacks(FileToIdConverter converter, ResourceManager manager) {
+        String[] ends = ends(converter);
+        return listResourceStacks(manager, ends[0], loc -> loc.getPath().endsWith(ends[1]));
+    }
+
+    /** The folder and the ending of a converter, from what it makes of an id. */
+    private static String[] ends(FileToIdConverter converter) {
+        String file = converter.idToFile(ResourceLocation.fromNamespaceAndPath("a", "a")).getPath();
+        int slash = file.lastIndexOf("/a");
+        return new String[] {file.substring(0, slash), file.substring(slash + 2)};
     }
 
     /** {@code ResourceProvider.getResource(location)}. */
