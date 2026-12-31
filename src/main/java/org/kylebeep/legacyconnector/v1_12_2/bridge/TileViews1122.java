@@ -58,10 +58,13 @@ public final class TileViews1122 {
     /**
      * A tile entity put on a block that has the game's own (or a modern mod's) block entity: that one takes over what the tile holds. The tile is the
      * view of one taken away elsewhere (a mod that carries blocks), or a tile of its own that a mod filled or loaded from a tag ({@code TileEntity.create}).
-     * Whether anything was done.
+     * It is the block's from there on, as 1.12.2's chunk kept the object it was given. Whether anything was done.
      */
     public static boolean fill(World world, BlockEntity be, TileEntity te, net.minecraft.core.HolderLookup.Provider registries) {
-        if (te.mcc$host == be) return true;
+        if (te.mcc$host == be) {
+            shows(world, be, te);
+            return true;
+        }
         try {
             // a head's kind and a bed's or banner's colour are the block today, which the block entity does not say
             boolean inBlock = te instanceof legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntitySkull || te instanceof legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityBed
@@ -71,20 +74,49 @@ public final class TileViews1122 {
                 var now = org.kylebeep.legacyconnector.core.flatten.ToldByTile.place(be.getLevel(), be.getBlockPos(), says);
                 if (now != null && now.getType() == be.getType()) be = now;
             }
-            if (te.mcc$host != null && org.kylebeep.legacyconnector.core.MovedBlockEntities.copy(te.mcc$host, be, registries) && !inBlock) return true;
+            if (te.mcc$host != null && org.kylebeep.legacyconnector.core.MovedBlockEntities.copy(te.mcc$host, be, registries) && !inBlock) {
+                shows(world, be, te);
+                return true;
+            }
             TileEntity view = view(world, be);
             // a class of the mod's own is no tile of this block
             if (view == null || view == te || view.getClass() != te.getClass()) return false;
             view.readFromNBT(te.writeToNBT(new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound()));
             var p = be.getBlockPos();
             if (!inBlock) view.mcc$bind(world, new BlockPos(p.getX(), p.getY(), p.getZ()), be); // those may show another block's by now
-            org.kylebeep.legacyconnector.core.MovedBlockEntities.changed(be.isRemoved() && view.mcc$host != null ? view.mcc$host : be);
+            BlockEntity now = view.mcc$host != null ? view.mcc$host : be;
+            org.kylebeep.legacyconnector.core.MovedBlockEntities.changed(now);
+            shows(world, now, te);
             return true;
         } catch (RuntimeException | LinkageError e) {
             org.slf4j.LoggerFactory.getLogger("LegacyConnector/TileEntities").warn("The contents of a legacy tile entity {} did not reach the block at {}",
                     te.getClass().getName(), be.getBlockPos(), e);
             return false;
         }
+    }
+
+    /**
+     * The world hands out this tile entity for the block entity from here on, and what is written into it goes there and no longer into the block it came
+     * from, which gets a view of its own when it still stands. Without a world the block entity is one made for a save: the tile entity stays what it is.
+     */
+    static void shows(World world, BlockEntity be, TileEntity te) {
+        if (world == null) return;
+        TileEntity before;
+        synchronized (VIEWS) {
+            before = VIEWS.get(be);
+            if (before != te) {
+                if (te.mcc$host != null) VIEWS.remove(te.mcc$host, te);
+                VIEWS.put(be, te);
+            }
+        }
+        var p = be.getBlockPos();
+        te.mcc$bind(world, new BlockPos(p.getX(), p.getY(), p.getZ()), be);
+        if (before != te) {
+            if (before != null) before.invalidate();
+            te.mcc$show(be);
+        }
+        te.updateContainingBlockInfo();
+        te.validate();
     }
 
     /** A tile entity of legacy code that became the game's block entity: it is the view of it from now on. */
@@ -157,6 +189,7 @@ public final class TileViews1122 {
                 return new legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityFurnace(furnace);
             }
             if (be instanceof net.minecraft.world.level.block.entity.BrewingStandBlockEntity b) return new legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityBrewingStand(b);
+            if (be instanceof net.minecraft.world.level.block.entity.JukeboxBlockEntity j) return new legacyconnector.v1_12_2.net.minecraft.block.BlockJukebox.TileEntityJukebox(j);
             if (be instanceof net.minecraft.world.WorldlyContainer w) return new SidedInventoryView(w);
             if (be instanceof net.minecraft.world.Container c) return new InventoryView(c);
             // a modern chest or machine that is no Container but offers an item handler: the view answers the item handler capability
@@ -231,10 +264,16 @@ public final class TileViews1122 {
 
     /** A modern block entity with an item handler capability and no container, as a legacy tile entity answering the item handler capability. */
     public static final class ItemsTile extends TileEntity {
-        private final BlockEntity modern;
+        private BlockEntity modern;
 
         ItemsTile(BlockEntity modern) {
             this.modern = modern;
+        }
+
+        @Override
+        public void mcc$show(BlockEntity be) {
+            super.mcc$show(be);
+            modern = be;
         }
 
         @Override
@@ -260,12 +299,20 @@ public final class TileViews1122 {
 
     /** A game block entity with an inventory (a barrel, a brewing stand, a mod's modern container) as a legacy inventory tile entity. */
     public static class InventoryView extends TileEntityLockableLoot {
-        private final net.minecraft.world.Container modern;
-        private final NonNullList<ItemStack> items;
+        private net.minecraft.world.Container modern;
+        private NonNullList<ItemStack> items;
 
         InventoryView(net.minecraft.world.Container modern) {
             this.modern = modern;
             this.items = new ModernStackList1122(modern);
+        }
+
+        @Override
+        public void mcc$show(net.minecraft.world.level.block.entity.BlockEntity be) {
+            super.mcc$show(be);
+            if (!(be instanceof net.minecraft.world.Container container)) return;
+            modern = container;
+            items = new ModernStackList1122(container);
         }
 
         @Override
@@ -406,11 +453,18 @@ public final class TileViews1122 {
 
     /** A game block entity whose slots differ per side (a brewing stand) as a legacy sided inventory. */
     public static final class SidedInventoryView extends InventoryView implements legacyconnector.v1_12_2.net.minecraft.inventory.ISidedInventory {
-        private final net.minecraft.world.WorldlyContainer sided;
+        private net.minecraft.world.WorldlyContainer sided;
 
         SidedInventoryView(net.minecraft.world.WorldlyContainer modern) {
             super(modern);
             this.sided = modern;
+        }
+
+        @Override
+        public void mcc$show(net.minecraft.world.level.block.entity.BlockEntity be) {
+            super.mcc$show(be);
+            if (!(be instanceof net.minecraft.world.WorldlyContainer container)) return;
+            sided = container;
         }
 
         @Override

@@ -10,7 +10,7 @@ import legacyconnector.v1_12_2.net.minecraft.world.World;
 /** 1.12.2's command block tile entity: its {@link CommandBlockBaseLogic}. A command block of the game is seen through a view of it. */
 public class TileEntityCommandBlock extends TileEntity {
     private final CommandBlockBaseLogic commandBlockLogic;
-    private final net.minecraft.world.level.block.entity.CommandBlockEntity mcc$command;
+    private net.minecraft.world.level.block.entity.CommandBlockEntity mcc$command;
     private boolean powered;
     private boolean auto;
     private boolean conditionMet;
@@ -25,6 +25,14 @@ public class TileEntityCommandBlock extends TileEntity {
     public TileEntityCommandBlock(net.minecraft.world.level.block.entity.CommandBlockEntity command) {
         this.commandBlockLogic = new Logic(command.getCommandBlock());
         this.mcc$command = command;
+    }
+
+    @Override
+    public void mcc$show(net.minecraft.world.level.block.entity.BlockEntity be) {
+        super.mcc$show(be);
+        if (!(be instanceof net.minecraft.world.level.block.entity.CommandBlockEntity command)) return;
+        mcc$command = command;
+        commandBlockLogic.mcc$show(command.getCommandBlock());
     }
 
     /** The game's command block this views, or null for a mod's own tile entity. */

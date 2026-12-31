@@ -28,7 +28,7 @@ public class TileEntityFurnace extends TileEntity implements ISidedInventory, le
     public int furnaceCookTime;
     private String furnaceCustomName;
     /** The modern furnace this views; null for a legacy furnace. */
-    private final net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity mcc$furnace;
+    private net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity mcc$furnace;
 
     public TileEntityFurnace() {
         this.mcc$furnace = null;
@@ -37,6 +37,14 @@ public class TileEntityFurnace extends TileEntity implements ISidedInventory, le
     /** View of a vanilla furnace. */
     public TileEntityFurnace(net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity furnace) {
         this.mcc$furnace = furnace;
+        mcc$refresh();
+    }
+
+    @Override
+    public void mcc$show(net.minecraft.world.level.block.entity.BlockEntity be) {
+        super.mcc$show(be);
+        if (!(be instanceof net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity furnace)) return;
+        mcc$furnace = furnace;
         mcc$refresh();
     }
 
@@ -74,7 +82,7 @@ public class TileEntityFurnace extends TileEntity implements ISidedInventory, le
         }
         if (!any) return;
         var level = mcc$furnace.getLevel();
-        if (level != null) {
+        if (level != null && !mcc$furnace.isRemoved()) {
             var pos = mcc$furnace.getBlockPos();
             var state = level.getBlockState(pos);
             var lit = net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT;

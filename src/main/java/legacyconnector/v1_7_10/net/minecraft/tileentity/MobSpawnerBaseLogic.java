@@ -46,7 +46,7 @@ public class MobSpawnerBaseLogic {
 
     private static final java.util.Set<String> UNRESOLVED = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
-    private final SpawnerBlockEntity host;
+    private SpawnerBlockEntity host;
 
     /**
      * Phantom fields: the spawner's settings. A view of a vanilla spawner block reads and writes the modern spawner's own (mods hold a spawner's
@@ -175,6 +175,12 @@ public class MobSpawnerBaseLogic {
 
     public MobSpawnerBaseLogic(SpawnerBlockEntity host) {
         this.host = host;
+    }
+
+    /** Its tile entity shows this spawner of the game from here on; a mod that holds the logic keeps it. */
+    void mcc$show(SpawnerBlockEntity host) {
+        this.host = host;
+        cachedEntity = null;
     }
 
     // ------------------------------------------------------------------ what it spawns

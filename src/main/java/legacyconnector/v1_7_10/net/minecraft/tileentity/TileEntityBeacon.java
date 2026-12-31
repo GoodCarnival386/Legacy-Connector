@@ -27,7 +27,7 @@ public class TileEntityBeacon extends TileEntity implements IInventory {
     private int secondaryEffect;
     private ItemStack payment;
     private String field_146008_p;
-    private final BeaconBlockEntity mcc$beacon;
+    private BeaconBlockEntity mcc$beacon;
 
     public TileEntityBeacon() {
         this.mcc$beacon = null;
@@ -37,6 +37,14 @@ public class TileEntityBeacon extends TileEntity implements IInventory {
     public TileEntityBeacon(BeaconBlockEntity beacon) {
         this.mcc$beacon = beacon;
         if (beacon.getCustomName() != null) this.field_146008_p = beacon.getCustomName().getString();
+    }
+
+    @Override
+    public void mcc$show(net.minecraft.world.level.block.entity.BlockEntity be) {
+        super.mcc$show(be);
+        if (!(be instanceof BeaconBlockEntity beacon)) return;
+        mcc$beacon = beacon;
+        if (hasCustomInventoryName()) func_145999_a(field_146008_p); // no data tag has it
     }
 
     @Override
@@ -180,14 +188,19 @@ public class TileEntityBeacon extends TileEntity implements IInventory {
         primaryEffect = tag.getInteger("Primary");
         secondaryEffect = tag.getInteger("Secondary");
         levels = tag.getInteger("Levels");
+        if (mcc$beacon == null || !tag.hasKey("Primary")) return;
+        VanillaOps.setInt(mcc$beacon, BeaconBlockEntity.class, "levels", levels);
+        mcc$setEffect("primaryPower", primaryEffect);
+        mcc$setEffect("secondaryPower", secondaryEffect);
+        mcc$beacon.setChanged();
     }
 
     @Override
     public void writeToNBT(NBTTagCompound tag) {
         super.writeToNBT(tag);
-        tag.setInteger("Primary", primaryEffect);
-        tag.setInteger("Secondary", secondaryEffect);
-        tag.setInteger("Levels", levels);
+        tag.setInteger("Primary", getPrimaryEffect());
+        tag.setInteger("Secondary", getSecondaryEffect());
+        tag.setInteger("Levels", getLevels());
     }
 
     // ------------------------------------------------------------------ the payment slot

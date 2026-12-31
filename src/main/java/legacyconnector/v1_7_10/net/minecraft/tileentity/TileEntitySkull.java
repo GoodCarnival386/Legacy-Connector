@@ -62,6 +62,13 @@ public class TileEntitySkull extends TileEntity implements org.kylebeep.legacyco
         field_152110_j = skullType == 3 && owner != null ? owner.gameProfile() : null;
     }
 
+    @Override
+    public void mcc$show(net.minecraft.world.level.block.entity.BlockEntity be) {
+        super.mcc$show(be);
+        if (!(be instanceof net.minecraft.world.level.block.entity.SkullBlockEntity head)) return;
+        mcc$sync(head);
+    }
+
     /** {@code func_152107_a}: sets the head type (and forgets the player profile). */
     public void func_152107_a(int type) {
         this.mcc$newer = 0;
