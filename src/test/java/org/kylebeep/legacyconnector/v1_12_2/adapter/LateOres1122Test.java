@@ -159,6 +159,24 @@ class LateOres1122Test {
         assertTrue(chunk.isUnsaved());
     }
 
+    /** 1.12.2 had it in its table by then, and asks a mod's own chunk loader only for a chunk that is not there. */
+    @Test
+    void aModsOwnLoaderIsNotAskedForIt() throws Exception {
+        var chunk = chunks.isRead();
+        var storage = new testmod1122.Machine1122.Storage();
+        var provider = new ChunkProviderServer((legacyconnector.v1_12_2.net.minecraft.world.WorldServer) world, storage, null);
+        tick(() -> {
+            provider.provideChunk(CX, CZ).setModified(true);
+            assertTrue(provider.loadChunk(CX, CZ) != null);
+        });
+        assertEquals(java.util.List.of(), storage.asked);
+        chunks.isNeeded();
+        assertTrue(chunk.isUnsaved());
+        chunks.isGone();
+        tick(() -> org.junit.jupiter.api.Assertions.assertNull(provider.loadChunk(CX, CZ)));
+        assertEquals(java.util.List.of("load " + CX + " " + CZ), storage.asked, "one that is not there");
+    }
+
     /** What the tests below rest on: a question to the level about a chunk that is not ready fails, and does not answer. */
     @Test
     void theLevelItselfWouldWait() throws Exception {

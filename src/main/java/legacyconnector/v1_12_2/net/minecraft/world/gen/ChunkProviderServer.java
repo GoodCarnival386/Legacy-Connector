@@ -98,6 +98,7 @@ public class ChunkProviderServer implements IChunkProvider {
     /** {@code loadChunk} over a mod's own storage: a chunk that is not loaded comes from it, or there is none. */
     private Chunk mcc$fromLoader(int x, int z) {
         Chunk chunk = getLoadedChunk(x, z);
+        if (chunk == null) chunk = mcc$told(x, z); // 1.12.2 put a chunk into its table right after the event of its data, and asks a loader only without one
         if (chunk != null) return chunk;
         try {
             chunk = chunkLoader.loadChunk(mcc$world, x, z);
@@ -140,6 +141,12 @@ public class ChunkProviderServer implements IChunkProvider {
         }
     }
 
+    /** The chunk a late generator works on: read from the disk and not in the world yet. */
+    private Chunk mcc$told(int x, int z) {
+        var read = access() instanceof net.minecraft.server.level.ServerLevel sl ? org.kylebeep.legacyconnector.core.ReadyChunks.told(sl, x, z) : null;
+        return read == null ? null : Chunk.mcc$of(mcc$world, read);
+    }
+
     /** The chunk if this thread's level can serve it, in a generation region also one that has no terrain yet. */
     private Chunk mcc$chunkInView(int x, int z) {
         var access = access();
@@ -168,10 +175,7 @@ public class ChunkProviderServer implements IChunkProvider {
         }
         Chunk loaded = mcc$chunkInView(x, z);
         if (loaded != null) return loaded;
-        if (access() instanceof net.minecraft.server.level.ServerLevel sl) {
-            var read = org.kylebeep.legacyconnector.core.ReadyChunks.told(sl, x, z); // the chunk a late generator works on
-            if (read != null) return Chunk.mcc$of(mcc$world, read);
-        }
+        if ((loaded = mcc$told(x, z)) != null) return loaded;
         if (mcc$asksLoader() && (loaded = mcc$fromLoader(x, z)) != null) return loaded;
         // Mods probe the same unloaded chunks again and again (an explosion that walks a whole radius asks per block), and a mod that writes into a
         // stand-in reads its blocks back: the most recent ones are kept. One nobody wrote to has no block buffer.
