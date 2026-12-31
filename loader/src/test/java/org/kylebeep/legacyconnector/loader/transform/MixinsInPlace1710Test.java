@@ -102,6 +102,7 @@ public class MixinsInPlace1710Test implements Opcodes {
         Hierarchy h = new Hierarchy(new ShimIndex(new HashMap<>(Map.of("java/lang/Object", object, COW, cow))), null, Map.of(), LegacyVersion.V1_7_10);
         h.addLocal(ClassInfo.of(mixin));
         h.addLocal(new ClassInfo("mod/Hook", "java/lang/Object", List.of(), ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT));
+        for (ClassNode c : others.values()) h.addLocal(ClassInfo.of(c));
         Map<String, byte[]> files = new HashMap<>();
         files.put(CONFIG, ("{" + extra + "\"package\":\"mod.mixins\",\"mixins\":[\"CowMixin\"]}").getBytes(StandardCharsets.UTF_8));
         Set<String> reduced = new HashSet<>();
