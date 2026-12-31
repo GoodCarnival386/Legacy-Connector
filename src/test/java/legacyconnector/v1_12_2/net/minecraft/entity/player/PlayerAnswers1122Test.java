@@ -316,11 +316,11 @@ class PlayerAnswers1122Test {
         void check(EntityPlayerMP made, PlayerInteractionManager manager, ServerPlayer fake) throws Exception;
     }
 
-    /** A player built with 1.12.2's four argument constructor, the modern fake player of its profile made beforehand. */
+    /** A player built with 1.12.2's four argument constructor, the modern player it gets made beforehand. */
     private static void constructed(Made then) throws Exception {
         var level = BlocksLevel.of(Map.of()).withWorldData().withServer();
         var profile = new GameProfile(new UUID(7, 8), "Builder");
-        var fake = Allocated.of(net.neoforged.neoforge.common.util.FakePlayer.class);
+        var fake = Allocated.of(LegacyFakePlayers.Own.class);
         Allocated.set(fake, net.minecraft.world.entity.Entity.class, "level", level);
         Allocated.set(fake, net.minecraft.world.entity.Entity.class, "passengers", com.google.common.collect.ImmutableList.of());
         Allocated.set(fake, net.minecraft.world.entity.LivingEntity.class, "attributes",
@@ -328,17 +328,17 @@ class PlayerAnswers1122Test {
         Allocated.set(fake, Player.class, "inventory", new net.minecraft.world.entity.player.Inventory(fake));
         Allocated.set(fake, Player.class, "foodData", new net.minecraft.world.food.FoodData());
         Allocated.set(fake, ServerPlayer.class, "server", level.getServer());
-        var field = LegacyFakePlayers.class.getDeclaredField("PLAYERS");
-        field.setAccessible(true);
-        @SuppressWarnings("unchecked")
-        var players = (Map<Object, Object>) field.get(null);
-        players.put(level, new HashMap<>(Map.of(profile, fake)));
+        var making = LegacyFakePlayers.class.getDeclaredField("making");
+        making.setAccessible(true);
+        Object before = making.get(null);
+        java.util.function.BiFunction<net.minecraft.server.level.ServerLevel, GameProfile, net.neoforged.neoforge.common.util.FakePlayer> own = (l, p) -> fake;
+        making.set(null, own);
         try {
             var world = (WorldServer) org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122.wrap(level);
             var manager = new PlayerInteractionManager(world);
             then.check(new EntityPlayerMP(null, world, profile, manager), manager, fake);
         } finally {
-            players.remove(level);
+            making.set(null, before);
         }
     }
 

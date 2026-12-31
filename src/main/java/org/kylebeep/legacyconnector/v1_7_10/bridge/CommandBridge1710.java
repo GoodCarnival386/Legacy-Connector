@@ -252,11 +252,11 @@ public final class CommandBridge1710 {
         }
     }
 
-    /** What the sender is told of a command that failed; other than a command's own error it is logged. */
+    /** What 1.7.10 told the sender of a command that failed (CommandHandler.executeCommand); other than a command's own error it is logged. */
     public static Component failure(ICommand command, Throwable e) {
         if (e instanceof CommandException own) return errorText(own);
         LoggerFactory.getLogger("LegacyConnector/Commands").error("Legacy command /{} failed", command.getCommandName(), e);
-        return Component.literal("An error occurred while executing legacy command: " + e);
+        return Component.translatable("commands.generic.exception");
     }
 
     static int run(CommandContext<CommandSourceStack> ctx, ICommand command, String[] typed) throws CommandSyntaxException {
@@ -375,7 +375,7 @@ public final class CommandBridge1710 {
     }
 
     /** A command block, a function or another source without an entity: permission questions are answered with the level the source has. */
-    private record SourceSender(CommandSourceStack source) implements ICommandSender {
+    private record SourceSender(CommandSourceStack source) implements ICommandSender, org.kylebeep.legacyconnector.core.commands.GamesSender {
         @Override
         public String getCommandSenderName() {
             return source.getTextName();

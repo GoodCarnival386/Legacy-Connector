@@ -304,6 +304,11 @@ public class Advancement {
             return requirements;
         }
 
+        /** The modern advancement this builder is a copy of, or null. */
+        net.minecraft.advancements.AdvancementHolder mcc$holder() {
+            return mcc$holder;
+        }
+
         /** The criteria a mod gave the constructor (null for a builder of JSON). */
         public java.util.Map<String, Criterion> mcc$givenCriteria() {
             return mcc$source != null || mcc$file != null ? null : criteria;
@@ -311,11 +316,6 @@ public class Advancement {
 
         public com.google.gson.JsonObject mcc$source() {
             return mcc$source;
-        }
-
-        /** The advancement of the game this builder is a copy of, or null. */
-        public net.minecraft.advancements.AdvancementHolder mcc$holder() {
-            return mcc$holder;
         }
 
         public com.google.gson.JsonElement mcc$file() {

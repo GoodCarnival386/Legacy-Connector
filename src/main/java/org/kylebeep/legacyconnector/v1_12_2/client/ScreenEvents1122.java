@@ -462,7 +462,7 @@ public final class ScreenEvents1122 {
         // a listener of Pre or Post does not count as one of the base class
         GuiScreen twin = twinOf(screen);
         if (twin == null && !wants(GuiScreenEvent.InitGuiEvent.Pre.class) && !wants(GuiScreenEvent.InitGuiEvent.Post.class)
-                && (adopted != null || !org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodAsked1122.Client.anyScreen() || org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodAsked1122.Client.screen(legacyOf(screen)) == null)) {
+                && (adopted != null || !org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodAsked1122.Client.anyScreen() || org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodAsked1122.Client.screen(legacyOf(screen)).isEmpty())) {
             // setWorldAndResolution emptied the list before initGui: what a tick handler added is placed anew for this size
             GuiScreen view = adopted != null ? null : org.kylebeep.legacyconnector.core.client.LegacyScreenView.existing(screen, GuiScreen.class);
             if (view != null) view.mcc$buttons().clear();
@@ -523,7 +523,7 @@ public final class ScreenEvents1122 {
         else initPre(view);
         // a coremod's hooks in initGui itself: before the screen's own buttons, and with them there
         var hooked = org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodAsked1122.Client.screen(view);
-        if (hooked != null) hooked.start(view);
+        org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodAsked1122.Client.start(hooked, view);
         // the screen's own buttons, as GuiButtons, so handlers can find "Mods", place theirs beside it, move or remove vanilla ones
         List<Mirror> mirrors = new ArrayList<>();
         int index = 0;
@@ -535,7 +535,7 @@ public final class ScreenEvents1122 {
             }
         }
         nameButtons(view, mirrors);
-        if (hooked != null) hooked.end(view);
+        org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodAsked1122.Client.end(hooked, view);
         post(new GuiScreenEvent.InitGuiEvent.Post(view, buttons));
         List<int[]> taken = new ArrayList<>();
         for (Mirror m : mirrors) {
@@ -703,21 +703,24 @@ public final class ScreenEvents1122 {
         }
     }
 
+    /** The screen's last event, then the end of the render tick: runGameLoop called that after updateCameraAndRender had drawn the screen. */
     private static void onRenderPost(ScreenEvent.Render.Post e) {
-        if (e.getScreen() == net.minecraft.client.Minecraft.getInstance().screen) {
+        boolean last = e.getScreen() == net.minecraft.client.Minecraft.getInstance().screen; // a handler of the event may open another one
+        if (!legacyHost(e.getScreen()) && wants(GuiScreenEvent.DrawScreenEvent.Post.class)) {
+            RenderContext.beginGui(e.getGuiGraphics());
+            try {
+                post(new GuiScreenEvent.DrawScreenEvent.Post(legacyOf(e.getScreen()), e.getMouseX(), e.getMouseY(), e.getPartialTick()));
+            } finally {
+                RenderContext.end();
+            }
+        }
+        if (last) {
             RenderContext.beginGui(e.getGuiGraphics());
             try {
                 org.kylebeep.legacyconnector.v1_12_2.bridge.EventBridge1122.renderTickEnd(e.getPartialTick());
             } finally {
                 RenderContext.end();
             }
-        }
-        if (legacyHost(e.getScreen()) || !wants(GuiScreenEvent.DrawScreenEvent.Post.class)) return;
-        RenderContext.beginGui(e.getGuiGraphics());
-        try {
-            post(new GuiScreenEvent.DrawScreenEvent.Post(legacyOf(e.getScreen()), e.getMouseX(), e.getMouseY(), e.getPartialTick()));
-        } finally {
-            RenderContext.end();
         }
     }
 

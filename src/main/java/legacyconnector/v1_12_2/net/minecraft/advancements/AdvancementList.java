@@ -6,23 +6,16 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
 import legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation;
-import org.kylebeep.legacyconnector.v1_12_2.advancement.ServerAdvancements1122;
 
 /**
- * A tree of advancements: the running server's ({@link AdvancementManager}), or on the client a view of the game's client advancement tree ({@code connection.getAdvancementManager()}).
- * (Created by area R2b for the client advancement manager.)
+ * A tree of advancements: on the client, a view of the game's client advancement tree ({@code connection.getAdvancementManager()}).
+ * The server's is {@link ServerAdvancementList}.
  */
 public class AdvancementList {
-    /** The tree itself, or null for the list of the running server, whose tree is another after each load of the data packs. */
     private final net.minecraft.advancements.AdvancementTree tree;
 
     public AdvancementList() {
         this(new net.minecraft.advancements.AdvancementTree());
-    }
-
-    /** The one list behind 1.12's advancement managers: what is done to it is done to the running server's advancements. */
-    static AdvancementList mcc$ofServer() {
-        return new AdvancementList(null);
     }
 
     public AdvancementList(net.minecraft.advancements.AdvancementTree tree) {
@@ -30,7 +23,7 @@ public class AdvancementList {
     }
 
     public net.minecraft.advancements.AdvancementTree mcc$modern() {
-        return tree != null ? tree : ServerAdvancements1122.tree();
+        return tree;
     }
 
     /** The roots as 1.12 handed them out: the tree's own set, so a mod can empty it and add them back in its own order (the tab order). */
@@ -49,30 +42,88 @@ public class AdvancementList {
         return node == null ? null : Advancement.mcc$of(node.holder());
     }
 
-    /** Adds what the builders make, parents first whatever the order; the loaded ones leave the map, one whose parent is unknown stays in it. */
+    /**
+     * Makes the advancements of these builders, each below its parent; what was made leaves the map. One whose parent is nowhere stays in it and is
+     * reported. A name the list has already gets the new advancement, and keeps what hangs on it.
+     */
     public void loadAdvancements(java.util.Map<ResourceLocation, Advancement.Builder> builders) {
-        if (tree == null) {
-            ServerAdvancements1122.add(builders);
-            return;
+        var tree = mcc$modern();
+        var waiting = new java.util.LinkedHashMap<ResourceLocation, net.minecraft.advancements.AdvancementHolder>();
+        builders.forEach((id, builder) -> {
+            var made = id == null || builder == null ? null : mcc$make(id, builder);
+            if (made != null) waiting.put(id, made);
+        });
+        var known = new java.util.HashSet<net.minecraft.resources.ResourceLocation>();
+        for (var node : tree.nodes()) known.add(node.holder().id());
+        List<net.minecraft.advancements.AdvancementHolder> ready = new ArrayList<>();
+        for (boolean more = true; more;) {
+            more = false;
+            for (var it = waiting.entrySet().iterator(); it.hasNext();) {
+                var entry = it.next();
+                var parent = entry.getValue().value().parent();
+                if (parent.isPresent() && !known.contains(parent.get())) continue;
+                it.remove();
+                builders.remove(entry.getKey());
+                known.add(entry.getValue().id());
+                ready.add(entry.getValue());
+                more = true;
+            }
         }
-        // the client's list, or one a mod made: the criteria stay on the server
-        List<net.minecraft.advancements.AdvancementHolder> made = new ArrayList<>();
-        builders.forEach((id, builder) -> made.add(builder.mcc$modern(id)));
-        tree.addAll(made);
-        builders.keySet().removeIf(id -> tree.get(id.mcc$modern()) != null);
+        for (var id : builders.keySet()) LOGGER.error("Couldn't load advancement {}: {}", id, builders.get(id));
+        if (!ready.isEmpty()) mcc$add(ready);
     }
 
-    /** Takes the advancements out with everything below them. */
+    private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger("LegacyConnector/Advancements1122");
+
+    /** The modern advancement of a builder, or null when it cannot be made (reported). */
+    net.minecraft.advancements.AdvancementHolder mcc$make(ResourceLocation id, Advancement.Builder builder) {
+        return builder.mcc$modern(id);
+    }
+
+    /** Puts these into the tree, each after its parent. */
+    void mcc$add(List<net.minecraft.advancements.AdvancementHolder> made) {
+        var tree = mcc$modern();
+        var all = new java.util.LinkedHashMap<net.minecraft.resources.ResourceLocation, net.minecraft.advancements.AdvancementHolder>();
+        for (var holder : made) all.put(holder.id(), holder);
+        Set<net.minecraft.resources.ResourceLocation> replaced = new java.util.LinkedHashSet<>();
+        for (var id : List.copyOf(all.keySet())) {
+            var node = tree.get(id);
+            if (node == null) continue;
+            replaced.add(id);
+            for (var below : mcc$below(node)) all.putIfAbsent(below.id(), below);
+        }
+        mcc$remove(tree, replaced);
+        tree.addAll(all.values());
+    }
+
+    /** Everything that hangs on it. */
+    static List<net.minecraft.advancements.AdvancementHolder> mcc$below(net.minecraft.advancements.AdvancementNode node) {
+        List<net.minecraft.advancements.AdvancementHolder> out = new ArrayList<>();
+        for (var child : node.children()) {
+            out.add(child.holder());
+            out.addAll(mcc$below(child));
+        }
+        return out;
+    }
+
+    /** Takes these out, with everything that hangs on them. */
     public void removeAll(Set<ResourceLocation> ids) {
-        Set<net.minecraft.resources.ResourceLocation> names = new java.util.LinkedHashSet<>();
-        for (ResourceLocation id : ids) names.add(id.mcc$modern());
-        if (tree == null) ServerAdvancements1122.remove(names);
-        else tree.remove(names);
+        Set<net.minecraft.resources.ResourceLocation> modern = new java.util.LinkedHashSet<>();
+        for (var id : ids) modern.add(id.mcc$modern());
+        mcc$remove(mcc$modern(), modern);
+    }
+
+    private static void mcc$remove(net.minecraft.advancements.AdvancementTree tree, Set<net.minecraft.resources.ResourceLocation> ids) {
+        for (var id : ids) {
+            var node = tree.get(id);
+            if (node == null) continue; // unknown, or gone with the one above it
+            tree.remove(Set.of(id));
+            if (node.parent() != null && node.parent().children() instanceof java.util.Collection<?> children) children.remove(node);
+        }
     }
 
     public void clear() {
-        if (tree == null) ServerAdvancements1122.clear();
-        else tree.clear();
+        mcc$modern().clear();
     }
 
     public void setListener(Listener listener) {

@@ -27,9 +27,7 @@ public final class EventBridge1122 {
 
     /** The 1.12 numeric id of a dimension (the id {@link WorldBridge1122#dimensionId} gives its level). */
     public static int dimensionId(net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> key) {
-        var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
-        var level = server == null || key == null ? null : server.getLevel(key);
-        return level != null ? WorldBridge1122.dimensionId(level) : legacyconnector.v1_12_2.net.minecraftforge.common.DimensionManager.mcc$idOf(key);
+        return WorldBridge1122.dimensionId(key);
     }
 
     static boolean wants(Class<? extends Event> type) {
@@ -168,6 +166,12 @@ public final class EventBridge1122 {
             } finally {
                 legacyconnector.v1_12_2.net.minecraftforge.fml.common.FMLCommonHandler.mcc$restoreEffectiveSide(previousSide);
             }
+        });
+        // which folder the mods get for a dimension is decided while a new one has no files yet (SaveFolders), whenever they ask first
+        bus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (net.neoforged.neoforge.event.level.LevelEvent.Load e) -> {
+            if (e.getLevel() instanceof net.minecraft.server.level.ServerLevel sl
+                    && org.kylebeep.legacyconnector.v1_12_2.dimension.Dimensions1122.idOf(sl.dimension().location()) != null
+                    && WorldBridge1122.wrap(sl) instanceof legacyconnector.v1_12_2.net.minecraft.world.WorldServer w) w.getChunkSaveLocation();
         });
         org.kylebeep.legacyconnector.core.WeatherStep.register(bus, new org.kylebeep.legacyconnector.v1_12_2.dimension.DimensionTime1122.OwnWeather());
         bus.addListener((net.neoforged.neoforge.event.level.LevelEvent.Load e) -> {
@@ -722,6 +726,8 @@ public final class EventBridge1122 {
                 if (listener != null) connected(listener.getConnection());
             });
             bus.addListener((net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingIn e) -> connected(e.getConnection()));
+            bus.addListener((net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.Clone e) ->
+                    org.kylebeep.legacyconnector.v1_12_2.entity.MixedViews1122.takeOver(e.getOldPlayer(), e.getNewPlayer()));
             bus.addListener((net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut e) -> {
                 if (e.getConnection() == null) return;
                 connectedPostedFor = null;

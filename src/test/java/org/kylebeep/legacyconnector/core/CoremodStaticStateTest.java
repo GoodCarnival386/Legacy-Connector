@@ -4,6 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
+import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -12,6 +15,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicIntegerArray;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 /** The notes the loader listed (the form {@code CoremodStatics} writes) reach the game's copy of a coremod's class. */
 class CoremodStaticStateTest {
@@ -24,6 +28,10 @@ class CoremodStaticStateTest {
         static final List<String> SEEN = new ArrayList<>(List.of("own"));
         static final AtomicInteger COUNT = new AtomicInteger();
         static final AtomicIntegerArray COUNTS = new AtomicIntegerArray(3);
+    }
+
+    static final class Started {
+        static int patched;
     }
 
     static final class Partly {
@@ -59,6 +67,27 @@ class CoremodStaticStateTest {
         assertEquals(List.of("x", "y"), Notes.SEEN);
         assertEquals(4, Notes.COUNT.get());
         assertEquals("[0, 1, 2]", Notes.COUNTS.toString());
+    }
+
+    /** At the start of the game: the files beside the hook lists the loader named, for the versions asked for. */
+    @Test
+    void theFilesBesideTheHookListsAreRead(@TempDir Path dir) throws Exception {
+        Path old = dir.resolve("coremod-hooks-1.7.10.txt"), other = dir.resolve("coremod-hooks-1.12.2.txt");
+        Files.writeString(dir.resolve("coremod-state-1.7.10.txt"), line(Started.class, "patched", "I", "[\"I\",\"7\"]") + "\n");
+        Files.writeString(dir.resolve("coremod-state-1.12.2.txt"), line(Started.class, "patched", "I", "[\"I\",\"12\"]") + "\n");
+        String property = "legacyconnector.coremodHooks", before = System.getProperty(property);
+        System.setProperty(property, old + File.pathSeparator + other);
+        try {
+            CoremodStaticState.apply("1.6.4"::equals, Class::forName);
+            assertEquals(0, Started.patched);
+            CoremodStaticState.apply("1.12.2"::equals, Class::forName);
+            assertEquals(12, Started.patched);
+            CoremodStaticState.apply("1.7.10"::equals, Class::forName);
+            assertEquals(7, Started.patched);
+        } finally {
+            if (before == null) System.clearProperty(property);
+            else System.setProperty(property, before);
+        }
     }
 
     @Test

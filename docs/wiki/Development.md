@@ -897,7 +897,8 @@ member is as good as untested.
 
 **A difference** is a defect of the shim: fix it there from the values (never by copying the game's code) and put the value into a unit test
 (`OriginalValues1710Test`, `OriginalValues1122Test`, `OriginalValuesB173Test`). If it is meant to be, add a line to `tools/dev/original-check/known.tsv` (tab separated: version, member,
-a pattern that every difference of the member has to match, the reason, and if the pattern is `.` the number of calls that differ: more than that fails). Keep the pattern narrow: it is what still finds a new difference in that member.
+a pattern that every difference of the member has to match, the reason, and if the pattern is `.` the number of calls that differ: more than that fails, and the report then lists every
+one of them as a `CALL` line). Keep the pattern narrow: it is what still finds a new difference in that member.
 
 **The jar is the game without Forge.** Where Forge changed the answer, mods got Forge's: such a difference is a line in `known.tsv` with that reason, never a "fix".
 

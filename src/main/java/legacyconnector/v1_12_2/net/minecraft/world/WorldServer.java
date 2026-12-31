@@ -175,8 +175,14 @@ public class WorldServer extends World implements legacyconnector.v1_12_2.net.mi
     public java.io.File getChunkSaveLocation() {
         ServerLevel s = server();
         if (s == null) return new java.io.File(".");
-        return net.minecraft.world.level.dimension.DimensionType.getStorageFolder(s.dimension(),
-                s.getServer().getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT)).toFile();
+        var root = s.getServer().getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT);
+        var storage = net.minecraft.world.level.dimension.DimensionType.getStorageFolder(s.dimension(), root);
+        if (org.kylebeep.legacyconnector.v1_12_2.dimension.Dimensions1122.idOf(s.dimension().location()) == null) return storage.toFile();
+        try {
+            return org.kylebeep.legacyconnector.core.SaveFolders.of(s.dimension(), root, mcc$get$provider(this).getSaveFolder(), storage).toFile();
+        } catch (RuntimeException | LinkageError e) {
+            return storage.toFile(); // a provider that cannot be built names no folder
+        }
     }
 
     public legacyconnector.v1_12_2.net.minecraft.world.gen.structure.template.TemplateManager getStructureTemplateManager() {
@@ -228,7 +234,7 @@ public class WorldServer extends World implements legacyconnector.v1_12_2.net.mi
             @Override public void progressStage(net.minecraft.network.chat.Component stage) { progress.displayLoadingString("Saving chunks"); }
             @Override public void progressStagePercentage(int percent) { progress.setLoadingProgress(percent); }
             @Override public void stop() { progress.setDoneWorking(); }
-        }, true);
+        }, true, all);
     }
 
     public void flushToDisk() {
@@ -299,9 +305,9 @@ public class WorldServer extends World implements legacyconnector.v1_12_2.net.mi
         }
     }
 
-    /** The server's advancements (one manager for all worlds, unless a mod gave this one another). */
+    /** The server's advancements (one manager for all worlds). */
     public legacyconnector.v1_12_2.net.minecraft.advancements.AdvancementManager getAdvancementManager() {
-        return this.advancementManager;
+        return advancementManager;
     }
 
     // ------------------------------------------------------------------ area W: legacy fields

@@ -956,6 +956,24 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         return WALLS.get() == null || state.is(net.neoforged.neoforge.common.Tags.Blocks.ORES) ? MCC_NOTHING : MCC_NOTES;
     }
 
+    /**
+     * Leaves the places of such a vein ({@link #MCC_NOTES}) to be looked at when the run is over, which it only needs if it opened a room. {@code vein} names
+     * them, in any order. False when too many wait already.
+     */
+    public final boolean mcc$leaveVein(Block target, java.util.function.Consumer<org.kylebeep.legacyconnector.core.worldgen.StructureWalls.Cells> vein) {
+        var walls = WALLS.get();
+        if (!walls.canLeave()) return false;
+        walls.leave((stood, written) -> vein.accept((x, y, z) -> {
+            BlockPos p = pos(x, y, z);
+            BlockState then = stood.get(p.asLong());
+            // what getBlock answers in a deep pass
+            Block existing = then == null ? getBlock(x, y, z) : mcc$isDeepslateHost(then) ? legacyconnector.v1_7_10.net.minecraft.init.Blocks.stone
+                    : BlockBridge.legacyBlock(org.kylebeep.legacyconnector.core.worldgen.StoneOres.of(then));
+            if (existing != null && existing.isReplaceableOreGen(this, x, y, z, target)) written.accept(p);
+        }));
+        return true;
+    }
+
     /** A block of a vein of which only the note is taken ({@link #MCC_NOTES}). */
     public final void mcc$veinNote(int x, int y, int z) {
         WALLS.get().block(pos(x, y, z));
@@ -1185,8 +1203,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         if (MCC_LOAD_ON_READ.get() == Boolean.TRUE && sl.getServer().isSameThread() && org.kylebeep.legacyconnector.core.worldgen.LegacySearches.mayLoad(sl, x >> 4, z >> 4)) {
             // inside a teleporter's placeInPortal: 1.7.10 loaded (and generated) the chunk a block read touched, which is how a portal search
             // finds the portal of a dimension nobody has visited yet (Thaumcraft's Outer Lands entrance, found by scanning 128 blocks around)
-            mcc$loadNow(sl, x >> 4, z >> 4);
-            return false;
+            return mcc$loadNow(sl, x >> 4, z >> 4) == null;
         }
         return !mcc$tileWaits(sl, x >> 4, z >> 4);
     }
@@ -1197,8 +1214,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
      */
     private static boolean mcc$tileWaits(ServerLevel sl, int cx, int cz) {
         if (!org.kylebeep.legacyconnector.v1_7_10.bridge.TileTickReads.waits(sl, cx, cz)) return false;
-        org.kylebeep.legacyconnector.v1_7_10.bridge.TileTickReads.await(cx, cz, () -> mcc$loadNow(sl, cx, cz));
-        return true;
+        return org.kylebeep.legacyconnector.v1_7_10.bridge.TileTickReads.await(cx, cz, () -> mcc$loadNow(sl, cx, cz) != null);
     }
 
     /** Whether a chunk can be read, after waiting for it if this is a tile entity's own tick and the chunk is one it waits for. */
@@ -1284,14 +1300,16 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
 
     /**
      * Loads a chunk a read of one explicit action asked for. The scope is lifted while the server thread waits for it: what runs in between (chunk
-     * events, scheduled tasks) must not load chunks in turn.
+     * events, scheduled tasks) must not load chunks in turn. Null when the chunk cannot come while this thread waits ({@code LegacyChunkRead}).
      */
     private static net.minecraft.world.level.chunk.LevelChunk mcc$loadNow(ServerLevel sl, int cx, int cz) {
         Boolean before = MCC_LOAD_ON_READ.get();
         MCC_LOAD_ON_READ.remove();
         try {
-            org.kylebeep.legacyconnector.core.worldgen.LegacySearches.suspended(() -> sl.getChunk(cx, cz));
-            return sl.getChunk(cx, cz);
+            boolean[] there = new boolean[1];
+            org.kylebeep.legacyconnector.core.worldgen.LegacySearches.suspended(
+                    () -> there[0] = org.kylebeep.legacyconnector.core.LegacyChunkRead.ready(sl, cx << 4, cz << 4));
+            return there[0] ? sl.getChunk(cx, cz) : null;
         } finally {
             if (before != null) MCC_LOAD_ON_READ.set(before);
         }
@@ -1737,6 +1755,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
                 TileEntityBridge.beforeSetBlock(this, p, state);
                 boolean placed = region.setBlock(p, state, flags);
                 if (placed) region.getChunk(p).markPosForPostprocessing(p);
+                if (placed && genDeep && walls != null) walls.wrote(p, replaced);
                 if (placed && asks && !walls.ask(p, new PlacedDeep(stood, state)) && DEEP_KEPT.get() == null) DEEP_KEPT.set(Boolean.FALSE);
                 if (placed) mcc$fixSnowy(region, p, replaced, state);
                 ensureGeneratedBlockEntity(region, p, state);
@@ -1758,6 +1777,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
             org.kylebeep.legacyconnector.v1_7_10.adapter.SetAgain1710.end(again);
         }
         if (placed) org.kylebeep.legacyconnector.core.ClickAim.wrote(genLevel, p, flags);
+        if (placed && genDeep && walls != null && before != null) walls.wrote(p, before);
         if (placed && asks && !walls.ask(p, new PlacedDeep(stood, state)) && DEEP_KEPT.get() == null) DEEP_KEPT.set(Boolean.FALSE);
         if (placed && genLevel instanceof net.minecraft.server.level.WorldGenRegion region) {
             mcc$fixSnowy(region, p, before, state);
@@ -2280,7 +2300,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         // needs the real ground. The modern level answers the bottom of the world for a chunk it has not loaded, so load it first.
         if (level instanceof ServerLevel sl && !mcc$chunkReady(sl, x >> 4, z >> 4)) {
             if (!mcc$mayLoadChunks(sl) || !org.kylebeep.legacyconnector.core.worldgen.LegacySearches.mayLoad(sl, x >> 4, z >> 4)) return sl.getSeaLevel();
-            sl.getChunk(x >> 4, z >> 4);
+            if (!org.kylebeep.legacyconnector.core.LegacyChunkRead.ready(sl, x, z)) return sl.getSeaLevel();
         }
         if (type == Heightmap.Types.OCEAN_FLOOR) {
             // down from the top of the column (a client level keeps no ocean floor heightmap): the first block that blocks movement and is no leaves
@@ -3103,32 +3123,17 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         // A mod dimension's biomes come from its provider's layers (not from the chunks, which may not exist yet).
         var provided = mcc$get$provider(this).worldChunkMgr;
         if (provided != null && !(provided instanceof legacyconnector.v1_7_10.net.minecraft.world.biome.WorldChunkManager.WorldView)) {
-            legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenBase biome;
             var source = isRemote || !(mcc$fullLevel(lvl()) instanceof ServerLevel server)
                     || !(server.getChunkSource().getGenerator().getBiomeSource() instanceof org.kylebeep.legacyconnector.v1_7_10.dimension.LegacyBiomeSource s) ? null : s;
-            if (source != null) {
-                // any thread: a column the manager already answered, without the generation lock (generators ask the same columns over and over)
-                biome = source.exactLegacy(x, z);
-                if (biome != null) return biome;
-                // the server thread then reads what generation already looked up there (at biome-cell resolution), without waiting for the
-                // generation lock (a worker holds it through a whole chunk's population: the server thread stalled behind it for each mob's biome check)
-                if (lvl() instanceof net.minecraft.server.level.ServerLevel sl && sl.getServer().isSameThread()) {
-                    biome = source.peekLegacy(x, z);
-                    if (biome != null) return biome;
-                }
+            var biome = mcc$managerBiome(provided, source, x, z);
+            if (biome != null) {
+                // 1.7.10 read the chunk, which held the manager's 256 answers and what was written over them. The modern chunk keeps one biome for 4x4 columns:
+                // it says whether something else was written there, the manager which biome each column has.
+                var cell = mcc$placedBiome(x, z);
+                if (cell == null || mcc$managerPlaced(provided, source, x, z, biome, cell)) return biome;
+                var written = org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyEntitySpawns.legacyBiome(cell.unwrapKey().map(k -> k.location()).orElse(null));
+                return written != null ? written : biome;
             }
-            // the server's lookups share the generation monitor; a client world's managers must not wait for the server's workers
-            Object monitor = isRemote ? provided : org.kylebeep.legacyconnector.v1_7_10.dimension.LegacyGeneration.monitor(provided);
-            try (var turn = isRemote || !(mcc$fullLevel(lvl()) instanceof ServerLevel full) ? org.kylebeep.legacyconnector.core.worldgen.GenerationTurns.NONE
-                    : org.kylebeep.legacyconnector.core.worldgen.GenerationTurns.turn(monitor, full, x >> 4, z >> 4)) { // nearest a player first
-                synchronized (monitor) {
-                    synchronized (provided) {
-                        biome = provided.getBiomeGenAt(x, z);
-                    }
-                }
-            }
-            if (source != null) source.rememberExact(x, z, biome);
-            if (biome != null) return biome;
         }
         GenerationReads reads = mcc$reads;
         boolean aside = reads != null && reads.mine() && !reads.center(x, z);
@@ -3136,7 +3141,8 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         // Outside a generation region's chunks there is no heightmap to read: sample at sea level.
         // A generation worker must not ask the real level for a chunk: that waits on the main thread, which may be
         // waiting for this very chunk (a self-test or player load that generates synchronously).
-        boolean offThread = lvl() instanceof net.minecraft.server.level.ServerLevel sl && !sl.getServer().isSameThread();
+        boolean offThread = lvl() instanceof net.minecraft.server.level.ServerLevel sl
+                && (!sl.getServer().isSameThread() || org.kylebeep.legacyconnector.core.worldgen.OldLand.shaping());
         if (offThread) {
             var holder = generatorBiome(x, lvl().getSeaLevel(), z);
             var key = holder == null ? null : holder.unwrapKey().map(k -> k.location()).orElse(null);
@@ -3165,7 +3171,12 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
             // (a chunk still being made would be waited for until it has its biomes: not under a monitor its generation may need. The generator's is the same biome)
             if (land != null) holder = land.getNoiseBiome(x >> 2, y >> 2, z >> 2);
             else if (!present && lvl() instanceof ServerLevel && org.kylebeep.legacyconnector.core.worldgen.GenerationMonitors.heldHere()) holder = generatorBiome(x, y, z);
-            else if (!(lvl() instanceof net.minecraft.server.level.WorldGenRegion)) holder = lvl().getNoiseBiome(x >> 2, y >> 2, z >> 2);
+            else if (!present && lvl() instanceof ServerLevel sl) {
+                // a chunk that has its biomes tells them, a mod may have set them; without one the generator does: once per cell, at the surface, as for a worker.
+                // The same under a monitor of the mod's own, once the chunk's generation stands there
+                holder = org.kylebeep.legacyconnector.core.LegacyChunkRead.biome(sl, x >> 2, org.kylebeep.legacyconnector.core.worldgen.ColumnBiome.height(sl, y) >> 2, z >> 2);
+                if (holder == null) holder = generatorBiome(x, y, z);
+            } else if (!(lvl() instanceof net.minecraft.server.level.WorldGenRegion)) holder = lvl().getNoiseBiome(x >> 2, y >> 2, z >> 2);
             // only the centre chunk is safe to read: hasChunk covers the whole cache, getChunk only the step's radius
             else holder = present ? lvl().getNoiseBiome(x >> 2, y >> 2, z >> 2) : generatorBiome(x, y, z);
         } catch (RuntimeException e) {
@@ -3179,6 +3190,74 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         // beside the chunk being generated the answer is the generator's for the 4x4 cell at sea level, the same for the whole run
         if (aside && holder != null) reads.rememberBiome(x >> 2, z >> 2, legacy);
         return legacy;
+    }
+
+    /** The chunk manager's own answer for one column, remembered by the level's biome source when it has a legacy one. */
+    private legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenBase mcc$managerBiome(legacyconnector.v1_7_10.net.minecraft.world.biome.WorldChunkManager provided,
+            org.kylebeep.legacyconnector.v1_7_10.dimension.LegacyBiomeSource source, int x, int z) {
+        // any thread: a column the manager already answered, without the generation lock (generators ask the same columns over and over, and the server
+        // thread stalled behind a worker's whole chunk for each mob's biome check)
+        var biome = source == null ? null : source.exactLegacy(x, z);
+        if (biome != null) return biome;
+        // the server's lookups share the generation monitor; a client world's managers must not wait for the server's workers
+        Object monitor = isRemote ? provided : org.kylebeep.legacyconnector.v1_7_10.dimension.LegacyGeneration.monitor(provided);
+        // 1.7.10's cache computes 16x16 columns for the first of them: all are taken under the one lock then. A manager that computes each column is asked for this one only
+        boolean whole = source != null && !org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHosts.overrides(provided.getClass(), "getBiomeGenAt", COLUMN);
+        try (var turn = isRemote || !(mcc$fullLevel(lvl()) instanceof ServerLevel full) ? org.kylebeep.legacyconnector.core.worldgen.GenerationTurns.NONE
+                : org.kylebeep.legacyconnector.core.worldgen.GenerationTurns.turn(monitor, full, x >> 4, z >> 4)) { // nearest a player first
+            synchronized (monitor) {
+                synchronized (provided) {
+                    biome = provided.getBiomeGenAt(x, z);
+                    if (whole) {
+                        int x0 = x & ~15, z0 = z & ~15;
+                        for (int i = 0; i < 256; i++) source.rememberExact(x0 + (i & 15), z0 + (i >> 4), provided.getBiomeGenAt(x0 + (i & 15), z0 + (i >> 4)));
+                    }
+                }
+            }
+        }
+        if (source != null) source.rememberExact(x, z, biome);
+        return biome;
+    }
+
+    /** The biome the chunk of a column holds now, at the ground; null when that chunk cannot be read without waiting for it. */
+    private net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> mcc$placedBiome(int x, int z) {
+        try {
+            var level = lvl();
+            net.minecraft.world.level.chunk.ChunkAccess chunk;
+            if (level instanceof net.minecraft.server.level.WorldGenRegion region) {
+                // the chunks its step may read (a population asks for the next one's); the biomes are the same at every height as long as a chunk is being made
+                if (!org.kylebeep.legacyconnector.core.worldgen.RegionChunks.readable(region, x >> 4, z >> 4)) return null;
+                chunk = region.getChunk(x >> 4, z >> 4);
+                if (!chunk.getHighestGeneratedStatus().isOrAfter(net.minecraft.world.level.chunk.status.ChunkStatus.BIOMES)) return null; // far ones have none yet
+                return chunk.getNoiseBiome(x >> 2, region.getSeaLevel() >> 2, z >> 2);
+            }
+            // old land that is shaped is the same whichever chunks are loaded
+            if (level == null || level instanceof ServerLevel sl && (!sl.getServer().isSameThread() || org.kylebeep.legacyconnector.core.worldgen.OldLand.shaping())) return null;
+            chunk = level.getChunkSource().getChunkNow(x >> 4, z >> 4);
+            if (chunk == null) return null;
+            int y = chunk.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x & 15, z & 15);
+            return chunk.getNoiseBiome(x >> 2, y >> 2, z >> 2);
+        } catch (RuntimeException e) {
+            return null; // a chunk that has no biomes yet
+        }
+    }
+
+    /** Whether the chunk's biome {@code cell} is the one generation put there for the manager's answers, so that nothing was written over it. */
+    private boolean mcc$managerPlaced(legacyconnector.v1_7_10.net.minecraft.world.biome.WorldChunkManager provided,
+            org.kylebeep.legacyconnector.v1_7_10.dimension.LegacyBiomeSource source, int x, int z,
+            legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenBase biome, net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> cell) {
+        if (source != null && source.peekPlaced(x, z) == cell || mcc$sameBiome(source, biome, cell)) return true;
+        // a border runs through the cell: it was filled with the biome at its centre
+        var centre = mcc$managerBiome(provided, source, (x & ~3) + 2, (z & ~3) + 2);
+        return centre == null || mcc$sameBiome(source, centre, cell);
+    }
+
+    private static boolean mcc$sameBiome(org.kylebeep.legacyconnector.v1_7_10.dimension.LegacyBiomeSource source,
+            legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenBase biome, net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> cell) {
+        var placed = source == null ? null : source.placed(biome);
+        if (placed != null) return placed == cell || cell.unwrapKey().isPresent() && cell.unwrapKey().equals(placed.unwrapKey());
+        var id = org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyEntitySpawns.modernBiome(biome);
+        return id == null || cell.is(id); // a biome without a modern one cannot have been placed: the manager's word stands
     }
 
     private net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> generatorBiome(int x, int y, int z) {
@@ -4769,7 +4848,14 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         navigation.setCanPassDoors(passOpenDoors);
         navigation.setCanOpenDoors(openDoors);
         navigation.setCanFloat(swim);
-        var path = navigation.mcc$find(legacyconnector.v1_7_10.net.minecraft.pathfinding.PathFinder.mcc$target(entity, x, y, z), distance);
+        var host = mob instanceof org.kylebeep.legacyconnector.v1_7_10.entity.LegacyMobHost h ? h : null;
+        if (host != null) host.mcc$searchWater(org.kylebeep.legacyconnector.core.LegacyMobRules.searchWaterCost(avoidWater, swim, host.isInWater()));
+        net.minecraft.world.level.pathfinder.Path path;
+        try {
+            path = navigation.mcc$find(legacyconnector.v1_7_10.net.minecraft.pathfinding.PathFinder.mcc$target(entity, x, y, z), distance);
+        } finally {
+            if (host != null) host.mcc$searchWater(null);
+        }
         return path == null ? null : new legacyconnector.v1_7_10.net.minecraft.pathfinding.PathEntity(path);
     }
 

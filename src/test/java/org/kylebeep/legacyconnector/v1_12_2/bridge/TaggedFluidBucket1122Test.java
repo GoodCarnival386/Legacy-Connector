@@ -9,7 +9,6 @@ import legacyconnector.v1_12_2.net.minecraftforge.fluids.Fluid;
 import legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidRegistry;
 import legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidStack;
 import legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidUtil;
-import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.capabilities.Capabilities;
@@ -19,6 +18,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.kylebeep.legacyconnector.GameForTests;
+import org.kylebeep.legacyconnector.util.RegistryAsItWas;
 import org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BucketItem;
 
 /** Forge 1.12.2's universal bucket holds the whole fluid stack: the tag tells a fluid's colour and name, and goes in and out of tanks with it. */
@@ -27,6 +27,8 @@ class TaggedFluidBucket1122Test {
     private static Fluid dye;
     private static Legacy1122BucketItem bucket;
     private static net.minecraft.world.level.material.Fluid modernDye;
+    /** Another test of the run may have made items it never registered: freezing the registry the usual way fails then. */
+    private static RegistryAsItWas fluids, items;
 
     /** The modern fluid of a mod's fluid, with the type the layer makes for one. */
     private static final class Typed extends net.minecraft.world.level.material.LavaFluid.Source {
@@ -74,22 +76,12 @@ class TaggedFluidBucket1122Test {
         flag.setBoolean(null, enabled);
         var type = Class.forName(FluidBridge1122.class.getName() + "$LegacyFluidType").getDeclaredConstructor(String.class, Fluid.class);
         type.setAccessible(true);
-        var fluids = (MappedRegistry<net.minecraft.world.level.material.Fluid>) BuiltInRegistries.FLUID;
-        fluids.unfreeze();
-        try {
-            modernDye = net.minecraft.core.Registry.register(fluids, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("lctest", "dye"),
-                    new Typed((net.neoforged.neoforge.fluids.FluidType) type.newInstance(NAME, dye)));
-        } finally {
-            fluids.freeze();
-        }
-        var items = (MappedRegistry<net.minecraft.world.item.Item>) BuiltInRegistries.ITEM;
-        items.unfreeze();
-        try {
-            bucket = net.minecraft.core.Registry.register(items, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("lctest", "dye_bucket"),
-                    new Legacy1122BucketItem(modernDye, new net.minecraft.world.item.Item.Properties().stacksTo(1)));
-        } finally {
-            items.freeze();
-        }
+        fluids = RegistryAsItWas.open(BuiltInRegistries.FLUID);
+        modernDye = net.minecraft.core.Registry.register(BuiltInRegistries.FLUID, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("lctest", "dye"),
+                new Typed((net.neoforged.neoforge.fluids.FluidType) type.newInstance(NAME, dye)));
+        items = RegistryAsItWas.open(BuiltInRegistries.ITEM);
+        bucket = net.minecraft.core.Registry.register(BuiltInRegistries.ITEM, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("lctest", "dye_bucket"),
+                new Legacy1122BucketItem(modernDye, new net.minecraft.world.item.Item.Properties().stacksTo(1)));
         // what register() does for a mod's fluid
         TaggedFluidBucket1122Test.<String, Object>table("MODERN").put(NAME, modernDye);
         TaggedFluidBucket1122Test.<Object, String>table("NAMES").put(modernDye, NAME);
@@ -105,6 +97,8 @@ class TaggedFluidBucket1122Test {
         table("BUCKETS").remove(NAME);
         table("BUCKET_FLUIDS").remove(bucket);
         table("GENERATED").remove(bucket);
+        items.restore();
+        fluids.restore();
     }
 
     private static FluidStack tagged() {

@@ -33,6 +33,8 @@ public final class LegacySearches {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Structures");
     private static final ThreadLocal<Budget> RUNNING = new ThreadLocal<>();
     private static final ThreadLocal<Budget> ACTION = new ThreadLocal<>();
+    /** Set while the thread waits for a chunk ({@link #suspended}). */
+    private static final ThreadLocal<Boolean> WAITING = new ThreadLocal<>();
     private static final Map<Object, Map<String, Answer>> CUT_OFF = new WeakHashMap<>();
     private static final Set<String> REPORTED = ConcurrentHashMap.newKeySet();
 
@@ -232,6 +234,16 @@ public final class LegacySearches {
         return player instanceof net.minecraft.server.level.ServerPlayer && !(player instanceof net.neoforged.neoforge.common.util.FakePlayer);
     }
 
+    /** Whether a mod generator's structure search runs on this thread. */
+    public static boolean searching() {
+        return RUNNING.get() != null;
+    }
+
+    /** Whether this thread runs neither a search nor an action, whose bounds hold for all they load, nor what comes in between while it waits for a chunk. */
+    public static boolean unbounded() {
+        return RUNNING.get() == null && ACTION.get() == null && WAITING.get() == null;
+    }
+
     public static boolean inAction() {
         return ACTION.get() != null;
     }
@@ -249,16 +261,20 @@ public final class LegacySearches {
     public static boolean loadForAction(ServerLevel level, int chunkX, int chunkZ) {
         Budget budget = ACTION.get();
         if (budget == null || !level.getServer().isSameThread() || !level.getServer().isRunning() || !mayLoad(level, chunkX, chunkZ)) return false;
-        suspended(() -> level.getChunk(chunkX, chunkZ));
-        return true;
+        boolean[] there = new boolean[1];
+        suspended(() -> there[0] = org.kylebeep.legacyconnector.core.LegacyChunkRead.ready(level, chunkX << 4, chunkZ << 4));
+        return there[0];
     }
 
     public static void suspended(Runnable work) {
         Budget budget = ACTION.get();
+        Boolean waiting = WAITING.get();
         ACTION.remove();
+        WAITING.set(Boolean.TRUE);
         try {
             work.run();
         } finally {
+            if (waiting == null) WAITING.remove();
             if (budget != null) ACTION.set(budget);
         }
     }

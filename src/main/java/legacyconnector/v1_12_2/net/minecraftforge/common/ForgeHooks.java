@@ -75,8 +75,7 @@ public class ForgeHooks {
     /** Forge's loader of the advancements in the mods' jars, without those in the map already; true means an error (the game logged its own). */
     public static boolean loadAdvancements(java.util.Map<legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation,
             legacyconnector.v1_12_2.net.minecraft.advancements.Advancement.Builder> map) {
-        org.kylebeep.legacyconnector.v1_12_2.advancement.ServerAdvancements1122.read(map,
-                org.kylebeep.legacyconnector.v1_12_2.advancement.ServerAdvancements1122::ofMod);
+        legacyconnector.v1_12_2.net.minecraft.advancements.AdvancementManager.mcc$readMods(map);
         return false;
     }
 
@@ -471,8 +470,9 @@ public class ForgeHooks {
         mcc$bus().post(new legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.LivingSetAttackTargetEvent(entity, target));
         var living = mcc$living(entity);
         if (living != null) {
-            CommonHooks.onLivingChangeTarget(living, mcc$living(target),
-                    net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent.LivingTargetType.MOB_TARGET);
+            // modern mods hear of it here; the legacy handlers have, just above
+            org.kylebeep.legacyconnector.v1_12_2.bridge.EntityEvents1122.mcc$targetTold(() -> CommonHooks.onLivingChangeTarget(living, mcc$living(target),
+                    net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent.LivingTargetType.MOB_TARGET));
         }
     }
 
