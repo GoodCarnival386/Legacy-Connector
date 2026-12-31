@@ -295,10 +295,8 @@ class NoteStateTest {
     @Test
     void aChunkThatIsGoneByThenIsNotLoaded() throws Exception {
         sets(7);
-        var there = level.getChunkSource();
         org.kylebeep.legacyconnector.Allocated.set(level, BlocksLevel.class, "chunks", org.kylebeep.legacyconnector.Allocated.of(Gone.class));
         serverTurn();
-        org.kylebeep.legacyconnector.Allocated.set(level, BlocksLevel.class, "chunks", there); // back again, to look at it
         assertEquals(0, note());
     }
 

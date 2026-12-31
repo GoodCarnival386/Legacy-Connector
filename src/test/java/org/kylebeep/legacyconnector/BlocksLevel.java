@@ -154,7 +154,6 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
         var source = Allocated.of(Chunks.class);
         source.chunk = Allocated.of(OfBlocks.class);
         source.chunk.in = this;
-        source.others = new java.util.concurrent.ConcurrentHashMap<>();
         Allocated.set(source.chunk, net.minecraft.world.level.chunk.ChunkAccess.class, "blockEntities", new java.util.HashMap<>());
         Allocated.set(source.chunk, net.minecraft.world.level.chunk.ChunkAccess.class, "pendingBlockEntities", new java.util.HashMap<>());
         // tells no neighbour anything
@@ -197,18 +196,12 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
             return true;
         }
 
-        /** Chunk 0,0, and the others that were asked for. They share its block entities. */
         private OfBlocks chunk;
-        private Map<Long, OfBlocks> others;
         private java.util.List<BlockPos> changed;
         private java.util.Set<net.minecraft.world.level.ChunkPos> notReady;
 
         private boolean ready(int x, int z) {
             return notReady == null || !notReady.contains(new net.minecraft.world.level.ChunkPos(x, z));
-        }
-
-        private OfBlocks at(int x, int z) {
-            return chunk == null || (x | z) == 0 ? chunk : others.computeIfAbsent(net.minecraft.world.level.ChunkPos.asLong(x, z), k -> chunk.beside(x, z));
         }
 
         private void needed(int x, int z) {
@@ -239,38 +232,23 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
         @Override
         public net.minecraft.world.level.chunk.LevelChunk getChunkNow(int x, int z) {
             if (!ready(x, z)) return null;
-            return at(x, z);
+            return chunk;
         }
 
         @Override
         public net.minecraft.world.level.chunk.ChunkAccess getChunk(int x, int z, net.minecraft.world.level.chunk.status.ChunkStatus status, boolean load) {
             if (!load && !ready(x, z)) return null;
             needed(x, z);
-            return at(x, z);
+            return chunk;
         }
     }
 
     /** Every chunk of the level: it reads the level's blocks. */
     private static final class OfBlocks extends net.minecraft.world.level.chunk.LevelChunk {
         private BlocksLevel in;
-        private int cx, cz;
 
         private OfBlocks() {
             super(null, null);
-        }
-
-        private OfBlocks beside(int x, int z) {
-            try {
-                var other = Allocated.of(OfBlocks.class);
-                other.in = in;
-                other.cx = x;
-                other.cz = z;
-                Allocated.set(other, net.minecraft.world.level.chunk.ChunkAccess.class, "blockEntities", blockEntities);
-                Allocated.set(other, net.minecraft.world.level.chunk.ChunkAccess.class, "pendingBlockEntities", pendingBlockEntities);
-                return other;
-            } catch (ReflectiveOperationException e) {
-                throw new AssertionError(e);
-            }
         }
 
         @Override
@@ -286,7 +264,7 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
         /** No height maps are kept: the column is read, as the game does to fill one. */
         @Override
         public int getHeight(net.minecraft.world.level.levelgen.Heightmap.Types type, int x, int z) {
-            BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos((cx << 4) + (x & 15), 0, (cz << 4) + (z & 15)); // the game names the column inside the chunk
+            BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos(x, 0, z);
             for (int y = in.getMaxBuildHeight() - 1; y >= in.getMinBuildHeight(); y--) {
                 if (type.isOpaque().test(getBlockState(at.setY(y)))) return y;
             }
