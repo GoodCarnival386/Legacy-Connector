@@ -27,13 +27,20 @@ public class RenderManager {
     /**
      * The renderer map. Mods read 1.7.10's vanilla renderers straight out of it (ChromatiCraft swaps the slime's model): a
      * vanilla entity class absent from it answers a legacy renderer built on first read. Lookups for drawing
-     * ({@link #getEntityClassRenderObject}) only see what mods registered, so vanilla entities keep their modern rendering.
+     * ({@link #mcc$drawing}) only see what mods registered, so vanilla entities keep their modern rendering until a mod registers one.
      */
     private static final class RenderMap extends java.util.concurrent.ConcurrentHashMap<Class<?>, Render> {
         private final java.util.Map<Class<?>, Render> vanilla = new java.util.concurrent.ConcurrentHashMap<>();
 
         Render registered(Class<?> cls) {
             return super.get(cls);
+        }
+
+        @Override
+        public Render put(Class<?> cls, Render renderer) {
+            Render before = super.put(cls, renderer);
+            if (before != renderer && VANILLA.containsKey(cls) && net.neoforged.fml.loading.FMLEnvironment.dist == net.neoforged.api.distmarker.Dist.CLIENT) org.kylebeep.legacyconnector.v1_7_10.client.VanillaOverrides1710.registered(cls);
+            return before;
         }
 
         @Override
@@ -183,14 +190,39 @@ public class RenderManager {
         return ((RenderMap) entityRenderMap).registered(cls);
     }
 
-    /** The renderer of a legacy entity class (the closest registered superclass). */
+    /**
+     * The renderer a mod put in the place of the game's own for entities of this class (1.7.10's class walk: the closest superclass in the map, where each
+     * vanilla class stands with its own). Null when the walk ends at the game's, or at a stock renderer, which shows what the game's shows.
+     */
+    public Render mcc$replacement(Class<?> cls) {
+        for (Class<?> c = cls; c != null && c != Object.class; c = c.getSuperclass()) {
+            Render r = registeredRenderer(c);
+            if (r != null) return r.mcc$stock() ? null : r;
+            if (VANILLA.containsKey(c)) return null;
+        }
+        return null;
+    }
+
+    /** What 1.7.10 mapped the class to, for mods that take its model or texture; for a mob of the game that is not how the layer draws it ({@link #mcc$drawing}). */
     public Render getEntityClassRenderObject(Class<?> cls) {
+        Render r = mcc$classRenderer(cls);
+        return r == RenderModernEntity.INSTANCE ? mcc$orLiving(cls, r) : r;
+    }
+
+    private Render mcc$orLiving(Class<?> cls, Render otherwise) {
+        Class<?> vanilla = mcc$vanillaClass(cls);
+        return vanilla != null && entityRenderMap.get(vanilla) instanceof RendererLivingEntity living ? living : otherwise;
+    }
+
+    /** The renderer of a legacy entity class (the closest registered superclass). */
+    private Render mcc$classRenderer(Class<?> cls) {
         for (Class<?> c = cls; c != null && c != Object.class; c = c.getSuperclass()) {
             Render r = ((RenderMap) entityRenderMap).registered(c);
             if (r != null) {
                 if (c != cls) entityRenderMap.put(cls, r);
                 return r;
             }
+            if (VANILLA.containsKey(c)) break; // it had a renderer of its own in the map, whatever a mod registered for a class above it
         }
         // 1.7.10 mapped EntityPlayer to RenderPlayer: mods fetch it to draw the first-person arm (Thaumcraft's Thaumometer)
         if (legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer.class.isAssignableFrom(cls)) return mcc$playerRenderer();
@@ -209,8 +241,14 @@ public class RenderManager {
     }
 
     public Render getEntityRenderObject(legacyconnector.v1_7_10.net.minecraft.entity.Entity entity) {
+        Render r = mcc$drawing(entity);
+        return r == RenderModernEntity.INSTANCE ? mcc$orLiving(entity.getClass(), r) : r;
+    }
+
+    /** The renderer an entity is drawn with: the modern one for an entity of the game no mod registered a renderer for. */
+    public Render mcc$drawing(legacyconnector.v1_7_10.net.minecraft.entity.Entity entity) {
         if (entity == null) return null;
-        Render r = getEntityClassRenderObject(entity.getClass());
+        Render r = mcc$classRenderer(entity.getClass());
         // a painting with no modern one behind it (made without a world only to draw it): the port of 1.7.10's renderer draws it
         if (r == RenderModernEntity.INSTANCE && entity instanceof legacyconnector.v1_7_10.net.minecraft.entity.item.EntityPainting && RenderPainting.mcc$drawsItself(entity)) {
             return entityRenderMap.get(legacyconnector.v1_7_10.net.minecraft.entity.item.EntityPainting.class);
@@ -293,7 +331,7 @@ public class RenderManager {
     }
 
     public boolean renderEntityWithPosYaw(legacyconnector.v1_7_10.net.minecraft.entity.Entity entity, double x, double y, double z, float yaw, float partialTicks) {
-        Render r = getEntityRenderObject(entity);
+        Render r = mcc$drawing(entity);
         if (r == null) return false;
         r.doRender(entity, x, y, z, yaw, partialTicks);
         return true;

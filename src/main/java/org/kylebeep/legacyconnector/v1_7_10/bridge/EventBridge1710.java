@@ -1566,10 +1566,19 @@ public final class EventBridge1710 {
             legacyconnector.v1_7_10.org.lwjgl.input.Mouse.mcc$setEventWheel(wheel, true);
             try {
                 if (forge().post(event)) e.setCanceled(true);
-                else if (input) fml().post(new legacyconnector.v1_7_10.cpw.mods.fml.common.gameevent.InputEvent.MouseInputEvent()); // for the wheel too
             } finally {
                 legacyconnector.v1_7_10.org.lwjgl.input.Mouse.mcc$setEventWheel(0, false);
             }
+            // for the wheel too, once the hotbar has turned (Minecraft.runTick: changeCurrentItem, then fireMouseInput)
+            if (input && !e.isCanceled()) org.kylebeep.legacyconnector.core.input.WheelTurns.after(() -> {
+                if (e.isCanceled()) return;
+                legacyconnector.v1_7_10.org.lwjgl.input.Mouse.mcc$setEventWheel(wheel, true);
+                try {
+                    fml().post(new legacyconnector.v1_7_10.cpw.mods.fml.common.gameevent.InputEvent.MouseInputEvent());
+                } finally {
+                    legacyconnector.v1_7_10.org.lwjgl.input.Mouse.mcc$setEventWheel(0, false);
+                }
+            });
         });
         // Forge 1.7.10 posted MouseEvent for plain mouse movement too (button -1, dx/dy = movement, positive y up)
         double[] lastPos = {Double.NaN, Double.NaN};

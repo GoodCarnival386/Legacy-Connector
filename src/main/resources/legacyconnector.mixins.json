@@ -990,6 +990,7 @@
     "KeyboardCharacterPostMixin",
     "ScreenInputPostMixin",
     "ScreenWheelPostMixin",
+    "WheelTurnsMixin",
     "LegacyInsetFaceLightMixin",
     "LegacyTallModelLightMixin",
     "LevelRendererNeighborLight1122Mixin",
