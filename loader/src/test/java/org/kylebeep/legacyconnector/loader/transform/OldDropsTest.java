@@ -53,7 +53,7 @@ class OldDropsTest implements Opcodes {
         if (desc.startsWith("(L")) m.instructions.add(new VarInsnNode(ALOAD, 1));
         if (desc.equals(CHOICE)) m.instructions.add(new InsnNode(ICONST_1));
         m.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, owner, name, desc));
-        m.instructions.add(new InsnNode(POP));
+        if (!desc.endsWith("V")) m.instructions.add(new InsnNode(POP));
         m.instructions.add(new InsnNode(RETURN));
         node.methods.add(m);
         return node;
@@ -119,6 +119,17 @@ class OldDropsTest implements Opcodes {
         assertEquals(List.of(1, 0), flags(choice));
         assertEquals(List.of("mcc125$dropHeld()" + DROPPED), calls(translate(caller(PLAYER, "mcc125$dropItem", "()" + DROPPED), hierarchy(v), v, true).methods.get(0)));
         assertEquals(List.of("mcc125$dropItem()" + DROPPED), calls(translate(caller(PLAYER, "mcc125$dropItem", "()" + DROPPED), hierarchy(v), v, false).methods.get(0)), "1.3.2");
+    }
+
+    /** 1.0 and 1.1: the drop key's method returned nothing, the shim's returns the item. */
+    @Test
+    void theHeldDropWithoutAResultLeavesNothingOnTheStack() {
+        LegacyVersion v = LegacyVersion.V1_4_7;
+        MethodNode m = translate(caller(PLAYER, "mcc125$dropItem", "()V"), hierarchy(v), v, true).methods.get(0);
+        assertEquals(List.of("mcc125$dropHeld()" + DROPPED), calls(m));
+        List<Integer> codes = new ArrayList<>();
+        for (AbstractInsnNode i : m.instructions) codes.add(i.getOpcode());
+        assertEquals(List.of(ALOAD, INVOKEVIRTUAL, POP, RETURN), codes);
     }
 
     /** A mod's own player (a machine's) that overrides the drop is asked by both ways, and its super call is the bare drop. */

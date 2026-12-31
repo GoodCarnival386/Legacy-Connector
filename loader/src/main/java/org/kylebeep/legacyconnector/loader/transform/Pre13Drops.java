@@ -13,7 +13,8 @@ import org.objectweb.asm.tree.MethodNode;
 /**
  * Forge has its toss event since Minecraft 1.3. Before that {@code EntityPlayer.dropPlayerItem(stack)} was nothing but
  * {@code dropPlayerItemWithRandomChoice(stack, false)}, and the drop key's method dropped the same way, so in the jars of 1.2.5 and older both become the
- * bare drop (the names are those of 1.4.7, whose tables these jars share: there they are the toss with the event). Runs before {@link BridgeMethods}.
+ * bare drop (the names are those of 1.4.7, whose tables these jars share: there they are the toss with the event). In 1.0 and 1.1 the drop key's method
+ * returned nothing. Runs before {@link BridgeMethods}.
  */
 public final class Pre13Drops {
     private Pre13Drops() {}
@@ -31,7 +32,7 @@ public final class Pre13Drops {
             for (AbstractInsnNode insn : method.instructions.toArray()) {
                 if (!(insn instanceof MethodInsnNode m)) continue;
                 boolean stack = m.name.equals("dropPlayerItem") && m.desc.equals("(" + STACK + ")" + DROPPED);
-                boolean held = m.name.equals("mcc125$dropItem") && m.desc.equals("()" + DROPPED);
+                boolean held = m.name.equals("mcc125$dropItem") && (m.desc.equals("()" + DROPPED) || m.desc.equals("()V"));
                 if (!stack && !held || !onThePlayer(m, h)) continue;
                 if (stack) {
                     method.instructions.insertBefore(m, new InsnNode(Opcodes.ICONST_0));
@@ -40,6 +41,11 @@ public final class Pre13Drops {
                     m.desc = "(" + STACK + "Z)" + DROPPED;
                 } else {
                     m.name = "mcc125$dropHeld";
+                    if (m.desc.equals("()V")) {
+                        m.desc = "()" + DROPPED;
+                        method.instructions.insert(m, new InsnNode(Opcodes.POP));
+                        method.maxStack = Math.max(method.maxStack, 1);
+                    }
                 }
                 n++;
             }

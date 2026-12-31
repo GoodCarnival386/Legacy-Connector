@@ -1133,7 +1133,13 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
         var modern = stack.mcc$modern();
         if (modern.isEmpty()) return null;
         var dropped = mcc$player().drop(modern, scatter, setThrower);
+        if (dropped != null && !setThrower) mcc$countDrop();
         return dropped == null ? null : (legacyconnector.v1_7_10.net.minecraft.entity.item.EntityItem) org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(dropped);
+    }
+
+    /** Up to 1.7.10 every drop counted in the "items dropped" statistic; the game today counts only one that names its thrower. */
+    public final void mcc$countDrop() {
+        mcc$player().awardStat(net.minecraft.stats.Stats.DROP);
     }
 
     /** 1.7.10: a player walks with its movement speed attribute (sprinting and potions included). */

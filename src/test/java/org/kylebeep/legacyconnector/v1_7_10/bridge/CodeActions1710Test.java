@@ -221,6 +221,22 @@ class CodeActions1710Test {
         assertEquals(0, listener.seen.size());
     }
 
+    /** 1.7.10 and older added one to "items dropped" in the bare drop itself, so a cancelled toss counted as well. */
+    @Test
+    void everyDropCountsOnce() {
+        var drops = net.minecraft.stats.Stats.DROP;
+        player.func_146097_a(new ItemStack(Items.bone, 3), true, false);
+        assertEquals(1, AServerPlayer.counted(modern, drops));
+        player.dropPlayerItemWithRandomChoice(new ItemStack(Items.bone, 3), false);
+        assertEquals(2, AServerPlayer.counted(modern, drops));
+        listener.cancel = true;
+        player.dropPlayerItemWithRandomChoice(new ItemStack(Items.bone, 3), false);
+        assertEquals(3, AServerPlayer.counted(modern, drops));
+        player.func_146097_a(null, false, false);
+        player.dropPlayerItemWithRandomChoice(null, false);
+        assertEquals(3, AServerPlayer.counted(modern, drops), "nothing was dropped");
+    }
+
     /** 1.2.5 and older had no toss event: a listener of a newer mod cannot take what such a mod drops. */
     @Test
     void theDropsOfVersionsBeforeTheEventHaveNone() {
