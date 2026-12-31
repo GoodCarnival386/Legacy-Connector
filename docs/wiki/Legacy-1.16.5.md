@@ -651,6 +651,8 @@ Suite `mc1161` (server: 8 mods load, blocks placed), client scenario `mc1161-con
   (`DimensionEffects1165`: NeoForge's effects manager answers them too), so a handler set on them draws that dimension only, as in 1.16.
   Reflection on the field, and a mixin's shadow of it, reach the same map (`FieldAccessRows1201.REKEYED`, `Mixin1201.REKEYED_FIELDS`).
   Not checked in a client.
+- `Item.damageItem(stack, amount, entity, onBroken)` (1.14.4 to 1.20.1): an override may tell the callback the entity, as Forge's took it, when the
+  game wears the item (`BreakConsumer1201`); it threw a `ClassCastException`. Unit test with the mixed game class; not seen in a game.
 - `ProjectileImpactEvent.Arrow/Fireball/Throwable` are posted after NeoForge's event, so a listener of the base event sees the impact first.
 - Login payloads (`GatherLoginPayloadsEvent`, a `SimpleChannel`'s login messages) travel in NeoForge's configuration phase, wrapped with their index
   as Forge's login wrapper did (`LoginExchange`); the server waits for the answers it asked for, as Forge's handshake did, and a client that has
