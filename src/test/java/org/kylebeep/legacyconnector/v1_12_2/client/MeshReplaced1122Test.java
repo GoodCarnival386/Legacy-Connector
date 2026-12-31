@@ -127,6 +127,26 @@ class MeshReplaced1122Test {
         assertSame(GAMES, quads.get(0));
     }
 
+    /** The way a chunk compiler takes: a block of 1.12.2 is asked for, one of a later game keeps its look, and so does everything without a mod's renderer. */
+    @Test
+    void theChunkCompilersQuestion() throws Exception {
+        var level = (net.minecraft.world.level.BlockAndTintGetter) java.lang.reflect.Proxy.newProxyInstance(MeshReplaced1122Test.class.getClassLoader(),
+                new Class<?>[] {net.minecraft.world.level.BlockAndTintGetter.class}, (proxy, method, args) -> {
+                    throw new UnsupportedOperationException(method.getName());
+                });
+        var pos = new net.minecraft.core.BlockPos(100, 64, -20);
+        BakedModel model = model();
+        var stone = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
+        BakedModel drawn = MeshReplaced1122.of(Allocated.of(Draws.class), model, level, pos, stone);
+        assertNotSame(model, drawn);
+        assertEquals(1, quads(drawn, RenderType.solid()).size());
+        ASKED.clear();
+        assertSame(model, MeshReplaced1122.of(Allocated.of(Draws.class), model, level, pos, net.minecraft.world.level.block.Blocks.CHERRY_PLANKS.defaultBlockState()));
+        assertEquals(List.of(), ASKED, "1.12.2 had no cherry planks");
+        active(false);
+        assertSame(model, MeshReplaced1122.of(model, level, pos, stone));
+    }
+
     /** Only the question's own block in the question's own buffer is handed on; anything else a mod has the game's renderer draw is drawn. */
     @Test
     void outsideAQuestionNothingIsHandedOn() throws Exception {

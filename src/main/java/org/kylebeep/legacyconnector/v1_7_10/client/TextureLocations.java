@@ -107,8 +107,8 @@ public final class TextureLocations {
         if (known == null || known.generation() != now) {
             java.util.Set<String> all = candidates;
             if (all == null) {
-                all = moved(org.kylebeep.legacyconnector.core.pack.ModAssetIndex.ofOldModsInTheGamesNamespace());
-                if (net.neoforged.fml.ModList.get() != null) candidates = all;
+                if (net.neoforged.fml.ModList.get() == null) return false; // before the mods are known nothing is kept for later
+                candidates = all = moved(org.kylebeep.legacyconnector.core.pack.ModAssetIndex.ofOldModsInTheGamesNamespace());
             }
             java.util.Set<String> paths = new java.util.HashSet<>();
             for (String p : all) if (!chosen(p) && !chosen(RENAMES.getOrDefault(p, p))) paths.add(p);

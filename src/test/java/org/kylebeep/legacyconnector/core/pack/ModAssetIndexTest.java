@@ -87,6 +87,29 @@ class ModAssetIndexTest {
         assertEquals(java.util.Set.of("textures/gui/demo_background.png"), ModAssetIndex.oldFiles(index, 2));
     }
 
+    /** Something may ask for a picture before the mods are known: no answer then, and nothing kept that would stand for them later. */
+    @Test
+    void beforeTheModsAreKnownThereAreNone() throws Exception {
+        file("old1", "minecraft/textures/gui/demo_background.png");
+        var list = net.neoforged.fml.ModList.class.getDeclaredField("INSTANCE");
+        var listed = ModAssetIndex.class.getDeclaredField("index");
+        var kept = ModAssetIndex.class.getDeclaredField("ordered");
+        for (var field : List.of(list, listed, kept)) field.setAccessible(true);
+        Object mods = list.get(null), before = listed.get(null), order = kept.get(null);
+        try {
+            list.set(null, null);
+            kept.set(null, null);
+            listed.set(null, index("old1"));
+            assertEquals(java.util.Set.of(), ModAssetIndex.ofOldModsInTheGamesNamespace());
+            assertEquals(List.of(), ModAssetIndex.inOldOrder());
+            assertNull(kept.get(null));
+        } finally {
+            list.set(null, mods);
+            listed.set(null, before);
+            kept.set(null, order);
+        }
+    }
+
     @Test
     void namesTheListingDoesNotHoldAsWritten() {
         assertTrue(ModAssetIndex.plain("textures/blocks/a.b.png"));

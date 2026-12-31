@@ -56,10 +56,13 @@ public final class ModAssetIndex {
     private record Ordered(java.util.List<net.neoforged.neoforgespi.language.IModFileInfo> of, java.util.List<net.neoforged.neoforgespi.language.IModFileInfo> files,
             Map<net.neoforged.neoforgespi.language.IModFileInfo, String> old) {}
 
+    private static final Ordered NONE = new Ordered(java.util.List.of(), java.util.List.of(), Map.of());
     private static volatile Ordered ordered;
 
     private static Ordered ordered() {
-        var files = net.neoforged.fml.ModList.get().getModFiles();
+        var list = net.neoforged.fml.ModList.get();
+        if (list == null) return NONE; // asked before the mods are known: not kept
+        var files = list.getModFiles();
         Ordered known = ordered;
         if (known != null && known.of() == files) return known;
         Map<net.neoforged.neoforgespi.language.IModFileInfo, String> old = new java.util.IdentityHashMap<>();
