@@ -2623,6 +2623,11 @@ public final class LegacyBlockCore {
         }
     }
 
+    /** BlockDynamicLiquid.func_149807_p: a block of the portals' material kept liquids out. */
+    boolean mcc$fluidProof() {
+        return legacy.getMaterial() == legacyconnector.v1_7_10.net.minecraft.block.material.Material.portal;
+    }
+
     /** Whether a ray trace goes through the block, by its own canCollideCheck. */
     boolean mcc$passedByRays(BlockState state, boolean liquids) {
         if (!bound.rayRule) return false;

@@ -161,6 +161,37 @@ class AskedEachTime1122Test {
         }
     }
 
+    /** A thin block whose shape the game keeps: its box alone would call it not solid. */
+    @Test
+    void waterStopsAtAThinRail() throws Exception {
+        var rail = new Asked1122.Thin(legacyconnector.v1_12_2.net.minecraft.block.material.Material.IRON);
+        rail.setRegistryName(new ResourceLocation("testmod:thin_rail"));
+        BlockBridge1122.register(rail);
+        for (var state : ((net.minecraft.world.level.block.Block) rail.mcc$modern).getStateDefinition().getPossibleStates()) {
+            state.initCache();
+            assertFalse(state.getBlock().hasDynamicShape());
+            assertEquals(0.125D, state.getCollisionShape(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, BlockPos.ZERO).max(net.minecraft.core.Direction.Axis.Y));
+            assertTrue(state.blocksMotion());
+            assertFalse(state.canBeReplaced(net.minecraft.world.level.material.Fluids.WATER));
+        }
+    }
+
+    /** BlockDynamicLiquid.isBlocked named the portals' and the structure void's materials, which do not block movement. */
+    @Test
+    void waterStopsAtAPortalOfAMod() throws Exception {
+        var materials = List.of(legacyconnector.v1_12_2.net.minecraft.block.material.Material.PORTAL, legacyconnector.v1_12_2.net.minecraft.block.material.Material.STRUCTURE_VOID, legacyconnector.v1_12_2.net.minecraft.block.material.Material.PLANTS, legacyconnector.v1_12_2.net.minecraft.block.material.Material.WEB);
+        for (int i = 0; i < materials.size(); i++) {
+            var block = new Asked1122.Thin(materials.get(i));
+            block.setRegistryName(new ResourceLocation("testmod:portal_" + i));
+            BlockBridge1122.register(block);
+            var state = ((net.minecraft.world.level.block.Block) block.mcc$modern).defaultBlockState();
+            state.initCache();
+            assertFalse(state.blocksMotion());
+            assertEquals(i < 2, org.kylebeep.legacyconnector.core.FluidProof.refuses(state), "material " + i);
+        }
+        assertFalse(org.kylebeep.legacyconnector.core.FluidProof.refuses(net.minecraft.world.level.block.Blocks.SHORT_GRASS.defaultBlockState()));
+    }
+
     private static void assertWashedAway(boolean washed, legacyconnector.v1_12_2.net.minecraft.block.material.Material material, Block.EnumOffsetType type,
             String name) throws Exception {
         var block = new Asked1122.Shifty(material);
