@@ -74,8 +74,10 @@ final class Worldgen1165 {
             Map.entry("flower_forest", "flower_flower_forest"));
 
     /** 1.16 vanilla configured carvers to 1.21's (the underwater ones were dropped by 1.18: the ordinary carvers reach water now). */
-    private static final Map<String, String> CARVER_IDS = Map.of("cave", "cave", "canyon", "canyon", "ocean_cave", "cave_extra_underground",
-            "nether_cave", "nether_cave");
+    private static final Map<String, String> CARVER_IDS = Map.of("cave", "cave", "canyon", "canyon", "nether_cave", "nether_cave");
+
+    /** 1.16's {@code ocean_cave}: its ordinary cave at 0.0667, about half as often. 1.21 has none like it, so a jar whose biomes list it brings one. */
+    private static final String OCEAN_CAVE = "legacyconnector:ocean_cave_1165";
 
     private Worldgen1165() {}
 
@@ -276,7 +278,7 @@ final class Worldgen1165 {
             JsonObject o = parse(out.get(e.getKey()));
             if (o == null || !(o.get("features") instanceof JsonArray steps)) continue;
             o.add("features", ctx.biomeFeatures(steps));
-            if (o.get("carvers") instanceof JsonObject carvers) o.add("carvers", ctx.biomeCarvers(carvers));
+            if (o.get("carvers") instanceof JsonObject carvers) o.add("carvers", ctx.biomeCarvers(carvers, out));
             if (o.get("effects") instanceof JsonObject effects) effectSounds(effects);
             if (id.startsWith("minecraft:") && o.has("depth")) {
                 out.remove(e.getKey());
@@ -968,8 +970,8 @@ final class Worldgen1165 {
             return out;
         }
 
-        JsonObject biomeCarvers(JsonObject carvers) {
-            JsonObject out = new JsonObject();
+        JsonObject biomeCarvers(JsonObject carvers, Map<String, byte[]> out) {
+            JsonObject steps = new JsonObject();
             for (var step : carvers.entrySet()) {
                 JsonArray list = new JsonArray();
                 if (step.getValue() instanceof JsonArray l) {
@@ -977,6 +979,15 @@ final class Worldgen1165 {
                         if (c.isJsonPrimitive()) {
                             String id = withNamespace(c.getAsString());
                             if (id.startsWith("minecraft:") && !entries.containsKey(path(id, "configured_carver"))) {
+                                if (id.equals("minecraft:ocean_cave")) {
+                                    JsonObject config = new JsonObject(), cave = new JsonObject();
+                                    config.addProperty("probability", 0.06666667F);
+                                    cave.addProperty("type", "minecraft:cave");
+                                    cave.add("config", config);
+                                    out.put(path(OCEAN_CAVE, "configured_carver"), json(carver(cave)));
+                                    add(list, new JsonPrimitive(OCEAN_CAVE));
+                                    continue;
+                                }
                                 String v = CARVER_IDS.get(id.substring(10));
                                 if (v == null || !CARVERS.contains(v)) {
                                     stats.add("worldgen_1165_vanilla_carver_dropped");
@@ -992,9 +1003,9 @@ final class Worldgen1165 {
                         }
                     }
                 }
-                out.add(step.getKey(), list);
+                steps.add(step.getKey(), list);
             }
-            return out;
+            return steps;
         }
     }
 

@@ -95,6 +95,19 @@ class Worldgen1165Test {
         assertFalse(carvers.contains("underwater"), carvers);
     }
 
+    /** 1.16's oceans list a cave of their own: the ordinary one, about half as often (1.18's second cave is another, and the land of 1.16 leaves it out). */
+    @Test
+    void theOceansCaveIsKept() {
+        Map<String, byte[]> m = jar();
+        m.put("data/m/worldgen/biome/b.json", BIOME.replace("minecraft:cave", "minecraft:ocean_cave").getBytes(StandardCharsets.UTF_8));
+        Map<String, byte[]> out = Worldgen1165.applyAll(m, new DataConverter1201.Stats());
+        assertEquals("{\"air\":[\"legacyconnector:ocean_cave_1165\"]}", json(out.get("data/m/worldgen/biome/b.json")).getAsJsonObject("carvers").toString());
+        JsonObject cave = json(out.get("data/legacyconnector/worldgen/configured_carver/ocean_cave_1165.json"));
+        assertEquals("minecraft:cave", cave.get("type").getAsString());
+        assertEquals(0.06666667, cave.getAsJsonObject("config").get("probability").getAsDouble(), 1e-6);
+        assertTrue(cave.getAsJsonObject("config").has("y"));
+    }
+
     /** The vanilla features of a mod's biome that 1.18 renamed or dropped: Twilight Forest's and Ars Nouveau's 1.16.5 biomes list the first six. */
     @Test
     void aBiomesRenamedAndDroppedVanillaFeaturesAreKept() {
