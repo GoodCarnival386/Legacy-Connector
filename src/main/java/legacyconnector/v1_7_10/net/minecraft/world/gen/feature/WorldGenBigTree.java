@@ -7,7 +7,6 @@ import legacyconnector.v1_7_10.net.minecraft.block.Block;
 import legacyconnector.v1_7_10.net.minecraft.init.Blocks;
 import legacyconnector.v1_7_10.net.minecraft.util.MathHelper;
 import legacyconnector.v1_7_10.net.minecraft.world.World;
-import legacyconnector.v1_7_10.net.minecraftforge.common.util.ForgeDirection;
 
 /** Big oak, by 1.7.10's algorithm, with its one height per generator: drawn for the first tree, and lower from then on when a tree had less room. */
 public class WorldGenBigTree extends WorldGenAbstractTree {
@@ -57,8 +56,7 @@ public class WorldGenBigTree extends WorldGenAbstractTree {
         boolean grow() {
             if (mcc$limit == 0) mcc$limit = 5 + rand.nextInt(mcc$tallest);
             limit = mcc$limit;
-            Block soil = world.getBlock(x, y - 1, z);
-            if (!soil.canSustainPlant(world, x, y - 1, z, ForgeDirection.UP, (legacyconnector.v1_7_10.net.minecraft.block.BlockSapling) Blocks.sapling)) return false;
+            if (!LegacyFeatures.sustainsTree(world, x, y - 1, z)) return false;
             int free = blocked(new int[] {x, y, z}, new int[] {x, y + limit - 1, z});
             if (free != -1) {
                 if (free < 6) return false;

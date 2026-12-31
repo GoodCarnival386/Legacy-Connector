@@ -69,7 +69,7 @@ public final class OldForkedTrees {
         int from = bend - random.nextInt(2) - 1, length = 1 + random.nextInt(3);
         bx = x;
         bz = z;
-        end = 0;
+        boolean grown = false; // the original asks for a height above 0, and a world goes below that now
         for (int i = from; i < height && length > 0; i++, length--) {
             if (i < 1) continue;
             bx += sides[other][0];
@@ -77,9 +77,10 @@ public final class OldForkedTrees {
             if (site.airOrLeaves(bx, y + i, bz)) {
                 site.log(bx, y + i, bz);
                 end = y + i;
+                grown = true;
             }
         }
-        if (end <= 0) return true;
+        if (!grown) return true;
         if (modern) round(site, bx, end, bz, 2);
         square(site, bx, end + 1, bz);
         if (!modern) round(site, bx, end, bz, 2);

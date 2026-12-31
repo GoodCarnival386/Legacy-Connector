@@ -142,6 +142,113 @@ class OldTrees1710Test {
                 return false;
             }
         }.canBeReplacedByLeaves(world, 0, 64, 0), "leaves that say they were never opaque");
+        Blocks.leaves.setGraphicsLevel(true);
+        assertFalse(new Leaves() {
+            @Override
+            public boolean isOpaqueCube() {
+                return Blocks.leaves.isOpaqueCube();
+            }
+        }.canBeReplacedByLeaves(world, 0, 64, 0), "leaves that answer what the game's leaves do");
+        assertFalse(Blocks.leaves.isOpaqueCube(), "and the game's are seen through afterwards");
+    }
+
+    /** The answer while leaves are made ends with that question: when it throws, when the mod's constructor throws, and for leaves made inside it. */
+    @Test
+    void theAnswerForLeavesInTheMakingEnds() throws InterruptedException {
+        Blocks.leaves.setGraphicsLevel(true);
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class, () -> new Leaves() {
+            @Override
+            public boolean isOpaqueCube() {
+                throw new IllegalStateException();
+            }
+        });
+        assertFalse(Blocks.leaves.isOpaqueCube(), "after a question that throws");
+        class Broken extends Leaves {
+            Broken() {
+                assertFalse(Blocks.leaves.isOpaqueCube(), "in the mod's own constructor");
+                throw new IllegalStateException();
+            }
+        }
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class, Broken::new);
+        assertFalse(Blocks.leaves.isOpaqueCube(), "after a constructor that throws");
+        var elsewhere = new boolean[] {true};
+        var outer = new Leaves() {
+            @Override
+            public boolean isOpaqueCube() {
+                assertFalse(new Leaves().canBeReplacedByLeaves(world(Map.of()), 0, 64, 0), "leaves made inside");
+                var other = new Thread(() -> elsewhere[0] = Blocks.leaves.isOpaqueCube());
+                other.start();
+                try {
+                    other.join();
+                } catch (InterruptedException e) {
+                    throw new IllegalStateException(e);
+                }
+                return Blocks.leaves.isOpaqueCube();
+            }
+        };
+        assertFalse(elsewhere[0], "another thread meanwhile");
+        assertFalse(outer.canBeReplacedByLeaves(world(Map.of()), 0, 64, 0), "leaves with others made inside");
+        assertFalse(Blocks.leaves.isOpaqueCube(), "after leaves made inside others");
+    }
+
+    /** Numbers in a fixed order. */
+    private static Random numbers(int... next) {
+        return new Random(0) {
+            private int at;
+
+            @Override
+            public int nextInt(int bound) {
+                int number = at < next.length ? next[at] : 0;
+                at++;
+                assertTrue(number < bound, "number " + at);
+                return number;
+            }
+        };
+    }
+
+    /** 1.7.10's loop: ten places, six numbers for each, and where there is air two more for the height. Each block stands on the one before. */
+    @Test
+    void aCactusGrowsThreeHigh() {
+        var blocks = new java.util.HashMap<BlockPos, BlockState>();
+        blocks.put(new BlockPos(0, 63, 0), modern("sand", 0));
+        new WorldGenCactus().generate(world(blocks), numbers(0, 0, 0, 0, 0, 0, 2, 2), 0, 64, 0);
+        for (int y = 64; y < 67; y++) assertEquals(modern("cactus", 0), blocks.get(new BlockPos(0, y, 0)), "height " + y);
+        assertEquals(4, blocks.size());
+    }
+
+    /** The crystal stands in the middle of the pillar, on the height of the bedrock in it, turned by the next number. */
+    @Test
+    void theCrystalOnAnEndPillar() {
+        for (var tree : OriginalTrees.of("1.7.10")) {
+            if (!tree.kind().equals("spikes")) continue;
+            var blocks = tree.world(OldTrees1710Test::modern);
+            var crystals = new java.util.ArrayList<legacyconnector.v1_7_10.net.minecraft.entity.Entity>();
+            var world = new World(OriginalTrees.level(blocks)) {
+                @Override
+                public boolean setBlock(int x, int y, int z, Block block, int meta, int flags) {
+                    blocks.put(new BlockPos(x, y, z), BlockBridge.toModern(block, meta));
+                    return true;
+                }
+
+                @Override
+                public boolean spawnEntityInWorld(legacyconnector.v1_7_10.net.minecraft.entity.Entity entity) {
+                    return crystals.add(entity);
+                }
+            };
+            var at = tree.at();
+            new WorldGenSpikes(Blocks.end_stone).generate(world, new Random(tree.seed()), at.getX(), at.getY(), at.getZ());
+            Random original = new Random(tree.seed());
+            int height = original.nextInt(32) + 6;
+            original.nextInt(4);
+            assertEquals(1, crystals.size(), tree.toString());
+            var crystal = crystals.get(0);
+            assertTrue(crystal instanceof legacyconnector.v1_7_10.net.minecraft.entity.item.EntityEnderCrystal);
+            assertEquals(at.getX() + 0.5, crystal.mcc$x());
+            assertEquals(at.getY() + height + 1.0, crystal.mcc$y(), "1.7.10 adds half the crystal's height");
+            assertEquals(at.getZ() + 0.5, crystal.mcc$z());
+            assertEquals(original.nextFloat() * 360.0F, legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$rotationYaw(crystal));
+            assertEquals(modern("bedrock", 0), blocks.get(new BlockPos(at.getX(), at.getY() + height, at.getZ())));
+        }
     }
 
     private static class Leaves extends legacyconnector.v1_7_10.net.minecraft.block.BlockLeaves {
@@ -172,11 +279,14 @@ class OldTrees1710Test {
                 var blocks = new java.util.HashMap<BlockPos, BlockState>(Map.of(at, block.defaultBlockState()));
                 assertTrue(LegacyFeatures.sustainsTree(world(blocks), 0, 63, 0), block.toString());
                 assertTrue(new WorldGenTrees(false).generate(world(blocks), new Random(1), 0, 64, 0), "an oak on " + block);
+                blocks = new java.util.HashMap<>(Map.of(at, block.defaultBlockState()));
+                assertTrue(new WorldGenBigTree(false).generate(world(blocks), new Random(1), 0, 64, 0), "a big oak on " + block);
             }
             for (var block : java.util.List.of(net.minecraft.world.level.block.Blocks.MYCELIUM, net.minecraft.world.level.block.Blocks.STONE,
                     net.minecraft.world.level.block.Blocks.SAND, net.minecraft.world.level.block.Blocks.AIR)) {
                 var blocks = new java.util.HashMap<BlockPos, BlockState>(Map.of(at, block.defaultBlockState()));
                 assertFalse(LegacyFeatures.sustainsTree(world(blocks), 0, 63, 0), block.toString());
+                assertFalse(new WorldGenBigTree(false).generate(world(blocks), new Random(1), 0, 64, 0), "a big oak on " + block);
             }
         } finally {
             for (var block : dirts) bind.invoke(block.builtInRegistryHolder(), java.util.List.of());
