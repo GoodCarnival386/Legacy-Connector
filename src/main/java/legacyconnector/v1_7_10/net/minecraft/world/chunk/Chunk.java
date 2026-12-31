@@ -684,7 +684,7 @@ public class Chunk implements legacyconnector.v1_7_10.com.falsepattern.endlessid
 
     public int getHeightValue(int x, int z) {
         if (mcc$blocks != null) return mcc$built().height(x & 15, z & 15);
-        return worldObj.getHeightValue(wx(x), wz(z));
+        return worldObj.mcc$heightIn(modern, wx(x), wz(z));
     }
 
     public int getTopFilledSegment() {
@@ -910,12 +910,15 @@ public class Chunk implements legacyconnector.v1_7_10.com.falsepattern.endlessid
             int meta = getBlockMetadata(x, y, z);
             if (!block.hasTileEntity(meta)) return null;
             te = block.createTileEntity(worldObj, meta);
+            if (te == null && mcc$alone()) {
+                te = org.kylebeep.legacyconnector.v1_7_10.bridge.TileEntityBridge.ownTile(block, meta, new net.minecraft.core.BlockPos(wx(x), y, wz(z)));
+            }
             if (mcc$alone()) worldObj.setTileEntity(wx(x), y, wz(z), te);
             else if (te != null) setBlockTileEntityInChunk(x, y, z, te); // the world would load this very chunk for it
             return te;
         }
         if (modern == null) return mcc$tiles.get(new legacyconnector.v1_7_10.net.minecraft.world.ChunkPosition(x & 15, y, z & 15));
-        return worldObj.getTileEntity(wx(x), y, wz(z));
+        return worldObj.mcc$noTileIn(modern, wx(x), y, wz(z)) ? null : worldObj.getTileEntity(wx(x), y, wz(z));
     }
 
     /** The tile entity at local coordinates (the 1.7.2 name of {@link #func_150806_e}). */
@@ -1039,7 +1042,7 @@ public class Chunk implements legacyconnector.v1_7_10.com.falsepattern.endlessid
     /** The height rain and snow fall to in the column (local coordinates). */
     public int getPrecipitationHeight(int x, int z) {
         if (mcc$blocks != null || worldObj == null) return mcc$built().rain(x & 15, z & 15);
-        return worldObj.getPrecipitationHeight(wx(x), wz(z));
+        return worldObj.mcc$rainHeightIn(modern, wx(x), wz(z));
     }
 
     /** Sky light of a column is propagated by the modern light engine. */

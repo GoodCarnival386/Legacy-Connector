@@ -59,6 +59,7 @@ final class GameEvents1122 {
             Answer answer = ask(command, CommandBridge1122.sender(source), line);
             if (answer.canceled) {
                 e.setCanceled(true);
+                org.kylebeep.legacyconnector.core.commands.NativeCommands.stopped();
                 if (answer.exception != null) e.setException(answer.exception);
             } else if (!answer.line.equals(line)) e.setParseResults(source.getServer().getCommands().getDispatcher().parse(answer.line, source));
         });

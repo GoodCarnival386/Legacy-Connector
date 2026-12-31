@@ -389,6 +389,10 @@ translated in place) meet through that modern object. One copy of a mod serves t
   fields through their `mcc$get$` accessor). A list whose generic type names a mod's own type and no game type (`List<ICorporeaSpark>`)
   passes as it is: the hook removes entries from the caller's live list. A check for an interface that one of the add-on's hybrid classes
   implements (`instanceof ICustomWrappedInventory` on a tile its world handed out as a view) sees through views, as checks for the class do.
+- **What a client is told about a 1.12.2 tile entity** is what 1.12.2 told it: a block update sends the tile's `getUpdatePacket` and nothing when that is null
+  (the default); a chunk being sent carries its `getUpdateTag`, by default id, position and `ForgeData`. A mod whose machine sends nothing itself shows its
+  contents only in its own window, as in the original. 1.8.9 had no update tag: the `getDescriptionPacket` of a 1.8.9 mod's tiles follows the chunk
+  (`v1_8_9/bridge/TileDescriptions189`).
 - **Tiles built on another version's tile.** A 1.12.2 tile entity whose superclass is a 1.7.10 mod's tile lives in the 1.7.10 world, where
   mods find inventories by `instanceof IInventory`. If it answers 1.12.2's item handler capability, it also gets 1.7.10's `IInventory`
   over that capability (`CrossVersionCalls`, `v1_12_2/bridge/HybridInventory1122`), unless a class above it already is one. Incorporeal's red
@@ -511,8 +515,9 @@ translated in place) meet through that modern object. One copy of a mod serves t
 - **Deepslate ores of saved worlds (`core/TwinNames`; 1.7.10, 1.12.2, 1.16.5).** The deepslate forms the layer gives old ores follow the ore through every new name
   it gets, as block and as item: one of a new id rule, of a renamed subtype, or of the mod itself. They are listed in `level.dat` beside the version's names
   (`twins`); one that is not made any more reads as the plain ore, and one whose ore is gone is asked about with it.
-- **Mods' own game rules (1.7.10).** Rules a mod creates with `addGameRule` are shared by every dimension of the server, as 1.7.10's
-  were. The modern `/gamerule` cannot reach them, so a mod's rule named after a vanilla one (`<prefix>_doWeatherCycle`, ...) also
+- **Mods' own game rules (1.7.10, 1.12.2; `core/commands/OldGameRules`).** `/gamerule` shows, sets and offers the rules mods add. A 1.12.2 mod that runs the command with a
+  new name makes the rule, as 1.12.2's command did; a player who types a name nobody knows gets the game's error. 1.12.2 mods hear of a changed rule by `GameRuleChangeEvent`.
+  1.7.10: rules a mod creates with `addGameRule` are shared by every dimension of the server, as they were. A mod's rule named after a vanilla one (`<prefix>_doWeatherCycle`, ...) also
   answers false while that vanilla rule is off: `/gamerule doWeatherCycle false` stops a mod's own weather cycle (seasonal rain
   events that set the overworld's rain on their own timer).
 - **Derived world info (1.12.2).** `DerivedWorldInfo` ignores every write, as 1.12's did; a mod dimension's subclass no longer writes

@@ -2260,6 +2260,43 @@ public final class ItemBridge {
         String legacyName = nameOf(stack.getItem());
         if (legacyName != null) nbt.setString("mcc:legacy", legacyName);
         if (stack.hasTagCompound()) nbt.setTag("tag", stack.getTagCompound().copy());
+        writeNewer(stack, nbt);
+    }
+
+    /** Beside the entry: what a newer mod keeps in the stack, for which 1.7.10 has no word. */
+    private static final String NEWER = "mcc:components";
+
+    /** What the entry says itself is left out: a mod that takes a name or an enchantment out of the saved tag means it. */
+    private static void writeNewer(ItemStack stack, NBTTagCompound nbt) {
+        var entry = nbt.mcc$modern();
+        if (entry.contains(NEWER)) entry.remove(NEWER); // a mod writes into a tag it read
+        if (stack.mcc$count() <= 0) return;
+        try {
+            var newer = org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.modernOnly(stack.mcc$modern());
+            if (newer == null) return;
+            ItemStack read = readLegacyNBT(new NBTTagCompound(entry.copy()));
+            if (read == null) return;
+            var said = read.mcc$modern().getComponentsPatch();
+            var rest = newer.forget(type -> said.get(type) != null);
+            if (!rest.isEmpty()) org.kylebeep.legacyconnector.v1_20_1.migrate.MigrateContext.encode(net.minecraft.core.component.DataComponentPatch.CODEC, rest).result()
+                    .ifPresent(t -> entry.put(NEWER, t));
+        } catch (RuntimeException | LinkageError e) {
+            // the stack is saved with what 1.7.10 knew
+        }
+    }
+
+    private static void readNewer(NBTTagCompound nbt, ItemStack stack) {
+        var saved = nbt.mcc$modern().get(NEWER);
+        if (saved == null || stack.mcc$count() <= 0) return;
+        try {
+            var ops = net.minecraft.resources.RegistryOps.create(net.minecraft.nbt.NbtOps.INSTANCE, org.kylebeep.legacyconnector.v1_20_1.migrate.MigrateContext.registries());
+            var modern = stack.mcc$modern();
+            var said = modern.getComponentsPatch();
+            net.minecraft.core.component.DataComponentPatch.CODEC.parse(ops, saved).result()
+                    .ifPresent(newer -> modern.applyComponents(newer.forget(type -> said.get(type) != null)));
+        } catch (RuntimeException | LinkageError e) {
+            // item, number and tag stay
+        }
     }
 
     public static ItemStack readLegacyNBT(NBTTagCompound nbt) {
@@ -2269,7 +2306,10 @@ public final class ItemBridge {
         var foreign = org.kylebeep.legacyconnector.core.OldStackTags.foreign(nbt.mcc$modern(), "1.7.10");
         if (foreign != null) return foreign.isEmpty() ? null : ItemStack.mcc$wrap(foreign);
         ItemStack copy = org.kylebeep.legacyconnector.compat.backport.BackportItems.legacy(nbt, org.kylebeep.legacyconnector.v1_20_1.migrate.MigrateContext::registries);
-        if (copy != null) return copy;
+        if (copy != null) {
+            readNewer(nbt, copy);
+            return copy;
+        }
         Item item = null;
         if (nbt.hasKey("mcc:legacy")) item = byName(nbt.getString("mcc:legacy"));
         // "minecraft:air": a stack of size 0 written before its item was kept (see writeLegacyNBT); the numeric id still names it
@@ -2288,6 +2328,7 @@ public final class ItemBridge {
         var was = sameLook(item, stack, nbt);
         if (was != null) stack = ItemStack.mcc$wrap(new net.minecraft.world.item.ItemStack(was, nbt.getByte("Count")));
         if (nbt.hasKey("tag", 10)) stack.setTagCompound((NBTTagCompound) nbt.getCompoundTag("tag").copy());
+        readNewer(nbt, stack);
         return stack;
     }
 

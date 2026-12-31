@@ -503,7 +503,7 @@ public class Legacy1122BlockEntity extends net.minecraft.world.level.block.entit
             tag.put("hosted", (CompoundTag) hosted.updateTag(registries));
             return tag;
         }
-        if (te != null) {
+        if (te != null && !org.kylebeep.legacyconnector.v1_8_9.bridge.TileDescriptions189.describesItself(te.getClass())) {
             try {
                 tag.put("legacy", te.getUpdateTag().mcc$modern());
             } catch (RuntimeException | LinkageError e) {
@@ -514,8 +514,9 @@ public class Legacy1122BlockEntity extends net.minecraft.world.level.block.entit
     }
 
     /**
-     * The tile entity's own update packet when it makes one (its data and type travel in the modern block entity packet and reach
-     * its {@code onDataPacket} on the client), else the update tag. A 1.8 tile entity may answer another packet (its mod's channel): that one is sent as it is.
+     * The tile entity's own update packet when it makes one: its data and type travel in the modern block entity packet and reach its {@code onDataPacket} on
+     * the client. One that answers null sends nothing, as in 1.12.2 ({@code PlayerChunkMapEntry.sendBlockEntity}); the update tag goes with the chunk only.
+     * A 1.8 tile entity may answer another packet (its mod's channel): that one is sent as it is.
      */
     @Override
     @SuppressWarnings("unchecked")
@@ -538,6 +539,7 @@ public class Legacy1122BlockEntity extends net.minecraft.world.level.block.entit
             } catch (RuntimeException | LinkageError e) {
                 LOG.warn("Legacy tile entity {} failed to build its update packet: {}", te.getClass().getName(), e.toString());
             }
+            return null;
         }
         return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
     }

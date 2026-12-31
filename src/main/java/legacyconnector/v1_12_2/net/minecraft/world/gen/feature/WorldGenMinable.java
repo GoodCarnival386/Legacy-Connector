@@ -31,8 +31,16 @@ public class WorldGenMinable extends WorldGenerator {
         return predicate == null && oreBlock != null ? org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122.toModern(oreBlock).getBlock() : null;
     }
 
+    /** What a vein without a predicate looks for. */
+    private static final Predicate<IBlockState> STONE = state -> state != null && isStone(org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122.toModern(state));
+
     private boolean replaceable(World world, BlockPos pos) {
         var modern = mcc$modernAt(world, pos);
+        if (modern.getBlock() instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Block) { // a mod's block says itself what may replace it
+            BlockPos at = pos.toImmutable();
+            IBlockState there = world.getBlockState(at);
+            return there != null && there.getBlock().isReplaceableOreGen(there, world, at, predicate == null ? STONE : predicate);
+        }
         if (predicate == null) return isStone(modern);
         IBlockState state = org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122.toLegacy(modern);
         if (state != null && predicate.apply(state)) return true;
