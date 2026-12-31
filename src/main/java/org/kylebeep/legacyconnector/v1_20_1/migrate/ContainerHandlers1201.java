@@ -14,6 +14,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.items.wrapper.EmptyItemHandler;
 
 /**
  * Forge's private {@code BaseContainerBlockEntity.itemHandler} and {@code ChestBlockEntity.chestHandler}: the item handler a container answered its
@@ -84,10 +85,17 @@ public final class ContainerHandlers1201 {
         for (BlockEntityType<?> type : List.<BlockEntityType<?>>of(BlockEntityType.CHEST, BlockEntityType.TRAPPED_CHEST, BlockEntityType.BARREL, BlockEntityType.HOPPER,
                 BlockEntityType.DISPENSER, BlockEntityType.DROPPER, BlockEntityType.SHULKER_BOX, BlockEntityType.FURNACE, BlockEntityType.BLAST_FURNACE,
                 BlockEntityType.SMOKER, BlockEntityType.BREWING_STAND)) {
-            event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, type, (container, side) -> {
-                LazyOptional<?> given = given(container, side);
-                return given != null && given.resolve().orElse(null) instanceof IItemHandler handler ? handler : null;
-            });
+            event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, type, ContainerHandlers1201::forNeoForge);
         }
+    }
+
+    /**
+     * What NeoForge is told. Its next provider is asked after a null, so a written handler that is empty or has ended is told as one without slots: the
+     * container offers nothing, as in Forge. (Forge's hopper then took from the container itself; NeoForge's stops at a handler without slots.)
+     */
+    static IItemHandler forNeoForge(BlockEntity container, Direction side) {
+        LazyOptional<?> given = given(container, side);
+        if (given == null) return null;
+        return given.resolve().orElse(null) instanceof IItemHandler handler ? handler : EmptyItemHandler.INSTANCE;
     }
 }

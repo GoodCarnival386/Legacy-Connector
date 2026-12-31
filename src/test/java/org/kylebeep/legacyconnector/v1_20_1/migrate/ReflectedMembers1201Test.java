@@ -88,13 +88,22 @@ class ReflectedMembers1201Test {
 
     @Test
     void aWrittenToolIsTheBlocksOwn() throws Exception {
-        write(Block.class, "harvestTool", Blocks.GLASS_PANE, ToolType1165.PICKAXE);
-        assertEquals(-1, read(Block.class, "harvestLevel", Blocks.GLASS_PANE), "the other value stays");
-        write(Block.class, "harvestLevel", Blocks.GLASS_PANE, 2);
-        assertSame(ToolType1165.PICKAXE, Harvest1165.getHarvestTool(Blocks.GLASS_PANE.defaultBlockState()));
-        assertEquals(2, Harvest1165.getHarvestLevel(Blocks.GLASS_PANE.defaultBlockState()));
-        assertTrue(Harvest1165.blocksAbove(1).contains(ResourceLocation.parse("minecraft:glass_pane")), "the mining tags follow it");
-        assertNull(read(Block.class, "harvestTool", Blocks.GLASS), "no other block changes");
+        try {
+            write(Block.class, "harvestTool", Blocks.GLASS_PANE, ToolType1165.PICKAXE);
+            assertEquals(-1, read(Block.class, "harvestLevel", Blocks.GLASS_PANE), "the other value stays");
+            write(Block.class, "harvestLevel", Blocks.GLASS_PANE, 2);
+            assertSame(ToolType1165.PICKAXE, Harvest1165.getHarvestTool(Blocks.GLASS_PANE.defaultBlockState()));
+            assertEquals(2, Harvest1165.getHarvestLevel(Blocks.GLASS_PANE.defaultBlockState()));
+            assertTrue(Harvest1165.blocksAbove(1).contains(ResourceLocation.parse("minecraft:glass_pane")), "the mining tags follow it");
+            assertNull(read(Block.class, "harvestTool", Blocks.GLASS), "no other block changes");
+        } finally {
+            // the other test classes of this process get the game's own glass pane back
+            var written = Harvest1165.class.getDeclaredField("BLOCK_FIELDS");
+            written.setAccessible(true);
+            ((Map<?, ?>) written.get(null)).remove(Blocks.GLASS_PANE);
+        }
+        assertNull(read(Block.class, "harvestTool", Blocks.GLASS_PANE));
+        assertEquals(-1, read(Block.class, "harvestLevel", Blocks.GLASS_PANE));
     }
 
     @Test
@@ -269,6 +278,26 @@ class ReflectedMembers1201Test {
         write(net.minecraft.world.level.block.entity.BaseContainerBlockEntity.class, "itemHandler", furnace, closed);
         assertNull(ContainerHandlers1201.given(furnace, Direction.UP));
         assertSame(closed, ContainerHandlers1201.given(furnace, null));
+    }
+
+    /** NeoForge asks its own provider after a null, so an empty or ended handler must not be told as null. */
+    @Test
+    void anEmptyHandlerCounts() throws Exception {
+        var owner = net.minecraft.world.level.block.entity.BaseContainerBlockEntity.class;
+        BarrelBlockEntity barrel = new BarrelBlockEntity(BlockPos.ZERO, Blocks.BARREL.defaultBlockState());
+        assertNull(ContainerHandlers1201.forNeoForge(barrel, Direction.UP), "nothing written: NeoForge's own");
+        ItemStackHandler items = new ItemStackHandler(3);
+        LazyOptional<ItemStackHandler> given = LazyOptional.of(() -> items);
+        write(owner, "itemHandler", barrel, given);
+        assertSame(items, ContainerHandlers1201.forNeoForge(barrel, Direction.UP));
+        given.invalidate();
+        var ended = ContainerHandlers1201.forNeoForge(barrel, Direction.UP);
+        assertNotNull(ended, "an ended one");
+        assertEquals(0, ended.getSlots());
+        write(owner, "itemHandler", barrel, LazyOptional.empty());
+        var empty = ContainerHandlers1201.forNeoForge(barrel, Direction.UP);
+        assertNotNull(empty, "an empty one");
+        assertEquals(0, empty.getSlots());
     }
 
     @Test

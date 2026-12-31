@@ -410,7 +410,7 @@ public final class Early1201 {
         }
     }
 
-    /** {@code Class.getMethod} in mod code: as {@link #classGetDeclaredMethod}, with the super classes; a game method that is no longer public is opened. */
+    /** {@code Class.getMethod} in mod code: as {@link #classGetDeclaredMethod}, with the super classes. A method that is there but not public stays unfound, as in Java. */
     public static java.lang.reflect.Method classGetMethod(Class<?> owner, String name, Class<?>... params) throws NoSuchMethodException {
         try {
             return org.kylebeep.legacyconnector.v1_20_1.migrate.CallRows1201.ofItsVersion(owner.getMethod(name, params));
