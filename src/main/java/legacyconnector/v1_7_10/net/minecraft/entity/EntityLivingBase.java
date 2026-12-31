@@ -541,7 +541,7 @@ public abstract class EntityLivingBase extends Entity {
     public int getTotalArmorValue() {
         if (mcc$entity == null) return 0;
         if (mcc$host() instanceof org.kylebeep.legacyconnector.v1_7_10.entity.LegacyLivingHost h) return h.mcc$superArmorValue();
-        return mcc$living().getArmorValue();
+        return org.kylebeep.legacyconnector.v1_7_10.entity.WornArmour1710.points(mcc$living());
     }
 
     /** Ray from the eyes along the look direction, against blocks (null on a miss). */

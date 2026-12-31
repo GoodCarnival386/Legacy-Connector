@@ -497,14 +497,17 @@ public abstract class EntityPlayer extends EntityLivingBase {
         return mcc$get$inventory(this).addItemStackToInventory(stack);
     }
 
+    /** Throws one item of the held stack, or all of it, with the toss event; null with an empty hand, when the item refuses or when a mod cancels it. */
     public EntityItem dropItem(boolean dropAll) {
         var p = mcc$player();
-        var dropped = p.drop(p.getInventory().removeFromSelected(dropAll), false, true);
-        return dropped == null ? null : org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.wrap(dropped) instanceof EntityItem e ? e : null;
+        var held = p.getInventory().getSelected();
+        if (held.isEmpty() || !held.onDroppedByPlayer(p)) return null;
+        return legacyconnector.v1_12_2.net.minecraftforge.common.ForgeHooks.onPlayerTossEvent(this, Stacks1122.view(p.getInventory().removeFromSelected(dropAll)), true);
     }
 
+    /** Throws the stack out, with the toss event. */
     public EntityItem dropItem(ItemStack stack, boolean unused) {
-        return dropItem(stack, false, unused);
+        return legacyconnector.v1_12_2.net.minecraftforge.common.ForgeHooks.onPlayerTossEvent(this, stack, false);
     }
 
     public EntityItem dropItem(ItemStack stack, boolean dropAround, boolean traceItem) {

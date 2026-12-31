@@ -446,7 +446,7 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
 
     @Override
     public int getArmorValue() {
-        return overridesTotalArmor() ? ((EntityLivingBase) legacy).getTotalArmorValue() : super.getArmorValue();
+        return overridesTotalArmor() ? ((EntityLivingBase) legacy).getTotalArmorValue() : WornArmour1710.points(this, super.getArmorValue());
     }
 
     /** True while the legacy getHeldItem runs: its own super call (the shim's, which reads the modern main hand) gets the stored stack. */
@@ -487,7 +487,7 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
 
     @Override
     public int mcc$superArmorValue() {
-        return super.getArmorValue();
+        return WornArmour1710.points(this, super.getArmorValue());
     }
 
     /** 1.7.10 applyArmorCalculations: damage * (25 - armour) / 25, replacing the 1.21 armour/toughness formula. */
@@ -600,11 +600,23 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
         dropLevel = level;
         dropSource = source;
         dropRecentlyHit = recentlyHit;
+        // Forge's onDeath: what the mob drops is collected on it and shown to the drop listeners before it enters the world
+        l.captureDrops = true;
+        l.capturedDrops.clear();
         try {
             l.mcc$dropLoot(recentlyHit, org.kylebeep.legacyconnector.v1_7_10.bridge.Drops1710.looting(source));
         } finally {
             dropLevel = null;
             dropSource = null;
+            l.captureDrops = false;
+            var collected = new java.util.ArrayList<>(l.capturedDrops);
+            l.capturedDrops.clear();
+            var game = captureDrops(); // the game's list, which its drop event shows
+            for (var item : collected) {
+                if (item == null) continue;
+                if (game != null && item.mcc$entity() instanceof net.minecraft.world.entity.item.ItemEntity drop) game.add(drop);
+                else legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$worldObj(l).spawnEntityInWorld(item);
+            }
         }
     }
 

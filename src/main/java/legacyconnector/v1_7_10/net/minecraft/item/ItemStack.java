@@ -908,7 +908,7 @@ public final class ItemStack {
     // ------------------------------------------------------------------ behaviour delegation
 
     public boolean tryPlaceItemIntoWorld(EntityPlayer player, World world, int x, int y, int z, int side, float hitX, float hitY, float hitZ) {
-        return mcc$item != null && mcc$item.onItemUse(this, player, world, x, y, z, side, hitX, hitY, hitZ);
+        return org.kylebeep.legacyconnector.v1_7_10.bridge.ItemUse1710.onBlock(this, player, world, x, y, z, side, hitX, hitY, hitZ);
     }
 
     public float getStrVsBlock(Block block) {

@@ -678,7 +678,7 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
             legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos,
             legacyconnector.v1_12_2.net.minecraft.util.EnumHand hand, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing side, float hitX, float hitY,
             float hitZ) {
-        return mcc$used().onItemUse(player, world, pos, hand, side, hitX, hitY, hitZ);
+        return org.kylebeep.legacyconnector.v1_12_2.bridge.ItemUse1122.onBlock(this, mcc$used(), player, world, pos, hand, side, hitX, hitY, hitZ);
     }
 
     public legacyconnector.v1_12_2.net.minecraft.util.ActionResult<ItemStack> useItemRightClick(legacyconnector.v1_12_2.net.minecraft.world.World world,

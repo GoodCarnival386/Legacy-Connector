@@ -426,6 +426,14 @@ public final class Redirects189 {
         ((EntityLivingBase) receiver).swingArm(EnumHand.MAIN_HAND);
     }
 
+    /** {@code EntityPlayer.attackTargetEntityWithCurrentItem(entity)}: 1.8 had no attack cooldown, which never runs down on a fake player. */
+    public static void attackTargetEntityWithCurrentItem(Object receiver, Entity target) {
+        var player = ((EntityPlayer) receiver).mcc$player();
+        if (target == null || target.mcc$entity == null) return;
+        if (player instanceof net.neoforged.neoforge.common.util.FakePlayer) org.kylebeep.legacyconnector.core.FakePlayerAttacks.attack(player, target.mcc$entity);
+        else ((EntityPlayer) receiver).attackTargetEntityWithCurrentItem(target);
+    }
+
     /** {@code EntityLivingBase.getEquipmentInSlot(i)}: 0 is the held item, 1 to 4 boots to helmet. */
     public static ItemStack getEquipmentInSlot(Object receiver, int slot) {
         EntityLivingBase entity = (EntityLivingBase) receiver;
