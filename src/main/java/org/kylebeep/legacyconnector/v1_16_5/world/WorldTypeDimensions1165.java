@@ -64,6 +64,19 @@ final class WorldTypeDimensions1165 {
         return out;
     }
 
+    /**
+     * Whether the settings the type makes call themselves a debug world. 1.16's create-world screen passed such a type by unless Shift was held: Oh The
+     * Biomes You'll Go keeps players from its type that way, which has nether biomes in the overworld.
+     */
+    static boolean hidden(ForgeWorldType1165 type) {
+        if (!type.ownSettings()) return false;
+        try {
+            return Levels1165.isDebug(type.createSettings(beforeWorld(), 0L, true, false, ""));
+        } catch (RuntimeException | LinkageError e) {
+            return false; // stems() has said why
+        }
+    }
+
     /** The generator of the type's {@code dimension} for {@code seed}; the game's own nether or end when it cannot be made, else null. */
     static ChunkGenerator generator(ResourceLocation id, ResourceLocation dimension, RegistryAccess registries, long seed) {
         if (registries == null) return null;

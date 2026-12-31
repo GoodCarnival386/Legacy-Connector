@@ -36,7 +36,7 @@ public final class WorldTypePresets1165 {
             ResourceLocation id = Registries1165.worldTypeId(type);
             if (id == null) continue;   // made but never registered: 1.16 did not offer it either
             out.add(new LegacyWorldPresetPack.Preset(id, id.getPath(), id.getNamespace(), "generator." + id.getNamespace() + "." + id.getPath(), generator(id),
-                    WorldTypeDimensions1165.stems(id, type)));
+                    WorldTypeDimensions1165.stems(id, type), WorldTypeDimensions1165.hidden(type)));
         }
         return out;
     }
