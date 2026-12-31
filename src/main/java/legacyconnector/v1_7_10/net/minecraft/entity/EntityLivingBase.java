@@ -210,10 +210,18 @@ public abstract class EntityLivingBase extends Entity {
 
     public EntityLivingBase(World world) {
         super(world);
-        applyEntityAttributes();
+        if (!mcc$existingNativeView() || mcc$ownAttributes(getClass())) applyEntityAttributes();
         mcc$applyLegacyMaxHealth();
         // a view of an entity that exists already (a class swap) leaves its health alone
         if (mcc$entity instanceof LivingEntity && !mcc$existingNativeView()) mcc$startHealth();
+    }
+
+    /** Whether a mod's class below the game's own gives its mob attributes. */
+    private static boolean mcc$ownAttributes(Class<?> type) {
+        for (Class<?> c = type; c != null && !c.getName().startsWith("legacyconnector."); c = c.getSuperclass()) {
+            if (org.kylebeep.legacyconnector.util.OwnMethods.declares(c, "applyEntityAttributes")) return true;
+        }
+        return false;
     }
 
     private static final java.util.Set<String> mcc$startHealthFailed = java.util.concurrent.ConcurrentHashMap.newKeySet();
@@ -1397,8 +1405,13 @@ public abstract class EntityLivingBase extends Entity {
         mcc$told(() -> onChangedPotionEffect(effect, reapply));
     }
 
-    /** The per-tick effect update: the host ticks the effects itself. */
+    /** The per-tick effect update. */
     protected void updatePotionEffects() {
+        if (mcc$entity instanceof org.kylebeep.legacyconnector.v1_7_10.entity.LegacyLivingHost host) host.mcc$superTickEffects();
+    }
+
+    public final void mcc$updatePotionEffects() {
+        updatePotionEffects();
     }
 
     /** Damages the worn armor by the share of a hit (vanilla's hook on the base; players override it). */

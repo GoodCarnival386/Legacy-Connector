@@ -33,6 +33,10 @@ public final class SecondPasses {
         private final Map<Object, Kept> kept = new LinkedHashMap<>();
         private boolean collecting;
 
+        boolean collecting() {
+            return collecting;
+        }
+
         void start() {
             kept.clear();
             collecting = true;

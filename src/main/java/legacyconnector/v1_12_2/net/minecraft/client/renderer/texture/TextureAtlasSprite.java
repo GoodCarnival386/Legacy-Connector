@@ -36,6 +36,8 @@ public class TextureAtlasSprite {
     protected legacyconnector.v1_12_2.net.minecraft.client.resources.data.AnimationMetadataSection animationMetadata;
     /** The modern sprite this one was last synchronized with (null: not stitched yet). */
     private net.minecraft.client.renderer.texture.TextureAtlasSprite mcc$modern;
+    /** The name of the modern sprite when that one is animated, else null. */
+    private String mcc$animated;
 
     public TextureAtlasSprite(String spriteName) {
         iconName = spriteName;
@@ -136,12 +138,19 @@ public class TextureAtlasSprite {
 
     public float getMinU() {
         ensure();
+        mcc$drawn();
         return minU;
     }
 
     public float getMaxU() {
         ensure();
+        mcc$drawn();
         return maxU;
+    }
+
+    /** Whoever asks for the place in the atlas draws the sprite: Sodium leaves out the animation of one nobody draws (as for 1.7.10's icons). */
+    public void mcc$drawn() {
+        if (mcc$animated != null) org.kylebeep.legacyconnector.v1_7_10.client.AtlasUV.markActive(mcc$animated);
     }
 
     public float getInterpolatedU(double u) {
@@ -438,6 +447,7 @@ public class TextureAtlasSprite {
             self.mcc$pinned = false;
             self.mcc$modern = modern;
             var contents = modern.contents();
+            self.mcc$animated = contents.getUniqueFrames().count() > 1 ? contents.name().toString() : null;
             int width = contents.width();
             int height = contents.height();
             self.width = width;

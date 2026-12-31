@@ -283,9 +283,9 @@ public final class RecipeBridge {
     private static boolean overridesLogic(IRecipe recipe, Class<?> base) {
         if (recipe.getClass() == base) return false;
         try {
-            return Declared.publicMethod(recipe.getClass(), "getCraftingResult", legacyconnector.v1_7_10.net.minecraft.inventory.InventoryCrafting.class).getDeclaringClass() != base
-                    || Declared.publicMethod(recipe.getClass(), "matches", legacyconnector.v1_7_10.net.minecraft.inventory.InventoryCrafting.class,
-                            legacyconnector.v1_7_10.net.minecraft.world.World.class).getDeclaringClass() != base;
+            return Declared.publicOwner(recipe.getClass(), "getCraftingResult", legacyconnector.v1_7_10.net.minecraft.inventory.InventoryCrafting.class) != base
+                    || Declared.publicOwner(recipe.getClass(), "matches", legacyconnector.v1_7_10.net.minecraft.inventory.InventoryCrafting.class,
+                            legacyconnector.v1_7_10.net.minecraft.world.World.class) != base;
         } catch (ReflectiveOperationException | LinkageError e) {
             return false;
         }

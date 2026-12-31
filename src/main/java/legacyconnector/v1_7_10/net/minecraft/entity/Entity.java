@@ -1748,7 +1748,8 @@ public abstract class Entity implements ICommandSender {
         if (mcc$entity != null) {
             mcc$positionFromBox();
             try (var scope = org.kylebeep.legacyconnector.core.swap.SwapGuard.forward(mcc$entity, org.kylebeep.legacyconnector.core.swap.SwapSlot.MOVE)) {
-                mcc$entity.move(net.minecraft.world.entity.MoverType.SELF, new net.minecraft.world.phys.Vec3(dx, dy, dz));
+                org.kylebeep.legacyconnector.v1_7_10.entity.HostForwards1710.baseMove(this, () ->
+                        mcc$entity.move(net.minecraft.world.entity.MoverType.SELF, new net.minecraft.world.phys.Vec3(dx, dy, dz)));
             }
             mcc$posYOffset = 0; // 1.7.10 took posY from the moved box here
         } else setPosition(mcc$x() + dx, mcc$y() + dy, mcc$z() + dz);
@@ -1994,6 +1995,11 @@ public abstract class Entity implements ICommandSender {
         return 300;
     }
 
+    /** 1.7.10 asked blocks alone (World.func_147461_a): neither boats and shulkers nor the world border count. */
+    static boolean mcc$meetsNoBlock(net.minecraft.world.level.CollisionGetter level, net.minecraft.world.phys.AABB box) {
+        return level.noBlockCollision(null, box);
+    }
+
     /** Pushes the entity out of the blocks it is stuck in; true when it moved (the base asks the modern game to do it for a hosted entity). */
     public boolean pushOutOfBlocks(double x, double y, double z) {
         var host = mcc$host();
@@ -2002,7 +2008,7 @@ public abstract class Entity implements ICommandSender {
         // (a projectile calling this every tick shook and crawled)
         var level = mcc$entity.level();
         var pos = net.minecraft.core.BlockPos.containing(x, y, z);
-        if (level.noCollision(mcc$entity, mcc$entity.getBoundingBox().deflate(1.0E-7D)) && !level.getBlockState(pos).isCollisionShapeFullBlock(level, pos)) return false;
+        if (mcc$meetsNoBlock(level, mcc$entity.getBoundingBox().deflate(1.0E-7D)) && !level.getBlockState(pos).isCollisionShapeFullBlock(level, pos)) return false;
         double px = mcc$entity.getX(), py = mcc$entity.getY(), pz = mcc$entity.getZ();
         host.mcc$superPushOut(x, y, z);
         return mcc$entity.getX() != px || mcc$entity.getY() != py || mcc$entity.getZ() != pz;

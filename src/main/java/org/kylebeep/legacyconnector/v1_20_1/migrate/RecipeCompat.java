@@ -36,7 +36,40 @@ public final class RecipeCompat {
     }
 
     public static net.minecraft.core.NonNullList<ItemStack> getRemainingItems(Recipe recipe, Container container) {
-        return recipe.getRemainingItems(BridgeHelpers.input(recipe, container));
+        return wholeGrid(recipe.getRemainingItems(BridgeHelpers.input(recipe, container)), container);
+    }
+
+    /**
+     * What a craft leaves behind, one entry per slot of the container as up to 1.20.1. 1.21.1 matches a crafting grid cut down to its filled rows and
+     * columns and answers a list for that part only: a mod's own crafting block read past its end (bread in the middle row: 3 entries for 9 slots) or put an
+     * empty bucket back into another slot. A list that already has the container's size (a mod's own recipe was handed its container) is left as it is.
+     */
+    static net.minecraft.core.NonNullList<ItemStack> wholeGrid(net.minecraft.core.NonNullList<ItemStack> left, Container container) {
+        if (left == null || !(container instanceof net.minecraft.world.inventory.CraftingContainer grid) || container instanceof BridgeHelpers.GridContainer) return left;
+        int size = container.getContainerSize();
+        if (left.size() >= size) return left;
+        var cut = grid.asPositionedCraftInput();
+        if (cut.input().size() != left.size()) return left;
+        var whole = net.minecraft.core.NonNullList.withSize(size, ItemStack.EMPTY);
+        int columns = cut.input().width();
+        for (int i = 0; i < left.size(); i++) {
+            int slot = (cut.top() + i / columns) * grid.getWidth() + cut.left() + i % columns;
+            if (slot < size) whole.set(slot, left.get(i));
+        }
+        return whole;
+    }
+
+    /**
+     * The input of a {@code super.getRemainingItems(container)} call: the grid with its empty rows and columns, so the game's own answer has one entry per
+     * slot, and the mod's override fills in its own by the container's slot numbers.
+     */
+    public static net.minecraft.world.item.crafting.RecipeInput wholeInput(Container container) {
+        if (!(container instanceof net.minecraft.world.inventory.CraftingContainer grid) || container instanceof BridgeHelpers.GridContainer) {
+            return BridgeHelpers.input(container);
+        }
+        var stacks = new java.util.ArrayList<ItemStack>(container.getContainerSize());
+        for (int i = 0; i < container.getContainerSize(); i++) stacks.add(container.getItem(i));
+        return BridgeHelpers.madeFrom(new net.minecraft.world.item.crafting.CraftingInput(grid.getWidth(), grid.getHeight(), stacks), grid);
     }
 
     public static Optional getRecipeFor(RecipeManager manager, RecipeType type, Container container, Level level) {
@@ -74,7 +107,33 @@ public final class RecipeCompat {
 
     /** {@code getRecipes()}: 1.20.1 listed the recipes, 1.21.1 lists {@code RecipeHolder}s (same erased type: the cast fails in the mod). */
     public static java.util.Collection<Recipe<?>> getRecipes(RecipeManager manager) {
-        return manager.getRecipes().stream().<Recipe<?>>map(RecipeCompat::unwrap).collect(java.util.stream.Collectors.toCollection(java.util.ArrayList::new));
+        java.util.Map<?, RecipeHolder<?>> all = manager.byName;
+        boolean known = idsKnown(manager);
+        int before = otherIds;
+        var out = new java.util.ArrayList<Recipe<?>>(all.size());
+        for (RecipeHolder<?> holder : manager.getRecipes()) out.add(known ? holder.value() : unwrap(holder));
+        if (!known && all instanceof com.google.common.collect.ImmutableMap) listed(all, before);
+        return out;
+    }
+
+    /**
+     * The managers' recipes whose ids {@link #getRecipes} has remembered: a mod may list all of them once per item (Mana and Artifice's tiers, asked for each
+     * item's tooltip). The game's map never changes; other recipes come with another map, and one that can change is looked through every time.
+     */
+    private static final java.util.Map<Object, Boolean> LISTED = new com.google.common.collect.MapMaker().weakKeys().makeMap();
+
+    /** How often a recipe was seen under another id than before. */
+    private static volatile int otherIds;
+
+    /** Not when that happened while the list was made: the list had passed the recipe already. */
+    private static void listed(java.util.Map<?, ?> all, int before) {
+        synchronized (LISTED) {
+            if (before == otherIds) LISTED.put(all, Boolean.TRUE);
+        }
+    }
+
+    static boolean idsKnown(RecipeManager manager) {
+        return LISTED.containsKey(manager.byName);
     }
 
     /** {@code byKey(id)}: the recipe, not its holder. */
@@ -217,7 +276,12 @@ public final class RecipeCompat {
     public static void rememberId(Object recipe, net.minecraft.resources.ResourceLocation id) {
         // a read first: mods list every recipe of a type per item they show (thousands of times while a recipe viewer builds its lists at join), and the
         // read takes no lock where the write locks a segment and churns weak references
-        if (recipe != null && id != null && !id.equals(KNOWN_IDS.get(recipe))) KNOWN_IDS.put(recipe, id);
+        if (recipe == null || id == null || id.equals(KNOWN_IDS.get(recipe))) return;
+        if (KNOWN_IDS.put(recipe, id) == null) return;
+        synchronized (LISTED) { // seen under another id: the next list says again which one the manager has
+            otherIds++;
+            LISTED.clear();
+        }
     }
 
     /**
@@ -563,6 +627,14 @@ public final class RecipeCompat {
                 buf.writeVarInt(r.getCookingTime());
                 return true;
             }
+            // up to 1.19.2 smithing had no template slot: base, addition, result; a template has no place there and is lost, the reader expects none
+            if (!v1193 && serializer == net.minecraft.world.item.crafting.RecipeSerializer.SMITHING_TRANSFORM
+                    && recipe instanceof net.minecraft.world.item.crafting.SmithingTransformRecipe r) {
+                MiscCompat.ingredientToNetwork(r.base, buf);
+                MiscCompat.ingredientToNetwork(r.addition, buf);
+                MiscCompat.writeItem(buf, r.getResultItem(registries));
+                return true;
+            }
             return false;
         }
 
@@ -604,6 +676,12 @@ public final class RecipeCompat {
                 if (serializer == net.minecraft.world.item.crafting.RecipeSerializer.SMOKING_RECIPE)
                     return new net.minecraft.world.item.crafting.SmokingRecipe(group, category, ingredient, result, xp, time);
                 return new net.minecraft.world.item.crafting.CampfireCookingRecipe(group, category, ingredient, result, xp, time);
+            }
+            if (!v1193 && serializer == net.minecraft.world.item.crafting.RecipeSerializer.SMITHING_TRANSFORM) {
+                var base = MiscCompat.ingredientFromNetwork(buf);
+                var addition = MiscCompat.ingredientFromNetwork(buf);
+                return new net.minecraft.world.item.crafting.SmithingTransformRecipe(net.minecraft.world.item.crafting.Ingredient.EMPTY, base, addition,
+                        MiscCompat.readItem(buf));
             }
             return null;
         }

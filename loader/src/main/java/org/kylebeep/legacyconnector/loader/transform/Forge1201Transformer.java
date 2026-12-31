@@ -1629,6 +1629,8 @@ public final class Forge1201Transformer {
         int alienEvoMolangMixinDropped = 0;
         // a compat pass that does not match the class it finds is skipped, loudly, instead of failing the jar
         org.kylebeep.legacyconnector.loader.transform.compat.CompatPassGuard1201 compatPasses = new org.kylebeep.legacyconnector.loader.transform.compat.CompatPassGuard1201(nodes, result.notes);
+        // a mixin's references to the shadows of its mixin superclasses mean the game's members: they get the game members' rewrites below
+        Map<String, Integer> inheritedShadows = InheritedShadows1201.applyAll(nodes, hierarchy);
         for (ClassNode node : superTypesFirst(nodes)) {
             if (PalladiumKubeJS1201.dropLegacyKubejsClass(node.name)) {
                 palladiumKubejsClassesDropped++;
@@ -1642,8 +1644,7 @@ public final class Forge1201Transformer {
             classStringsMapped += mapClassNameStrings(node, mapper::map);
             conditionsKeys += ConditionsKey1201.apply(node);
             int viaCalls = CallRewrites1201.apply(node, compoundSubs);
-            // a mixin's references to the shadows of its mixin superclasses mean the game's members: they get the game members' rewrites below
-            viaCalls += InheritedShadows1201.apply(node, hierarchy);
+            viaCalls += inheritedShadows.getOrDefault(node.name, 0);
             // fastutil 8.5 dropped the boxed Map defaults of its type-specific maps (computeIfAbsent(Float, Function)): the Map call they made
             viaCalls += FastutilBoxedDefaults1201.apply(node);
             viaCalls += CallRewrites1201.retypeCompoundSubclasses(node, compoundSubs);
@@ -2612,6 +2613,8 @@ public final class Forge1201Transformer {
                 if (!converted.equals(script)) coremodsConverted++;
                 coremodTexts.add(converted);
                 data = converted.getBytes(StandardCharsets.UTF_8);
+            } else if (isRefmap(name, data)) {
+                data = EMPTY_REFMAP;
             }
             outResources.put(name, data);
         }
@@ -4068,6 +4071,22 @@ public final class Forge1201Transformer {
         if (data.length > 200_000) return false;
         String s = new String(data, StandardCharsets.UTF_8);
         return s.contains("\"package\"") && (s.contains("\"refmap\"") || s.contains("\"mixins\"") || s.contains("\"client\"") || s.contains("\"server\""));
+    }
+
+    private static final byte[] EMPTY_REFMAP = "{\"mappings\":{},\"data\":{}}".getBytes(StandardCharsets.UTF_8);
+
+    /**
+     * A mixin refmap. A config's own entry for it is taken out, but a mod's mixin plugin may name the file too ({@code IMixinConfigPlugin.getRefMapperConfig}):
+     * Mixin then gave the translated annotations their 1.20.1 names back ({@code "sound"} became {@code f_119570_}) and refused the class. The file stays, empty.
+     */
+    static boolean isRefmap(String name, byte[] data) {
+        if (!name.endsWith(".json") || !name.toLowerCase(java.util.Locale.ROOT).contains("refmap")) return false;
+        try {
+            JsonObject root = JsonParser.parseString(new String(data, StandardCharsets.UTF_8)).getAsJsonObject();
+            return root.has("mappings") && root.get("mappings").isJsonObject();
+        } catch (RuntimeException e) {
+            return false;
+        }
     }
 
     /** Mixin refmaps translate Mojang names to SRG for production; 1.21.1 runs with Mojang names, which the annotations already use. */

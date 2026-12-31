@@ -420,6 +420,10 @@ public final class Models1122 {
             // every subtype, past 15 too, and at least metadata 0-15 (CoFH's frames and capacitors have metadata 64, 128, 32000...; Techguns'
             // shared item: the magazines and rockets from metadata 16 on kept their flat placeholder models, since the built-in-renderer models
             // its ModelBakeEvent put under their names reached no modern item)
+            // an item without subtypes whose mod named a model has that one only: 1.12.2 never asked for its plain name, and what is found under both names
+            // took the item's place in turn (Thaumcraft's thaumometer, named "normal", without the size and turn of that variant)
+            boolean named = subtypes.size() <= 1 && ItemBridge1122.subtypeMetas(item).stream()
+                    .anyMatch(meta -> legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$model(item, meta) != null);
             for (int meta : ItemBridge1122.subtypeMetas(item)) {
                 // a model registered for a subtype belongs to that subtype's modern item; an item with several subtypes has no stand-in for the
                 // ones it does not list (the base subtype's item would take the model of every unlisted metadata: BuildCraft's engines showed
@@ -427,6 +431,7 @@ public final class Models1122 {
                 var modern = subtypes.size() > 1 ? subtypes.get(meta) : ItemBridge1122.modern(item, meta);
                 if (modern == null) continue;
                 var mrl = legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$model(item, meta);
+                if (mrl == null && named) continue;
                 String key = mrl != null ? mrl.toString() : item.getRegistryName() == null ? null : item.getRegistryName() + "#inventory";
                 if (key == null) continue;
                 if (mrl != null) originals.putIfAbsent(key, mrl);
@@ -595,9 +600,14 @@ public final class Models1122 {
     /**
      * A model of a mod's loader as the model of a block's state. A loader that sets its textures on a json model answers a model of the game, which knows no
      * layer: drawn solid, an ore's overlay hid the rock behind it. It is drawn in the layers its block asks for, as a mod's own model is.
+     * The missing model stays as it is: a mod that puts its own model where that one stands has to recognise it.
+     *
+     * @param models the models being baked
      */
-    static BakedModel ofBlock(BakedModel model) {
-        return model == null || model instanceof ModernView || model instanceof InLayersOfBlock ? model : new InLayersOfBlock(model);
+    static BakedModel ofBlock(BakedModel model, Map<net.minecraft.client.resources.model.ModelResourceLocation, BakedModel> models) {
+        if (model == null || model instanceof ModernView || model instanceof InLayersOfBlock) return model;
+        BakedModel missing = missingOf(models, null);
+        return missing != null && looksMissing(model, missing) ? model : new InLayersOfBlock(model);
     }
 
     private static final class InLayersOfBlock extends net.neoforged.neoforge.client.model.BakedModelWrapper<BakedModel> {

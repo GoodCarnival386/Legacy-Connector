@@ -21,6 +21,13 @@ uniform vec4 LegacyFogColor;
 // the distance modes 3-5 fog by: 0 the eye depth (GL's eye-plane distance), 1 the frame's fog distance (FogShape, as the core shaders and
 // NVIDIA's eye-radial fog distance that 1.16 asked for)
 uniform float LegacyFogDistance;
+// rgb: the secondary colour GL_COLOR_SUM adds after texturing; w: 1 while GL_POLYGON_STIPPLE is on
+uniform vec4 LegacyExtra;
+// its 32 x 32 pattern, a row from the bottom up as two halves of 16 bits, eight rows to a matrix
+uniform mat4 LegacyStipple0;
+uniform mat4 LegacyStipple1;
+uniform mat4 LegacyStipple2;
+uniform mat4 LegacyStipple3;
 
 in float vertexDistance;
 in float eyeDepth;
@@ -48,20 +55,30 @@ bool alphaPasses(float a) {
     return a >= r;
 }
 
+bool stippledAway() {
+    if (LegacyExtra.w < 0.5) return false;
+    int x = int(gl_FragCoord.x) & 31, y = int(gl_FragCoord.y) & 31;
+    int at = (y & 7) * 2 + (x >> 4);
+    mat4 rows = y < 8 ? LegacyStipple0 : y < 16 ? LegacyStipple1 : y < 24 ? LegacyStipple2 : LegacyStipple3;
+    return ((int(rows[at >> 2][at & 3] + 0.5) >> (15 - (x & 15))) & 1) == 0;
+}
+
 void main() {
+    if (stippledAway()) discard;
     if (any(lessThan(clipA, vec4(0.0))) || any(lessThan(clipB, vec2(0.0)))) discard;
     vec4 color = vertexColor * ColorModulator;
     if (LegacyAlpha.z > 0.5) color *= texture(Sampler0, texProj.xy / texProj.w);
     color.rgb = mix(overlayColor.rgb, color.rgb, overlayColor.a);
     if (lightMapUV.x >= 0.0) color *= texture(Sampler2, clamp(lightMapUV, vec2(0.5 / 16.0), vec2(15.5 / 16.0)));
     if (!alphaPasses(color.a)) discard;
+    color.rgb = min(color.rgb + LegacyExtra.rgb, vec3(1.0));
     int mode = int(LegacyFog.x + 0.5);
     if (mode == 1) {
         color = linear_fog(color, vertexDistance, FogStart, FogEnd, FogColor);
     } else if (mode == 2) {
         color *= linear_fog_fade(vertexDistance, FogStart, FogEnd);
     } else if (mode >= 3) {
-        float z = LegacyFogDistance > 0.5 ? vertexDistance : eyeDepth;
+        float z = LegacyFogDistance < -0.5 ? -1.0 - LegacyFogDistance : LegacyFogDistance > 0.5 ? vertexDistance : eyeDepth;
         float f;
         if (mode == 3) f = LegacyFog.z == LegacyFog.y ? 1.0 : (LegacyFog.z - z) / (LegacyFog.z - LegacyFog.y);
         else if (mode == 4) f = exp(-LegacyFog.w * z);

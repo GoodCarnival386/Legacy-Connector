@@ -199,6 +199,19 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         return publishedFallbackStates.contains(location.id() + "#" + location.variant());
     }
 
+    /**
+     * The item locations ("ns:name#variant") drawn from a {@code forge:forgebucket} variant. The json written for them is a flat stand-in; on the client
+     * CustomModels1122 puts Forge's dynamic bucket in its place, also when no mod has a model loader.
+     */
+    private static final java.util.Set<String> DYNAMIC_BUCKETS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** Whether any item is drawn by Forge's dynamic bucket (waits for a translation still running, as {@link #loaderSubs}). */
+    public static boolean hasDynamicBuckets() {
+        synchronized (Assets1122.class) {
+            return !DYNAMIC_BUCKETS.isEmpty();
+        }
+    }
+
     /** The block variants whose models come from the mods' custom model loaders. */
     public static List<LoaderVariant> loaderVariants() {
         synchronized (Assets1122.class) {
@@ -375,6 +388,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         if (clientPack) org.kylebeep.legacyconnector.core.pack.GameResourcesFolderPack.setTranslatedBlockstates(java.util.Map.of());
         LOADER_VARIANTS.clear();
         LOADER_SUBS.clear();
+        DYNAMIC_BUCKETS.clear();
         FALLBACK_STATES.clear();
         MOD_MODEL_COPIES.clear();
         GENERATED_MODELS.clear();
@@ -1251,7 +1265,8 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         String ns = UnitIds1122.namespace(mrl.getNamespace()), name = Ids.normalizePath(mrl.getPath());
         if (ObjAssets1122.isObj(mrl.getPath()) || !modelExists(ns, "item/" + name)) return false;
         JsonObject named = namedVariantModel(mrl, out, readOriginal(ResourceLocation.fromNamespaceAndPath(ns, name)));
-        if (named == null) return false;
+        // a dynamic bucket is put in place after the baking; a binding to the stand-in would take its place again
+        if (named == null || DYNAMIC_BUCKETS.contains(mrl.toString())) return false;
         if (named.has("parent") && shadowed.contains(named.get("parent").getAsString())) {
             named.addProperty("parent", named.get("parent").getAsString() + SHADOW);
         }
@@ -1305,7 +1320,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
     }
 
     /** The merged blockstate variant an item location names (its transform), or null. */
-    private static JsonObject variantAlt(legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelResourceLocation mrl) {
+    public static JsonObject variantAlt(legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelResourceLocation mrl) {
         try {
             String ns = UnitIds1122.namespace(mrl.getNamespace());
             JsonObject file = readOriginal(ResourceLocation.fromNamespaceAndPath(ns, Ids.normalizePath(mrl.getPath())));
@@ -1416,6 +1431,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             return item;
         }
         if (m.equals("forge:forgebucket") || m.equals("forge:bucket")) {
+            if (m.equals("forge:forgebucket")) DYNAMIC_BUCKETS.add(mrl.toString());
             // Forge's dynamic bucket (a mod's own bucket: its "base", the stack's fluid and its "cover" on top): drawn as the empty bucket, the
             // base with the cover over it; Forge's default base is the vanilla bucket
             JsonObject t = alt.has("textures") && alt.get("textures").isJsonObject() ? alt.getAsJsonObject("textures") : new JsonObject();
@@ -1588,9 +1604,18 @@ public final class Assets1122 implements GeneratedPack.Contributor {
 
     /**
      * The display views the Forge {@code "transform"} of a legacy blockstate variant gives its model, for a variant baked outside the generated pack
-     * ({@code OrphanVariants1122}); {@code model} names its {@code parent} already. The same views as the variant's model in the pack gets.
+     * ({@code OrphanVariants1122}); {@code model} names its {@code parent} already. Only the views it names: such a model is baked with what the transform
+     * does to the whole model, which a model in the pack has in its views.
      */
-    public static void addVariantDisplay(JsonObject model, JsonObject variant) {
+    public static void addVariantViews(JsonObject model, JsonElement transform) {
+        JsonElement views = transform;
+        if (transform.isJsonObject()) {
+            JsonObject named = new JsonObject();
+            for (var e : transform.getAsJsonObject().entrySet()) if (isView(e.getKey())) named.add(e.getKey(), e.getValue());
+            views = named;
+        }
+        JsonObject variant = new JsonObject();
+        variant.add("transform", views);
         applyItemTransform(model, variant, Map.of());
     }
 
@@ -3035,7 +3060,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
     private static final String ALT_SUBS = "mcc$subs";
 
     /** The Forge transform of a merged variant, for its item model only (no block variant key). */
-    private static final String ITEM_TRANSFORM = "mcc$transform";
+    public static final String ITEM_TRANSFORM = "mcc$transform";
 
     /**
      * A merged variant as Forge's variant loader handed it to a mod's own model loader: with the transform the variant itself names in place of
@@ -4172,10 +4197,17 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         if (modelPath.startsWith("builtin/") || modelPath.startsWith("block/builtin/")) {
             // "builtin/generated", "builtin/entity": the block is drawn by code (a model replaced in ModelBakeEvent, a TESR); the game's own model
             // is an empty one, so nothing is drawn if the mod does not replace it and no missing-model warning is logged per variant
-            String emptyPath = "block/lc1122/builtin_empty";
-            if (GENERATED_MODELS.putIfAbsent(blockId.getNamespace() + "|builtin_empty", emptyPath) == null) {
+            // but for the texture its breaking particles take
+            String particle = particleOf(source);
+            String emptyPath = "block/lc1122/builtin_empty" + (particle == null ? "" : "_" + particle.replace(':', '/'));
+            if (GENERATED_MODELS.putIfAbsent(blockId.getNamespace() + "|" + emptyPath, emptyPath) == null) {
                 JsonObject empty = new JsonObject();
                 empty.add("elements", new JsonArray());
+                if (particle != null) {
+                    JsonObject textures = new JsonObject();
+                    textures.addProperty("particle", particle);
+                    empty.add("textures", textures);
+                }
                 String emptyJson = GSON.toJson(empty);
                 byte[] emptyBytes = emptyJson.getBytes(StandardCharsets.UTF_8);
                 out.put("assets/" + blockId.getNamespace() + "/models/" + emptyPath + ".json", () -> emptyBytes);
@@ -4262,10 +4294,20 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         return copy;
     }
 
-    private static String lowerRef(String ref) {
+    /** The particle texture of a variant without a model of its own: the one it names, or its first layer. */
+    static String particleOf(JsonObject variant) {
+        if (!variant.has("textures") || !variant.get("textures").isJsonObject()) return null;
+        JsonObject textures = variant.getAsJsonObject("textures");
+        for (String name : List.of("particle", "layer0")) {
+            if (textures.has(name) && textures.get(name).isJsonPrimitive() && !textures.get(name).getAsString().startsWith("#")) return lowerRef(textures.get(name).getAsString());
+        }
+        return null;
+    }
+
+    static String lowerRef(String ref) {
         if (ref.startsWith("#")) return ref;
         int colon = ref.indexOf(':');
-        String ns = colon < 0 ? "minecraft" : ref.substring(0, colon);
+        String ns = UnitIds1122.domainOf(ref);
         String path = colon < 0 ? ref : ref.substring(colon + 1);
         String normalized = Ids.normalizePath(path);
         // vanilla textures are named the 1.12 way in a mod's blockstate ("blocks/dirt", "minecraft:blocks/slime")

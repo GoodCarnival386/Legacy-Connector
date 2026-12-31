@@ -153,9 +153,9 @@ public final class ForgeSpriteLoaders1201 {
         @Override
         protected Boolean computeValue(Class<?> type) {
             try {
-                return type.getMethod("load", net.minecraft.client.renderer.texture.TextureAtlas.class, ResourceManager.class,
+                return org.kylebeep.legacyconnector.util.Declared.publicOwner(type, "load", net.minecraft.client.renderer.texture.TextureAtlas.class, ResourceManager.class,
                         org.kylebeep.legacyconnector.v1_16_5.client.SpriteInfo1165.class, Resource.class, int.class, int.class, int.class, int.class,
-                        int.class, NativeImage.class).getDeclaringClass() != ITextureAtlasSpriteLoader.class;
+                        int.class, NativeImage.class) != ITextureAtlasSpriteLoader.class;
             } catch (NoSuchMethodException e) {
                 return false;
             }

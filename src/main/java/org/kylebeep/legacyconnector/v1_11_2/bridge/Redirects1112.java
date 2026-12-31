@@ -180,6 +180,7 @@ public final class Redirects1112 {
 
         @Override
         public boolean add(IRecipe recipe) {
+            fresh(); // what was registered before stands in front of it, also when nobody read the list yet
             addRecipe(recipe);
             fresh();
             return true;

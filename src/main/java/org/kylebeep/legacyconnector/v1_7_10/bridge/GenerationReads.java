@@ -30,7 +30,7 @@ public final class GenerationReads {
         boolean deepslateHost(BlockState state);
     }
 
-    private static final int BIOMES = 256;
+    private static final int BIOMES = 256, HOSTS = 64;
 
     private final Thread thread = Thread.currentThread();
     private final LevelAccessor region;
@@ -47,6 +47,11 @@ public final class GenerationReads {
     private boolean closed;
     private BlockState lastState;
     private boolean lastHost;
+    /** The answers of {@link #deepslateHost} by state, a slot each; a run between rock, ore and air asked for the tags again at every change. */
+    private BlockState[] hostStates;
+    private boolean[] hosts;
+    /** Per chunk: {@code World.blockExists} said yes. It stays that way for the run. */
+    private final boolean[] there = new boolean[9];
     private long[] biomeKeys;
     private Object[] biomes;
 
@@ -116,10 +121,31 @@ public final class GenerationReads {
         return chunk.getBlockState(pos.set(x, modern, z));
     }
 
-    /** {@link Source#deepslateHost}, remembered for the block read last: most neighbours in the ground are the same. */
+    /** Whether {@link #exists} was told that the chunk of the column is there. */
+    public boolean exists(int x, int z) {
+        int dx = (x >> 4) - minCx, dz = (z >> 4) - minCz;
+        return dx >= 0 && dx <= 2 && dz >= 0 && dz <= 2 && there[dx * 3 + dz];
+    }
+
+    /** The chunk of the column is there: one beside the run's own does not go away while it lasts. */
+    public void rememberExists(int x, int z) {
+        int dx = (x >> 4) - minCx, dz = (z >> 4) - minCz;
+        if (dx >= 0 && dx <= 2 && dz >= 0 && dz <= 2) there[dx * 3 + dz] = true;
+    }
+
+    /** {@link Source#deepslateHost}, remembered for the run, which no reload of the tags interrupts. */
     public boolean deepslateHost(BlockState state) {
         if (state != lastState) {
-            lastHost = source.deepslateHost(state);
+            if (hostStates == null) {
+                hostStates = new BlockState[HOSTS];
+                hosts = new boolean[HOSTS];
+            }
+            int slot = System.identityHashCode(state) & HOSTS - 1;
+            if (hostStates[slot] != state) {
+                hosts[slot] = source.deepslateHost(state);
+                hostStates[slot] = state;
+            }
+            lastHost = hosts[slot];
             lastState = state;
         }
         return lastHost;

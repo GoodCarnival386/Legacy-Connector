@@ -158,6 +158,40 @@ final class SrgIdVersion {
         return pick(ids, chosen, mc, forgeMajor, named, folder, laterApi, SrgMojangTable::ids);
     }
 
+    /** No {@code minecraft} range that says anything: none, {@code *}, or a build placeholder. */
+    static boolean namesNoRange(String mc) {
+        return mc == null || mc.isBlank() || mc.strip().equals("*") || mc.contains("${");
+    }
+
+    /** A file name for 1.20 or later. */
+    private static final Pattern NAME_120 = Pattern.compile("(?<![0-9.])1\\.2[01](?![0-9])");
+
+    /**
+     * A jar that asks for Forge 44 or 45 and names no Minecraft version was built for 1.20 rather than for {@code release} (1.19.3 or 1.19.4, that Forge's
+     * own): its file name says so and names neither of the two; or its classes use {@code GuiGraphics}, which 1.20 added; or they use member ids that
+     * release does not have and 1.20.1 has. Read as the older release, such a jar got its member names and its forward stage.
+     */
+    static boolean builtFor120(ZipFile zip, Path path, String release) throws IOException {
+        String file = path == null || path.getFileName() == null ? "" : path.getFileName().toString();
+        if (LATER_NAME.matcher(file).find()) return false;
+        if (NAME_120.matcher(file).find()) return true;
+        for (Enumeration<? extends ZipEntry> en = zip.entries(); en.hasMoreElements(); ) {
+            ZipEntry e = en.nextElement();
+            if (e.isDirectory() || !e.getName().endsWith(".class") || e.getName().startsWith("META-INF/")) continue;
+            try (InputStream in = zip.getInputStream(e)) {
+                if (new String(in.readAllBytes(), StandardCharsets.ISO_8859_1).contains("net/minecraft/client/gui/GuiGraphics")) return true;
+            }
+        }
+        Set<String> ids = new TreeSet<>();
+        return !ids(zip, ids) && idsOf120(ids, SrgMojangTable.ids(release), SrgMojangTable.ids(LegacyVersion.V1_20_1.id()));
+    }
+
+    /** At least two ids {@code older} lacks, and {@code newest} has all of them. Without a table there is no answer. */
+    static boolean idsOf120(Set<String> ids, Set<String> older, Set<String> newest) {
+        if (older.isEmpty() || !newest.containsAll(ids)) return false;
+        return ids.stream().filter(id -> !older.contains(id)).limit(2).count() == 2;
+    }
+
     /** {@link #laterRelease} on what was read from the jar; {@code tables}: the SRG ids of a release. */
     static String pick(Set<String> ids, LegacyVersion chosen, String mc, int forgeMajor, String named, String folder, boolean laterApi,
             java.util.function.Function<String, Set<String>> tables) {

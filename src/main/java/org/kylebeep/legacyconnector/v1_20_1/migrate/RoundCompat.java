@@ -324,7 +324,7 @@ public final class RoundCompat {
     @SuppressWarnings({"rawtypes", "unchecked"})
     public static net.minecraft.core.NonNullList<ItemStack> getRemainingItemsFor(net.minecraft.world.item.crafting.RecipeManager manager,
             net.minecraft.world.item.crafting.RecipeType type, net.minecraft.world.Container container, net.minecraft.world.level.Level level) {
-        return manager.getRemainingItemsFor(type, BridgeHelpers.input(type, container), level);
+        return RecipeCompat.wholeGrid(manager.getRemainingItemsFor(type, BridgeHelpers.input(type, container), level), container);
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
@@ -486,7 +486,7 @@ public final class RoundCompat {
         @Override
         protected Boolean computeValue(Class<?> type) {
             try {
-                return Declared.publicMethod(type, "toString").getDeclaringClass() != net.minecraft.world.item.Item.class;
+                return Declared.publicOwner(type, "toString") != net.minecraft.world.item.Item.class;
             } catch (NoSuchMethodException e) {
                 return false;
             } catch (LinkageError | RuntimeException e) {

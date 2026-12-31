@@ -50,7 +50,9 @@ public final class CustomModels1122 {
     }
 
     private static boolean anyLoader() {
-        return !org.kylebeep.legacyconnector.v1_12_2.bridge.ClientRegistrations1122.modelLoaders().isEmpty();
+        // Forge had its own loaders too: the dynamic bucket needs these passes without any mod loader
+        return !org.kylebeep.legacyconnector.v1_12_2.bridge.ClientRegistrations1122.modelLoaders().isEmpty()
+                || org.kylebeep.legacyconnector.v1_12_2.Assets1122.hasDynamicBuckets();
     }
 
     /**
@@ -182,6 +184,14 @@ public final class CustomModels1122 {
             state = state == null ? rotation : new legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelStateComposition(state, rotation);
         }
         return state != null ? state : model.getDefaultState();
+    }
+
+    /** The state of a variant as {@code Assets1122.variantOf} merged it. */
+    static legacyconnector.v1_12_2.net.minecraftforge.common.model.IModelState variantState(IModel model, com.google.gson.JsonObject merged) {
+        // x and y beside a kept transform are the same turn once more, for vanilla's variant
+        return merged.has(org.kylebeep.legacyconnector.v1_12_2.Assets1122.ITEM_TRANSFORM)
+                ? variantState(model, merged.get(org.kylebeep.legacyconnector.v1_12_2.Assets1122.ITEM_TRANSFORM), 0, 0)
+                : variantState(model, merged.get("transform"), rotation(merged, "x"), rotation(merged, "y"));
     }
 
     /**
@@ -380,7 +390,7 @@ public final class CustomModels1122 {
                     // a state beyond the block's metadata (a connection): its own model, chosen by the actual state (ActualStateModels1122)
                     var location = Models1122.stateLocations().get(org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122.canonical(variant.state()));
                     if (location != null) {
-                        BakedModel ofLocation = bakes.modern(alternatives, () -> Models1122.ofBlock(Models1122.modern(baked)));
+                        BakedModel ofLocation = bakes.modern(alternatives, () -> Models1122.ofBlock(Models1122.modern(baked), models));
                         models.put(location, ofLocation);
                         STATE_MODELS.add(location);
                         OF_BLOCKSTATE.put(location, ofLocation);
@@ -388,7 +398,7 @@ public final class CustomModels1122 {
                     continue;
                 }
                 var state = org.kylebeep.legacyconnector.v1_12_2.bridge.SubtypeBlocks1122.canonical(block.stateForMeta(variant.meta()));
-                BakedModel modern = bakes.modern(alternatives, () -> Models1122.ofBlock(Models1122.modern(baked)));
+                BakedModel modern = bakes.modern(alternatives, () -> Models1122.ofBlock(Models1122.modern(baked), models));
                 var ofState = net.minecraft.client.renderer.block.BlockModelShaper.stateToModelLocation(state);
                 models.put(ofState, modern);
                 OF_BLOCKSTATE.put(ofState, modern);
@@ -432,8 +442,11 @@ public final class CustomModels1122 {
                 // a model set up from the blockstate file stands for one alternative without its submodels: a block state baked above has them all
                 // (The Betweenlands' pebble piles in water were only the water). A loader that takes the location itself still wins.
                 boolean ofFile = VARIANT_OF.containsKey(model);
-                BakedModel ofBlock = Models1122.ofBlock(modern);
+                BakedModel ofBlock = Models1122.ofBlock(modern, models);
                 for (var location : e.getValue()) {
+                    // a fluid block's item has a model file with the still texture, and the fluid's colour from Fluids1122
+                    if (model instanceof legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelFluid && "inventory".equals(location.getVariant())
+                            && models.containsKey(location)) continue;
                     if (!ofFile || !OF_BLOCKSTATE.containsKey(location)) models.put(location, "inventory".equals(location.getVariant()) ? modern : ofBlock);
                 }
             } catch (RuntimeException | LinkageError ex) {
@@ -503,7 +516,9 @@ public final class CustomModels1122 {
             com.google.common.collect.ImmutableMap<String, String> custom, com.google.gson.JsonElement transform, int x, int y) {
         /** The model set up as Forge's variant loader did: retextured, then given the custom data (Techguns' OBJ guns need their flip-v). */
         IModel apply(IModel loaded) {
-            IModel out = loaded;
+            // Forge's one bucket model serves every location; a copy each, as VARIANT_OF tells their transforms apart by instance
+            IModel out = loaded instanceof legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelDynBucket bucket
+                    ? bucket.retexture(com.google.common.collect.ImmutableMap.of()) : loaded;
             if (!textures.isEmpty()) out = out.retexture(textures);
             if (!custom.isEmpty()) out = out.process(custom);
             return out;
@@ -533,7 +548,7 @@ public final class CustomModels1122 {
             String path = parsed.getPath();
             if (!path.startsWith("block/") && !path.startsWith("item/")) path = "block/" + path;
             ResourceLocation actual = new ResourceLocation(parsed.getNamespace(), "models/" + path);
-            if (ModelLoaderRegistry.mcc$loaderFor(actual) == null) return null;
+            if (ModelLoaderRegistry.mcc$loaderFor(actual) == null && !ModelLoaderRegistry.mcc$isForgeBucket(actual)) return null;
             // the defaults' textures and custom data, then the variant's own on top (Forge's ForgeBlockStateV1 merge)
             java.util.Map<String, String> textures = new java.util.LinkedHashMap<>();
             java.util.Map<String, String> custom = new java.util.LinkedHashMap<>();

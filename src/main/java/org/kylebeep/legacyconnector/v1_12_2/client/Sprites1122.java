@@ -31,7 +31,7 @@ public final class Sprites1122 {
 
     private static ResourceLocation computeName(String legacy) {
         int colon = legacy.indexOf(':');
-        String ns = colon < 0 ? "minecraft" : UnitIds1122.namespace(legacy.substring(0, colon));
+        String ns = UnitIds1122.namespace(UnitIds1122.domainOf(legacy));
         String path = colon < 0 ? legacy : legacy.substring(colon + 1);
         if (path.endsWith(".png")) path = path.substring(0, path.length() - 4);
         if (path.startsWith("textures/")) path = path.substring("textures/".length());
@@ -138,6 +138,13 @@ public final class Sprites1122 {
         white.addProperty("type", "single");
         white.addProperty("resource", FORGE_WHITE.toString());
         sources.add(white);
+        // Forge made the base of its bucket model from the game's empty bucket under a name of its own; there was no file
+        BucketPictures.contribute(out);
+        com.google.gson.JsonObject bucket = new com.google.gson.JsonObject();
+        bucket.addProperty("type", "single");
+        bucket.addProperty("resource", "minecraft:item/bucket");
+        bucket.addProperty("sprite", "forge:items/bucket_base");
+        sources.add(bucket);
         if (ConnectedTextures1122.sourceRegistered()) {
             com.google.gson.JsonObject tiles = new com.google.gson.JsonObject();
             tiles.addProperty("type", ConnectedTextures1122.SOURCE.toString());

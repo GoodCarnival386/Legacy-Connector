@@ -40,7 +40,11 @@ public class OpenGlHelper {
             // is block light 15. Packed as it is, the value is a negative short in the vertex's light attribute and the shader's clamp
             // reads it as the darkest light, so every glow layer written that way drew black (invisible when added).
             int block = Math.max(0, Math.min(240, (int) blockLight)), sky = Math.max(0, Math.min(240, (int) skyLight));
-            RenderContext.setForcedLight(block | sky << 16);
+            int packed = block | sky << 16;
+            // glMultiTexCoord is part of a display list: a list that lights its own glow keeps doing so at every call
+            if (org.kylebeep.legacyconnector.v1_7_10.client.DisplayLists.recording()
+                    && org.kylebeep.legacyconnector.v1_7_10.client.DisplayLists.record(() -> RenderContext.setForcedLight(packed))) return;
+            RenderContext.setForcedLight(packed);
         }
     }
 
@@ -239,4 +243,10 @@ public class OpenGlHelper {
     public static int field_153200_g = 36064; // GL_COLOR_ATTACHMENT0
     public static int field_153201_h = 36096; // GL_DEPTH_ATTACHMENT
     public static int field_153202_i = 36053; // GL_FRAMEBUFFER_COMPLETE
+    public static int field_153203_j = 36054; // GL_FRAMEBUFFER_INCOMPLETE_ATTACHMENT
+    public static int field_153204_k = 36055; // GL_FRAMEBUFFER_INCOMPLETE_MISSING_ATTACHMENT
+    public static int field_153205_l = 36059; // GL_FRAMEBUFFER_INCOMPLETE_DRAW_BUFFER
+    public static int field_153206_m = 36060; // GL_FRAMEBUFFER_INCOMPLETE_READ_BUFFER
+    // What a mod passes to glCreateShader, glGetShaderi and glGetProgrami (the same numbers in the GL 2.1 and the ARB branch).
+    public static int GL_LINK_STATUS = 35714, GL_COMPILE_STATUS = 35713, GL_VERTEX_SHADER = 35633, GL_FRAGMENT_SHADER = 35632;
 }

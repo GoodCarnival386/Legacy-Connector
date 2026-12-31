@@ -18,6 +18,7 @@ public final class Client1710 {
     public static void register(IEventBus modBus) {
         modBus.addListener(ClientGui::onRegisterScreens);
         LegacyFontLines.register(modBus);
+        org.kylebeep.legacyconnector.compat.nei.TipLines.register(modBus);
         modBus.addListener(org.kylebeep.legacyconnector.core.client.WorldTypeEditors::onRegister);
         modBus.addListener(LegacyDepthMaskShader::register);
         modBus.addListener(LegacySkyFogShader::register);

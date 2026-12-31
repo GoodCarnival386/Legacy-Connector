@@ -85,6 +85,7 @@ public class Minecraft {
     public legacyconnector.v1_7_10.net.minecraft.client.multiplayer.PlayerControllerMP playerController = new legacyconnector.v1_7_10.net.minecraft.client.multiplayer.PlayerControllerMP();
     public legacyconnector.v1_7_10.net.minecraft.client.renderer.RenderGlobal renderGlobal = new legacyconnector.v1_7_10.net.minecraft.client.renderer.RenderGlobal();
     public FontRenderer fontRenderer = FontRenderer.INSTANCE;
+    /** The enchanting table's alphabet; the game's own font until {@link FontRenderer#mcc$registerGameFont} (after preInit, as in startGame). */
     public FontRenderer standardGalacticFontRenderer = FontRenderer.INSTANCE;
     public final legacyconnector.v1_7_10.net.minecraft.profiler.Profiler mcProfiler = legacyconnector.v1_7_10.net.minecraft.profiler.Profiler.INSTANCE;
     public final legacyconnector.v1_7_10.net.minecraft.client.particle.EffectRenderer effectRenderer =
@@ -288,7 +289,9 @@ public class Minecraft {
     }
 
     public static GuiScreen mcc$get$currentScreen(Minecraft m) {
-        return ClientGui.currentLegacyScreen();
+        // code of an NEI page: NEI's recipe window was the open screen (IC2's handlers take it from here)
+        var page = org.kylebeep.legacyconnector.compat.nei.RecipeScreen.open();
+        return page != null ? page : ClientGui.currentLegacyScreen();
     }
 
     /** The entity the camera follows (the local player unless a mod/spectating changed it). */

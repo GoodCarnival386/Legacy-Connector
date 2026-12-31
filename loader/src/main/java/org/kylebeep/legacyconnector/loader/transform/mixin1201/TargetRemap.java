@@ -674,6 +674,23 @@ public final class TargetRemap {
         if (s.captureMap() != null || s.fromParams() != null && !s.fromParams().isEmpty()) CAPTURES.put(annotation, s);
     }
 
+    /**
+     * For an injection whose {@code S} row moved it to a point with other locals in a method that has no {@code M} row: the parameters as they are, so that
+     * {@link #wrap} hands the old handler its locals. Null when no row said where they are now.
+     */
+    static Entry movedCaptures(AnnotationNode annotation) {
+        Scoped s = CAPTURES.get(annotation);
+        if (s == null || s.captureMap() == null) return null;
+        List<String> same = new ArrayList<>();
+        for (int i = 0; i < Type.getArgumentTypes(s.newDesc()).length; i++) same.add(Integer.toString(i));
+        return new Entry(s.newDesc(), same, "", List.of("locals"));
+    }
+
+    /** Whether {@link #captureAt} recorded a row for {@code annotation}. */
+    static boolean capturesMoved(AnnotationNode annotation) {
+        return CAPTURES.containsKey(annotation);
+    }
+
     /** The {@code S} row for an injection into {@code owner.name+desc} at {@code atTarget}, or null. */
     public static synchronized Scoped scoped(String owner, String name, String desc, String atTarget) {
         return scoped(owner, name, desc, atTarget, null);
@@ -987,7 +1004,7 @@ public final class TargetRemap {
                         else if (flag.trim().startsWith("ordinal=")) ordinal = Integer.valueOf(flag.trim().substring(8));
                         else if (flag.trim().matches("arg\\d+=.+")) argBack.put(Integer.valueOf(flag.trim().substring(3, flag.trim().indexOf('='))), flag.trim().substring(flag.trim().indexOf('=') + 1));
                     }
-                    CALLS.put(f[1] + "." + f[2] + f[3], new CallShape1201.Row(f[4], f[5], f[6], List.of(f[7].split(",")), f.length > 8 && !f[8].isBlank() ? f[8].trim() : null,
+                    CALLS.put(f[1] + "." + f[2] + f[3], new CallShape1201.Row(f[4], f[5], f[6], f[7].isBlank() ? List.of() : List.of(f[7].split(",")), f.length > 8 && !f[8].isBlank() && !f[8].trim().equals("-") ? f[8].trim() : null,
                             scope, newStatic, ret, val, back, argBack, combine, ordinals, params, oldStatic, ordinal, unless));
                     continue;
                 }
