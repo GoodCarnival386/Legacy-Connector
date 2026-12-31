@@ -43,15 +43,13 @@ public class AnvilRecipeWrapper implements legacyconnector.v1_12_2.mezz.jei.api.
         ItemStack left = slots.get(0).getDisplayedIngredient(), right = slots.get(1).getDisplayedIngredient();
         if (left == null || right == null) return;
         if (lastLeft == null || lastRight == null || !ItemStack.areItemStacksEqual(lastLeft, left) || !ItemStack.areItemStacksEqual(lastRight, right)) {
-            lastCost = findLevelsCost(left, right);
+            lastCost = Client.findLevelsCost(left, right);
             lastLeft = left;
             lastRight = right;
         }
         if (lastCost == 0) return;
         String text = I18n.format("container.repair.cost", lastCost < 0 ? "err" : Integer.toString(lastCost));
-        var player = net.minecraft.client.Minecraft.getInstance().player;
-        boolean tooDear = player != null && (lastCost >= 40 || lastCost > player.experienceLevel) && !player.getAbilities().instabuild;
-        int color = tooDear ? 0xFFFF6060 : 0xFF80FF20, shadow = 0xFF000000 | (color & 0xFCFCFC) >> 2;
+        int color = Client.tooDear(lastCost) ? 0xFFFF6060 : 0xFF80FF20, shadow = 0xFF000000 | (color & 0xFCFCFC) >> 2;
         var font = minecraft.fontRenderer;
         int width = font.getStringWidth(text), x = recipeWidth - 2 - width, y = 27;
         if (font.getUnicodeFlag()) {
@@ -65,18 +63,27 @@ public class AnvilRecipeWrapper implements legacyconnector.v1_12_2.mezz.jei.api.
         font.drawString(text, x, y, color);
     }
 
-    /** What an anvil asks for the two; -1 when it cannot be asked. */
-    private static int findLevelsCost(ItemStack left, ItemStack right) {
-        var modern = net.minecraft.client.Minecraft.getInstance().player;
-        if (modern == null || !(EntityBridge1122.wrap(modern) instanceof EntityPlayer player)) return -1;
-        try {
-            var anvil = new ContainerRepair(new InventoryPlayer(player), player.getEntityWorld(), player);
-            anvil.inventorySlots.get(0).putStack(left);
-            anvil.inventorySlots.get(1).putStack(right);
-            return anvil.maximumCost;
-        } catch (RuntimeException e) {
-            Log.get().error("Could not get anvil level cost for: ({} and {}).", ErrorUtil.getItemStackInfo(left), ErrorUtil.getItemStackInfo(right), e);
-            return -1;
+    /** Apart, so that a server which makes or reads a recipe never loads the client's player. */
+    @net.neoforged.api.distmarker.OnlyIn(net.neoforged.api.distmarker.Dist.CLIENT)
+    private static final class Client {
+        static boolean tooDear(int cost) {
+            var player = net.minecraft.client.Minecraft.getInstance().player;
+            return player != null && (cost >= 40 || cost > player.experienceLevel) && !player.getAbilities().instabuild;
+        }
+
+        /** What an anvil asks for the two; -1 when it cannot be asked. */
+        static int findLevelsCost(ItemStack left, ItemStack right) {
+            var modern = net.minecraft.client.Minecraft.getInstance().player;
+            if (modern == null || !(EntityBridge1122.wrap(modern) instanceof EntityPlayer player)) return -1;
+            try {
+                var anvil = new ContainerRepair(new InventoryPlayer(player), player.getEntityWorld(), player);
+                anvil.inventorySlots.get(0).putStack(left);
+                anvil.inventorySlots.get(1).putStack(right);
+                return anvil.maximumCost;
+            } catch (RuntimeException e) {
+                Log.get().error("Could not get anvil level cost for: ({} and {}).", ErrorUtil.getItemStackInfo(left), ErrorUtil.getItemStackInfo(right), e);
+                return -1;
+            }
         }
     }
 
