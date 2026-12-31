@@ -207,6 +207,10 @@ public class GenRegionForTests extends WorldGenRegion {
         return true;
     }
     @Override public boolean setBlock(BlockPos pos, BlockState state, int flags) { return setBlock(pos, state, flags, 512); }
+    @Override public void scheduleTick(BlockPos pos, net.minecraft.world.level.material.Fluid fluid, int delay) {
+        ticks.add(pos.getX() + " " + pos.getY() + " " + pos.getZ() + " fluid " + net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(fluid) + " " + delay);
+    }
+
     @Override public void scheduleTick(BlockPos pos, Block block, int delay) {
         ticks.add(pos.getX() + " " + pos.getY() + " " + pos.getZ() + " " + (block == getBlockState(pos).getBlock() ? "itself" : block) + " " + delay);
     }
