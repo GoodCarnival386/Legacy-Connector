@@ -1,5 +1,6 @@
 package org.kylebeep.legacyconnector.v1_14_4.migrate;
 
+import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
 import java.util.List;
 import java.util.Random;
@@ -21,6 +22,9 @@ import org.kylebeep.legacyconnector.v1_18_2.migrate.Villagers1182;
 /** Constructors of 1.14 that 1.15 changed. */
 public final class Leftovers1144 {
     private Leftovers1144() {}
+
+    /** 1.14's stonecutter kept the items it takes for shift-clicks; since 1.15 it asks the recipes, so a mod's list is not needed. */
+    public static void validItems(ImmutableList<?> items) {}
 
     /** The sound of work belonged to the workplace in 1.14, not to the profession: a mod's profession stays silent. */
     public static SoundEvent noSound() {
