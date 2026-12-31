@@ -449,4 +449,20 @@ public class EntityPlayerSP extends AbstractClientPlayer {
         super.setSprinting(value);
         mcc$set$sprintingTicksLeft(this, 0);
     }
+
+    /** Moves the arm and tells the server, which shows it to the others. */
+    @Override
+    public void swingArm(legacyconnector.v1_12_2.net.minecraft.util.EnumHand hand) {
+        if (mcc$entity instanceof net.minecraft.client.player.LocalPlayer local) {
+            local.swing(hand == legacyconnector.v1_12_2.net.minecraft.util.EnumHand.OFF_HAND ? net.minecraft.world.InteractionHand.OFF_HAND : net.minecraft.world.InteractionHand.MAIN_HAND);
+        } else super.swingArm(hand);
+    }
+
+    /** Asks the server to drop one of the held item, or all; the entity is the server's, so null. */
+    @Override
+    public legacyconnector.v1_12_2.net.minecraft.entity.item.EntityItem dropItem(boolean dropAll) {
+        if (!(mcc$entity instanceof net.minecraft.client.player.LocalPlayer local)) return super.dropItem(dropAll);
+        local.drop(dropAll);
+        return null;
+    }
 }

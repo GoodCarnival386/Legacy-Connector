@@ -102,11 +102,12 @@ public class ItemMonsterPlacer extends Item {
     }
 
     /**
-     * Creates the named entity at a position and spawns it (a living one with a random facing and its initial-spawn setup). Null when the name is
-     * unknown, the entity cannot be created or a mod refuses it: then nothing is spawned, and the caller uses no egg.
+     * Creates the named entity and spawns it at a position, with a random facing and its initial-spawn setup. Null when no egg has the name, the entity
+     * cannot be created or a mod refuses it: then nothing is spawned, and the caller uses no egg. What is no mob is only created, as in 1.12.2.
      */
     public static legacyconnector.v1_12_2.net.minecraft.entity.Entity spawnCreature(legacyconnector.v1_12_2.net.minecraft.world.World world,
             ResourceLocation id, double x, double y, double z) {
+        if (id == null || !legacyconnector.v1_12_2.net.minecraft.entity.EntityList.mcc$hasEgg(id)) return null;
         legacyconnector.v1_12_2.net.minecraft.entity.Entity entity = legacyconnector.v1_12_2.net.minecraft.entity.EntityList.createEntityByIDFromName(id, world);
         if (entity == null) return null;
         if (entity instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving living) {
@@ -114,15 +115,12 @@ public class ItemMonsterPlacer extends Item {
             living.setLocationAndAngles(x, y, z, yaw, 0.0F);
             legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase.mcc$set$rotationYawHead(living, yaw);
             legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase.mcc$set$renderYawOffset(living, yaw);
-            if (legacyconnector.v1_12_2.net.minecraftforge.event.ForgeEventFactory.doSpecialSpawn(living, world, (float) x, (float) y, (float) z, null)) return null;
+            if (legacyconnector.v1_12_2.net.minecraftforge.event.ForgeEventFactory.mcc$specialSpawn(living, world, (float) x, (float) y, (float) z, net.minecraft.world.entity.MobSpawnType.SPAWN_EGG)) return null;
             // a mod of today says it on the mob instead, which then is not let into the world
             if (living.mcc$modern() instanceof net.minecraft.world.entity.Mob mob && mob.isSpawnCancelled()) return null;
             living.onInitialSpawn(world.getDifficultyForLocation(new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(x, y, z)), null);
             world.spawnEntity(living);
             living.playLivingSound();
-        } else {
-            entity.setLocationAndAngles(x, y, z, 0.0F, 0.0F);
-            world.spawnEntity(entity);
         }
         return entity;
     }

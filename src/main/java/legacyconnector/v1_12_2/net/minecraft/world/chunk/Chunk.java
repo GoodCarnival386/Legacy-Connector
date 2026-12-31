@@ -332,8 +332,10 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
         if (world != null && World.mcc$oreViewActive()) {
             return world.mcc$chunkWriteState(legacyAbsolute(pos.getX(), pos.getY(), pos.getZ()), state, 2) ? old : null;
         }
-        var previous = access.setBlockState(absolute(pos.getX(), pos.getY(), pos.getZ()),
-                org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122.toModern(state), false);
+        var at = absolute(pos.getX(), pos.getY(), pos.getZ());
+        var modernState = org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122.toModern(state);
+        var previous = access.setBlockState(at, modernState, false);
+        if (previous != null && org.kylebeep.legacyconnector.core.PlacedSpawner.made(previous, modernState)) org.kylebeep.legacyconnector.core.PlacedSpawner.pig(access, at);
         return previous == null ? null : old;
     }
 

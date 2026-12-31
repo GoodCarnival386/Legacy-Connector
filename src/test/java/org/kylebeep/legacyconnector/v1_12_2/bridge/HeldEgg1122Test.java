@@ -112,10 +112,47 @@ class HeldEgg1122Test {
     @Test
     void aHandlerThatOnlyLooksChangesNothing() throws Exception {
         int[] asked = {0};
-        assertEquals(EnumActionResult.SUCCESS, use(event -> asked[0]++));
+        assertEquals(EnumActionResult.SUCCESS, use(event -> {
+            asked[0]++;
+            assertEquals(net.minecraft.world.entity.MobSpawnType.SPAWN_EGG, event.getSpawnType(), "a mod that refuses natural spawns lets an egg's mob be");
+        }));
         assertEquals(1, asked[0]);
         assertEquals(1, level.added.size());
         assertEquals(1, modern.getMainHandItem().getCount(), "one egg used");
+    }
+
+    private legacyconnector.v1_12_2.net.minecraft.entity.Entity creature(String id) throws ReflectiveOperationException {
+        level = BlocksLevel.of(Map.of()).withServer().withWorldData().writable();
+        return legacyconnector.v1_12_2.net.minecraft.item.ItemMonsterPlacer.spawnCreature(WorldBridge1122.wrap(level),
+                id == null ? null : new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(id), 3.5D, 71.0D, -4.5D);
+    }
+
+    /** 1.12.2: null at once unless EntityList.ENTITY_EGGS has the name. */
+    @Test
+    void onlyWhatHasAnEggComesOut() throws ReflectiveOperationException {
+        for (String none : new String[] {null, "boat", "tnt", "villager_golem", "nobody:nothing"}) {
+            assertEquals(null, creature(none), none);
+            assertEquals(List.of(), level.added, none);
+        }
+        // zombie_pigman under both its names, and a mob whose egg only today's game has
+        for (String egg : new String[] {"cow", "zombie_pigman", "zombified_piglin", "iron_golem"}) {
+            org.junit.jupiter.api.Assertions.assertNotNull(creature(egg), egg);
+            assertEquals(1, level.added.size(), egg);
+        }
+    }
+
+    /** 1.12.2 puts an EntityLiving into the world; anything else with an egg is only made, for the caller to place. */
+    @Test
+    void whatIsNoMobIsOnlyMade() throws ReflectiveOperationException {
+        var id = new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation("minecraft", "armor_stand");
+        var eggs = legacyconnector.v1_12_2.net.minecraft.entity.EntityList.ENTITY_EGGS;
+        eggs.put(id, new legacyconnector.v1_12_2.net.minecraft.entity.EntityList.EntityEggInfo(id, 1, 2));
+        try {
+            org.junit.jupiter.api.Assertions.assertNotNull(creature("armor_stand"));
+            assertEquals(List.of(), level.added);
+        } finally {
+            eggs.remove(id);
+        }
     }
 
     @Test

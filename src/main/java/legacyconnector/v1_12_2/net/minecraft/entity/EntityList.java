@@ -170,6 +170,21 @@ public class EntityList {
         }
     }
 
+    /**
+     * Whether {@link #ENTITY_EGGS} has an egg of the name, under the name 1.12.2 had for the mob when it is today's ({@code zombified_piglin}, {@code evoker}).
+     * A mob without an egg in 1.12.2 has one when today's game does; an egg a mod took out of the map is gone.
+     */
+    public static boolean mcc$hasEgg(ResourceLocation name) {
+        if (ENTITY_EGGS.containsKey(name)) return true;
+        var id = net.minecraft.resources.ResourceLocation.tryBuild(name.getNamespace(), name.getPath());
+        var type = id == null ? null : net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getOptional(id).orElse(null);
+        if (type == null) return false;
+        ResourceLocation old = org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.legacyEntityKey(type);
+        if (!old.equals(name) && ENTITY_EGGS.containsKey(old)) return true;
+        boolean had = "minecraft".equals(old.getNamespace()) && ("," + EggMap.GAME).contains("," + old.getPath() + " ");
+        return !had && net.minecraft.world.item.SpawnEggItem.byId(type) != null;
+    }
+
     /** Registration of an entity: 1.8 eggs keyed by its global id move under its name now (see {@link EggMap}). */
     public static void mcc$entityRegistered() {
         ((EggMap) (Object) ENTITY_EGGS).resolvePending();

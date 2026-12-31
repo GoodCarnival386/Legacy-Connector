@@ -1952,9 +1952,18 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
         return getFlammability(world, pos, face) > 0;
     }
 
-    /** Forge: how easily fire burns the block away (vanilla's fire table through the modern fire block). */
+    /**
+     * Whether the odds of a block are what the table of the game's fire says, as Forge 1.12.2 had it for every block: a mod's own. The modern block of one asks
+     * the mod's hook, which may ask this class again. One of the game or of a modern mod knows its odds itself.
+     */
+    private boolean mcc$inFireTable() {
+        return !(mcc$modern instanceof net.minecraft.world.level.block.Block) || mcc$modern instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Block;
+    }
+
+    /** Forge: how easily fire burns the block away (the table of the game's fire). */
     public int getFlammability(legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos,
             legacyconnector.v1_12_2.net.minecraft.util.EnumFacing face) {
+        if (mcc$inFireTable()) return legacyconnector.v1_12_2.net.minecraft.init.Blocks.FIRE.getFlammability(this);
         return mcc$modern instanceof net.minecraft.world.level.block.Block b
                 ? b.defaultBlockState().getFlammability(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, net.minecraft.core.BlockPos.ZERO, net.minecraft.core.Direction.UP) : 0;
     }
@@ -1962,6 +1971,7 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
     /** Forge: how easily fire spreads to the block. */
     public int getFireSpreadSpeed(legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos,
             legacyconnector.v1_12_2.net.minecraft.util.EnumFacing face) {
+        if (mcc$inFireTable()) return legacyconnector.v1_12_2.net.minecraft.init.Blocks.FIRE.getEncouragement(this);
         return mcc$modern instanceof net.minecraft.world.level.block.Block b
                 ? b.defaultBlockState().getFireSpreadSpeed(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, net.minecraft.core.BlockPos.ZERO, net.minecraft.core.Direction.UP) : 0;
     }

@@ -1254,6 +1254,7 @@ public final class DeferredGenWrites {
         // 1.7.10 ran it for another metadata of the same block too, 1.12 only for another block
         boolean changed = before != placed && (!(placed.getBlock() instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Block) || !before.is(placed.getBlock()));
         if (!region.setBlock(pos, placed, 2)) return;
+        if (org.kylebeep.legacyconnector.core.PlacedSpawner.made(before, placed)) org.kylebeep.legacyconnector.core.PlacedSpawner.pig(region.getChunk(pos), pos);
         refreshShapes(region, pos);
         if (region instanceof net.minecraft.server.level.WorldGenRegion r) org.kylebeep.legacyconnector.core.worldgen.LegacyRailShapes.connect(r, pos, placed);
         BlockState written = region.getBlockState(pos);
@@ -1374,7 +1375,9 @@ public final class DeferredGenWrites {
                         : BlockBridge.withMeta(current, -1 - value);
                 if (next == current) return;
                 WaitingBlockReach.placing(level, next.getBlock(), pos.getX(), pos.getZ(), () -> {
+                    boolean spawner = value >= 0 && next.is(net.minecraft.world.level.block.Blocks.SPAWNER) && org.kylebeep.legacyconnector.core.PlacedSpawner.made(level.getBlockState(pos), next);
                     if (level.setBlock(pos, next, WRITE_FLAGS) || value >= 0) refreshShapes(level, pos);
+                    if (spawner) org.kylebeep.legacyconnector.core.PlacedSpawner.pig(level, pos);
                     if (value >= 0 && (value & SET_AGAIN) != 0) keepSetAgain(level, pos, next, WRITE_FLAGS);
                 });
             } catch (RuntimeException e) {
@@ -1443,7 +1446,9 @@ public final class DeferredGenWrites {
                         : BlockBridge.withMeta(level.getBlockState(w.pos), w.meta);
                 forget(level, w);
                 WaitingBlockReach.placing(level, next.getBlock(), w.pos.getX(), w.pos.getZ(), () -> {
+                    boolean spawner = next.is(net.minecraft.world.level.block.Blocks.SPAWNER) && org.kylebeep.legacyconnector.core.PlacedSpawner.made(level.getBlockState(w.pos), next);
                     level.setBlock(w.pos, next, WRITE_FLAGS);
+                    if (spawner) org.kylebeep.legacyconnector.core.PlacedSpawner.pig(level, w.pos);
                     refreshShapes(level, w.pos);
                 });
             } catch (RuntimeException e) {

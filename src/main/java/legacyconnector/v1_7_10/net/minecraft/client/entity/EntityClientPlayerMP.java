@@ -66,4 +66,12 @@ public class EntityClientPlayerMP extends EntityPlayerSP {
         if (mcc$player() instanceof net.minecraft.client.player.LocalPlayer local) local.clientSideCloseContainer();
         else super.closeScreen();
     }
+
+    /** Asks the server to drop one of the held item, or all; the entity is the server's, so null. */
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.entity.item.EntityItem dropOneItem(boolean wholeStack) {
+        if (!(mcc$player() instanceof net.minecraft.client.player.LocalPlayer local)) return super.dropOneItem(wholeStack);
+        local.drop(wholeStack);
+        return null;
+    }
 }

@@ -1629,6 +1629,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
             state = org.kylebeep.legacyconnector.core.NeighbourUpdates.connected(state, genLevel, p);
         }
         BlockState before = genLevel instanceof net.minecraft.server.level.WorldGenRegion ? genLevel.getBlockState(p) : null;
+        boolean spawner = state.is(net.minecraft.world.level.block.Blocks.SPAWNER) && org.kylebeep.legacyconnector.core.PlacedSpawner.made(before != null ? before : genLevel.getBlockState(p), state);
         // the block that stands here, set again with another metadata: it breaks and is added, and its tile entity is asked in between
         var again = org.kylebeep.legacyconnector.v1_7_10.adapter.SetAgain1710.begin(genLevel, p, state);
         boolean placed;
@@ -1650,6 +1651,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
             // an unchanged block is no placement (1.7.10 returned false), and a callback writing itself again would not end
             if (before != state && placedBlock != null) mcc$generatedBlockAdded(placedBlock, x, y, z);
         }
+        if (placed && spawner) org.kylebeep.legacyconnector.core.PlacedSpawner.pig(genLevel instanceof net.minecraft.server.level.WorldGenRegion region ? region.getChunk(p) : genLevel, p);
         org.kylebeep.legacyconnector.core.worldgen.GenAudit.write(placed ? (state.isAir() ? org.kylebeep.legacyconnector.core.worldgen.GenAudit.Outcome.APPLIED_AIR : org.kylebeep.legacyconnector.core.worldgen.GenAudit.Outcome.APPLIED) : org.kylebeep.legacyconnector.core.worldgen.GenAudit.Outcome.DROPPED_UNCHANGED);
         return placed;
     }
@@ -2133,13 +2135,17 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
             if (!org.kylebeep.legacyconnector.core.worldgen.RegionChunks.readable(region, x >> 4, z >> 4)) return region.getSeaLevel();
             BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
             boolean floor = type == Heightmap.Types.OCEAN_FLOOR;
-            boolean noLeaves = floor || type == Heightmap.Types.MOTION_BLOCKING_NO_LEAVES;
+            boolean noLeaves = type == Heightmap.Types.MOTION_BLOCKING_NO_LEAVES;
             for (int y = region.getMaxBuildHeight() - 1; y >= region.getMinBuildHeight(); y--) {
                 var state = region.getBlockState(p.set(x, y, z));
                 if (state.isAir()) continue;
+                if (floor) {
+                    if (org.kylebeep.legacyconnector.v1_7_10.bridge.SurfaceBlocks.isGround(this, state, p, legacyY(y))) return y + 1;
+                    continue;
+                }
                 if (noLeaves && state.is(net.minecraft.tags.BlockTags.LEAVES)) continue;
                 if (type == Heightmap.Types.WORLD_SURFACE || org.kylebeep.legacyconnector.v1_7_10.bridge.SurfaceBlocks.blocksMovement(state)
-                        || !floor && !state.getFluidState().isEmpty()) return y + 1;
+                        || !state.getFluidState().isEmpty()) return y + 1;
             }
             return region.getMinBuildHeight();
         }
@@ -2157,7 +2163,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
             BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
             for (int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) - 1; y >= min; y--) {
                 var state = level.getBlockState(p.set(x, y, z));
-                if (org.kylebeep.legacyconnector.v1_7_10.bridge.SurfaceBlocks.blocksMovement(state) && !state.is(net.minecraft.tags.BlockTags.LEAVES)) return y + 1;
+                if (org.kylebeep.legacyconnector.v1_7_10.bridge.SurfaceBlocks.isGround(this, state, p, legacyY(y))) return y + 1;
             }
             return min;
         }

@@ -306,6 +306,13 @@ public final class ForgeEvents1122 {
         }
     }
 
+    /** Forge 1.12.2 posted it for every player who came, also one without a file yet ({@code SaveHandler.readPlayerData}): mods set up new players there. */
+    public static void loadFromFile(net.minecraft.world.entity.player.Player player, java.io.File directory, String uuid) {
+        if (!wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerEvent.LoadFromFile.class)) return;
+        EntityPlayer p = player(player);
+        if (p != null) post(new legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerEvent.LoadFromFile(p, directory, uuid));
+    }
+
     static boolean wants(Class<? extends Event> type) {
         return MinecraftForge.EVENT_BUS.mcc$hasListeners(type);
     }
@@ -436,11 +443,7 @@ public final class ForgeEvents1122 {
             if (p != null) post(new legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerContainerEvent.Close(p, MenuView1122.of(e.getContainer())));
         });
         game.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.LoadFromFile e) -> {
-            if (!wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerEvent.LoadFromFile.class)) return;
-            EntityPlayer p = player(e.getEntity());
-            if (p != null) {
-                post(new legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerEvent.LoadFromFile(p, e.getPlayerDirectory(), e.getPlayerUUID()));
-            }
+            loadFromFile(e.getEntity(), e.getPlayerDirectory(), e.getPlayerUUID());
         });
         game.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.SaveToFile e) -> {
             if (!wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerEvent.SaveToFile.class)) return;

@@ -169,6 +169,10 @@ public final class LegacyBlockCore {
         final boolean customSideRender;
         final boolean dynamicBounds;
         final boolean customHardness;
+        /** The mod overrides {@code getBlockHardness(world, x, y, z)}: a piston asks it. */
+        final boolean placedHardness;
+        /** The block hears of the tile entities beside it ({@code onNeighborChange}), and of those behind a solid block ({@code getWeakChanges}). */
+        final boolean tileChange, weakChanges;
         /** The mod's block answers the ray trace itself: a multipart block (RedPower's wires, covers and machines) picks the part a ray meets and leaves its bounds. */
         final boolean ownRaycast;
         /** The block computes its own collision box per position (so it may stand taller than its cell, which the state cache cannot know). */
@@ -236,6 +240,9 @@ public final class LegacyBlockCore {
             this.dynamicBounds = declaresBelowBlock(legacy, "setBlockBoundsBasedOnState", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class, int.class);
             this.customHardness = overrides(legacy, "getPlayerRelativeBlockHardness", EntityPlayer.class, World.class, int.class, int.class, int.class)
                     || overrides(legacy, "getBlockHardness", World.class, int.class, int.class, int.class);
+            this.placedHardness = overrides(legacy, "getBlockHardness", World.class, int.class, int.class, int.class);
+            this.tileChange = declaresBelowBlock(legacy, "onNeighborChange", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class, int.class, int.class, int.class, int.class);
+            this.weakChanges = declaresBelowBlock(legacy, "getWeakChanges", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class, int.class);
             this.ownRaycast = overrides(legacy, "collisionRayTrace", World.class, int.class, int.class, int.class,
                     legacyconnector.v1_7_10.net.minecraft.util.Vec3.class, legacyconnector.v1_7_10.net.minecraft.util.Vec3.class);
             this.customCollisionBox = declaresBelowBlock(legacy, "getCollisionBoundingBoxFromPool", World.class, int.class, int.class, int.class);
@@ -1203,6 +1210,49 @@ public final class LegacyBlockCore {
         return state.isRedstoneConductor(getter, pos);
     }
 
+    /** Forge's {@code onNeighborChange}: the tile entity beside the block changed (every {@code markDirty} said so), appeared or went. */
+    @HostOverride
+    public void onNeighborChange(BlockState state, LevelReader level, BlockPos pos, BlockPos neighbor) {
+        if (!bound.tileChange) {
+            host.mcc$super$onNeighborChange(state, level, pos, neighbor);
+            return;
+        }
+        try {
+            legacy.onNeighborChange(access(level), pos.getX(), pos.getY(), pos.getZ(), neighbor.getX(), neighbor.getY(), neighbor.getZ());
+        } catch (RuntimeException | LinkageError e) {
+            legacyFailure("onNeighborChange", e);
+        }
+    }
+
+    /** Forge's {@code getWeakChanges}: whether the block hears of a tile entity behind the solid block beside it. */
+    @HostOverride
+    public boolean getWeakChanges(BlockState state, LevelReader level, BlockPos pos) {
+        if (!bound.weakChanges) return host.mcc$super$getWeakChanges(state, level, pos);
+        try {
+            return legacy.getWeakChanges(access(level), pos.getX(), pos.getY(), pos.getZ());
+        } catch (RuntimeException | LinkageError e) {
+            legacyFailure("getWeakChanges", e);
+            return false;
+        }
+    }
+
+    private static legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess access(LevelReader level) {
+        return level instanceof LevelAccessor l ? world(l) : BlockAccessView.of(level);
+    }
+
+    /** The hardness a piston asks for, at the block's place as 1.7.10's {@code canPushBlock} did (-1: it does not move); {@code modern} for a block that has one for all. */
+    public static float pistonHardness(BlockState state, BlockGetter getter, BlockPos pos, float modern) {
+        if (!(state.getBlock() instanceof LegacyBlockAdapter host) || !(getter instanceof Level level)) return modern;
+        LegacyBlockCore core = host.mcc$core();
+        if (core == null || !core.bound.placedHardness) return modern;
+        try {
+            return core.legacy.getBlockHardness(world(level), pos.getX(), pos.getY(), pos.getZ());
+        } catch (RuntimeException | LinkageError e) {
+            core.legacyFailure("getBlockHardness", e);
+            return modern;
+        }
+    }
+
     /** {@code through}: the block sits behind a solid one and hears of the change only when its {@code getWeakChanges} says so. */
     private void tileChanged(LegacyBlockAdapter listener, net.minecraft.server.level.ServerLevel server, BlockPos at, BlockPos tile, boolean through) {
         try {
@@ -1315,6 +1365,11 @@ public final class LegacyBlockCore {
     protected void neighborChanged(BlockState state, Level level, BlockPos pos, net.minecraft.world.level.block.Block neighbor, BlockPos from, boolean moving) {
         // what a legacy tile offers per side (canConnectEnergy, accessible slots, ...) can depend on its neighbours: let cached capabilities (Create, pipes) re-ask
         if (!level.isClientSide && state.hasBlockEntity()) level.invalidateCapabilities(pos);
+        // the changed tile entity stands behind a solid block: 1.7.10's func_147453_f called onNeighborChange there too, today's this
+        if (bound.weakChanges && org.kylebeep.legacyconnector.core.NeighbourUpdates.throughABlock(pos, from)) {
+            onNeighborChange(state, level, pos, from);
+            return;
+        }
         try {
             legacy.onNeighborBlockChange(world(level), pos.getX(), pos.getY(), pos.getZ(), BlockBridge.legacyBlock(neighbor.defaultBlockState()));
         } catch (RuntimeException | LinkageError e) {

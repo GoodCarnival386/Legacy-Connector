@@ -127,4 +127,10 @@ public final class NeighbourUpdates {
         }
         return state;
     }
+
+    /** Whether {@code from} is two blocks away in a straight line: a comparator update that went through a solid block (every other update comes from beside). */
+    public static boolean throughABlock(net.minecraft.core.BlockPos pos, net.minecraft.core.BlockPos from) {
+        int x = Math.abs(pos.getX() - from.getX()), y = Math.abs(pos.getY() - from.getY()), z = Math.abs(pos.getZ() - from.getZ());
+        return x + y + z == 2 && (x == 2 || y == 2 || z == 2);
+    }
 }
