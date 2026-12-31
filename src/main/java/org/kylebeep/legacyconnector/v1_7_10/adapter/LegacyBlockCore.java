@@ -223,6 +223,8 @@ public final class LegacyBlockCore {
         final boolean dynamicOpacity;
         /** The legacy block (including its vanilla shim superclass) supplies its own random-display effects. */
         final boolean displayTick;
+        /** Whether a mod's {@code World.rayTraceBlocks} asks the block: one with a trace of its own, the shim classes' too (stairs are hit by their eighths). */
+        final boolean tracedByMods;
         /** A block of the water material that is no fluid block (underwater plants, corals): see {@link #getFluidState}. */
         final boolean underwater;
         /** The legacy block overrides getLocalizedName (its name is computed, not a lang key). */
@@ -248,6 +250,8 @@ public final class LegacyBlockCore {
             this.tileChange = declaresBelowBlock(legacy, "onNeighborChange", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class, int.class, int.class, int.class, int.class);
             this.weakChanges = declaresBelowBlock(legacy, "getWeakChanges", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class, int.class);
             this.ownRaycast = overrides(legacy, "collisionRayTrace", World.class, int.class, int.class, int.class,
+                    legacyconnector.v1_7_10.net.minecraft.util.Vec3.class, legacyconnector.v1_7_10.net.minecraft.util.Vec3.class);
+            this.tracedByMods = declaresBelowBlock(legacy, "collisionRayTrace", World.class, int.class, int.class, int.class,
                     legacyconnector.v1_7_10.net.minecraft.util.Vec3.class, legacyconnector.v1_7_10.net.minecraft.util.Vec3.class);
             this.customCollisionBox = declaresBelowBlock(legacy, "getCollisionBoundingBoxFromPool", World.class, int.class, int.class, int.class);
             this.collisionList = declaresBelowBlock(legacy, "addCollisionBoxesToList", World.class, int.class, int.class, int.class, AxisAlignedBB.class,
@@ -1564,7 +1568,7 @@ public final class LegacyBlockCore {
             if (isJumping(living)) y += 0.04D;
             v = new net.minecraft.world.phys.Vec3(v.x * drag, y, v.z * drag);
         } else if (water) {
-            v = thingInWater(entity, v);
+            v = thingInWater(level, entity, v);
         }
         entity.setDeltaMovement(v);
         if (water) entity.resetFallDistance();
@@ -1578,9 +1582,26 @@ public final class LegacyBlockCore {
 
     /**
      * What the update of an entity of the game that is not alive did about water. Arrows, thrown things and fireballs kept 0.8 of their motion instead of
-     * 0.99 (fireballs 0.95). Everything else (items, orbs, falling blocks, primed TNT, carts) moved as in air.
+     * 0.99 (fireballs 0.95). A boat and a fishing hook were lifted by as much of their box as was in the water, and floated. Everything else (items, orbs, falling
+     * blocks, primed TNT, carts) moved as in air.
      */
-    private static net.minecraft.world.phys.Vec3 thingInWater(Entity entity, net.minecraft.world.phys.Vec3 v) {
+    private static net.minecraft.world.phys.Vec3 thingInWater(Level level, Entity entity, net.minecraft.world.phys.Vec3 v) {
+        if (entity instanceof net.minecraft.world.entity.vehicle.Boat boat) {
+            if (!boat.isControlledByLocalInstance()) return v; // it is moved by the side that steers it
+            // EntityBoat: the motion of the last tick keeps 0.95, then the water lifts. The game's boat falls by its gravity before the next move: taken off here
+            int deep = fifthsInWater(level, boat, 0.125D);
+            double y = v.y * 0.949999988079071D;
+            if (deep < 5) y += 0.03999999910593033D * (deep * 0.2D * 2.0D - 1.0D);
+            else y = (y < 0.0D ? y / 2.0D : y) + 0.007000000216066837D;
+            return new net.minecraft.world.phys.Vec3(v.x, y + boat.getGravity(), v.z);
+        }
+        if (entity instanceof net.minecraft.world.entity.projectile.FishingHook) {
+            int deep = fifthsInWater(level, entity, 0.0D);
+            if (deep == 0) return v;
+            // EntityFishHook: lifted, then 0.8 of the fall and 0.9 of all on top of its 0.92, which follows here; so does the game's fall of 0.03, taken off
+            double y = (v.y + 0.03999999910593033D * (deep * 0.2D * 2.0D - 1.0D)) * 0.8D * 0.9D + 0.03D / 0.92D;
+            return new net.minecraft.world.phys.Vec3(v.x * 0.9D, y, v.z * 0.9D);
+        }
         if (entity instanceof net.minecraft.world.entity.projectile.AbstractArrow arrow) {
             // the arrow's own 0.99 and its fall are done when it tells the blocks it is in: 0.8 v - g is wanted, 0.99 v - g is there
             double r = 0.8D / 0.99D, g = arrow.isNoGravity() ? 0 : arrow.getGravity();
@@ -1595,6 +1616,18 @@ public final class LegacyBlockCore {
             return slowed.dot(v) > 0 ? slowed : v.scale(0.8D / 0.95D);
         }
         return v;
+    }
+
+    /** In how many of five slices of its box, {@code down} lower than it is, an entity has water of any kind (the loop of 1.7.10's boat and fishing hook). */
+    private static int fifthsInWater(Level level, Entity entity, double down) {
+        var box = entity.getBoundingBox();
+        World world = world(level);
+        int found = 0;
+        for (int i = 0; i < 5; i++) {
+            double from = box.minY + (box.maxY - box.minY) * i / 5.0D - down, to = box.minY + (box.maxY - box.minY) * (i + 1) / 5.0D - down;
+            if (world.isAABBInMaterial(AxisAlignedBB.getBoundingBox(box.minX, from, box.minZ, box.maxX, to, box.maxZ), Material.water)) found++;
+        }
+        return found;
     }
 
     /** An item or an experience orb of the game whose position is in this block of lava is thrown up (EntityItem.onUpdate, EntityXPOrb.onUpdate). */
@@ -1884,7 +1917,7 @@ public final class LegacyBlockCore {
             if (part != null) return part;
         }
         LegacyRayContext trace = context instanceof LegacyRayContext t ? t : null;
-        if (trace != null && bound.ownRaycast) {
+        if (trace != null && bound.tracedByMods) {
             VoxelShape met = askedByTrace(trace, pos);
             if (met != null) return met;
         }
