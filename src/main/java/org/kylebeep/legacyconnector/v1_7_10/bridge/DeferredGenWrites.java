@@ -48,6 +48,13 @@ public final class DeferredGenWrites {
         }
     }
 
+    /** One block (its packed position) that is told of a write beside it, or that looks for its support. */
+    record Telling(long pos, boolean look) {
+        static Telling of(long pos, BlockState source) {
+            return new Telling(pos, org.kylebeep.legacyconnector.core.NeighbourUpdates.isLook(source));
+        }
+    }
+
     /**
      * What waits for one chunk. The packed blocks (a block state id, or {@code -1 - metadata} for a metadata change of the block found there) are placed
      * first, each position's last one only, then the others in order. Guarded by itself.
@@ -55,8 +62,11 @@ public final class DeferredGenWrites {
     private static final class Waiting {
         final PackedChunkWrites blocks = new PackedChunkWrites();
         final java.util.ArrayList<Write> others = new java.util.ArrayList<>(0);
-        /** The blocks to be told of a write beside them ({@link #updateWhenLoaded}): packed position and the block that was written, in order; null without any. */
-        it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap<BlockState> told;
+        /**
+         * The blocks to be told of a write beside them ({@link #updateWhenLoaded}) and the block that was written, in the order given; a block's look for
+         * its support is a telling of its own. Null without any.
+         */
+        java.util.LinkedHashMap<Telling, BlockState> told;
         /** What {@link #BYTES} holds for it. */
         int charged;
         /** All of it was looked at in a loaded chunk and waits for land beside it: only the next new write asks for a look of its own. */
@@ -64,10 +74,20 @@ public final class DeferredGenWrites {
         /** Since when ({@code System.nanoTime}) something of this loaded chunk waits for land beside it; 0 = nothing was held back. */
         long heldSince;
 
-        /** Each position once, with the last block written beside it. */
+        /** Each position once, with the last block written beside it, and once for its look. */
         void tell(long pos, BlockState source) {
-            if (told == null) told = new it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap<>();
-            told.put(pos, source);
+            if (told == null) told = new java.util.LinkedHashMap<>();
+            told.put(Telling.of(pos, source), source);
+        }
+
+        /** What was told of already, held back again: what came meanwhile is newer. */
+        void tellAgain(long pos, BlockState source) {
+            if (told == null) told = new java.util.LinkedHashMap<>();
+            told.putIfAbsent(Telling.of(pos, source), source);
+        }
+
+        void eachTelling(java.util.function.BiConsumer<Long, BlockState> to) {
+            if (told != null) told.forEach((t, source) -> to.accept(t.pos, source));
         }
 
         int size() {
@@ -75,7 +95,7 @@ public final class DeferredGenWrites {
         }
 
         int bytes() {
-            return 160 + blocks.bytes() + others.size() * 72 + (told == null ? 0 : 64 + told.size() * 40);
+            return 160 + blocks.bytes() + others.size() * 72 + (told == null ? 0 : 64 + told.size() * 80);
         }
 
         boolean isEmpty() {
@@ -724,7 +744,7 @@ public final class DeferredGenWrites {
             if (!merge(into, x, y, z, value, source, counted, false)) lost[0]++;
         });
         into.others.addAll(from.others);
-        if (from.told != null) from.told.long2ObjectEntrySet().forEach(e -> into.tell(e.getLongKey(), e.getValue()));
+        from.eachTelling(into::tell);
         return lost[0];
     }
 
@@ -1015,12 +1035,12 @@ public final class DeferredGenWrites {
     }
 
     /** The updates of a chunk's blocks for the save: x, y, z and the source block's number in the palette. */
-    static void saveTold(it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap<BlockState> from, Map<BlockState, Integer> palette, it.unimi.dsi.fastutil.ints.IntArrayList into) {
-        from.long2ObjectEntrySet().forEach(e -> {
-            into.add(BlockPos.getX(e.getLongKey()));
-            into.add(BlockPos.getY(e.getLongKey()));
-            into.add(BlockPos.getZ(e.getLongKey()));
-            into.add((int) palette.computeIfAbsent(e.getValue(), k -> palette.size()));
+    static void saveTold(java.util.Map<Telling, BlockState> from, Map<BlockState, Integer> palette, it.unimi.dsi.fastutil.ints.IntArrayList into) {
+        from.forEach((t, source) -> {
+            into.add(BlockPos.getX(t.pos));
+            into.add(BlockPos.getY(t.pos));
+            into.add(BlockPos.getZ(t.pos));
+            into.add((int) palette.computeIfAbsent(source, k -> palette.size()));
         });
     }
 
@@ -1199,7 +1219,7 @@ public final class DeferredGenWrites {
         });
         if (waiting.told != null) { // the chunk is not full yet: they wait for its load
             queue(level, key, w -> {
-                waiting.told.long2ObjectEntrySet().forEach(e -> w.tell(e.getLongKey(), e.getValue()));
+                waiting.eachTelling(w::tell);
                 return true;
             });
         }
@@ -1423,21 +1443,21 @@ public final class DeferredGenWrites {
             // before what was written meanwhile
             if (!again.isEmpty()) queue(level, key, there -> there.others.addAll(0, again), false);
         }
-        if (waiting.told != null) waiting.told.long2ObjectEntrySet().forEach(e -> {
-            BlockPos pos = BlockPos.of(e.getLongKey());
+        waiting.eachTelling((at, source) -> {
+            BlockPos pos = BlockPos.of(at);
             try {
                 if (waits.contains(pos) || packedWaits(level, key, pos)
                         || waitsForNeighbour(level, pos, key, WaitingBlockReach.of(level.getBlockState(pos).getBlock()))) {
                     queue(level, key, there -> {
-                        if (there.told == null || !there.told.containsKey(e.getLongKey())) there.tell(e.getLongKey(), e.getValue());
+                        there.tellAgain(at, source);
                         return true;
                     }, false);
                     return;
                 }
-                if (org.kylebeep.legacyconnector.core.NeighbourUpdates.lookedNow(level, pos, e.getValue())) return;
+                if (org.kylebeep.legacyconnector.core.NeighbourUpdates.lookedNow(level, pos, source)) return;
                 BlockState there = level.getBlockState(pos);
                 WaitingBlockReach.placing(level, there.getBlock(), pos.getX(), pos.getZ(), () -> {
-                    there.handleNeighborChanged(level, pos, e.getValue().getBlock(), pos, false);
+                    there.handleNeighborChanged(level, pos, source.getBlock(), pos, false);
                     refreshShapes(level, pos); // a fence connects to the one beside it
                 });
             } catch (RuntimeException x) {
