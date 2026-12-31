@@ -44,6 +44,10 @@ public final class SpawnPoints {
         OLD.add(old);
         if (listening) return;
         listening = true;
+        listen(game);
+    }
+
+    static void listen(IEventBus game) {
         game.addListener(EventPriority.LOWEST, SpawnPoints::onSet);
         game.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent e) -> {
             if (e.getEntity() instanceof ServerPlayer player) keepSaved(player);
@@ -67,8 +71,52 @@ public final class SpawnPoints {
     /** A bed slept in in an old mod's dimension: that dimension's point, the game's own stays. Asked last, so every other listener has heard of it. */
     static void onSet(PlayerSetSpawnEvent e) {
         if (e.getNewSpawn() == null || !oldMods(e.getSpawnLevel()) || !(e.getEntity() instanceof ServerPlayer player)) return;
+        Point before = get(player.getPersistentData(), e.getSpawnLevel());
         put(player.getPersistentData(), e.getSpawnLevel(), e.getNewSpawn(), e.isForced());
         e.setCanceled(true);
+        // the game's own line for a bed, which it says after the event
+        if (!e.isForced() && asking != player && (before == null || !before.pos().equals(e.getNewSpawn()))) {
+            player.sendSystemMessage(net.minecraft.network.chat.Component.translatable("block.minecraft.set_spawn"));
+        }
+    }
+
+    /** The player a mod sets a point for, without a bed. */
+    private static ServerPlayer asking;
+
+    /**
+     * Asks the handlers of a spawn point about one a mod sets where the player is; true when one refuses. Not asked here where the game's own setter
+     * does so.
+     */
+    public static boolean refused(ServerPlayer player, BlockPos pos, boolean forced) {
+        var dimension = player.level().dimension();
+        if (!apart(dimension) && (pos != null || holds(player, dimension))) return false;
+        asking = player;
+        try {
+            return net.neoforged.neoforge.event.EventHooks.onPlayerSpawnSet(player, dimension, pos, forced);
+        } finally {
+            asking = null;
+        }
+    }
+
+    /** Sends the player elsewhere than the game found: the charge its respawn anchor lost for that comes back. */
+    static void send(PlayerRespawnPositionEvent e, DimensionTransition to) {
+        var found = e.getOriginalDimensionTransition();
+        boolean was = e.getDimensionTransition() == found, is = to == found;
+        e.setDimensionTransition(to);
+        if (was != is) charge(e, found, is ? -1 : 1);
+    }
+
+    private static void charge(PlayerRespawnPositionEvent e, DimensionTransition found, int by) {
+        // ServerPlayer.findRespawnAndUseSpawnBlock: no charge is taken for a forced point, after the End, or when there is no room
+        if (e.isFromEndFight() || found.missingRespawnBlock() || !(e.getEntity() instanceof ServerPlayer player) || player.isRespawnForced()) return;
+        var pos = player.getRespawnPosition();
+        var level = found.newLevel();
+        if (pos == null || !level.dimension().equals(player.getRespawnDimension())) return;
+        var state = level.getBlockState(pos);
+        if (!(state.getBlock() instanceof net.minecraft.world.level.block.RespawnAnchorBlock)) return;
+        var charge = net.minecraft.world.level.block.RespawnAnchorBlock.CHARGE;
+        int now = state.getValue(charge) + by;
+        if (charge.getPossibleValues().contains(now)) level.setBlock(pos, state.setValue(charge, now), 3);
     }
 
     /** Sets the point of that dimension; a null position removes it. */
@@ -188,7 +236,7 @@ public final class SpawnPoints {
             if (free == null) free = player.adjustSpawnLocation(level, level.getSharedSpawnPos());
             spot = Vec3.atBottomCenterOf(free);
         }
-        e.setDimensionTransition(new DimensionTransition(level, spot, Vec3.ZERO, level.getSharedSpawnAngle(), 0.0F, missing,
+        send(e, new DimensionTransition(level, spot, Vec3.ZERO, level.getSharedSpawnAngle(), 0.0F, missing,
                 e.getOriginalDimensionTransition().postDimensionTransition()));
         // the overworld's point was not asked
         e.setCopyOriginalSpawnPosition(true);
@@ -207,7 +255,7 @@ public final class SpawnPoints {
         BlockPos free = world.apply(level, player);
         if (free == null) free = ground(level, level.getSharedSpawnPos());
         if (free == null) return;
-        e.setDimensionTransition(new DimensionTransition(level, Vec3.atBottomCenterOf(free), Vec3.ZERO, level.getSharedSpawnAngle(), 0.0F, false,
+        send(e, new DimensionTransition(level, Vec3.atBottomCenterOf(free), Vec3.ZERO, level.getSharedSpawnAngle(), 0.0F, false,
                 game.postDimensionTransition()));
         e.setCopyOriginalSpawnPosition(true);
     }

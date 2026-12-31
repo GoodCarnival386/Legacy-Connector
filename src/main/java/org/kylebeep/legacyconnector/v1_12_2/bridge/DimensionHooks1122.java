@@ -68,7 +68,7 @@ public final class DimensionHooks1122 {
     }
 
     /** The old game made a player who died in a mod's dimension anew where its provider says, never asking for a bed elsewhere; true for such a dimension ({@link org.kylebeep.legacyconnector.core.SpawnPoints}). */
-    private static boolean ownPoint(PlayerRespawnPositionEvent e, ServerPlayer sp) {
+    static boolean ownPoint(PlayerRespawnPositionEvent e, ServerPlayer sp) {
         ServerLevel died = sp.serverLevel();
         if (org.kylebeep.legacyconnector.v1_12_2.dimension.Dimensions1122.idOf(died.dimension().location()) == null || !(WorldBridge1122.wrap(died) instanceof WorldServer ws)) return false;
         WorldProvider provider = World.mcc$get$provider(ws);

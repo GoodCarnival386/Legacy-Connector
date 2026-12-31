@@ -57,12 +57,12 @@ public final class AskedRespawn {
         boolean stored = player.getRespawnPosition() != null && player.getRespawnDimension() == asked.level.dimension();
         boolean bed = stored && !found.missingRespawnBlock();
         if (bed) {
-            e.setDimensionTransition(found);
+            SpawnPoints.send(e, found);
             return;
         }
         BlockPos spot = asked.spot.apply(asked.level, player);
         if (spot == null) spot = player.adjustSpawnLocation(asked.level, asked.level.getSharedSpawnPos());
-        e.setDimensionTransition(new DimensionTransition(asked.level, Vec3.atBottomCenterOf(spot), Vec3.ZERO, asked.level.getSharedSpawnAngle(), 0.0F,
+        SpawnPoints.send(e, new DimensionTransition(asked.level, Vec3.atBottomCenterOf(spot), Vec3.ZERO, asked.level.getSharedSpawnAngle(), 0.0F,
                 stored && found.missingRespawnBlock(), found.postDimensionTransition()));
     }
 }

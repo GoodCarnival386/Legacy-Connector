@@ -722,10 +722,8 @@ public abstract class EntityPlayer extends EntityLivingBase {
     /** The spawn point of the dimension the player is in, after the handlers were asked. */
     public void setSpawnPoint(BlockPos pos, boolean forced) {
         if (!(mcc$player() instanceof net.minecraft.server.level.ServerPlayer sp)) return;
-        int dimension = mcc$get$dimension(this);
-        // the game's own setter asks them for the overworld
-        if (dimension != 0 && net.neoforged.neoforge.event.EventHooks.onPlayerSpawnSet(sp, sp.level().dimension(), pos == null ? null : pos.mcc$modern(), forced)) return;
-        setSpawnChunk(pos, forced, dimension);
+        if (org.kylebeep.legacyconnector.core.SpawnPoints.refused(sp, pos == null ? null : pos.mcc$modern(), forced)) return;
+        setSpawnChunk(pos, forced, mcc$get$dimension(this));
     }
 
     public void setSpawnChunk(BlockPos pos, boolean forced, int dimension) {
