@@ -214,7 +214,10 @@ public class ChunkProviderServer implements IChunkProvider {
     @Override
     public Chunk provideChunk(int x, int z) {
         Chunk own = mcc$fromLoader(x, z);
-        if (own != null) return own;
+        return own != null ? own : mcc$fromLevel(x, z);
+    }
+
+    private Chunk mcc$fromLevel(int x, int z) {
         Chunk chunk = mcc$world.mcc$chunkOrNull(x, z);
         // 1.7.10's provideChunk never answered null: an unavailable chunk was the empty chunk (Mystcraft's generator dereferences it)
         return chunk != null ? chunk : new legacyconnector.v1_7_10.net.minecraft.world.chunk.EmptyChunk(mcc$world, x, z);
@@ -227,6 +230,8 @@ public class ChunkProviderServer implements IChunkProvider {
      */
     @Override
     public Chunk loadChunk(int x, int z) {
+        Chunk own = mcc$fromLoader(x, z); // a mod's own storage before the game's, once, as in 1.7.10
+        if (own != null) return own;
         if (!World.mcc$inLoadScope() && mcc$world.mcc$liveLevel() instanceof net.minecraft.server.level.ServerLevel level) {
             // what runs while the chunk loads is not part of a tile entity's tick
             org.kylebeep.legacyconnector.v1_7_10.bridge.TileTickReads.without(() -> {
@@ -234,7 +239,7 @@ public class ChunkProviderServer implements IChunkProvider {
                 if (!org.kylebeep.legacyconnector.core.ExplicitLoads.now(level, x, z, inEvent)) org.kylebeep.legacyconnector.core.ExplicitLoads.ask(level, x, z);
             });
         }
-        return provideChunk(x, z);
+        return mcc$fromLevel(x, z);
     }
 
     /** Loads the chunk and runs the callback afterwards (1.7.10 did the loading on its IO thread; here the host's chunk cache answers at once). */
