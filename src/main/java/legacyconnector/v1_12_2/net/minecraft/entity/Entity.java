@@ -363,6 +363,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         // data keys then failed with "Duplicate id value")
         if (mcc$constructingFired) return;
         mcc$constructingFired = true;
+        if (getDataManager() != null) getDataManager().mcc$ownDone();
         try {
             legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(
                     new legacyconnector.v1_12_2.net.minecraftforge.event.entity.EntityEvent.EntityConstructing(this));
