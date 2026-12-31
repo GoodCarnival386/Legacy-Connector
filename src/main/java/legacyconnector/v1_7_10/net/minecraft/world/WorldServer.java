@@ -208,30 +208,34 @@ public class WorldServer extends World {
     public legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenBase.SpawnListEntry spawnRandomCreature(
             legacyconnector.v1_7_10.net.minecraft.entity.EnumCreatureType type, int x, int y, int z) {
         if (type == null) return null;
-        var biome = getBiomeGenForCoords(x, z);
-        java.util.List<legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenBase.SpawnListEntry> list =
-                biome == null ? java.util.List.of() : biome.getSpawnableList(type);
-        if (list != null && !list.isEmpty()) {
-            int total = 0;
-            for (var e : list) total += Math.max(0, e.itemWeight);
-            if (total > 0) {
-                int pick = rand.nextInt(total);
-                for (var e : list) {
-                    pick -= Math.max(0, e.itemWeight);
-                    if (pick < 0) return e;
-                }
-            }
+        java.util.List<?> list = legacyconnector.v1_7_10.net.minecraftforge.event.ForgeEventFactory.getPotentialSpawns(this, type, x, y, z, mcc$possibleCreatures(type, x, y, z));
+        if (list == null) return null; // a listener refused it
+        int total = 0;
+        for (Object o : list) if (o instanceof legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenBase.SpawnListEntry e) total += Math.max(0, e.itemWeight);
+        if (total <= 0) return null;
+        int pick = rand.nextInt(total);
+        for (Object o : list) {
+            if (!(o instanceof legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenBase.SpawnListEntry e)) continue;
+            pick -= Math.max(0, e.itemWeight);
+            if (pick < 0) return e;
         }
-        if (!(mcc$fullLevel() instanceof ServerLevel level)) return null;
-        var p = new net.minecraft.core.BlockPos(x, y, z);
-        if (!mcc$chunkReady(level, x >> 4, z >> 4)) return null; // a chunk still generating would make the read wait
-        var mobs = level.getBiome(p).value().getMobSettings().getMobs(type.mcc$modern());
-        var picked = mobs.getRandom(level.random);
-        if (picked.isEmpty()) return null;
-        var data = picked.get();
-        Class<?> legacy = mcc$legacyMobClass(data.type);
-        if (legacy == null) return null;
-        return new legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenBase.SpawnListEntry(legacy, data.getWeight().asInt(), data.minCount, data.maxCount);
+        return null;
+    }
+
+    private java.util.List<legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenBase.SpawnListEntry> mcc$possibleCreatures(
+            legacyconnector.v1_7_10.net.minecraft.entity.EnumCreatureType type, int x, int y, int z) {
+        var biome = getBiomeGenForCoords(x, z);
+        java.util.List<legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenBase.SpawnListEntry> own = biome == null ? null : biome.getSpawnableList(type);
+        if (own != null) for (var e : own) if (e.itemWeight > 0) return own;
+        java.util.List<legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenBase.SpawnListEntry> out = new java.util.ArrayList<>();
+        if (!(mcc$fullLevel() instanceof ServerLevel level)) return out;
+        if (!mcc$chunkReady(level, x >> 4, z >> 4)) return out; // a chunk still generating would make the read wait
+        for (var data : level.getBiome(new net.minecraft.core.BlockPos(x, y, z)).value().getMobSettings().getMobs(type.mcc$modern()).unwrap()) {
+            Class<?> legacy = mcc$legacyMobClass(data.type);
+            if (legacy == null) continue;
+            out.add(new legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenBase.SpawnListEntry(legacy, data.getWeight().asInt(), data.minCount, data.maxCount));
+        }
+        return out;
     }
 
     /** Modern vanilla mob ids whose 1.7.10 entity names differ from the id. */
