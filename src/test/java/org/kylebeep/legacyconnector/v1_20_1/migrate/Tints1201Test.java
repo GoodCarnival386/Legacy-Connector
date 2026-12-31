@@ -34,9 +34,9 @@ class Tints1201Test {
         Object before = instance.get(null);
         try {
             ModList none = ModList.of(List.of(), List.of());
-            var mods = ModList.class.getDeclaredField("mods");
-            mods.setAccessible(true);
-            mods.set(none, List.of());
+            var loaded = ModList.class.getDeclaredMethod("setLoadedMods", List.class);
+            loaded.setAccessible(true);
+            loaded.invoke(none, List.of());
             blocks = BlockColors.createDefault();
             items = ItemColors.createDefault(blocks);
         } finally {
