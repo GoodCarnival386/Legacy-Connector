@@ -3347,3 +3347,7 @@ net/minecraft/advancements/critereon/LightningBoltPredicate	$get$entityStruck	()
 net/minecraft/world/level/storage/loot/functions/SequenceFunction	$get$functions	()[Lnet/minecraft/world/level/storage/loot/functions/LootItemFunction;	LootGaps1201	functions	-
 # super.codec() of a SimpleParticleType subclass: the game's own unit codec, not the override again
 net/minecraft/core/particles/SimpleParticleType	codec	()Lcom/mojang/serialization/Codec;@special	LootGaps1201	simpleParticleCodec	-
+# the file of a saved structure (createPathToStructure: up to 1.18.2 of the manager, from 1.19 a static with the directory)
+net/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplateManager	getPathToGeneratedStructure	(Lnet/minecraft/resources/ResourceLocation;Ljava/lang/String;)Ljava/nio/file/Path;	StructurePaths1201	generated	-
+net/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplateManager	createPathToStructure	(Lnet/minecraft/resources/ResourceLocation;Ljava/lang/String;)Ljava/nio/file/Path;	StructurePaths1201	generated	-
+net/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplateManager	createPathToStructure	(Ljava/nio/file/Path;Lnet/minecraft/resources/ResourceLocation;Ljava/lang/String;)Ljava/nio/file/Path;	StructurePaths1201	path	-
