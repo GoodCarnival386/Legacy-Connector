@@ -16,6 +16,11 @@
 - **Mobs of old mods can be carried and put down again with Carry On,** and old mods' mob lists recognise today's mobs and those of modern mods.
 - **Yttr (Fabric 1.20.1) runs.**
 - **Scorched Guns Extra (1.20.1) no longer crashes the game on every click,** and other mods written for older versions of the Framework library can send their messages again.
+- **Keys and typed text reach the screens of 1.7.10, 1.12.2 and Beta 1.7.3 mods as one key press again,** with the key numbers of the old game: the number
+  pad, the comma, Enter, Backspace and the key beside the left Shift. Seen in the game with the computers of ComputerCraft and OpenComputers; not yet with a
+  Beta mod. One limit: earlier versions gave the key beside the left Shift the number 86, now it has the original's number 167 when a mod is told of a key
+  press. A key setting of the game keeps working with 86, and so does a mod that asks whether key 86 is held down, but a mod that saved 86 in its own
+  settings file and compares it with the key pressed needs that key chosen again.
 - **Seasons mods for 1.7.10 decide again when it snows** and when water freezes.
 - **Content packs of 1.7.10 mods load with their mod.**
 - **Spell-casting mobs of 1.12.2 mods cast their spells again,** and thorns armor answers the attacks of old mods' mobs (1.7.10 and 1.12.2; by maxgamer134).
