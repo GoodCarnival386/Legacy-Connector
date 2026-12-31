@@ -404,7 +404,7 @@ public class RenderGlobal implements legacyconnector.v1_12_2.net.minecraft.clien
         if (mcc$madeBy != renderChunkFactory && (mcc$madeBy != null || !ViewFrustum.mcc$gamesOwn(renderChunkFactory))
                 || mcc$madeBy != null && (mcc$madeDistance != distance || mcc$madeWorld != world)) mcc$gridOfFactory(world, distance);
         Entity viewer = mc.getRenderViewEntity();
-        if (mcc$madeBy != null && viewer != null && viewFrustum != null) viewFrustum.updateChunkPositions(viewer.posX, viewer.posZ);
+        if (mcc$madeBy != null && viewer != null && viewFrustum != null) viewFrustum.updateChunkPositions(Entity.mcc$get$posX(viewer), Entity.mcc$get$posZ(viewer));
     }
 
     /**
