@@ -14,8 +14,8 @@ import org.junit.jupiter.api.Test;
 class DroppedForTheCaller1122Test {
     @BeforeAll
     static void boot() throws Exception {
-        org.kylebeep.legacyconnector.core.data.TestComponents.bindLegacyMeta();
         org.kylebeep.legacyconnector.GameForTests.entities();
+        org.kylebeep.legacyconnector.core.data.TestComponents.bindLegacyMeta();
     }
 
     private static ItemStack stack(int count) {
