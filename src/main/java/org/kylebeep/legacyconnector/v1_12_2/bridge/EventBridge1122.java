@@ -37,7 +37,7 @@ public final class EventBridge1122 {
     }
 
     /** Posts the event; a failing handler is logged (throttled by type) instead of breaking the modern tick. */
-    static boolean post(Event event) {
+    public static boolean post(Event event) {
         try {
             return MinecraftForge.EVENT_BUS.post(event);
         } catch (RuntimeException | LinkageError e) {
@@ -764,22 +764,13 @@ public final class EventBridge1122 {
     /**
      * {@link ItemBridge1122#properties} gives a damageable 1.12 item max damage + 1 (1.12 broke at damage > max, the modern game at damage >= max), so the
      * advanced tooltip's "Durability: x / y" read one higher than in the original (IC2 Classic jetpack, inactive fuel cell: #233). Show the 1.12 numbers.
+     * An item whose maximum only its stacks know ({@link ItemBridge1122#stackDurability}) has them already.
      */
-    private static void legacyDurabilityLine(net.neoforged.neoforge.event.entity.player.ItemTooltipEvent e) {
+    static void legacyDurabilityLine(net.neoforged.neoforge.event.entity.player.ItemTooltipEvent e) {
         var stack = e.getItemStack();
-        if (stack.isEmpty() || !stack.isDamageableItem()) return;
-        var item = stack.getItem();
-        if (!(item instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Item
-                || item instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockItem
-                || item instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.TwinOreItem1122)) return;
-        var lines = e.getToolTip();
-        for (int i = 0; i < lines.size(); i++) {
-            if (lines.get(i).getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t && "item.durability".equals(t.getKey())) {
-                int max = stack.getMaxDamage() - 1;
-                lines.set(i, net.minecraft.network.chat.Component.translatable("item.durability", max - stack.getDamageValue(), max)
-                        .withStyle(lines.get(i).getStyle()));
-            }
-        }
+        if (!e.getFlags().isAdvanced() || stack.isEmpty() || !stack.isDamageableItem()) return;
+        var legacy = ShareTags1122.legacy(stack.getItem());
+        if (legacy != null) org.kylebeep.legacyconnector.core.LegacyDurability.tooltipLine(e.getToolTip(), stack, !ItemBridge1122.stackDurability(legacy));
     }
 
     /** 1.12.2 tooltip handlers edit a list of formatted strings: unchanged lines keep their modern component. */

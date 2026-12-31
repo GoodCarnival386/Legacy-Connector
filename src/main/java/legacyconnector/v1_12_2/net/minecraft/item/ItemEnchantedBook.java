@@ -36,6 +36,18 @@ public class ItemEnchantedBook extends Item {
         book.setTagInfo("StoredEnchantments", list);
     }
 
+    @Override
+    public void addInformation(ItemStack stack, legacyconnector.v1_12_2.net.minecraft.world.World worldIn, java.util.List<String> tooltip,
+            legacyconnector.v1_12_2.net.minecraft.client.util.ITooltipFlag flagIn) {
+        super.addInformation(stack, worldIn, tooltip, flagIn);
+        NBTTagList list = getEnchantments(stack);
+        for (int i = 0; i < list.tagCount(); i++) {
+            NBTTagCompound e = list.getCompoundTagAt(i);
+            Enchantment enchantment = Enchantment.getEnchantmentByID(e.getShort("id"));
+            if (enchantment != null) tooltip.add(enchantment.getTranslatedName(e.getShort("lvl")));
+        }
+    }
+
     /** 1.8, client only: adds a book for every level of the enchantment. */
     public void getAll(Enchantment enchantment, java.util.List<ItemStack> list) {
         for (int level = enchantment.getMinLevel(); level <= enchantment.getMaxLevel(); level++) {

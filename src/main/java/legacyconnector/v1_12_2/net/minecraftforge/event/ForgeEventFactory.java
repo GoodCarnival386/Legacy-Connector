@@ -622,7 +622,7 @@ public class ForgeEventFactory {
             List<String> toolTip, legacyconnector.v1_12_2.net.minecraft.client.util.ITooltipFlag flags) {
         var event = new legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.ItemTooltipEvent(itemStack, entityPlayer, toolTip,
                 flags != null && flags.isAdvanced());
-        mcc$bus().post(event);
+        org.kylebeep.legacyconnector.v1_12_2.bridge.EventBridge1122.post(event); // a handler that fails does not end the screen the tooltip is for
         return event;
     }
 
