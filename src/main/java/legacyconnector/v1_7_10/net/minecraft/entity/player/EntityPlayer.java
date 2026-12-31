@@ -1435,6 +1435,8 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
     /** 1.7.10's player keys, for a mod that saves a player itself; the layer's own save leaves them to the modern player. */
     @Override
     public void writeEntityToNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
+        // coremod place at the head; the data a modern player writes pass it in the game's own method (PlayerDataHook1710Mixin)
+        if (org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesEdits.PLAYER_WRITE.listed() && (mcc$player() == null || !mcc$ownTag(tag))) org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesEdits.playerData(this, tag, true);
         super.writeEntityToNBT(tag);
         if (mcc$player() == null || mcc$ownTag(tag)) return;
         var inv = inventory;
@@ -1472,6 +1474,7 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
 
     @Override
     public void readEntityFromNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
+        if (org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesEdits.PLAYER_READ.listed() && (mcc$player() == null || !mcc$ownTag(tag))) org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesEdits.playerData(this, tag, false);
         super.readEntityFromNBT(tag);
         if (mcc$player() == null || mcc$ownTag(tag)) return;
         var inv = inventory;

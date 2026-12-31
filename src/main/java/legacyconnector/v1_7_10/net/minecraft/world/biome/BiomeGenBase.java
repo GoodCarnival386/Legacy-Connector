@@ -534,6 +534,11 @@ public class BiomeGenBase {
     }
 
     public final float getFloatTemperature(int x, int y, int z) {
+        if (org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesEdits.TEMPERATURE.listed() || org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesEdits.TEMPERATURE_RESULT.listed()) return org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesEdits.temperature(this, x, y, z, () -> mcc$temperatureAt(x, y, z));
+        return mcc$temperatureAt(x, y, z);
+    }
+
+    private float mcc$temperatureAt(int x, int y, int z) {
         if (y <= 64) return temperature;
         float noise = (float) temperatureNoise.func_151601_a(x * 1.0D / 8.0D, z * 1.0D / 8.0D) * 4.0F;
         return temperature - (noise + y - 64.0F) * 0.05F / 30.0F;
