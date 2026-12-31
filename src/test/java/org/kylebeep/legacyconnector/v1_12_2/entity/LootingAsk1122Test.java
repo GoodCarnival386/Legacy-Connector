@@ -37,11 +37,13 @@ class LootingAsk1122Test {
     @Test
     void aHandlerRaisesTheLevelOfAMobOfTheGame() throws Exception {
         var cow = EntityType.COW.create(BlocksLevel.of(Map.of()).withWorldData());
-        var cause = new DamageSource(Holder.direct(new DamageType("generic", 0)));
+        var fall = new DamageSource(Holder.direct(new DamageType("generic", 0)));
+        var cause = new DamageSource(Holder.direct(new DamageType("mob", 0)), EntityType.COW.create(BlocksLevel.of(Map.of()).withWorldData()));
         Lucky lucky = new Lucky();
         MinecraftForge.EVENT_BUS.register(lucky);
         try {
             assertEquals(4, ForgeEvents1122.lootingLevel(cow, cause, 1));
+            assertEquals(0, ForgeEvents1122.lootingLevel(cow, fall, 0), "nobody killed it");
         } finally {
             MinecraftForge.EVENT_BUS.unregister(lucky);
         }

@@ -554,8 +554,9 @@ public final class ForgeEvents1122 {
         });
     }
 
-    /** The same for a mob of the game, asked while its loot table rolls (LootContext.getLootingModifier). */
+    /** The same for a mob of the game, asked while its loot table rolls (LootContext.getLootingModifier): what it drops more needs a living killer. */
     static int lootingLevel(net.minecraft.world.entity.LivingEntity victim, net.minecraft.world.damagesource.DamageSource cause, int level) {
+        if (cause == null || !(cause.getEntity() instanceof net.minecraft.world.entity.LivingEntity)) return level;
         if (!wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.LootingLevelEvent.class)) return level;
         if (!(entity(victim) instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase target)) return level;
         return Math.max(0, lootingLevel(target, legacyconnector.v1_12_2.net.minecraft.util.DamageSource.mcc$of(cause), level));
