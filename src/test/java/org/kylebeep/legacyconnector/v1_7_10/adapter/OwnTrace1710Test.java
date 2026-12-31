@@ -72,7 +72,25 @@ class OwnTrace1710Test {
         }
     }
 
+    /** A post in the middle of the cell; {@code resets}: the whole cube is put back before the answer, as many blocks with several parts do. */
+    static class Post extends Block {
+        boolean resets;
+
+        Post() {
+            super(Material.rock);
+        }
+
+        @Override
+        public MovingObjectPosition collisionRayTrace(World world, int x, int y, int z, Vec3 start, Vec3 end) {
+            setBlockBounds(0.375F, 0, 0.375F, 0.625F, 1, 0.625F);
+            MovingObjectPosition hit = super.collisionRayTrace(world, x, y, z, start, end);
+            if (resets) setBlockBounds(0, 0, 0, 1, 1, 1);
+            return hit;
+        }
+    }
+
     private static final int Y = 70;
+    private static Post post;
     private static Posts posts;
     private static Plate plate;
     private static Block wall;
@@ -83,6 +101,7 @@ class OwnTrace1710Test {
         if (net.minecraft.core.registries.BuiltInRegistries.BLOCK instanceof net.minecraft.core.MappedRegistry<?> r) r.unfreeze();
         posts = hosted(new Posts());
         plate = hosted(new Plate());
+        post = hosted(new Post());
         wall = hosted(new Block(Material.rock) {});
     }
 
@@ -159,8 +178,12 @@ class OwnTrace1710Test {
     }
 
     private static HitResult shot(BlocksLevel level, double x, Class<? extends net.minecraft.world.entity.Entity> kind) throws ReflectiveOperationException {
+        return shot(level, x, 3.5, kind);
+    }
+
+    private static HitResult shot(BlocksLevel level, double x, double z, Class<? extends net.minecraft.world.entity.Entity> kind) throws ReflectiveOperationException {
         var arrow = Allocated.of(kind);
-        var from = new net.minecraft.world.phys.Vec3(3 + x, Y + 0.5, 3.5);
+        var from = new net.minecraft.world.phys.Vec3(3 + x, Y + 0.5, z);
         var step = new net.minecraft.world.phys.Vec3(0, 0, 3);
         Allocated.set(arrow, net.minecraft.world.entity.Entity.class, "position", from);
         Allocated.set(arrow, net.minecraft.world.entity.Entity.class, "deltaMovement", step);
@@ -172,6 +195,32 @@ class OwnTrace1710Test {
     void anArrowFliesBetweenThePosts() throws ReflectiveOperationException {
         assertEquals(HitResult.Type.MISS, shot(level(posts), 0.5).getType());
         assertEquals(5.0, shot(level(posts), 0.9).getLocation().z, 1e-6);
+    }
+
+    private static void endsAtThePost(boolean resets) throws ReflectiveOperationException {
+        var level = level(post);
+        post.resets = resets;
+        try {
+            for (var kind : java.util.List.of(net.minecraft.world.entity.projectile.Arrow.class, net.minecraft.world.entity.projectile.Snowball.class,
+                    net.minecraft.world.entity.projectile.SmallFireball.class)) {
+                assertEquals(5.375, shot(level, 0.5, 3.5, kind).getLocation().z, 1e-5, kind.getSimpleName());
+                assertEquals(5.375, shot(level, 0.5, 5.1, kind).getLocation().z, 1e-5, kind.getSimpleName() + " from within the cell");
+                assertEquals(HitResult.Type.MISS, shot(level, 0.2, 3.5, kind).getType(), kind.getSimpleName() + " beside the post");
+            }
+            assertEquals(5.375, south(level, 0.5, 0.5, false).hitVec.zCoord, 1e-6, "a mod's trace");
+        } finally {
+            post.resets = false;
+        }
+    }
+
+    @Test
+    void aFlightEndsAtThePartWhoseBoundsAreLeft() throws ReflectiveOperationException {
+        endsAtThePost(false);
+    }
+
+    @Test
+    void aFlightEndsAtTheHitWhenTheBoundsArePutBack() throws ReflectiveOperationException {
+        endsAtThePost(true);
     }
 
     /** EntityArrow left out blocks without a collision box, EntityThrowable did not. */
