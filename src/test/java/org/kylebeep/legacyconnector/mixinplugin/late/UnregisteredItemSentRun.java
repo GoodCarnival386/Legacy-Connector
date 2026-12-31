@@ -46,6 +46,7 @@ public final class UnregisteredItemSentRun {
     public static void main(String[] args) {
         try {
             GameForTests.living();
+            syncAsInAGame();
             OpenItemRegistry open = OpenItemRegistry.open();
             never = new Item(new Item.Properties());
             open.restore();
@@ -75,8 +76,18 @@ public final class UnregisteredItemSentRun {
         System.exit(0);
     }
 
+    /** NeoForge marks the registries whose numbers are sent while a game starts. */
+    private static void syncAsInAGame() throws ReflectiveOperationException {
+        var synced = Class.forName("net.neoforged.neoforge.registries.NeoForgeRegistriesSetup").getDeclaredField("VANILLA_SYNC_REGISTRIES");
+        synced.setAccessible(true);
+        var setSync = net.neoforged.neoforge.registries.BaseMappedRegistry.class.getDeclaredMethod("setSync", boolean.class);
+        setSync.setAccessible(true);
+        for (Object registry : (java.util.Set<?>) synced.get(null)) setSync.invoke(registry, true);
+    }
+
     private static Map<String, java.util.function.Supplier<String>> places() {
         Map<String, java.util.function.Supplier<String>> out = new LinkedHashMap<>();
+        out.put("an apple", () -> name(sent(ItemStack.STREAM_CODEC, good())) + " in " + sent(ClientboundCooldownPacket.STREAM_CODEC, new ClientboundCooldownPacket(Items.APPLE, 20)).duration());
         out.put("window", () -> {
             var held = NonNullList.of(ItemStack.EMPTY, good(), bad(), good());
             var read = sent(ClientboundContainerSetContentPacket.STREAM_CODEC, new ClientboundContainerSetContentPacket(1, 2, held, bad()));

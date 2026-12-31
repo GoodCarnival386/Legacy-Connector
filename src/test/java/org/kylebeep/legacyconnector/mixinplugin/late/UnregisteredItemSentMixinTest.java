@@ -29,10 +29,10 @@ class UnregisteredItemSentMixinTest {
             Files.copy(own.resolve("out.class"), type);
         }
         String apples = "5 minecraft:apple";
-        assertEquals(List.of("window: " + apples + ", none, " + apples + "; carried none; the server's own stays", "where an item must be: 1 minecraft:barrier",
+        assertEquals(List.of("an apple: " + apples + " in 20", "window: " + apples + ", none, " + apples + "; carried none; the server's own stays", "where an item must be: 1 minecraft:barrier",
                 "shulker box: " + apples + ", none, " + apples, "bundle: " + apples, "crossbow: " + apples, "cooldown: minecraft:air 20", "statistics: air 3, apple 4",
                 "trade: costs none, gives 1 minecraft:barrier, 7 times", "message: by a sword, shows 1 minecraft:barrier"), run(dir, root, "old"), () -> log(dir));
-        List<String> game = List.of("window: not sent", "where an item must be: not sent", "shulker box: not sent", "bundle: not sent", "crossbow: not sent", "cooldown: not sent",
+        List<String> game = List.of("an apple: " + apples + " in 20", "window: not sent", "where an item must be: not sent", "shulker box: not sent", "bundle: not sent", "crossbow: not sent", "cooldown: not sent",
                 "statistics: not sent", "trade: not sent", "message: not sent");
         assertEquals(game, run(dir, root, "present"), () -> log(dir));
         assertEquals(game, run(dir, null, "old"), () -> "without the repair: " + log(dir));
