@@ -99,9 +99,9 @@ public final class LegacyBlockEntityRenderer1122 implements BlockEntityRenderer<
                 }
                 if (LatePasses.running()) LatePasses.state(true);
                 boolean audit = org.kylebeep.legacyconnector.core.degraded.RenderAudit.sampling(renderer.getClass());
-                long quads0 = audit ? RenderContext.quadCount() : 0;
+                long quads0 = audit ? RenderContext.quadCount() : 0, draws0 = audit ? RenderContext.drawCount() : 0;
                 dispatcher.render(te, x, y, z, partialTick, -1, 1.0F);
-                if (audit) org.kylebeep.legacyconnector.core.degraded.RenderAudit.sampled("tile entity", renderer.getClass(), RenderContext.quadCount() - quads0, RenderContext.texture());
+                if (audit) org.kylebeep.legacyconnector.core.degraded.RenderAudit.sampled("tile entity", renderer.getClass(), RenderContext.quadCount() - quads0, RenderContext.drawCount() - draws0, RenderContext.texture());
             }
             if (stage >= 0 && !LatePasses.running() && BreakingCracks1122.drawnByRenderer(te)) {
                 double cx = x, cy = y, cz = z;

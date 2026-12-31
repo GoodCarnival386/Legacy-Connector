@@ -205,7 +205,7 @@ public class LegacyItemRenderer extends BlockEntityWithoutLevelRenderer {
             try {
                 ItemDrawHooks.before(view);
                 boolean audit = org.kylebeep.legacyconnector.core.degraded.RenderAudit.sampling(renderer.getClass());
-                long quads0 = audit ? RenderContext.quadCount() : 0;
+                long quads0 = audit ? RenderContext.quadCount() : 0, draws0 = audit ? RenderContext.drawCount() : 0;
                 Object outerDrawing = DRAWING.get();
                 DRAWING.set(type == ItemRenderType.INVENTORY ? view.getItem() : outerDrawing);
                 try {
@@ -213,7 +213,7 @@ public class LegacyItemRenderer extends BlockEntityWithoutLevelRenderer {
                 } finally {
                     DRAWING.set(outerDrawing);
                 }
-                if (audit) org.kylebeep.legacyconnector.core.degraded.RenderAudit.sampled("item", renderer.getClass(), RenderContext.quadCount() - quads0, RenderContext.texture());
+                if (audit) org.kylebeep.legacyconnector.core.degraded.RenderAudit.sampled("item", renderer.getClass(), RenderContext.quadCount() - quads0, RenderContext.drawCount() - draws0, RenderContext.texture());
             } finally {
                 if (context == ItemDisplayContext.GUI) RenderContext.endSlotItem(slot);
                 if (flatInventory) RenderContext.setLighting(lightingBefore);
@@ -466,7 +466,7 @@ public class LegacyItemRenderer extends BlockEntityWithoutLevelRenderer {
                 pose.mulPose(Axis.XP.rotationDegrees(30));
                 pose.mulPose(Axis.YP.rotationDegrees(-45)); // 1.7.10: rotate(45) then rotate(-90) about Y
             }
-            long before = RenderContext.quadCount();
+            long before = RenderContext.drawCount();
             boolean debug = context == ItemDisplayContext.GUI && DEBUG_BOUNDS;
             if (debug) RenderContext.setBounds(new double[] {1e9, 1e9, 1e9, -1e9, -1e9, -1e9});
             if (renderBlocks.useInventoryTint) legacyconnector.v1_7_10.net.minecraft.client.renderer.RenderBlocks.mcc$inventoryTint(block, view.getItemDamage(), 1.0F);
@@ -494,7 +494,7 @@ public class LegacyItemRenderer extends BlockEntityWithoutLevelRenderer {
                         "Inventory bounds of {}: x {}..{} y {}..{} z {}..{}", block.getClass().getName(), b[0], b[3], b[1], b[4], b[2], b[5]);
             }
             // AE2: renderInventoryBlock does nothing, its block items are drawn by an IItemRenderer instead.
-            return RenderContext.quadCount() != before;
+            return RenderContext.drawCount() != before;
         } catch (RuntimeException | LinkageError e) {
             logOnce(handler.getClass().getName(), e);
             return true; // a broken legacy renderer must not take the inventory down

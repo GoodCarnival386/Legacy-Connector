@@ -515,13 +515,44 @@ public final class Models1122 {
             BlockState modernState = state == null ? own : StatesBridge1122.toModern(state);
             List<net.minecraft.client.renderer.block.model.BakedQuad> quads;
             try {
-                quads = modern.getQuads(modernState, Quads1122.direction(side), RandomSource.create(rand));
+                quads = ofLayer(modernState, Quads1122.direction(side), rand);
             } catch (RuntimeException e) {
                 RenderErrors1122.report("reading a model's quads", e);
                 return List.of();
             }
             List<BakedQuad> out = new ArrayList<>(quads.size());
             for (var q : quads) out.add(Quads1122.toLegacy(q));
+            return out;
+        }
+
+        /**
+         * The quads of the layer being drawn ({@code MinecraftForgeClient.getRenderLayer}), of all layers when there is none: Forge's multi-layer model
+         * answered so, while a model of one layer never looked and gave its quads in every layer.
+         */
+        private List<net.minecraft.client.renderer.block.model.BakedQuad> ofLayer(BlockState state, net.minecraft.core.Direction side, long rand) {
+            var layer = legacyconnector.v1_12_2.net.minecraftforge.client.MinecraftForgeClient.getRenderLayer();
+            if (layer != null && state != null) {
+                var none = net.neoforged.neoforge.client.model.data.ModelData.EMPTY;
+                var type = type(layer);
+                var quads = modern.getQuads(state, side, RandomSource.create(rand), none, type);
+                if (!quads.isEmpty()) return quads;
+                var types = modern.getRenderTypes(state, RandomSource.create(rand), none);
+                if (types.contains(type)) return quads;
+                if (types.asList().size() != 1) return layer == legacyconnector.v1_12_2.net.minecraft.util.BlockRenderLayer.SOLID ? solidPiece(state, side, rand, types) : quads;
+            }
+            return modern.getQuads(state, side, RandomSource.create(rand));
+        }
+
+        /** The solid piece of a layered model is drawn cut out today (Assets1122.renderTypeOf): it is the one in a layer its block does not ask for. */
+        private List<net.minecraft.client.renderer.block.model.BakedQuad> solidPiece(BlockState state, net.minecraft.core.Direction side, long rand,
+                net.neoforged.neoforge.client.ChunkRenderTypeSet types) {
+            IBlockState legacy = state.getBlock() instanceof Legacy1122Block ? StatesBridge1122.toLegacy(state) : null;
+            List<net.minecraft.client.renderer.block.model.BakedQuad> out = new ArrayList<>();
+            if (legacy == null) return out;
+            for (var type : types) {
+                if (legacy.getBlock().canRenderInLayer(legacy, layer(type))) continue;
+                out.addAll(modern.getQuads(state, side, RandomSource.create(rand), net.neoforged.neoforge.client.model.data.ModelData.EMPTY, type));
+            }
             return out;
         }
 
@@ -574,6 +605,15 @@ public final class Models1122 {
         return legacyconnector.v1_12_2.net.minecraft.util.BlockRenderLayer.SOLID;
     }
 
+    private static net.minecraft.client.renderer.RenderType type(legacyconnector.v1_12_2.net.minecraft.util.BlockRenderLayer layer) {
+        return switch (layer) {
+            case SOLID -> net.minecraft.client.renderer.RenderType.solid();
+            case CUTOUT_MIPPED -> net.minecraft.client.renderer.RenderType.cutoutMipped();
+            case CUTOUT -> net.minecraft.client.renderer.RenderType.cutout();
+            case TRANSLUCENT -> net.minecraft.client.renderer.RenderType.translucent();
+        };
+    }
+
     /** The layers a block asks to be drawn in; null for none or only the solid one, the default: the layer the model's own json gave stays. */
     private static net.neoforged.neoforge.client.ChunkRenderTypeSet askedLayers(IBlockState state) {
         if (state == null) return null;
@@ -581,12 +621,7 @@ public final class Models1122 {
         var block = state.getBlock();
         for (var layer : legacyconnector.v1_12_2.net.minecraft.util.BlockRenderLayer.values()) {
             if (!block.canRenderInLayer(state, layer)) continue;
-            types.add(switch (layer) {
-                case SOLID -> net.minecraft.client.renderer.RenderType.solid();
-                case CUTOUT_MIPPED -> net.minecraft.client.renderer.RenderType.cutoutMipped();
-                case CUTOUT -> net.minecraft.client.renderer.RenderType.cutout();
-                case TRANSLUCENT -> net.minecraft.client.renderer.RenderType.translucent();
-            });
+            types.add(type(layer));
         }
         if (types.isEmpty() || types.size() == 1 && types.get(0) == net.minecraft.client.renderer.RenderType.solid()) return null;
         return net.neoforged.neoforge.client.ChunkRenderTypeSet.of(types.toArray(new net.minecraft.client.renderer.RenderType[0]));
