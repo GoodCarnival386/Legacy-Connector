@@ -11,9 +11,9 @@ import org.kylebeep.legacyconnector.v1_7_10.bridge.RecipeBridge;
 public class FurnaceRecipes {
     private static final FurnaceRecipes smeltingBase = new FurnaceRecipes();
     @SuppressWarnings("rawtypes")
-    private final Map smeltingList = new HashMap();
+    private final Map smeltingList = new org.kylebeep.legacyconnector.core.SeededMap<>(this::mcc$seed);
     @SuppressWarnings("rawtypes")
-    private final Map experienceList = new HashMap();
+    private final Map experienceList = new org.kylebeep.legacyconnector.core.SeededMap<>(this::mcc$seed);
     /** Forge 3.x's {@code FurnaceRecipes.metaSmeltingList}: (item id, damage) to the result, for the registrations of one damage value (read by name by mods that merge recipes). */
     @SuppressWarnings("rawtypes")
     public final Map metaSmeltingList = new HashMap();
@@ -135,6 +135,12 @@ public class FurnaceRecipes {
      */
     @SuppressWarnings({"rawtypes", "unchecked"})
     public Map getSmeltingList() {
+        mcc$seed();
+        return smeltingList;
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private void mcc$seed() {
         if (seeded.compareAndSet(false, true)) {
             for (String[] r : new String[][] {
                 {"B", "sand", "32767", "B", "glass", "0", "0.1"}, {"B", "iron_ore", "32767", "I", "iron_ingot", "0", "0.7"},
@@ -164,7 +170,6 @@ public class FurnaceRecipes {
             }
             mcc$seedModern();
         }
-        return smeltingList;
     }
 
     /**
