@@ -388,7 +388,7 @@ public class Minecraft implements legacyconnector.v1_12_2.net.minecraft.util.ITh
 
     /** Mods assign the field to show a screen without the open/close callbacks; showing it properly is the closest. */
     public static void mcc$set$currentScreen(Minecraft m, GuiScreen screen) {
-        org.kylebeep.legacyconnector.v1_12_2.client.ClientGui1122.display(screen);
+        org.kylebeep.legacyconnector.v1_12_2.client.ClientGui1122.assigned(screen);
     }
 
     public static int mcc$get$displayWidth(Minecraft m) {

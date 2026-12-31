@@ -122,6 +122,18 @@ public class GuiIngame extends Gui {
     @Deprecated
     protected boolean recordIsPlaying;
 
+    /** Phantom: the vignette's eased brightness (the modern HUD's). */
+    @Deprecated
+    public float prevVignetteBrightness;
+
+    public static float mcc$get$prevVignetteBrightness(GuiIngame g) {
+        return net.minecraft.client.Minecraft.getInstance().gui.vignetteBrightness;
+    }
+
+    public static void mcc$set$prevVignetteBrightness(GuiIngame g, float value) {
+        net.minecraft.client.Minecraft.getInstance().gui.vignetteBrightness = value;
+    }
+
     private static Object hudField(String name) {
         return Fields1122.get(net.minecraft.client.gui.Gui.class, net.minecraft.client.Minecraft.getInstance().gui, name);
     }
