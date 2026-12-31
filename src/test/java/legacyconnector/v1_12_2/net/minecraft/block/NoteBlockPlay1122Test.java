@@ -84,7 +84,7 @@ class NoteBlockPlay1122Test {
     void theEventCarriesTheInstrumentOfTheBlockBelow() {
         BlockPos pos = new BlockPos(0, 64, 0);
         TileEntityNote note = new TileEntityNote();
-        note.note = 7;
+        TileEntityNote.mcc$set$note(note, (byte) 7);
         for (var below : List.of(Map.entry(Blocks.AIR, 0), Map.entry(Blocks.STONE, 1), Map.entry((Block) Blocks.SAND, 2), Map.entry(Blocks.GOLD_BLOCK, 6))) {
             Room room = new Room();
             room.blocks.put(pos.down(), below.getKey().getDefaultState());

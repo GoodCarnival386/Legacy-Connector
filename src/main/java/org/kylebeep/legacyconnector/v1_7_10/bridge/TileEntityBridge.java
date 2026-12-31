@@ -374,7 +374,8 @@ public final class TileEntityBridge {
      */
     private static TileEntity stateView(World world, BlockPos pos) {
         var level = world.mcc$level();
-        if (level == null) return null;
+        // a region a mod kept answers no more: its live land is asked for block entities only (blockEntityAt), as in 1.12.2
+        if (level == null || org.kylebeep.legacyconnector.core.worldgen.RegionChunks.outOfReach(level, pos.getX(), pos.getZ())) return null;
         var block = level.getBlockState(pos).getBlock();
         TileEntity view;
         if (block instanceof net.minecraft.world.level.block.NoteBlock) {

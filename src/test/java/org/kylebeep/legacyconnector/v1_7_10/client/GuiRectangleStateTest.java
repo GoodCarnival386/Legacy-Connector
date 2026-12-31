@@ -108,34 +108,52 @@ class GuiRectangleStateTest {
         open = true;
     }
 
-    /** As the render thread, the only one that may ask for the shader's colour. A flush sets the depth and blend switches: they are where it puts them, so no call reaches the driver. */
+    /** A switch of the game that remembers its position and tells no driver: a test has none. */
+    private static final class Switch extends com.mojang.blaze3d.platform.GlStateManager.BooleanState {
+        Switch() {
+            super(0);
+            enabled = true;
+        }
+
+        @Override
+        public void setEnabled(boolean on) {
+            enabled = on;
+        }
+    }
+
+    /** As the render thread, the only one that may ask for the shader's colour. The functions are where a flush and a rectangle put them, so no call reaches the driver. */
     private static void drawing(Runnable draw) throws ReflectiveOperationException {
         var field = RenderSystem.class.getDeclaredField("renderThread");
         field.setAccessible(true);
         Object before = field.get(null);
         var depth = com.mojang.blaze3d.platform.GlStateManager.DEPTH;
-        boolean enabled = depth.mode.enabled, mask = depth.mask;
+        var depthMode = depth.mode;
+        boolean mask = depth.mask;
         int func = depth.func;
         var blend = com.mojang.blaze3d.platform.GlStateManager.BLEND;
-        boolean blended = blend.mode.enabled;
-        int[] factors = {blend.srcRgb, blend.dstRgb};
-        depth.mode.enabled = true;
+        var blendMode = blend.mode;
+        int[] factors = {blend.srcRgb, blend.dstRgb, blend.srcAlpha, blend.dstAlpha};
+        org.kylebeep.legacyconnector.Allocated.set(depth, depth.getClass(), "mode", new Switch());
         depth.mask = true;
         depth.func = 515;
-        blend.mode.enabled = true;
+        org.kylebeep.legacyconnector.Allocated.set(blend, blend.getClass(), "mode", new Switch());
         blend.srcRgb = 770;
         blend.dstRgb = 771;
+        blend.srcAlpha = 1;
+        blend.dstAlpha = 0;
         field.set(null, Thread.currentThread());
         try {
             draw.run();
         } finally {
             field.set(null, before);
-            depth.mode.enabled = enabled;
+            org.kylebeep.legacyconnector.Allocated.set(depth, depth.getClass(), "mode", depthMode);
             depth.mask = mask;
             depth.func = func;
-            blend.mode.enabled = blended;
+            org.kylebeep.legacyconnector.Allocated.set(blend, blend.getClass(), "mode", blendMode);
             blend.srcRgb = factors[0];
             blend.dstRgb = factors[1];
+            blend.srcAlpha = factors[2];
+            blend.dstAlpha = factors[3];
         }
     }
 
