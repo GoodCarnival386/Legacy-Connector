@@ -5,7 +5,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.TimeUnit;
 
 /**
  * The order in which threads work with one mod generator: one of them alone ("write"), or several lanes beside each other ("read"), first come first served.
@@ -129,7 +128,7 @@ public final class GeneratorLock {
         GeneratorLock before = WAITS.put(self, this);
         boolean interrupted = false;
         long start = System.nanoTime();
-        int chunkWaits = 0;
+        long chunkWait = 0;
         synchronized (this) {
             line.add(ticket);
         }
@@ -151,10 +150,12 @@ public final class GeneratorLock {
                 }
                 // outside this monitor: the look asks other generators for their holders
                 if (!optional) continue;
-                if (LegacyModLocks.behindMonitorOf(this, self) || System.nanoTime() - start >= nanos) return false;
-                // a holder that waits for a chunk: perhaps for the one this thread is in the middle of
-                chunkWaits = LegacyModLocks.holderWaitsForWorkers(this) ? chunkWaits + 1 : 0;
-                if (chunkWaits * LOOK_MILLIS >= TimeUnit.SECONDS.toMillis(5)) return false;
+                if (System.nanoTime() - start >= nanos) return false;
+                var behind = LegacyModLocks.behind(holders(), self, false, null);
+                if (behind == LegacyModLocks.Behind.SELF) return false;
+                if (behind == LegacyModLocks.Behind.NOTHING) chunkWait = 0;
+                else if (chunkWait == 0) chunkWait = System.nanoTime();
+                else if (System.nanoTime() - chunkWait >= LegacyModLocks.CHUNK_WAIT_NANOS) return false;
             }
         } finally {
             synchronized (this) {

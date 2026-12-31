@@ -200,6 +200,42 @@ class GeneratorLockTest {
         assertEquals(1, ran.get());
     }
 
+    /** The one with the generator stands at a monitor of the server thread, which waits for the chunk the far read is in the middle of. */
+    @Test
+    void aRingThroughAMonitorAndAChunkWaitEndsTheRead() throws Exception {
+        got.set(true);
+        Object block = new Object();
+        var chunk = new CountDownLatch(1);
+        var lends = new CountDownLatch(1);
+        Thread server = new Thread(() -> {
+            synchronized (block) {
+                LegacyModLocks.lending(() -> chunk.getCount() == 0, done -> {
+                    lends.countDown();
+                    while (!done.getAsBoolean()) sleep(1);
+                });
+            }
+        });
+        server.setDaemon(true);
+        LegacyModLocks.serverForTests = server;
+        server.start();
+        assertTrue(lends.await(5, TimeUnit.SECONDS));
+        var both = new CyclicBarrier(2);
+        Thread terrain = start(() -> withGenerator(() -> {
+            meet(both);
+            synchronized (block) {
+                ran.incrementAndGet();
+            }
+        }));
+        Thread far = start(() -> {
+            meet(both);
+            got.set(order.lockWriteUnlessStuck(Long.MAX_VALUE));
+            chunk.countDown(); // its chunk is made
+        });
+        join(far, terrain, server);
+        assertFalse(got.get());
+        assertEquals(1, ran.get());
+    }
+
     @Test
     void firstComeFirstServedAndLanesBesideEachOther() throws Exception {
         List<String> seen = Collections.synchronizedList(new ArrayList<>());

@@ -47,6 +47,7 @@ public final class RingLock extends ReentrantLock {
             return this;
         }
         long start = System.nanoTime();
+        long chunkWait = 0;
         boolean interrupted = false;
         try {
             while (true) {
@@ -65,9 +66,15 @@ public final class RingLock extends ReentrantLock {
                 }
                 if (System.nanoTime() - start >= nanos) return null;
                 List<Thread> before = new ArrayList<>(2);
-                if (getOwner() != null) before.add(getOwner());
+                Thread owner = getOwner();
+                if (owner != null) before.add(owner);
                 if (lent.holder() != null) before.add(lent.holder());
-                if (LegacyModLocks.standsBehind(before, self)) return null;
+                var behind = LegacyModLocks.behind(before, self, true, owner);
+                if (behind == LegacyModLocks.Behind.SELF) return null;
+                // somebody behind whom the holder stands waits for a chunk, perhaps for the one this thread makes
+                if (behind == LegacyModLocks.Behind.NOTHING) chunkWait = 0;
+                else if (chunkWait == 0) chunkWait = System.nanoTime();
+                else if (System.nanoTime() - chunkWait >= LegacyModLocks.CHUNK_WAIT_NANOS) return null;
             }
         } finally {
             if (interrupted) self.interrupt();

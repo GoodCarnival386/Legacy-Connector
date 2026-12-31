@@ -136,6 +136,45 @@ class RingLockTest {
         assertNull(got.get());
     }
 
+    /** The holder stands at a monitor of a thread that waits for a chunk: perhaps for the one the thread in line is in the middle of. */
+    @Test
+    void aRingThroughAMonitorAndAChunkWaitEnds() throws Exception {
+        for (boolean server : new boolean[] {true, false}) {
+            var ring = new RingLock();
+            Object monitor = new Object();
+            var chunk = new CompletableFuture<String>();
+            var waits = new CountDownLatch(1);
+            var inside = new CountDownLatch(1);
+            Thread asks = new Thread(() -> {
+                synchronized (monitor) {
+                    waits.countDown();
+                    LegacyModLocks.join(chunk);
+                }
+            });
+            asks.setDaemon(true);
+            LegacyModLocks.serverForTests = server ? asks : new Thread(() -> {});
+            asks.start();
+            await(waits);
+            Thread holder = start(() -> {
+                var mine = ring.enter();
+                inside.countDown();
+                synchronized (monitor) {
+                    mine.unlock();
+                }
+            });
+            await(inside);
+            var got = new AtomicReference<Object>("nothing");
+            Thread makes = start(() -> {
+                got.set(ring.enter());
+                chunk.complete("chunk");
+            });
+            join(makes);
+            assertNull(got.get(), server ? "server" : "worker");
+            join(asks);
+            join(holder);
+        }
+    }
+
     /** The holder waits for a chunk: others go on one at a time, and when it has its chunk it waits for the one in the middle. */
     @Test
     void whatIsLentIsTakenBack() throws Exception {

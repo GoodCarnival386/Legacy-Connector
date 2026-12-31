@@ -519,29 +519,42 @@ public final class LegacyModLocks {
         return worker == null || worker == owner ? List.of(owner) : List.of(owner, worker);
     }
 
-    /** Whether somebody who has {@code generator} stands, directly or behind others, at a monitor or lock of {@code self}. One that wants a mod's turn sees a ring itself. */
-    static boolean behindMonitorOf(GeneratorLock generator, Thread self) {
-        return behind(generator.holders(), self, false);
+    /** What the threads that have something stand behind, directly or through others. */
+    enum Behind {
+        /** Nothing seen: they go on by themselves. */
+        NOTHING,
+        /** Somebody who waits for a chunk: perhaps for the one the asking thread is in the middle of. */
+        A_CHUNK_WAIT,
+        /** A monitor or lock of the asking thread. */
+        SELF
     }
 
-    /** Whether one of {@code from} waits, directly or behind others, for anything {@code self} has. */
-    static boolean standsBehind(List<Thread> from, Thread self) {
-        return behind(from, self, true);
-    }
+    /** How long somebody in {@link Behind#A_CHUNK_WAIT} is given, without a break, before the asking thread does without. */
+    static final long CHUNK_WAIT_NANOS = TimeUnit.SECONDS.toNanos(5);
 
-    /** @param turns whether a mod's turn or a generator that {@code self} has counts too */
-    private static boolean behind(List<Thread> from, Thread self, boolean turns) {
+    /**
+     * What {@code from} waits for.
+     *
+     * @param turns whether a mod's turn or a generator that {@code self} has counts too (one that wants a mod's turn at a generator sees a ring itself)
+     * @param lends whose own chunk wait does not count, as it lends what it has; may be null
+     */
+    static Behind behind(List<Thread> from, Thread self, boolean turns, Thread lends) {
+        Behind out = Behind.NOTHING;
         var threads = java.lang.management.ManagementFactory.getThreadMXBean();
         var seen = new java.util.HashSet<Thread>();
         var todo = new java.util.ArrayDeque<>(from);
         while (!todo.isEmpty()) {
             Thread thread = todo.pop();
             if (thread == self || !seen.add(thread)) continue;
+            if (thread != lends && waitsForWorkers(thread)) {
+                out = Behind.A_CHUNK_WAIT;
+                continue;
+            }
             GeneratorLock made = GeneratorLock.WAITS.get(thread);
             OwnedLock turn = WAITS.get(thread);
             if (made != null || turn != null) {
                 List<Thread> next = made != null ? made.holders() : turnHolders(turn);
-                if (turns && next.contains(self)) return true;
+                if (turns && next.contains(self)) return Behind.SELF;
                 todo.addAll(next);
                 continue;
             }
@@ -550,8 +563,12 @@ public final class LegacyModLocks {
                 var info = threads.getThreadInfo(id);
                 long owner = info == null ? -1 : info.getLockOwnerId();
                 if (owner == -1) break;
-                if (owner == self.threadId()) return true;
+                if (owner == self.threadId()) return Behind.SELF;
                 id = owner;
+                if (ownerWaitsForWorkers(owner)) {
+                    out = Behind.A_CHUNK_WAIT;
+                    break;
+                }
                 Thread waits = waiting(owner);
                 if (waits != null) {
                     todo.add(waits);
@@ -559,7 +576,13 @@ public final class LegacyModLocks {
                 }
             }
         }
-        return false;
+        return out;
+    }
+
+    /** {@link #waitsForWorkers(Thread)} for a thread known by its id. */
+    private static boolean ownerWaitsForWorkers(long id) {
+        for (Thread thread : new Thread[] {lender, closing, pausing}) if (thread != null && thread.threadId() == id) return true;
+        return org.kylebeep.legacyconnector.core.worldgen.GenerationChunkWait.waits(id);
     }
 
     /** The thread with this id when it stands in line for a mod's turn or a generator. */
@@ -587,11 +610,6 @@ public final class LegacyModLocks {
             while (!through.getAsBoolean()) LockSupport.parkNanos(100_000L);
         });
         return future.join();
-    }
-
-    static boolean holderWaitsForWorkers(GeneratorLock generator) {
-        for (Thread holder : generator.holders()) if (waitsForWorkers(holder)) return true;
-        return false;
     }
 
     /** Stands in line for {@code lock}, {@code limit} nanoseconds at most: what gives it back, or null when the caller runs without one. */

@@ -36,6 +36,12 @@ public final class GenerationChunkWait {
         return WAITING.contains(thread);
     }
 
+    /** The same for a thread known by its id. */
+    public static boolean waits(long thread) {
+        for (Thread waiting : WAITING) if (waiting.threadId() == thread) return true;
+        return false;
+    }
+
     private static void over() {
         WAITING.remove(Thread.currentThread());
         org.kylebeep.legacyconnector.core.RingLock.takeBack();
