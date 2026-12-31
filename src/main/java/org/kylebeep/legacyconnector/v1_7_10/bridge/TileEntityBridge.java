@@ -370,7 +370,7 @@ public final class TileEntityBridge {
                 || state.getValue(net.minecraft.world.level.block.ChestBlock.TYPE) == net.minecraft.world.level.block.state.properties.ChestType.SINGLE) return;
         net.minecraft.core.Direction d = net.minecraft.world.level.block.ChestBlock.getConnectedDirection(state);
         BlockPos other = pos.relative(d);
-        if (!((land == level ? blockEntityAt(level, other) : land.getBlockEntity(other)) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity otherBe)) return;
+        if (!(org.kylebeep.legacyconnector.core.LegacyChunkRead.asked(level, other, () -> land == level ? blockEntityAt(level, other) : land.getBlockEntity(other), null) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity otherBe)) return;
         TileEntity v = org.kylebeep.legacyconnector.core.FirstView.of(VIEWS, otherBe, TileEntityBridge::view);
         if (!(v instanceof legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityChest oc)) return;
         oc.worldObj = world;

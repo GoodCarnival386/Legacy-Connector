@@ -87,7 +87,9 @@ public final class NeighbourUpdates {
     public static void checkLater(LevelAccessor level, BlockPos pos) {
         if (level.isClientSide() || !level.hasChunksAt(pos.offset(-1, 0, -1), pos.offset(1, 0, 1))) return;
         BlockState state = level.getBlockState(pos);
-        if (!checksItself(state) || !lacksUpperHalf(state, level, pos) && state.canSurvive(level, pos)) return;
+        if (!checksItself(state)) return;
+        // where the chunk beside it cannot be waited for the tick looks again
+        if (LegacyChunkRead.asked(level, pos, () -> !lacksUpperHalf(state, level, pos) && state.canSurvive(level, pos), false)) return;
         int speed = level instanceof net.minecraft.world.level.ServerLevelAccessor in
                 ? in.getLevel().getGameRules().getInt(net.minecraft.world.level.GameRules.RULE_RANDOMTICKING) : 0;
         if (speed > 0) level.scheduleTick(pos, state.getBlock(), delay(pos, speed));

@@ -1514,7 +1514,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
      */
     private BlockState joinChest(net.minecraft.core.BlockPos p, BlockState state, int flags) {
         if (state == null || !(state.getBlock() instanceof net.minecraft.world.level.block.ChestBlock)) return state;
-        var joined = org.kylebeep.legacyconnector.core.LegacyChestJoin.join(p, state, q -> outsideRegion(q) ? null : acc().getBlockState(q),
+        var joined = org.kylebeep.legacyconnector.core.LegacyChestJoin.join(p, state, q -> outsideRegion(q) ? null : org.kylebeep.legacyconnector.core.LegacyChunkRead.asked(acc(), q, () -> acc().getBlockState(q), null),
                 q -> !outsideRegion(q) && org.kylebeep.legacyconnector.core.LegacyFrontFacing.solidAt(acc(), q));
         if (joined == null) return state;
         if (acc() instanceof net.minecraft.server.level.WorldGenRegion region) region.setBlock(joined.partnerPos(), joined.partner(), 2);
@@ -2343,7 +2343,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     public int getStrongPower(BlockPos pos) {
         var land = mcc$land(modern(pos));
-        return land == null ? 0 : land.getDirectSignalTo(modern(pos));
+        return land == null ? 0 : org.kylebeep.legacyconnector.core.LegacyChunkRead.asked(land, modern(pos), () -> land.getDirectSignalTo(modern(pos)), 0);
     }
 
     @Override
@@ -2748,11 +2748,11 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     public boolean isBlockPowered(BlockPos pos) {
-        return acc() instanceof SignalGetter s && s.hasNeighborSignal(modern(pos));
+        return acc() instanceof SignalGetter s && org.kylebeep.legacyconnector.core.LegacyChunkRead.asked(s, modern(pos), () -> s.hasNeighborSignal(modern(pos)), false);
     }
 
     public int isBlockIndirectlyGettingPowered(BlockPos pos) {
-        return acc() instanceof SignalGetter s ? s.getBestNeighborSignal(modern(pos)) : 0;
+        return acc() instanceof SignalGetter s ? org.kylebeep.legacyconnector.core.LegacyChunkRead.asked(s, modern(pos), () -> s.getBestNeighborSignal(modern(pos)), 0) : 0;
     }
 
     public int getRedstonePowerFromNeighbors(BlockPos pos) {
@@ -2761,7 +2761,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     public int getRedstonePower(BlockPos pos, EnumFacing facing) {
         var land = mcc$land(modern(pos));
-        return land == null ? 0 : land.getSignal(modern(pos), facing.mcc$modern());
+        return land == null ? 0 : org.kylebeep.legacyconnector.core.LegacyChunkRead.asked(land, modern(pos), () -> land.getSignal(modern(pos), facing.mcc$modern()), 0);
     }
 
     public boolean isSidePowered(BlockPos pos, EnumFacing side) {
@@ -3800,7 +3800,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         if (mcc$full() == null) return false;
         var p = modern(pos);
         var land = mcc$land(p);
-        return land != null && mcc$biomeAt(land, p).value().shouldFreeze(land, p, !noWaterAdj);
+        return land != null && org.kylebeep.legacyconnector.core.LegacyChunkRead.asked(land, p, () -> mcc$biomeAt(land, p).value().shouldFreeze(land, p, !noWaterAdj), false);
     }
 
     public boolean canSnowAt(BlockPos pos, boolean checkLight) {
