@@ -195,6 +195,8 @@ public final class OriginalForgeItemsRun {
         line("changed by a mod", OriginalForgeItemsRun::changed);
         line("not 1.12.2's", OriginalForgeItemsRun::whose);
         line("name taken out of 1.7.10's tag", OriginalForgeItemsRun::unnamed);
+        line("a present mod's own number", OriginalForgeItemsRun::ownNumber);
+        line("unmarked 1.12.2 entries", OriginalForgeItemsRun::unmarked);
         System.exit(0);
     }
 
@@ -721,6 +723,28 @@ public final class OriginalForgeItemsRun {
 
     private static String whose(CompoundTag entry, String own) {
         return OldStackTags.foreign(entry, own) == null ? "own" : "taken for another's";
+    }
+
+    /** A whole number {@code Count} beside today's keys is no old count, except in an entry the layer wrote, where a mod may have put it. */
+    private static String ownNumber() throws Exception {
+        CompoundTag ours = ItemStackNbt.save(full(), new CompoundTag());
+        ours.putInt("Count", 5);
+        return number(parsed("{id:\"minecraft:cobblestone\",count:1,Count:300}")) + " and " + number(parsed("{id:\"minecraft:cobblestone\",count:2,Count:5}")) + ", in the layer's "
+                + number(ItemStack.parseOptional(MigrateContext.provider(), ours));
+    }
+
+    /** What 1.12.2 itself wrote, without a mark of the layer's: read as such once a mod of that version is hosted. Last, for the record stays. */
+    private static String unmarked() throws Exception {
+        String old = "{id:\"minecraft:cobblestone\",Count:5b,Damage:0s,tag:{own:7}}", without = number(parsed(old));
+        var meta = new com.google.gson.JsonObject();
+        for (String key : new String[] {"modernId", "name", "version"}) meta.addProperty(key, "example");
+        var add = org.kylebeep.legacyconnector.core.LegacyMods.class.getDeclaredMethod("add", org.kylebeep.legacyconnector.core.LegacyModRecord.class);
+        add.setAccessible(true);
+        add.invoke(null, new org.kylebeep.legacyconnector.core.LegacyModRecord("1.12.2", "example", "example.Main", null, null, meta));
+        ItemStack read = parsed(old);
+        return without + " hosted " + number(read) + " again " + number(ItemStack.parseOptional(MigrateContext.provider(), (CompoundTag) read.save(MigrateContext.provider())))
+                + " worn " + parsed("{id:\"minecraft:diamond_pickaxe\",Count:1b,Damage:12s}").getDamageValue()
+                + " today's " + number(parsed("{id:\"minecraft:cobblestone\",count:3,Count:9b,Damage:5s}"));
     }
 
     /** {@code new MerchantOffers(tag)} of a mod with offers it saved itself; the second price was written as none of air. */

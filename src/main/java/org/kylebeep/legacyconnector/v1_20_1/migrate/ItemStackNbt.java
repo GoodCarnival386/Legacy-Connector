@@ -437,7 +437,7 @@ public final class ItemStackNbt {
     }
 
     /** Beside {@code components}: per key of the written {@code tag} its {@link #fingerprint}. */
-    static final String WRITTEN = "legacyconnector:written";
+    public static final String WRITTEN = "legacyconnector:written";
 
     /** A value's hash that depends on which key holds what ({@code CompoundTag.hashCode} adds key^value, so two values swapped can give the same). */
     private static long fingerprint(Tag value) {

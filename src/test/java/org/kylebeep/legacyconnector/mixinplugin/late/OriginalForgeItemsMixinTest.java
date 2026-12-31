@@ -77,7 +77,9 @@ class OriginalForgeItemsMixinTest {
                 "round trips: 81 right",
                 "changed by a mod: right",
                 "not 1.12.2's: today's own 64/7, 1.20.1's own 64/7, 1.7.10's own 64/7, the original's own SHORT",
-                "name taken out of 1.7.10's tag: in the tag true, read 64/7 true true, read 64/7 false true")));
+                "name taken out of 1.7.10's tag: in the tag true, read 64/7 true true, read 64/7 false true",
+                "a present mod's own number: 1/0 and 2/0, in the layer's 5/7",
+                "unmarked 1.12.2 entries: 1/0 hosted 5/7 again 5/7 worn 12 today's 3/0")));
         assertEquals(String.join("\n", expected), run(dir, root));
     }
 
@@ -118,7 +120,9 @@ class OriginalForgeItemsMixinTest {
                 "round trips: wrong",
                 "changed by a mod: wrong",
                 "not 1.12.2's: today's own 64/7, 1.20.1's own 64/7, 1.7.10's own 64/7, the original's own SHORT",
-                "name taken out of 1.7.10's tag: in the tag true, read 64/7 true true, read 64/7 false true")));
+                "name taken out of 1.7.10's tag: in the tag true, read 64/7 true true, read 64/7 false true",
+                "a present mod's own number: 1/0 and 2/0, in the layer's 64/7",
+                "unmarked 1.12.2 entries: 1/0 hosted 1/0 again 1/0 worn 0 today's 3/0")));
         assertEquals(String.join("\n", expected), run(dir, Files.createDirectory(dir.resolve("game"))).replaceAll("(?m)^(round trips|changed by a mod): wrong.*$", "$1: wrong"));
     }
 
