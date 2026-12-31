@@ -257,6 +257,8 @@ public final class RenderContext {
         boolean noOwnNormal;
         /** Set while a quad of a draw the legacy code gave a normal is emitted (LegacyVertices). */
         boolean ownNormal;
+        /** Set while a quad is emitted whose normal the legacy code wrote into the raw buffer: as long as it is there, which GL lit by (LegacyVertices). */
+        boolean rawNormal;
         /** Set while RenderBlocks draws a standard block's faces (see {@link Capture#smooth}). */
         boolean armorLayering, cullBeforeArmor;
         /** Set while legacy code draws on a player ({@link RenderContext#setOverSkin}). */
@@ -3094,7 +3096,8 @@ public final class RenderContext {
                 else if (s.noOwnNormal) slot.lit(vc, oldLights(s), 0.0F, 0.0F, 1.0F);
                 else {
                     org.joml.Vector3f n = last.transformNormal(nx, ny, nz, new org.joml.Vector3f());
-                    slot.lit(vc, oldLights(s), n.x, n.y, n.z);
+                    if (s.rawNormal && !s.normalizeNormals) slot.put(vc, oldLights(s).brightness(n, (float) Math.sqrt(nx * nx + ny * ny + nz * nz)));
+                    else slot.lit(vc, oldLights(s), n.x, n.y, n.z);
                 }
             } else if (!s.lighting && gui(s) == null) {
                 // in a flat slot the full light comes from the front

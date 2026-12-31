@@ -20,8 +20,18 @@ public final class LegacyVertices {
      * current when the vertex was added (three signed bytes like 1.7.10's Tessellator, bit 24 set; 0 = none), atlas UV (1 when its UVs came
      * from an atlas icon while a block was captured, see {@link RenderContext#takeAtlasUv}). */
     public static final int STRIDE = 14;
-    /** A vertex's normal slot after the mod wrote the normal into the raw buffer itself. */
+    /** Set in a vertex's normal slot when the mod wrote the normal into the raw buffer itself; the three bytes it wrote are below it. */
     public static final int RAW_NORMAL = 0x2000000;
+
+    /** The normal slot of a vertex whose normal the mod wrote into the raw buffer. */
+    public static int rawNormal(int written) {
+        return RAW_NORMAL | written & 0xFFFFFF;
+    }
+
+    private static boolean hasRawNormal(double[] v) {
+        return v.length > 9 && ((int) v[9] & RAW_NORMAL) != 0;
+    }
+
     /** Index of the atlas-UV tag in a vertex array. */
     public static final int ATLAS_UV = 10;
     /** Index of the mark of a standard block's face (see {@link #standardFaces}) in a vertex array. */
@@ -785,7 +795,15 @@ public final class LegacyVertices {
         float fx = s.nx(), fy = s.ny(), fz = s.nz();
         boolean gui = RenderContext.gui(st) != null;
         float[] own = variedNormal(s, a, b, c);
-        if (!st.itemBrightness.isEmpty() && a.length > 9 && a[9] == RAW_NORMAL) {
+        if (!st.itemBrightness.isEmpty() && hasRawNormal(a) && st.oldLights != null) {
+            // the item set its lights in a slot, and they are followed there: what it wrote is lit by them as GL did it. Its lights are turned with it,
+            // so straight up, which stands for the full light below, is the side they leave dark (#293)
+            int p = (int) a[9];
+            fx = (byte) p / 127.0F;
+            fy = (byte) (p >> 8) / 127.0F;
+            fz = (byte) (p >> 16) / 127.0F;
+            st.rawNormal = true;
+        } else if (!st.itemBrightness.isEmpty() && hasRawNormal(a)) {
             // Such an item is lit evenly and fully (1.7.10 had its lights relative to the item there): as a block's top face here,
             // not each face by its own direction, which left the cover darker than its block (#293)
             fx = 0.0F;
@@ -820,7 +838,7 @@ public final class LegacyVertices {
         }
         st.flatGuiQuad = !s.hasNormal() && gui;
         // not the items lit as a block's top face above: they keep that normal
-        st.noOwnNormal = !s.hasNormal() && own == null && !(a.length > 9 && a[9] == RAW_NORMAL);
+        st.noOwnNormal = !s.hasNormal() && own == null && !hasRawNormal(a);
         st.ownNormal = s.hasNormal();
         try {
             RenderContext.quad(st, a, b, c, d, fx, fy, fz);
@@ -828,6 +846,7 @@ public final class LegacyVertices {
             st.flatGuiQuad = false;
             st.noOwnNormal = false;
             st.ownNormal = false;
+            st.rawNormal = false;
         }
     }
 }

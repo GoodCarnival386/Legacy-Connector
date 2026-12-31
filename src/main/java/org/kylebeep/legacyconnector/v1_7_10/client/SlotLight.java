@@ -49,6 +49,16 @@ public final class SlotLight {
             if (overflowing != null && overflowing.dot(x, y, z) > 0.999F * len) return SlotLight.brightness(a, b, litBy.x, litBy.y, litBy.z);
             return SlotLight.brightness(a, b, x / len, y / len, z / len);
         }
+
+        /**
+         * The brightness of a surface whose normal has this direction and, after GL_RESCALE_NORMAL took the scale out, this length: GL does not make it one
+         * long without GL_NORMALIZE, and a short normal takes less light.
+         */
+        float brightness(Vector3f direction, float length) {
+            float len = direction.length();
+            float k = len > 1.0E-6F ? length / len : 0.0F;
+            return SlotLight.brightness(a, b, direction.x * k, direction.y * k, direction.z * k);
+        }
     }
 
     /** The lights of slots from 1.0 to 1.14.4, and Beta 1.7.3's (GuiContainer and GuiIngame: {@code glRotatef(120, 1, 0, 0)} before RenderHelper's). */
