@@ -221,6 +221,21 @@ class CodeActions1710Test {
         assertEquals(0, listener.seen.size());
     }
 
+    /** 1.2.5 and older had no toss event: a listener of a newer mod cannot take what such a mod drops. */
+    @Test
+    void theDropsOfVersionsBeforeTheEventHaveNone() {
+        listener.cancel = true;
+        player.mcc125$dropItem(new ItemStack(Items.bone, 1));
+        player.mcc125$dropItem(new ItemStack(Items.bone, 1), true);
+        assertNull(player.mcc125$dropHeld(), "an empty hand");
+        modern.getInventory().setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BONE, 5));
+        assertNotNull(player.mcc125$dropHeld());
+        assertEquals(4, modern.getInventory().getItem(0).getCount());
+        assertEquals(0, listener.seen.size());
+        assertNull(player.mcc125$dropItem(), "1.3.2 has the event");
+        assertEquals(1, listener.seen.size());
+    }
+
     @Test
     void theHeldStackIsThrown() {
         assertNull(player.dropOneItem(false), "an empty hand");

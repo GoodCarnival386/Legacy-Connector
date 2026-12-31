@@ -8,8 +8,9 @@ import org.slf4j.LoggerFactory;
 /**
  * Spawn data of legacy hosts: the legacy class name for the fallback types (whose client-side host cannot know it
  * otherwise), then the payload of a legacy {@code IEntityAdditionalSpawnData}, length-prefixed so a mod that reads
- * a different amount than it wrote cannot corrupt the packet. The thrower of a projectile stands before that payload: FML's client called
- * {@code setThrower} before {@code readSpawnData}.
+ * a different amount than it wrote cannot corrupt the packet. The thrower of a projectile and the mod's data watcher values stand before that payload:
+ * FML's client called {@code setThrower}, then filled the watcher, then called {@code readSpawnData}. The values the modern entity holds itself (flags,
+ * health) are not among them: they arrive with its own data, right after the spawn.
  */
 final class LegacySpawnData {
     private LegacySpawnData() {}
@@ -36,6 +37,7 @@ final class LegacySpawnData {
         // the thrower; a mod's client-side onUpdate (a bow arrow that heals or removes its shooter) otherwise sees none.
         buf.writeVarInt(ownerId(legacy));
         IEntityAdditionalSpawnData data = LegacySpawnExtras.of(legacy);
+        buf.writeNbt(data == null ? null : watched(legacy));
         if (data != null) {
             var payload = org.kylebeep.legacyconnector.core.network.LegacyBuffers.buffer();
             try {
@@ -49,6 +51,15 @@ final class LegacySpawnData {
             payload.release();
         } else {
             buf.writeVarInt(0);
+        }
+    }
+
+    private static net.minecraft.nbt.CompoundTag watched(Entity legacy) {
+        try {
+            return legacy.mcc$dataWatcher().mcc$toTag();
+        } catch (RuntimeException | LinkageError e) {
+            LoggerFactory.getLogger("LegacyConnector/Entities").debug("no watched values of {}: {}", legacy.getClass().getName(), e.toString());
+            return null;
         }
     }
 
@@ -126,6 +137,12 @@ final class LegacySpawnData {
             applyOwner(legacy, host.mcc$self().level(), thrower);
         } catch (RuntimeException | LinkageError e) {
             LoggerFactory.getLogger("LegacyConnector/Entities").debug("owner of {} not applied: {}", host, e.toString());
+        }
+        var watched = buf.readNbt();
+        try {
+            if (legacy != null && watched != null) legacy.mcc$dataWatcher().mcc$fromTag(watched);
+        } catch (RuntimeException | LinkageError e) {
+            LoggerFactory.getLogger("LegacyConnector/Entities").debug("watched values of {} not applied: {}", host, e.toString());
         }
         int length = buf.readVarInt();
         var payload = buf.readBytes(length);

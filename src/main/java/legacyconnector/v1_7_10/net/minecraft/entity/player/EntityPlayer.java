@@ -602,7 +602,10 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
         else mcc$world().playSoundToNearExcept(this, name, volume, pitch);
     }
 
-    /** Throws the stack out, with the toss event; Forge's 1.7.10 did not look at {@code randomly}. */
+    /**
+     * Throws the stack out, with the toss event; Forge's 1.7.10 did not look at {@code randomly}. Up to 1.6.4 this name was the bare drop: the jars of those
+     * versions reach {@link #func_146097_a} instead (forward/1.6.4/bridge-methods.tsv), and come here with {@code dropPlayerItem}.
+     */
     public EntityItem dropPlayerItemWithRandomChoice(ItemStack stack, boolean randomly) {
         return legacyconnector.v1_7_10.net.minecraftforge.common.ForgeHooks.onPlayerTossEvent(this, stack, false);
     }
@@ -1294,9 +1297,17 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
         legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$set$timeUntilPortal(p, v);
     }
 
-    /** 1.2.5 {@code EntityPlayer.dropItem()} (Feather name; 1.3 called it {@code dropOneItem}): throws one item of the held stack and returns the dropped item entity. */
+    /** 1.3.2 {@code EntityPlayer.dropItem()} (Feather name; MCP {@code dropOneItem}): throws one item of the held stack, with the toss event, and returns the dropped item entity. */
     public legacyconnector.v1_7_10.net.minecraft.entity.item.EntityItem mcc125$dropItem() {
         return dropOneItem(false);
+    }
+
+    /** The same method of 1.2.5, which had no toss event (the loader's Pre13Drops): the item may still refuse. */
+    public legacyconnector.v1_7_10.net.minecraft.entity.item.EntityItem mcc125$dropHeld() {
+        var inventory = mcc$player().getInventory();
+        var held = inventory.getSelected();
+        if (held.isEmpty() || !held.onDroppedByPlayer(mcc$player())) return null;
+        return func_146097_a(ItemStack.mcc$wrap(inventory.removeFromSelected(false)), false, false);
     }
 
     /** 1.2.5 {@code EntityPlayer.pickUp(entity, count)}: plays the animation of {@code entity} flying into the player (1.3: {@code onItemPickup}). */
@@ -1357,14 +1368,14 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
         if (mcc$player() != null) mcc$player().refreshDimensions();
     }
 
-    /** 1.0 and 1.1 {@code dropPlayerItem}, which returned nothing. */
+    /** 1.0 and 1.1 {@code dropPlayerItem}, which returned nothing and had no toss event. */
     public void mcc125$dropItem(ItemStack stack) {
-        dropPlayerItemWithRandomChoice(stack, false);
+        func_146097_a(stack, false, false);
     }
 
-    /** 1.0 and 1.1 {@code dropPlayerItemWithRandomChoice}, which returned nothing. */
+    /** 1.0 and 1.1 {@code dropPlayerItemWithRandomChoice}, which returned nothing and had no toss event. */
     public void mcc125$dropItem(ItemStack stack, boolean randomly) {
-        dropPlayerItemWithRandomChoice(stack, randomly);
+        func_146097_a(stack, randomly, false);
     }
 
     /** 1.7.10's player keys, for a mod that saves a player itself; the layer's own save leaves them to the modern player. */
