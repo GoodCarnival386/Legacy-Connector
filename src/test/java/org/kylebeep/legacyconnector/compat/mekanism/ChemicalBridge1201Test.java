@@ -231,4 +231,25 @@ class ChemicalBridge1201Test {
         assertNull(KindViews.of(ChemicalKind.PIGMENT, all));
         assertNull(KindViews.combine(new KindHandler[4]));
     }
+
+    /** As the ore mods do it: a register of their own over the wrapper, a pair of slurries under the merged registry's name. */
+    private static class Slurries extends WrappedDeferredRegister<Chemical> {
+        Slurries() {
+            super("lctest", MekanismAPI.CHEMICAL_REGISTRY_NAME);
+        }
+
+        net.neoforged.neoforge.registries.DeferredHolder<Chemical, Chemical> add(String name) {
+            return internal.register(name, () -> new Chemical(ChemicalBuilder.dirtySlurry()));
+        }
+    }
+
+    @Test
+    void aRegisteredSlurryIsTheNativeHoldersOwn() {
+        var dirty = new Slurries().add("test_slurry");
+        var pair = new mekanism.common.registration.impl.SlurryRegistryObject<>(ChemicalCompat.deferred(dirty), ChemicalCompat.deferred(new Slurries().add("test_gas")));
+        assertEquals(ResourceLocation.fromNamespaceAndPath("lctest", "test_slurry"), pair.getId());
+        // looked up by their keys: the holders ask the game's registry of registries, which gets the library's one from an event no unit test fires
+        assertSame(slurry, MekanismAPI.CHEMICAL_REGISTRY.get(pair.getId()));
+        assertSame(gas, MekanismAPI.CHEMICAL_REGISTRY.get(pair.getCleanSlurry().getKey()));
+    }
 }

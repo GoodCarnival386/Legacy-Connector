@@ -169,6 +169,17 @@ class MekanismBridge1201Test implements Opcodes {
                         new InsnNode(POP), new InsnNode(RETURN))));
     }
 
+    /** A mod's slurry pair: its register extends the dropped wrapper, and the pair is made of the two registered objects. */
+    @Test
+    void aModsSlurryPairIsMadeOfTheNativeHolders() {
+        assertEquals(LAYER + "WrappedDeferredRegister", Mc1201Tables.load().classes.get("mekanism/common/registration/WrappedDeferredRegister"));
+        String pair = "mekanism/common/registration/impl/SlurryRegistryObject", h = "Lnet/neoforged/neoforge/registries/DeferredHolder;",
+                d = "Lmekanism/common/registration/impl/DeferredChemical;";
+        assertEquals(java.util.List.of("ChemicalCompat.deferred(" + h + ")" + d, "ChemicalCompat.deferred(" + h + ")" + d, "SlurryRegistryObject.<init>(" + d + d + ")V"),
+                calls(body(modClass("mod/P"), "()V", new org.objectweb.asm.tree.TypeInsnNode(NEW, pair), new InsnNode(DUP), new InsnNode(ACONST_NULL), new InsnNode(ACONST_NULL),
+                        new MethodInsnNode(INVOKESPECIAL, pair, "<init>", "(" + h + h + ")V", false), new InsnNode(POP), new InsnNode(RETURN))));
+    }
+
     @Test
     void theCapabilityFieldsAreTheLayers() {
         String cap = "Llegacyconnector/v1_20_1/net/minecraftforge/common/capabilities/Capability;";

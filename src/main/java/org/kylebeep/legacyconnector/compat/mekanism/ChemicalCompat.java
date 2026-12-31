@@ -37,6 +37,11 @@ public final class ChemicalCompat {
         return provider instanceof java.util.function.Supplier<?> s && !(provider instanceof IChemicalProvider) ? (Chemical) s.get() : ((IChemicalProvider) provider).getChemical();
     }
 
+    /** {@code new SlurryRegistryObject(dirty, clean)}: 10.7 wants its own holders of the two registered slurries. */
+    public static mekanism.common.registration.impl.DeferredChemical<Chemical> deferred(net.neoforged.neoforge.registries.DeferredHolder<Chemical, ? extends Chemical> registered) {
+        return new mekanism.common.registration.impl.DeferredChemical<>(registered.getKey());
+    }
+
     /** {@code new GasStack(GasStack, amount)}. */
     public static Chemical chemical(ChemicalStack stack) {
         return stack.isEmpty() ? MekanismAPI.EMPTY_CHEMICAL : stack.getChemical();

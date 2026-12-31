@@ -1068,3 +1068,4 @@ mekanism/api/chemical/merged/BoxedChemical	org/kylebeep/legacyconnector/compat/m
 mekanism/api/chemical/ChemicalTags	org/kylebeep/legacyconnector/compat/mekanism/ChemicalTags
 mekanism/common/registries/MekanismGases	mekanism/common/registries/MekanismChemicals
 mekanism/common/registration/impl/GasRegistryObject	mekanism/common/registration/impl/DeferredChemical
+mekanism/common/registration/WrappedDeferredRegister	org/kylebeep/legacyconnector/compat/mekanism/WrappedDeferredRegister
