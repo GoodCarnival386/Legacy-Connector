@@ -416,6 +416,24 @@ public class GuiIngame extends Gui {
         return GuiPlayerTabOverlay.mcc$INSTANCE;
     }
 
+    /** An incoming message the game shows itself: only the listeners mods added still have to hear of it. */
+    public void mcc$heard(legacyconnector.v1_12_2.net.minecraft.util.text.ChatType kind, legacyconnector.v1_12_2.net.minecraft.util.text.ITextComponent message) {
+        mcc$hearing = true;
+        try {
+            for (var listener : new java.util.ArrayList<>(chatListeners.get(kind))) listener.say(kind, message);
+        } finally {
+            mcc$hearing = false;
+        }
+    }
+
+    /** While mods' listeners hear a message the game shows itself: the game's own listeners, also as a mod's super class, show it no second time. */
+    public static boolean mcc$hearing;
+
+    public boolean mcc$hasListeners() {
+        for (var list : chatListeners.values()) if (!list.isEmpty()) return true;
+        return false;
+    }
+
     /** A chat message of the given kind: game info goes to the action bar, the rest to the chat. */
     public void addChatMessage(legacyconnector.v1_12_2.net.minecraft.util.text.ChatType chatTypeIn, legacyconnector.v1_12_2.net.minecraft.util.text.ITextComponent message) {
         if (message == null || hud() == null) return; // a mod chatting during init (before the HUD exists)

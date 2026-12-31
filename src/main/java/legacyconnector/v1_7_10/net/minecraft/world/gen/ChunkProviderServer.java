@@ -155,12 +155,57 @@ public class ChunkProviderServer implements IChunkProvider {
         return mcc$get$loadedChunks(this);
     }
 
+    /** The chunks a mod's own chunk storage gave, which the game knows nothing of. */
+    private final java.util.Map<Long, Chunk> mcc$ofLoader = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private boolean mcc$ownLoader() {
+        return currentChunkLoader != null && !currentChunkLoader.getClass().getName().startsWith("legacyconnector.");
+    }
+
+    /** 1.7.10's {@code safeLoadChunk}: from a mod's own storage; null when the storage is the game's or has none. */
+    private Chunk mcc$fromLoader(int x, int z) {
+        if (!mcc$ownLoader() || currentChunkLoader instanceof legacyconnector.v1_7_10.net.minecraft.world.chunk.storage.AnvilChunkLoader
+                || mcc$world != null && mcc$world.chunkExists(x, z)) return null;
+        long key = legacyconnector.v1_7_10.net.minecraft.world.ChunkCoordIntPair.chunkXZ2Int(x, z);
+        Chunk chunk = mcc$ofLoader.get(key);
+        if (chunk != null) return chunk;
+        try {
+            chunk = currentChunkLoader.loadChunk(mcc$world, x, z);
+            if (chunk == null) return null;
+            if (mcc$world != null) chunk.lastSaveTime = mcc$world.getTotalWorldTime();
+            if (mcc$generator != null) mcc$generator.recreateStructures(x, z);
+        } catch (Exception e) {
+            LOG.error("Couldn't load chunk", e);
+            return null;
+        }
+        mcc$ofLoader.put(key, chunk);
+        chunk.onChunkLoad();
+        return chunk;
+    }
+
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("LegacyConnector/1.7.10");
+
+    /** The game unloads its chunks itself; a mod's own storage has its tick here, and the generator its turn, as in 1.7.10. */
+    @Override
+    public boolean unloadQueuedChunks() {
+        if (!mcc$ownLoader() || mcc$world instanceof legacyconnector.v1_7_10.net.minecraft.world.WorldServer server
+                && legacyconnector.v1_7_10.net.minecraft.world.WorldServer.mcc$get$levelSaving(server)) return false;
+        currentChunkLoader.chunkTick();
+        return mcc$generator != null && mcc$generator != this && mcc$generator.unloadQueuedChunks();
+    }
+
+    @Override
+    public void saveExtraData() {
+        if (mcc$ownLoader()) currentChunkLoader.saveExtraData();
+    }
+
     /**
      * 1.7.10 had one table of chunks behind this question, {@code World.chunkExists} and every block read, so they agreed: a chunk whose terrain is made but
      * which the game has not finished reads as air and is not there. Only a mod that tidies what it keeps per chunk is told that the chunk stays in memory.
      */
     @Override
     public boolean chunkExists(int x, int z) {
+        if (mcc$ownLoader() && mcc$ofLoader.containsKey(legacyconnector.v1_7_10.net.minecraft.world.ChunkCoordIntPair.chunkXZ2Int(x, z))) return true;
         return mcc$world.chunkExists(x, z)
                 || org.kylebeep.legacyconnector.v1_7_10.dimension.LegacyChunkGenerator.generatedInMemory(mcc$world.mcc$levelObject(), x, z)
                 && org.kylebeep.legacyconnector.v1_7_10.bridge.ChunkRecords1710.askedByTheirKeeper();
@@ -168,6 +213,8 @@ public class ChunkProviderServer implements IChunkProvider {
 
     @Override
     public Chunk provideChunk(int x, int z) {
+        Chunk own = mcc$fromLoader(x, z);
+        if (own != null) return own;
         Chunk chunk = mcc$world.mcc$chunkOrNull(x, z);
         // 1.7.10's provideChunk never answered null: an unavailable chunk was the empty chunk (Mystcraft's generator dereferences it)
         return chunk != null ? chunk : new legacyconnector.v1_7_10.net.minecraft.world.chunk.EmptyChunk(mcc$world, x, z);

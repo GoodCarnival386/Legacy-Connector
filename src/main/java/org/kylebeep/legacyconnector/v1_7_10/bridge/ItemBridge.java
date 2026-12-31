@@ -2414,6 +2414,12 @@ public final class ItemBridge {
         return known != null ? known : fromBlockLocked(block);
     }
 
+    /** An item of today that has a block's name and places another one. */
+    private static boolean placesAnother(Item item, Block block) {
+        return block.mcc$vanilla.legacyId() < 0 && block.mcc$vanilla.modern() instanceof net.minecraft.world.level.block.Block own
+                && item.mcc$vanilla != null && item.mcc$vanilla.modern() instanceof net.minecraft.world.item.BlockItem placing && placing.getBlock() != own;
+    }
+
     private static synchronized Item fromBlockLocked(Block block) {
         Item i = BLOCK_ITEMS.get(block);
         if (i != null) return i;
@@ -2423,7 +2429,7 @@ public final class ItemBridge {
         }
         String name = block.mcc$vanilla.legacyName();
         Item existing = BY_NAME.get(name);
-        if (existing instanceof ItemBlock) {
+        if (existing instanceof ItemBlock && !placesAnother(existing, block)) {
             BLOCK_ITEMS.put(block, existing);
             return existing;
         }

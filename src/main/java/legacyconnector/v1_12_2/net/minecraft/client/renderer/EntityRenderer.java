@@ -293,6 +293,26 @@ public class EntityRenderer implements legacyconnector.v1_12_2.net.minecraft.cli
         if (org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.get(renderer, game, "darkenWorldAmountO") instanceof Float before) bossColorModifierPrev = before;
     }
 
+    private final legacyconnector.v1_12_2.net.minecraft.util.MouseFilter mouseFilterXAxis = new legacyconnector.v1_12_2.net.minecraft.util.MouseFilter();
+    private final legacyconnector.v1_12_2.net.minecraft.util.MouseFilter mouseFilterYAxis = new legacyconnector.v1_12_2.net.minecraft.util.MouseFilter();
+
+    /** The cinematic camera's part of {@code updateRenderer}: what mods added to {@code smoothCamYaw} and {@code smoothCamPitch}, eased into the filtered turn they read. */
+    public void mcc$smooth(boolean smoothCamera, float sensitivity) {
+        if (!smoothCamera) {
+            smoothCamFilterX = 0.0F;
+            smoothCamFilterY = 0.0F;
+            mouseFilterXAxis.reset();
+            mouseFilterYAxis.reset();
+            return;
+        }
+        float f = sensitivity * 0.6F + 0.2F, factor = 0.05F * (f * f * f * 8.0F);
+        smoothCamFilterX = mouseFilterXAxis.smooth(smoothCamYaw, factor);
+        smoothCamFilterY = mouseFilterYAxis.smooth(smoothCamPitch, factor);
+        smoothCamPartialTicks = 0.0F;
+        smoothCamYaw = 0.0F;
+        smoothCamPitch = 0.0F;
+    }
+
     public void updateCameraAndRender(float partialTicks, long nanoTime) {
     }
 
@@ -413,13 +433,7 @@ public class EntityRenderer implements legacyconnector.v1_12_2.net.minecraft.cli
      * Under the game's own projection the camera is in the game's model-view already, and nothing is done.
      */
     private void orientCamera(float partialTicks) {
-        // the render context empties the game's model-view while a legacy projection is in force
-        if (!com.mojang.blaze3d.systems.RenderSystem.isOnRenderThread()
-                || !com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix().equals(new org.joml.Matrix4f(), 1.0E-6F)) return;
-        var camera = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera();
-        GlStateManager.rotate(camera.getRoll(), 0.0F, 0.0F, 1.0F);
-        GlStateManager.rotate(camera.getXRot(), 1.0F, 0.0F, 0.0F);
-        GlStateManager.rotate(camera.getYRot() + 180.0F, 0.0F, 1.0F, 0.0F);
+        org.kylebeep.legacyconnector.v1_7_10.client.CameraTurn.apply();
     }
 
     private static boolean mcc$inHand;

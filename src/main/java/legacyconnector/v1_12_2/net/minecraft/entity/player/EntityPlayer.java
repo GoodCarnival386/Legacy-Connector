@@ -399,7 +399,7 @@ public abstract class EntityPlayer extends EntityLivingBase {
     }
 
     public boolean canUseCommandBlock() {
-        return mcc$player().canUseGameMasterBlocks();
+        return PlayerCapabilities.mcc$get$isCreativeMode(mcc$get$capabilities(this)) && canUseCommand(2, "");
     }
 
     @Override
@@ -499,6 +499,7 @@ public abstract class EntityPlayer extends EntityLivingBase {
 
     /** Throws one item of the held stack, or all of it, with the toss event; null with an empty hand, when the item refuses or when a mod cancels it. */
     public EntityItem dropItem(boolean dropAll) {
+        if (org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodSitesClicks.dropRefused(this, dropAll)) return null;
         var p = mcc$player();
         var held = p.getInventory().getSelected();
         if (held.isEmpty() || !held.onDroppedByPlayer(p)) return null;
@@ -658,7 +659,7 @@ public abstract class EntityPlayer extends EntityLivingBase {
 
     public legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult interactOn(Entity entity, legacyconnector.v1_12_2.net.minecraft.util.EnumHand hand) {
         if (entity == null || entity.mcc$target() == null) return legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.PASS;
-        var r = mcc$player().interactOn(entity.mcc$target(), mcc$hand(hand));
+        var r = org.kylebeep.legacyconnector.core.PlayerCalls.Asked.clicking(entity.mcc$target(), () -> mcc$player().interactOn(entity.mcc$target(), mcc$hand(hand)));
         return r.consumesAction() ? legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.SUCCESS
                 : r == net.minecraft.world.InteractionResult.FAIL ? legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.FAIL
                 : legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.PASS;
@@ -837,7 +838,7 @@ public abstract class EntityPlayer extends EntityLivingBase {
     /** Opens the sign editor for a sign of the game (front text). */
     public void openEditSign(legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntitySign sign) {
         var modern = sign == null ? null : sign.mcc$modern();
-        if (modern != null) mcc$player().openTextEdit(modern, true);
+        if (modern != null) mcc$own(org.kylebeep.legacyconnector.core.PlayerCalls.Asked.SIGN, () -> mcc$player().openTextEdit(modern, true));
     }
 
     // ------------------------------------------------------------------ containers, GUIs and statistics (area E, 1.12.2)
@@ -986,17 +987,25 @@ public abstract class EntityPlayer extends EntityLivingBase {
         }
     }
 
+    /** The body of one of these methods, which a mod's override may have called as its super: the game does not ask the override again. */
+    final void mcc$own(String what, Runnable body) {
+        org.kylebeep.legacyconnector.core.PlayerCalls.Asked.own(mcc$player(), what, () -> {
+            body.run();
+            return null;
+        });
+    }
+
     /** Opens a chest-like GUI on an inventory (server side; the client is told to show it). */
     public void displayGUIChest(legacyconnector.v1_12_2.net.minecraft.inventory.IInventory inventory) {
-        org.kylebeep.legacyconnector.v1_12_2.entity.PlayerGuis1122.displayGUIChest(this, inventory);
+        mcc$own(org.kylebeep.legacyconnector.core.PlayerCalls.Asked.WINDOW, () -> org.kylebeep.legacyconnector.v1_12_2.entity.PlayerGuis1122.displayGUIChest(this, inventory));
     }
 
     public void displayGui(legacyconnector.v1_12_2.net.minecraft.world.IInteractionObject guiOwner) {
-        org.kylebeep.legacyconnector.v1_12_2.entity.PlayerGuis1122.displayGui(this, guiOwner);
+        mcc$own(org.kylebeep.legacyconnector.core.PlayerCalls.Asked.WINDOW, () -> org.kylebeep.legacyconnector.v1_12_2.entity.PlayerGuis1122.displayGui(this, guiOwner));
     }
 
     public void displayVillagerTradeGui(legacyconnector.v1_12_2.net.minecraft.entity.IMerchant merchant) {
-        org.kylebeep.legacyconnector.v1_12_2.entity.PlayerGuis1122.displayVillagerTradeGui(this, merchant);
+        mcc$own(org.kylebeep.legacyconnector.core.PlayerCalls.Asked.WINDOW, () -> org.kylebeep.legacyconnector.v1_12_2.entity.PlayerGuis1122.displayVillagerTradeGui(this, merchant));
     }
 
     /** Phantom: the ender chest inventory ({@link #getInventoryEnderChest}). */
@@ -1217,7 +1226,7 @@ public abstract class EntityPlayer extends EntityLivingBase {
     public void displayGuiCommandBlock(legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityCommandBlock commandBlock) {
         var p = mcc$player();
         var be = commandBlock == null ? null : commandBlock.mcc$commandBlock();
-        if (p != null && be != null) p.openCommandBlock(be);
+        if (p != null && be != null) mcc$own(org.kylebeep.legacyconnector.core.PlayerCalls.Asked.COMMAND_BLOCK, () -> p.openCommandBlock(be));
     }
 
     /** Opens the screen of a command block minecart, on the client whose player this is; the game's screen edits only the game's own carts. */

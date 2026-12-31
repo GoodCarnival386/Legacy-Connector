@@ -1382,7 +1382,7 @@ public abstract class EntityLivingBase extends Entity {
     @Override
     public boolean isEntityAlive() {
         var l = mcc$living();
-        return l != null ? l.isAlive() : super.isEntityAlive();
+        return l != null ? !(l instanceof net.minecraft.world.entity.player.Player && mcc$get$isDead(this)) && l.isAlive() : super.isEntityAlive();
     }
 
     public boolean canBreatheUnderwater() {
@@ -2024,7 +2024,21 @@ public abstract class EntityLivingBase extends Entity {
         var l = mcc$living();
         if (l == null || effect == null) return;
         var modern = effect.mcc$toModern();
-        if (modern != null) l.addEffect(modern);
+        if (modern != null && (mcc$hosted() || mcc$takes(effect))) l.addEffect(modern);
+    }
+
+    /** {@link #isPotionApplicable} is being asked for an effect the game is about to add. */
+    private boolean mcc$adding;
+
+    /** A mod's own class behind one of the game's entities (a machine's player) may refuse the effect; a host asks its mob by itself. */
+    private boolean mcc$takes(PotionEffect effect) {
+        if (!org.kylebeep.legacyconnector.v1_12_2.entity.Hosts1122.overrides(getClass(), "isPotionApplicable", PotionEffect.class)) return true;
+        mcc$adding = true;
+        try {
+            return isPotionApplicable(effect);
+        } finally {
+            mcc$adding = false;
+        }
     }
 
     public boolean isPotionActive(Potion potion) {
@@ -2092,6 +2106,7 @@ public abstract class EntityLivingBase extends Entity {
 
     public boolean isPotionApplicable(PotionEffect effect) {
         if (effect == null) return false;
+        if (mcc$adding) return true; // the game asks, and posts the event, when the effect is added
         var l = mcc$living();
         if (l != null && !mcc$hosted()) {
             var modern = effect.mcc$toModern();

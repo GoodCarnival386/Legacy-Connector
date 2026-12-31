@@ -79,6 +79,15 @@ public class LegacyMenu extends AbstractContainerMenu {
     private boolean inClick;
 
     /** 1.7.10's click mode of a modern click type. */
+    public static int mcc$mode(ClickType type) {
+        return legacyMode(type);
+    }
+
+    /** Whether a click runs in it now. */
+    public boolean mcc$clicking() {
+        return inClick;
+    }
+
     private static int legacyMode(ClickType type) {
         return switch (type) {
             case PICKUP -> 0;
