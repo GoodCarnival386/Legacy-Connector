@@ -16,6 +16,20 @@ class SplashColours1122Test {
         return field.get(null);
     }
 
+    /** An editor of another age wrote a name in Latin-1: the player's settings stay. */
+    @Test
+    void aFileThatIsNoUtf8IsRead(@TempDir Path dir) throws Exception {
+        Path file = dir.resolve("splash.properties");
+        Files.write(file, "# Ren\u00e9\nbackground=0x203048\n".getBytes(java.nio.charset.StandardCharsets.ISO_8859_1));
+        try {
+            SplashProgress.mcc$read(file);
+            assertEquals(0x203048, field("backgroundColor"));
+            assertTrue(Files.readString(file).contains("background=0x203048"));
+        } finally {
+            SplashProgress.mcc$read(dir.resolve("other").resolve("splash.properties"));
+        }
+    }
+
     @Test
     void theFileIsReadAndCompleted(@TempDir Path dir) throws Exception {
         Path file = dir.resolve("config").resolve("splash.properties");

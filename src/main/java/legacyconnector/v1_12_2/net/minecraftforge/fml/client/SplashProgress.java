@@ -62,7 +62,8 @@ public class SplashProgress {
 
     static void mcc$read(java.nio.file.Path file) {
         config = new java.util.Properties();
-        try (var in = java.nio.file.Files.newBufferedReader(file)) {
+        // a byte that is no UTF-8 is a strange letter, as it was for FML's reader, and no reason to lose the file
+        try (var in = new java.io.InputStreamReader(java.nio.file.Files.newInputStream(file), java.nio.charset.StandardCharsets.UTF_8)) {
             config.load(in);
         } catch (java.io.IOException | IllegalArgumentException e) {
             // none yet: it is written below

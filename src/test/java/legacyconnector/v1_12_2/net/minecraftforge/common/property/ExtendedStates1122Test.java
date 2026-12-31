@@ -65,6 +65,14 @@ class ExtendedStates1122Test {
     }
 
     @Test
+    void theUnlistedPropertiesKeepTheirOrder() {
+        IExtendedBlockState plain = (IExtendedBlockState) new Own().getDefaultState();
+        var order = java.util.List.copyOf(plain.getUnlistedNames());
+        assertEquals(order, java.util.List.copyOf(plain.withProperty(COUNT, 5).getUnlistedNames()));
+        assertEquals(order, java.util.List.copyOf(plain.withProperty(WET, true).withProperty(COUNT, 5).getUnlistedNames()));
+    }
+
+    @Test
     void aListedValueChangesBoth() {
         Block block = new Own();
         IBlockState plain = block.getDefaultState();

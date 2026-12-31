@@ -80,12 +80,16 @@ public class ExtendedBlockState extends BlockStateContainer {
             boolean clean = value == null;
             ImmutableMap.Builder<IUnlistedProperty<?>, Optional<?>> next = ImmutableMap.builder();
             for (Map.Entry<IUnlistedProperty<?>, Optional<?>> entry : unlistedProperties.entrySet()) {
-                if (entry.getKey().equals(property)) continue;
+                if (entry.getKey().equals(property)) { // at its place
+                    next.put(property, Optional.ofNullable(value));
+                    continue;
+                }
                 next.put(entry);
                 if (entry.getValue().isPresent()) clean = false;
             }
             if (clean && cleanState instanceof IExtendedBlockState extended) return extended;
-            return with(this, next.put(property, Optional.ofNullable(value)).build(), cleanState);
+            if (old == null) next.put(property, Optional.ofNullable(value));
+            return with(this, next.build(), cleanState);
         }
 
         @Override
