@@ -51,8 +51,8 @@ class LookingAroundTest {
         var players = Allocated.of(net.minecraft.server.dedicated.DedicatedPlayerList.class);
         Allocated.set(players, net.minecraft.server.players.PlayerList.class, "players", new ArrayList<>());
         Allocated.set(level.getServer(), net.minecraft.server.MinecraftServer.class, "playerList", players);
-        // a broken block asks the running server for the enchantments of the tool
-        Allocated.set(level.getServer(), net.minecraft.server.MinecraftServer.class, "registries", net.minecraft.server.RegistryLayer.createRegistryAccess());
+        // a broken block asks the running server for the enchantments of the tool (no layers: RegistryLayer would freeze the registries other tests have open)
+        Allocated.set(level.getServer(), net.minecraft.server.MinecraftServer.class, "registries", new net.minecraft.core.LayeredRegistryAccess<net.minecraft.server.RegistryLayer>(java.util.List.of()));
         running(level.getServer());
     }
 
