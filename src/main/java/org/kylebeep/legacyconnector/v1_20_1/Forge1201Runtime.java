@@ -201,6 +201,9 @@ public final class Forge1201Runtime {
         modBus.addListener(org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyLibChannel::registerAll);
         // after the channels: the login wrapper exists only when a channel has login payloads
         modBus.addListener(legacyconnector.v1_20_1.net.minecraftforge.network.LoginExchange::register);
+        // the mods and channels of the other side, told before the login payloads as in Forge's handshake
+        modBus.addListener(legacyconnector.v1_20_1.net.minecraftforge.network.ConnectionExchange::register);
+        modBus.addListener(legacyconnector.v1_20_1.net.minecraftforge.network.ConnectionExchange::registerTask);
         // raw custom payloads on channels no 1.20.1 channel object owns; the login payloads of legacy channels (configuration phase)
         modBus.addListener(org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyRawPayload::register);
         modBus.addListener(legacyconnector.v1_20_1.net.minecraftforge.network.LoginExchange::registerTask);

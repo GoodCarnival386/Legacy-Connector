@@ -1044,7 +1044,47 @@ public final class ForgeApi1201 {
             holder = registerLate(register, id, entry, late);
         }
         org.kylebeep.legacyconnector.v1_20_1.migrate.DataDrivenEntries1201.record(register.getRegistryKey(), id, entry);
-        return holder.getClass() == DeferredHolder.class ? new EarlyHolder1201(holder.getKey(), entry) : holder;
+        if (holder.getClass() == DeferredHolder.class) {
+            EarlyHolder1201 early = new EarlyHolder1201(holder.getKey(), entry);
+            listed(register, holder, early);
+            return early;
+        }
+        listed(register, holder, holder);
+        return holder;
+    }
+
+    private static final class RegisterEntries {
+        static final java.lang.reflect.Field FIELD = field();
+
+        private static java.lang.reflect.Field field() {
+            try {
+                java.lang.reflect.Field f = DeferredRegister.class.getDeclaredField("entries");
+                f.setAccessible(true);
+                return f;
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Registry").warn("Legacy Connector: DeferredRegister.getEntries() holds other holder objects than register() returned", e);
+                return null;
+            }
+        }
+    }
+
+    /**
+     * {@code register.getEntries()} holds the very object {@code register(name, supplier)} returned, as Forge 1.20.1's did: a mod filters its creative tab
+     * with {@code entry != ITEM}. {@code made} is the holder NeoForge's register filed; the entry keeps its place in the order when it is the last one.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static void listed(DeferredRegister register, DeferredHolder made, DeferredHolder returned) {
+        if (RegisterEntries.FIELD == null) return;
+        try {
+            java.util.Map entries = (java.util.Map) RegisterEntries.FIELD.get(register);
+            Supplier supplier = (Supplier) entries.get(made);
+            if (made == returned && supplier != null) return;
+            entries.remove(made);
+            // an entry that came after the registry event has gone out was put into the registry already
+            entries.put(returned, supplier != null ? supplier : (Supplier) returned::get);
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /**
@@ -1096,7 +1136,7 @@ public final class ForgeApi1201 {
      * the id is listed in the problems report ({@code stand_in}). Other
      * registries rethrow: no neutral stand-in exists for them.
      */
-    static Object standIn(net.minecraft.resources.ResourceKey<?> registry, String id, Throwable why) {
+    public static Object standIn(net.minecraft.resources.ResourceKey<?> registry, String id, Throwable why) {
         Object stub = null;
         if (registry.equals(net.minecraft.core.registries.Registries.BLOCK)) {
             stub = new net.minecraft.world.level.block.Block(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of());
@@ -1634,8 +1674,28 @@ public final class ForgeApi1201 {
         return (legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.Event$Result) RESULTS.get(event);
     }
 
+    /** Forge 1.20.1's events with {@code @HasResult}, under the names their counterparts have here (NeoForge's, or the layer's own of the old name). */
+    private static final java.util.Set<String> WITH_RESULT = java.util.Set.of(
+            "RenderNameTagEvent", "ScreenEvent$MouseButtonPressed$Post", "ScreenEvent$MouseButtonReleased$Post", "EntityMobGriefingEvent",
+            "SpawnClusterSizeEvent", "MobEffectEvent$Applicable", "MobDespawnEvent", "MobSpawnEvent$AllowDespawn", "MobSpawnEvent$PositionCheck",
+            "MobSpawnEvent$SpawnPlacementCheck", "ZombieEvent$SummonAidEvent", "BonemealEvent", "CriticalHitEvent", "EntityItemPickupEvent",
+            "FillBucketEvent", "PlayerSpawnPhantomsEvent", "SleepingLocationCheckEvent", "SleepingTimeCheckEvent", "CreateFluidSourceEvent",
+            "CropGrowEvent$Pre", "BlockGrowFeatureEvent", "SaplingGrowTreeEvent");
+
+    /**
+     * Forge's {@code Event.hasResult()}: whether the event's class or one above it has {@code @HasResult}. NeoForge's events no longer say so, hence the
+     * list; a mod's own say it themselves, and so do those the layer posts for an older version.
+     */
     public static boolean eventHasResult(Object event) {
-        return true;
+        for (Class<?> c = event.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
+            String name = c.getName();
+            if (!name.startsWith("net.neoforged.") && !name.startsWith("legacyconnector.v1_20_1.net.minecraftforge.")) {
+                if (c.isAnnotationPresent(legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.Event$HasResult.class)) return true;
+                continue;
+            }
+            if (WITH_RESULT.contains(name.substring(name.lastIndexOf('.') + 1))) return true;
+        }
+        return false;
     }
 
     public static boolean eventIsCancelable(Object event) {

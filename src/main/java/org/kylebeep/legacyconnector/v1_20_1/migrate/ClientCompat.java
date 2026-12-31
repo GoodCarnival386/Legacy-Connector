@@ -14,7 +14,7 @@ public final class ClientCompat {
      */
     public static void registerItemColor(net.minecraft.client.color.item.ItemColors colors, net.minecraft.client.color.item.ItemColor handler,
                                          net.minecraft.world.level.ItemLike... items) {
-        colors.register(handler == null ? null : (stack, tint) -> handler.getColor(stack, tint) | 0xFF000000, items);
+        colors.register(ClientItemTints1201.opaque(handler), items);
     }
 
     public static void registerItemColor(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Item event,
@@ -59,8 +59,13 @@ public final class ClientCompat {
     }
 
     /** {@code ItemColors.itemColors} as Forge 1.20.1 had it, keyed by the item's delegate (see {@link #blockColorsByHolder}). */
-    @SuppressWarnings("unchecked")
     public static java.util.Map<Object, net.minecraft.client.color.item.ItemColor> itemColorsByHolder(net.minecraft.client.color.item.ItemColors colors) {
+        return new HolderKeyedMap<>(ClientItemTints1201.asWritten(itemColors(colors)), net.minecraft.world.item.Item::builtInRegistryHolder);
+    }
+
+    /** The game's own map. */
+    @SuppressWarnings("unchecked")
+    static java.util.Map<net.minecraft.world.item.Item, net.minecraft.client.color.item.ItemColor> itemColors(net.minecraft.client.color.item.ItemColors colors) {
         try {
             java.lang.reflect.Field f = itemColorsField;
             if (f == null) {
@@ -68,8 +73,7 @@ public final class ClientCompat {
                 f.setAccessible(true);
                 itemColorsField = f;
             }
-            return new HolderKeyedMap<>((java.util.Map<net.minecraft.world.item.Item, net.minecraft.client.color.item.ItemColor>) f.get(colors),
-                    net.minecraft.world.item.Item::builtInRegistryHolder);
+            return (java.util.Map<net.minecraft.world.item.Item, net.minecraft.client.color.item.ItemColor>) f.get(colors);
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("ItemColors.itemColors", e);
         }
@@ -84,6 +88,17 @@ public final class ClientCompat {
         var texture = new net.minecraft.client.renderer.texture.HttpTexture(null, "a legacy mod's skin image",
                 net.minecraft.resources.ResourceLocation.withDefaultNamespace("missingno"), true, null);
         return ((org.kylebeep.legacyconnector.mixin.HttpTextureLegacySkinAccess) texture).legacyconnector$processLegacySkin(image);
+    }
+
+    /**
+     * 1.20.1's {@code PoseStack.scale} with unequal factors also multiplied the normal matrix by the cube root of their product; 1.21.1 only divides by them
+     * and normalises in its own vertex code. A mod that transforms normals with {@code pose.normal()} itself got them short by that root: dimmed.
+     */
+    public static void scale(PoseStack stack, float x, float y, float z) {
+        stack.scale(x, y, z);
+        if (Math.abs(x) == Math.abs(y) && Math.abs(y) == Math.abs(z)) return; // equal sizes: 1.21.1 keeps the length (1.20.1 too, unless one was negative)
+        float root = (float) Math.cbrt(Math.abs(x * y * z)); // of the size: 1.20.1's figure for a negative product was garbage that clamped
+        if (root > 0.0F && Float.isFinite(root)) stack.last().normal().scale(root);
     }
 
     /** {@code Minecraft.getFrameTime()}: the partial tick of this frame. */
@@ -266,27 +281,95 @@ public final class ClientCompat {
         return s;
     }
 
+    /** A pose stack class that answers {@code mulPose(Matrix4f)} itself: a mod's override of {@code mulPoseMatrix} has that name now ({@code mc-overrides.tsv}). */
+    private static final ClassValue<Boolean> OWN_MATRIX = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            try {
+                return type.getMethod("mulPose", Matrix4f.class).getDeclaringClass() != PoseStack.class;
+            } catch (NoSuchMethodException | LinkageError e) {
+                return false;
+            }
+        }
+    };
+
+    /**
+     * 1.20.1 {@code PoseStack.mulPoseMatrix(matrix)}, answered by the stack itself where it is a mod's own or the view of the model view stack; else
+     * {@link #superMulPoseMatrix}.
+     */
+    public static void mulPoseMatrix(PoseStack stack, Matrix4f matrix) {
+        if (stack instanceof ModelViewStack view) view.mulPoseMatrix(matrix);
+        else if (stack.getClass() != PoseStack.class && OWN_MATRIX.get(stack.getClass())) stack.mulPose(matrix);
+        else superMulPoseMatrix(stack, matrix);
+    }
+
+    /**
+     * What the call did, also as {@code super.mulPoseMatrix(matrix)} in a mod's own pose stack. 1.20.1 multiplied the pose and left the normal matrix alone.
+     * 1.21.1's {@code mulPose(Matrix4f)} rebuilds it, and for a scaling one over 30 the normals of a mod that multiplies {@code pose.normal()} itself came
+     * out a thirtieth long: unlit. The new direction stays (the 1.21.1 inventory lights are mirrored to match it): what the matrix turns and mirrors is put
+     * on the normal matrix there was, its sizes are not. A size for each axis, so unequal ones count too; a matrix that turns first and then scales
+     * unequally keeps the length along the axes only. A flattening one has no direction to give and leaves the normals alone.
+     */
+    public static void superMulPoseMatrix(PoseStack stack, Matrix4f matrix) {
+        org.joml.Matrix3f before = new org.joml.Matrix3f(stack.last().normal());
+        if (stack.getClass() == PoseStack.class) stack.mulPose(matrix); // the game's own, which also notes that normals want measuring
+        else stack.last().pose().mul(matrix);
+        org.joml.Matrix3f turn = new org.joml.Matrix3f(matrix).invert().transpose();
+        org.joml.Vector3f column = new org.joml.Vector3f();
+        float x = turn.getColumn(0, column).length();
+        float y = turn.getColumn(1, column).length();
+        float z = turn.getColumn(2, column).length();
+        boolean usable = x > 0.0F && y > 0.0F && z > 0.0F && Float.isFinite(x) && Float.isFinite(y) && Float.isFinite(z);
+        stack.last().normal().set(usable ? before.mul(turn.scale(1.0F / x, 1.0F / y, 1.0F / z)) : before);
+    }
+
+    /** Before {@code RenderSystem.applyModelViewMatrix()} takes the matrix: what mods changed in {@code getModelViewStack().last().pose()} counts, as it did. */
+    public static void settleModelView() {
+        ModelViewStack s = modelView;
+        if (s != null) s.settle();
+    }
+
     private static final class ModelViewStack extends PoseStack {
         private final org.joml.Matrix4fStack target;
-        private int depth;
+        /** The top as the target knows it, and those of the levels below. */
+        private final Matrix4f seen = new Matrix4f();
+        private final java.util.ArrayDeque<Matrix4f> below = new java.util.ArrayDeque<>();
 
         ModelViewStack(org.joml.Matrix4fStack target) {
             this.target = target;
         }
 
+        /**
+         * Brings what a mod did to {@code last().pose()} itself into the target. The target is changed by the difference: it also holds what the game put there
+         * (the camera of the level, the depth of a screen), which this stack does not know.
+         */
+        void settle() {
+            Matrix4f top = last().pose();
+            if (top.equals(seen)) return;
+            Matrix4f change = new Matrix4f(seen).invert();
+            if (change.isFinite()) target.mul(change.mul(top));
+            else target.set(top);
+            seen.set(top);
+        }
+
+        private void moved() {
+            seen.set(last().pose());
+        }
+
         @Override
         public void pushPose() {
+            settle();
             super.pushPose();
             target.pushMatrix();
-            depth++;
+            below.push(new Matrix4f(seen));
         }
 
         @Override
         public void popPose() {
-            if (depth <= 0) return;
-            depth--;
+            if (below.isEmpty()) return;
             super.popPose();
             target.popMatrix();
+            seen.set(below.pop());
         }
 
         @Override
@@ -298,38 +381,57 @@ public final class ClientCompat {
 
         @Override
         public void translate(float x, float y, float z) {
+            settle();
             super.translate(x, y, z);
             target.translate(x, y, z);
+            moved();
         }
 
         @Override
         public void scale(float x, float y, float z) {
+            settle();
             super.scale(x, y, z);
             target.scale(x, y, z);
+            moved();
         }
 
         @Override
         public void mulPose(org.joml.Quaternionf q) {
+            settle();
             super.mulPose(q);
             target.rotate(q);
+            moved();
         }
 
         @Override
         public void mulPose(Matrix4f m) {
+            settle();
             super.mulPose(m);
             target.mul(m);
+            moved();
+        }
+
+        void mulPoseMatrix(Matrix4f m) {
+            settle();
+            superMulPoseMatrix(this, m);
+            target.mul(m);
+            moved();
         }
 
         @Override
         public void rotateAround(org.joml.Quaternionf q, float x, float y, float z) {
+            settle();
             super.rotateAround(q, x, y, z);
             target.rotateAround(q, x, y, z);
+            moved();
         }
 
         @Override
         public void setIdentity() {
+            settle();
             super.setIdentity();
             target.identity();
+            moved();
         }
     }
 

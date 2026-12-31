@@ -230,42 +230,34 @@ public final class RoundCompat {
 
     // ------------------------------------------------------------------ ingredients (1.21.1: Ingredient is final, NBT ingredients are data component ingredients)
 
-    /** {@code StrictNBTIngredient.of(ItemStack)}: the item and all of its data (the NBT of 1.20.1 is the custom data component here). */
+    /** {@code StrictNBTIngredient.of(ItemStack)}: the item and all of its data ({@link StrictNbtIngredient1201}). */
     public static net.minecraft.world.item.crafting.Ingredient strictIngredient(ItemStack stack) {
-        // the stack's own components (what Forge's tag was), not the item's defaults: the ingredient rebuilds its stack from the item plus these, so it
-        // matches the same stacks, and an item default no codec writes (max_damage 0) stays out of the recipe JSON
-        net.minecraft.core.component.DataComponentMap.Builder own = net.minecraft.core.component.DataComponentMap.builder();
-        for (var e : stack.getComponentsPatch().entrySet()) {
-            if (e.getValue().isPresent()) own.set((net.minecraft.core.component.DataComponentType<Object>) e.getKey(), e.getValue().get());
-        }
-        return net.neoforged.neoforge.common.crafting.DataComponentIngredient.of(true, own.build(), stack.getItem());
+        return new StrictNbtIngredient1201(stack).toVanilla();
     }
 
     /** Argument producer for {@code super(stack)} in a subclass of the strict NBT ingredient: the custom part of {@link #strictIngredient}. */
     public static net.neoforged.neoforge.common.crafting.ICustomIngredient strictCustom(ItemStack stack) {
-        return strictIngredient(stack).getCustomIngredient();
+        return new StrictNbtIngredient1201(stack);
     }
 
     /** {@code PartialNBTIngredient.of(Item, CompoundTag)}: the item whose NBT contains the given tag. */
     public static net.minecraft.world.item.crafting.Ingredient partialIngredient(net.minecraft.world.item.Item item, CompoundTag nbt) {
-        return net.neoforged.neoforge.common.crafting.DataComponentIngredient.of(false, net.minecraft.core.component.DataComponents.CUSTOM_DATA,
-                net.minecraft.world.item.component.CustomData.of(nbt), item);
+        return partialIngredient(nbt, item);
     }
 
     public static net.minecraft.world.item.crafting.Ingredient partialIngredient(CompoundTag nbt, net.minecraft.world.level.ItemLike... items) {
-        return net.neoforged.neoforge.common.crafting.DataComponentIngredient.of(false, net.minecraft.core.component.DataComponents.CUSTOM_DATA,
-                net.minecraft.world.item.component.CustomData.of(nbt), items);
+        java.util.Set<net.minecraft.world.item.Item> set = new java.util.LinkedHashSet<>();
+        for (net.minecraft.world.level.ItemLike item : items) set.add(item.asItem());
+        return partialCustom(set, nbt).toVanilla();
     }
 
     /**
      * Argument producer for a mod subclass's {@code super(items, nbt)} call to Forge's {@code PartialNBTIngredient} (renamed to Ingredient): the
-     * NeoForge custom ingredient 1.21.1's {@code Ingredient(ICustomIngredient)} takes, matching those items whose data contains the tag.
+     * NeoForge custom ingredient 1.21.1's {@code Ingredient(ICustomIngredient)} takes, matching those items whose data contains the tag. No tag (a stack
+     * without data): Forge's partial match accepted any of the items.
      */
     public static net.neoforged.neoforge.common.crafting.ICustomIngredient partialCustom(java.util.Set<net.minecraft.world.item.Item> items, CompoundTag nbt) {
-        net.minecraft.world.level.ItemLike[] like = items.toArray(net.minecraft.world.level.ItemLike[]::new);
-        // no tag (a stack without data): Forge's partial match of an empty tag accepted any of the items
-        if (nbt == null) return net.neoforged.neoforge.common.crafting.DataComponentIngredient.of(false, net.minecraft.core.component.DataComponentPredicate.EMPTY, like).getCustomIngredient();
-        return partialIngredient(nbt, like).getCustomIngredient();
+        return new PartialNbtIngredient1201(items, nbt);
     }
 
     // ------------------------------------------------------------------ recipe holders (1.21.1 hands out RecipeHolder: id plus recipe)
@@ -324,7 +316,7 @@ public final class RoundCompat {
     @SuppressWarnings({"rawtypes", "unchecked"})
     public static net.minecraft.core.NonNullList<ItemStack> getRemainingItemsFor(net.minecraft.world.item.crafting.RecipeManager manager,
             net.minecraft.world.item.crafting.RecipeType type, net.minecraft.world.Container container, net.minecraft.world.level.Level level) {
-        return manager.getRemainingItemsFor(type, BridgeHelpers.input(type, container), level);
+        return RecipeCompat.wholeGrid(manager.getRemainingItemsFor(type, BridgeHelpers.input(type, container), level), container);
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
@@ -397,7 +389,7 @@ public final class RoundCompat {
      * Until 1.20.4 a painting's size was in pixels (a 2x1 painting was 32 x 16); 1.21.1 counts blocks (1 to 16, checked when the variant is written as
      * data, which failed for every mod painting). A size that is no whole number of blocks rounds up.
      */
-    static int paintingBlocks(int pixels) {
+    public static int paintingBlocks(int pixels) {
         return Math.max(1, Math.min(16, (pixels + 15) / 16));
     }
 
@@ -655,9 +647,15 @@ public final class RoundCompat {
         return color;
     }
 
-    /** {@code EntityType.updateCustomEntityTag(level, player, entity, tag)}: the tag is custom data now. */
+    /** {@code EntityType.updateCustomEntityTag(level, player, entity, tag)}: the stack's tag, of which only "EntityTag" is the entity's; that part is custom data now. */
     public static void updateCustomEntityTag(net.minecraft.world.level.Level level, net.minecraft.world.entity.player.Player player, net.minecraft.world.entity.Entity entity, CompoundTag tag) {
-        net.minecraft.world.entity.EntityType.updateCustomEntityTag(level, player, entity, net.minecraft.world.item.component.CustomData.of(tag));
+        CompoundTag saved = entityTag(tag);
+        if (saved != null) net.minecraft.world.entity.EntityType.updateCustomEntityTag(level, player, entity, net.minecraft.world.item.component.CustomData.of(saved));
+    }
+
+    /** The entity's part of a stack's tag, null without one. */
+    static CompoundTag entityTag(CompoundTag tag) {
+        return tag != null && tag.contains("EntityTag", net.minecraft.nbt.Tag.TAG_COMPOUND) ? tag.getCompound("EntityTag") : null;
     }
 
     /** {@code GoalSelector.getRunningGoals()}. */
@@ -673,14 +671,31 @@ public final class RoundCompat {
         book.set(net.minecraft.core.component.DataComponents.STORED_ENCHANTMENTS, stored.toImmutable());
     }
 
-    /** {@code SkullBlockEntity.updateGameprofile(profile, callback)}: fetched through the profile cache by id, answering the given profile when none is found. */
+    /**
+     * {@code SkullBlockEntity.updateGameprofile(profile, callback)}: looked up by its name, on the game's thread again when the answer is there; the given
+     * profile when it has no name, has its skin already, or nobody has that name.
+     */
     public static void updateGameprofile(com.mojang.authlib.GameProfile profile, java.util.function.Consumer<com.mojang.authlib.GameProfile> callback) {
-        if (profile == null || profile.getId() == null) {
+        updateGameprofile(profile, callback, net.minecraft.world.level.block.entity.SkullBlockEntity::fetchGameProfile,
+                net.minecraft.world.level.block.entity.SkullBlockEntity.CHECKED_MAIN_THREAD_EXECUTOR);
+    }
+
+    static void updateGameprofile(com.mojang.authlib.GameProfile profile, java.util.function.Consumer<com.mojang.authlib.GameProfile> callback,
+            java.util.function.Function<String, java.util.concurrent.CompletableFuture<java.util.Optional<com.mojang.authlib.GameProfile>>> byName,
+            java.util.concurrent.Executor gameThread) {
+        if (profile == null || net.minecraft.util.StringUtil.isNullOrEmpty(profile.getName()) || complete(profile) && profile.getProperties().containsKey("textures")) {
             callback.accept(profile);
             return;
         }
-        net.minecraft.world.level.block.entity.SkullBlockEntity.fetchGameProfile(profile.getId())
-                .thenAccept(found -> callback.accept(found.orElse(profile)));
+        var answer = byName.apply(profile.getName());
+        // answered at once: known, no possible name, or no world is running and there is no game thread to come back on
+        if (answer.isDone() && !answer.isCompletedExceptionally()) callback.accept(answer.join().orElse(profile));
+        else answer.exceptionally(e -> java.util.Optional.empty()).thenAcceptAsync(found -> callback.accept(found.orElse(profile)), gameThread);
+    }
+
+    /** {@code GameProfile.isComplete()}: an id and a name; the nil id stands for none ({@link Round6Compat#newGameProfile}). */
+    private static boolean complete(com.mojang.authlib.GameProfile profile) {
+        return profile.getId() != null && !profile.getId().equals(net.minecraft.Util.NIL_UUID) && !profile.getName().isBlank();
     }
 
     // ---- loot, spawning, capabilities, arrows ----
@@ -791,11 +806,11 @@ public final class RoundCompat {
     }
 
     public static String toStableJson(net.minecraft.network.chat.Component component) {
-        return net.minecraft.network.chat.Component.Serializer.toJson(component, MigrateContext.provider());
+        return net.minecraft.util.GsonHelper.toStableString(toJsonTree(component));
     }
 
     public static com.google.gson.JsonElement toJsonTree(net.minecraft.network.chat.Component component) {
-        return com.google.gson.JsonParser.parseString(net.minecraft.network.chat.Component.Serializer.toJson(component, MigrateContext.provider()));
+        return TextJson1201.toTree(component, MigrateContext.provider());
     }
 
     /** {@code FoodProperties.isMeat()} ({@link FoodMeat1201}). */
@@ -998,11 +1013,6 @@ public final class RoundCompat {
     @SuppressWarnings({"rawtypes", "unchecked"})
     public static com.mojang.serialization.Codec itemParticleCodec(net.minecraft.core.particles.ParticleType type) {
         return net.minecraft.core.particles.ItemParticleOption.codec(type).codec();
-    }
-
-    /** {@code BlockParticleOption.DESERIALIZER}: the field is gone; particle types drop their deserializer on construction anyway. */
-    public static LegacyParticleDeserializer noParticleDeserializer() {
-        return null;
     }
 
     /** {@code Frog.getVariant()} is a holder now. */

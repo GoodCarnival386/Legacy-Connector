@@ -605,6 +605,8 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
                     if (translated) InheritedBodies.apply(context.getClassNode(), mixin.getClassNode(0), InheritedBodies::readClass);
                     // a put-back that takes 1.20.1's path only when a legacy mixin hooks it (Sheep.onSheared, ...) asks LegacyHookTargets
                     if (translated && LegacyHookTargets.watched(name)) LegacyHookTargets.record(name, mixin.getClassNode(0));
+                    // a mod changes a hit by changing the amount in actuallyHurt, which 1.21.1 reads for such classes only (HurtAmount1201)
+                    if (translated) LegacyHookTargets.recordHit(name, mixin.getClassNode(0));
                 }
                 // a put-back on another mod's class (JEI's fluid helper) is applied only when a translated mixin hooks what it puts back: without
                 // one the class stays as its mod built it (the put-back's own code once failed verification on a JEI build and JEI did not load)

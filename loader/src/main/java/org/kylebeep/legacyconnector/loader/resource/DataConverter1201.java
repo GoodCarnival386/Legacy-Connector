@@ -129,6 +129,11 @@ public final class DataConverter1201 {
     private static final Map<String, String> TAG_PATHS = Map.of(
             "tools/shields", "tools/shield", "tools/bows", "tools/bow", "tools/crossbows", "tools/crossbow",
             "tools/fishing_rods", "tools/fishing_rod", "tools/tridents", "tools/spear", "tools/shears", "tools/shear");
+    /**
+     * Forge's own tags NeoForge 21.1 kept under its own name ({@code neoforge:}, {@code Tags.Blocks} and {@code Tags.Items} constants made with
+     * {@code neoforgeTag}): the game and mods read them there, no convention tag exists.
+     */
+    private static final Set<String> NEOFORGE_TAGS = Set.of("needs_wood_tool", "needs_gold_tool", "needs_netherite_tool", "enderman_place_on_blacklist", "enchanting_fuels");
     /** The layer's item sub-predicate type that keeps a custom (Forge-registered) item predicate's JSON (runtime LegacyItemSubPredicate). */
     static final String LEGACY_ITEM_PREDICATE = "legacyconnector:legacy_item_predicate";
     private static final Set<String> ITEM_PRED_HOLDERS = Set.of("item", "tool", "weapon", "mainhand", "offhand", "head", "chest", "legs", "feet", "held_item");
@@ -212,6 +217,7 @@ public final class DataConverter1201 {
                 if (tail.startsWith("biome/")) return "data/c/tags/worldgen/biome/" + tagPairs().getOrDefault(tail.substring(6, tail.length() - (tail.endsWith(".json") ? 5 : 0)), tail.substring(6, tail.length() - (tail.endsWith(".json") ? 5 : 0))) + (tail.endsWith(".json") ? ".json" : "");
                 return "data/c/tags/worldgen/" + tail;
             }
+            if (tail.endsWith(".json") && NEOFORGE_TAGS.contains(tail.substring(0, tail.length() - 5))) return "data/neoforge/tags/" + type + "/" + tail;
             return "data/c/tags/" + type + "/" + conventionTagPath(tail);
         }
         if (dir.equals("forge")) return "data/" + ns + "/neoforge/" + rest;
@@ -288,7 +294,7 @@ public final class DataConverter1201 {
     }
 
     /**
-     * {@code forge:ingots/iron} or {@code #forge:ingots/iron} to {@code c:...}; anything else unchanged. Public: the runtime's {@code ConventionTags1201}
+     * {@code forge:ingots/iron} or {@code #forge:ingots/iron} to {@code c:...} ({@code neoforge:...} for the few NeoForge kept); anything else unchanged. Public: the runtime's {@code ConventionTags1201}
      * maps the tag keys a legacy mod builds in code with the same table.
      */
     /**
@@ -329,6 +335,7 @@ public final class DataConverter1201 {
         boolean hash = s.startsWith("#");
         String id = hash ? s.substring(1) : s;
         if (!id.startsWith("forge:")) return s;
+        if (NEOFORGE_TAGS.contains(id.substring(6))) return (hash ? "#" : "") + "neo" + id;
         return (hash ? "#" : "") + "c:" + conventionTagPath(id.substring(6));
     }
 
@@ -1792,7 +1799,7 @@ public final class DataConverter1201 {
         }
         for (String k : new String[] {"ingredient", "ingredients", "template", "base", "addition"}) {
             if (!o.has(k)) continue;
-            JsonElement read = ingredient(o.get(k), c);
+            JsonElement read = withoutVanillaType(ingredient(o.get(k), c), c);
             // "ingredients" is the list of a shapeless recipe: each of its elements is one ingredient
             if (k.equals("ingredients") && read.isJsonArray()) read.getAsJsonArray().asList().replaceAll(DataConverter1201::oneArray);
             else read = oneArray(read);
@@ -1800,7 +1807,7 @@ public final class DataConverter1201 {
         }
         if (o.has("key") && o.get("key").isJsonObject()) {
             JsonObject key = o.getAsJsonObject("key");
-            for (String k : new ArrayList<>(key.keySet())) key.add(k, oneArray(ingredient(key.get(k), c)));
+            for (String k : new ArrayList<>(key.keySet())) key.add(k, oneArray(withoutVanillaType(ingredient(key.get(k), c), c)));
         }
     }
 
@@ -2035,7 +2042,51 @@ public final class DataConverter1201 {
         return out;
     }
 
+    /**
+     * Forge read an ingredient's {@code type} with {@code minecraft:item} as the default; NeoForge has no ingredient type of that name, so an ingredient
+     * that writes it out loses it. Only for the recipes 1.21.1's own codecs read: another serializer's JSON may mean something else by the word.
+     */
+    private static JsonElement withoutVanillaType(JsonElement e, Ctx c) {
+        if (e.isJsonArray()) {
+            for (JsonElement x : e.getAsJsonArray()) withoutVanillaType(x, c);
+        } else if (e.isJsonObject()) {
+            JsonObject o = e.getAsJsonObject();
+            if (o.get("type") instanceof JsonPrimitive type && (type.getAsString().equals("minecraft:item") || type.getAsString().equals("item"))) {
+                o.remove("type");
+                c.hit("recipe_ingredient_type");
+            }
+            for (String k : new String[] {"children", "base", "subtracted"}) if (o.has(k)) withoutVanillaType(o.get(k), c);
+        }
+        return e;
+    }
+
+    /** The Minecraft keys whose component holds that one number and nothing else, so an equal component is what a tag containing the key was. */
+    private static final Set<String> ONE_NUMBER = Set.of("Damage", "RepairCost", "CustomModelData");
+
+    /**
+     * Whether Forge's own NBT ingredient has to stay: a data component ingredient has no place for a mod's own keys ({@code strict_nbt} compares them as a whole),
+     * and one for a list or a composite component (enchantments, a potion with colour) would ask for the very same value where Forge asked for its part.
+     * The layer registers Forge's ingredient types ({@code ForgeIds1201}), so the ingredient is read as it is.
+     */
+    private static boolean keepsNbt(String type, JsonObject o) {
+        // Forge's strict ingredient compares the whole tag, and that there is none
+        if (type.equals("forge:nbt")) return o.get("item") instanceof JsonPrimitive || o.has("items");
+        if (!type.equals("forge:partial_nbt") || !o.has("nbt") || !(o.get("item") instanceof JsonPrimitive || o.has("items"))) return false;
+        Snbt1201.Compound tag = Snbt1201.parseField(o.get("nbt"));
+        if (tag == null || tag.entries().isEmpty()) return true;
+        for (var e : tag.entries().entrySet()) {
+            // a zero has no component: {Damage:0} asks for an undamaged tool, and would become any
+            if (!ONE_NUMBER.contains(e.getKey()) || !(e.getValue() instanceof Snbt1201.Num n) || n.asLong() == null || n.asLong() <= 0) return true;
+        }
+        return false;
+    }
+
     public static JsonElement ingredient(JsonElement e, Ctx c) {
+        return ingredient(e, c, true);
+    }
+
+    /** {@code forgeTypes}: whether the reader of the result knows Forge's ingredient types. */
+    private static JsonElement ingredient(JsonElement e, Ctx c, boolean forgeTypes) {
         if (e.isJsonArray()) {
             JsonArray a = new JsonArray();
             for (JsonElement x : e.getAsJsonArray()) a.add(ingredient(x, c));
@@ -2049,6 +2100,12 @@ public final class DataConverter1201 {
             return o;
         }
         String type = o.has("type") && o.get("type").isJsonPrimitive() ? o.get("type").getAsString() : "";
+        // converted before, or by the mapping of Forge's ids: the same types under NeoForge's name
+        if (type.equals("neoforge:nbt") || type.equals("neoforge:partial_nbt") || type.equals("neoforge:strict_nbt")) return o;
+        if (forgeTypes && keepsNbt(type, o)) {
+            c.hit("recipe_nbt");
+            return o;
+        }
         if (type.equals("forge:nbt") || type.equals("forge:partial_nbt") || type.equals("forge:strict_nbt")) {
             JsonObject comps = o.has("nbt") ? components(o.get("nbt"), c, o.has("item") && o.get("item").isJsonPrimitive() ? o.get("item").getAsString() : o.has("items") && o.get("items").isJsonPrimitive() ? o.get("items").getAsString() : null, type.equals("forge:strict_nbt")) : new JsonObject();
             c.hit("recipe_nbt");
@@ -2103,7 +2160,7 @@ public final class DataConverter1201 {
         if (b.has("item")) forge.add("item", b.get("item"));
         else forge.addProperty("items", "#" + b.get("tag").getAsString());
         forge.add("nbt", o.get("nbt"));
-        JsonElement converted = ingredient(forge, c);
+        JsonElement converted = ingredient(forge, c, false);
         if (converted instanceof JsonObject r && r.get("type") instanceof JsonPrimitive t && t.getAsString().equals("neoforge:components")) return r;
         Snbt1201.Compound tag = Snbt1201.parseField(o.get("nbt"));
         if (strict || tag == null || tag.entries().isEmpty()) return b;

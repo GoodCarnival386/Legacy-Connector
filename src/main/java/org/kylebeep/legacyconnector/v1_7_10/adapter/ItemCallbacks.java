@@ -243,21 +243,13 @@ public final class ItemCallbacks {
 
     /**
      * 1.7.10 called {@code onUpdate} only for the main inventory (InventoryPlayer.decrementAnimations), with the real slot index; worn
-     * armor got {@code onArmorTick} instead. 1.21 ticks every compartment with an index within it and {@code selected == index}, so a
-     * worn helmet would arrive as "slot 0, held" and the offhand as slot 0: armor is skipped, the offhand is slot 40 (where the legacy
-     * inventory view keeps it) and never the held item.
+     * armor got {@code onArmorTick} instead. 1.21.1 ticks every compartment and counts on through them (armor 36 to 39, offhand 40): those are
+     * skipped. An offhand is unknown to these mods, and slot 40 lies behind the end of {@code mainInventory}, which they index with the number.
      */
     static void inventoryTick(Item legacy, net.minecraft.world.item.ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
         if (entity instanceof net.minecraft.world.entity.player.Player player) {
             var inv = player.getInventory();
-            if (slot < 0 || slot >= inv.items.size() || inv.items.get(slot) != stack) {
-                if (slot >= 0 && slot < inv.offhand.size() && inv.offhand.get(slot) == stack) {
-                    slot = 40 + slot;
-                    selected = false;
-                } else {
-                    return; // worn armor (onArmorTick) or a stack no longer in its slot
-                }
-            }
+            if (slot < 0 || slot >= inv.items.size() || inv.items.get(slot) != stack) return; // worn, in the offhand, or no longer in its slot
         }
         ItemStack view = ItemStack.mcc$wrap(stack);
         if (view == null) return;

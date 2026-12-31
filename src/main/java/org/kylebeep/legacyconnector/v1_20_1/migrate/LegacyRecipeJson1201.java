@@ -208,8 +208,8 @@ public final class LegacyRecipeJson1201 {
     /** A {@code c:} tag back to the {@code forge:} tag the loader maps to it, when there is one; otherwise unchanged. */
     private static JsonElement legacyTag(JsonPrimitive tag) {
         String s = tag.getAsString();
-        if (!s.startsWith("c:")) return tag;
-        String forge = "forge:" + s.substring(2);
+        if (!s.startsWith("c:") && !s.startsWith("neoforge:")) return tag;
+        String forge = "forge:" + s.substring(s.indexOf(':') + 1);
         return forge(forge).equals(s) ? new JsonPrimitive(forge) : tag;
     }
 

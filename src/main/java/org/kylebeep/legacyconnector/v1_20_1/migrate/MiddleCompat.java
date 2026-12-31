@@ -120,9 +120,9 @@ public final class MiddleCompat {
         ItemStackNbt.setTag(stack, tag);
     }
 
-    /** {@code ItemStack.areShareTagsEqual(ItemStack)}. */
+    /** {@code ItemStack.areShareTagsEqual(ItemStack)}; the fluid of an item tank was in the tag, as was what modern mods keep in components. */
     public static boolean areShareTagsEqual(ItemStack a, ItemStack b) {
-        return Objects.equals(stackShareTag(a), stackShareTag(b));
+        return Objects.equals(stackShareTag(a), stackShareTag(b)) && StrictNbtIngredient1201.modern(a).equals(StrictNbtIngredient1201.modern(b));
     }
 
     /** {@code Item.shouldOverrideMultiplayerNbt()}: the data components always travel. */
@@ -382,9 +382,23 @@ public final class MiddleCompat {
         return be.getUpdateTag(provider(be));
     }
 
-    /** The 1.20.1 {@code super.getUpdateTag()} base implementation, without virtual redispatch to a translated override. */
+    /** The registries {@code super.getUpdateTag()} hands to the parent's method, which takes them since 1.20.5. */
+    public static net.minecraft.core.HolderLookup.Provider providerOf(BlockEntity be) {
+        return provider(be);
+    }
+
+    /**
+     * {@code super.getUpdateTag()} of a mod's block entity: what its parent class answers, without coming back to the mod's override. The game's base class
+     * answers an empty tag (not the saved data, which would send what a mod keeps to itself to every client).
+     */
     public static CompoundTag getUpdateTagSuper(BlockEntity be) {
-        return be.saveWithoutMetadata(provider(be));
+        String caller = SuperCalls.superCaller(be, "getUpdateTag()Lnet/minecraft/nbt/CompoundTag;");
+        try {
+            return (CompoundTag) SuperCalls.superMethod(be, caller, "getUpdateTag",
+                    java.lang.invoke.MethodType.methodType(CompoundTag.class, net.minecraft.core.HolderLookup.Provider.class)).invoke(provider(be));
+        } catch (Throwable t) {
+            throw SuperCalls.unchecked(t);
+        }
     }
 
     /** {@code BlockEntity.saveWithId()}. */
@@ -608,9 +622,9 @@ public final class MiddleCompat {
         return OldText.FLAT;
     }
 
-    /** {@code Potion.getName(String prefix)}: the prefix and the potion's registry name. */
+    /** {@code Potion.getName(String prefix)}: the prefix and the potion's own name ("swiftness" for the long and the strong one too), else its registry name. */
     public static String potionName(net.minecraft.world.item.alchemy.Potion potion, String prefix) {
-        return prefix + net.minecraft.core.registries.BuiltInRegistries.POTION.getKey(potion).getPath();
+        return net.minecraft.world.item.alchemy.Potion.getName(java.util.Optional.of(net.minecraft.core.registries.BuiltInRegistries.POTION.wrapAsHolder(potion)), prefix);
     }
 
     // ------------------------------------------------------------------ plants and taming (override bridges and calls)

@@ -87,6 +87,13 @@ public class SimpleChannel {
         return out;
     }
 
+    /** Adds every channel's name and version to {@code out}. */
+    public static void versions(java.util.Map<ResourceLocation, String> out) {
+        synchronized (CHANNELS) {
+            for (SimpleChannel c : CHANNELS) out.putIfAbsent(c.name, c.version == null ? "" : c.version);
+        }
+    }
+
     /** The first channel created under this name, or null: {@code NetworkRegistry.findTarget}. */
     public static SimpleChannel existing(ResourceLocation name) {
         synchronized (CHANNELS) {
@@ -516,10 +523,7 @@ public class SimpleChannel {
     public <MSG> void sendTo(MSG message, net.minecraft.network.Connection manager, NetworkDirection direction) {
         logFlightTrace("sendTo", message, direction.name());
         if (ChannelIds.refused(name)) return;
-        Payload payload = wrap(message);
-        manager.send(direction == NetworkDirection.PLAY_TO_SERVER || direction == NetworkDirection.LOGIN_TO_SERVER
-                ? new net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket(payload)
-                : new net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket(payload));
+        manager.send(toVanillaPacket(message, direction));
     }
 
     public <MSG> void reply(MSG message, NetworkEvent.Context context) {
@@ -530,7 +534,10 @@ public class SimpleChannel {
     }
 
     public net.minecraft.network.protocol.Packet<?> toVanillaPacket(Object message, NetworkDirection direction) {
-        return new net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket(wrap(message));
+        Payload payload = wrap(message);
+        return direction == NetworkDirection.PLAY_TO_SERVER || direction == NetworkDirection.LOGIN_TO_SERVER
+                ? new net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket(payload)
+                : new net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket(payload);
     }
 
     /** Forge 1.20.1's answer from the connection's channel list: whether the other side has this channel (NeoForge negotiates the payload types the same way). */
