@@ -50,7 +50,12 @@ public final class WailaBridge implements IWailaRegistrar, IWailaConfigHandler {
     public static void processRegistrations() {
         int n = 0;
         for (FMLInterModComms.IMCMessage msg : FMLInterModComms.mcc$drain("Waila")) {
-            if (!"register".equals(msg.key) || !msg.isStringMessage()) continue;
+            if (!msg.isStringMessage()) continue;
+            if ("addconfig".equalsIgnoreCase(msg.key)) {
+                String[] option = msg.getStringValue().split("\\$\\$");
+                if (option.length == 3) INSTANCE.addConfig(option[0], option[1], option[2]);
+            }
+            if (!"register".equalsIgnoreCase(msg.key)) continue;
             String target = msg.getStringValue();
             int dot = target.lastIndexOf('.');
             try {
