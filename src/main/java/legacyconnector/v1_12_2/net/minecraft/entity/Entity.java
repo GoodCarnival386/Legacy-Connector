@@ -199,7 +199,8 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     private float mcc$local_prevDistanceWalkedModified;
     @Deprecated
     public java.util.UUID entityUniqueID;
-    private java.util.UUID mcc$local_entityUniqueID = java.util.UUID.randomUUID();
+    /** Only of an entity without a modern one, made when it is first asked for (a random UUID comes from the slow source every thread shares). */
+    private java.util.UUID mcc$local_entityUniqueID;
 
     /** Phantom field: {@link #mcc$get$invulnerable}. */
     @Deprecated
@@ -1080,7 +1081,9 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
 
     public static java.util.UUID mcc$get$entityUniqueID(Entity e) {
         var m = e.mcc$entity;
-        return m != null ? m.getUUID() : e.mcc$local_entityUniqueID;
+        if (m != null) return m.getUUID();
+        if (e.mcc$local_entityUniqueID == null) e.mcc$local_entityUniqueID = java.util.UUID.randomUUID();
+        return e.mcc$local_entityUniqueID;
     }
 
     public static void mcc$set$entityUniqueID(Entity e, java.util.UUID v) {
