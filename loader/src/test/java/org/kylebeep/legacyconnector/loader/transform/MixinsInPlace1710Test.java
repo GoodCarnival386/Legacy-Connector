@@ -256,8 +256,10 @@ public class MixinsInPlace1710Test implements Opcodes {
             t.mixin.fields.add(new FieldNode(ACC_PRIVATE, "count", "I", null, null));
             t.using("born", PUTFIELD, "count", on(M + "injection/Inject;", "<init>()V", new ArrayList<>(List.of(at("RETURN")))));
             t.using("read", GETFIELD, "count", on(M + "injection/Inject;", "heal", new ArrayList<>(List.of(at("HEAD")))));
+            // another handler that fills it too does not make up for the constructor
+            t.using("again", PUTFIELD, "count", on(M + "injection/Inject;", "getMaxSafePointTries", new ArrayList<>(List.of(at("RETURN")))));
             t.apply();
-            if (every) t.assertApplied("born", "read");
+            if (every) t.assertApplied("born", "read", "again");
             else t.assertApplied();
             assertEquals(every ? "applied" : "the field count is not filled by every constructor of the layer's class", t.verdict("read"));
         }
