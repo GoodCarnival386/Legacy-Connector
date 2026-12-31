@@ -53,7 +53,8 @@ class ModelsBeside1122Test {
 
     @AfterAll
     static void close() throws Exception {
-        variants().remove(TOOL);
+        var modern = variants().remove(TOOL).get(0);
+        OpenItemRegistry.forget(modern);
         if (items != null) items.restore();
     }
 
