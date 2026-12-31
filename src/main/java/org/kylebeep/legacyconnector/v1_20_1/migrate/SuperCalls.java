@@ -130,12 +130,12 @@ public final class SuperCalls {
         try {
             return (T) old.invokeWithArguments(args);
         } catch (Throwable t) {
-            throw SuperCalls.<RuntimeException>unchecked(t);
+            throw SuperCalls.<RuntimeException>asItIs(t);
         }
     }
 
     @SuppressWarnings("unchecked")
-    private static <E extends Throwable> E unchecked(Throwable t) throws E {
+    private static <E extends Throwable> E asItIs(Throwable t) throws E {
         throw (E) t;
     }
 

@@ -224,6 +224,18 @@ public class CraftingHelper {
         }
     }
 
+    public static boolean findFiles(legacyconnector.v1_12_2.net.minecraftforge.fml.common.ModContainer mod, String base,
+            java.util.function.Function<java.nio.file.Path, Boolean> preprocessor,
+            java.util.function.BiFunction<java.nio.file.Path, java.nio.file.Path, Boolean> processor) {
+        return findFiles(mod, base, preprocessor, processor, false, false);
+    }
+
+    public static boolean findFiles(legacyconnector.v1_12_2.net.minecraftforge.fml.common.ModContainer mod, String base,
+            java.util.function.Function<java.nio.file.Path, Boolean> preprocessor,
+            java.util.function.BiFunction<java.nio.file.Path, java.nio.file.Path, Boolean> processor, boolean defaultUnfoundRoot) {
+        return findFiles(mod, base, preprocessor, processor, defaultUnfoundRoot, false);
+    }
+
     /**
      * Visits the files under {@code base} (for example "assets/mod/recipes") of the mod's jar: the preprocessor gets the root, the processor each file
      * with the root. Returns false when a callback failed or nothing was found and {@code defaultUnfoundRoot} is false.

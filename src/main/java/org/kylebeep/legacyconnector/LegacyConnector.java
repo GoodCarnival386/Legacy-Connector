@@ -493,6 +493,7 @@ public final class LegacyConnector {
         org.kylebeep.legacyconnector.core.LevelReleases.register(game);
         org.kylebeep.legacyconnector.core.FallingStart.register(game);
         org.kylebeep.legacyconnector.core.WorldStateReset.register(game);
+        org.kylebeep.legacyconnector.core.save.SaveVersion.check();
         org.kylebeep.legacyconnector.core.LevelUnloads.register(game);
         org.kylebeep.legacyconnector.core.DimensionWeather.register(game);
         org.kylebeep.legacyconnector.core.pack.LegacyRecipeSync.register(game);
@@ -526,6 +527,7 @@ public final class LegacyConnector {
         game.addListener((net.neoforged.neoforge.event.server.ServerAboutToStartEvent e) -> org.kylebeep.legacyconnector.core.MissingContent.onServerStarting(e.getServer().registryAccess()));
         // what old mods keep in level.dat (core/WorldNotes): after their own handlers of this event and before the first level is made, as in Forge
         game.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (net.neoforged.neoforge.event.server.ServerAboutToStartEvent e) -> org.kylebeep.legacyconnector.core.WorldNotes.onServerStarting());
+        game.addListener(org.kylebeep.legacyconnector.core.numbers.NumbersSync::onLevelLoad);
         // subtypes renamed since an earlier start keep their former ids as aliases (core/LearnedNames), before any level reads a stack
         game.addListener((net.neoforged.neoforge.event.server.ServerAboutToStartEvent e) -> org.kylebeep.legacyconnector.core.NameMappings.aliasRenamedSubtypes());
         // the names legacy content resolved to (core/NameMappings), for the player to look up instead of guessing numbers

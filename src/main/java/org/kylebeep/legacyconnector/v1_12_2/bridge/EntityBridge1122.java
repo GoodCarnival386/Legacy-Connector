@@ -324,12 +324,7 @@ public final class EntityBridge1122 {
 
     /** The modern level of a 1.12 dimension id on the server, or null. */
     public static ServerLevel level(net.minecraft.server.MinecraftServer server, int dimension) {
-        if (server == null) return null;
-        if (dimension == 0) return server.overworld();
-        if (dimension == -1) return server.getLevel(Level.NETHER);
-        if (dimension == 1) return server.getLevel(Level.END);
-        for (ServerLevel l : server.getAllLevels()) if (dimensionId(l) == dimension) return l;
-        return org.kylebeep.legacyconnector.v1_12_2.dimension.RuntimeDimensions1122.getOrCreate(server, dimension);
+        return WorldBridge1122.levelOf(server, dimension);
     }
 
     /** Where the End's provider puts who comes from another world ({@code getSpawnCoordinate}); null for any other journey. */

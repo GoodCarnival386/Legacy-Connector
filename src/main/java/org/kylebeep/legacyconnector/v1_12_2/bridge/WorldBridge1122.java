@@ -148,27 +148,13 @@ public final class WorldBridge1122 {
         };
     }
 
-    /**
-     * The 1.12 dimension id of a level: 0, -1 and 1 for the vanilla three, the id a mod registered for a dimension of that name,
-     * else the number {@code DimensionManager} gives a modern mod's level. {@code player.dimension} and the world's provider answer the same one.
-     */
+    /** The 1.12 dimension id of a level: the number {@code DimensionManager} knows it by, a 1.12.2 mod's own or a modern dimension's. */
     public static int dimensionId(Level level) {
         return dimensionId(level.dimension());
     }
 
     /** {@link #dimensionId(Level)} by the level's key, also before the server has the level (a config read at startup). */
     public static int dimensionId(net.minecraft.resources.ResourceKey<Level> key) {
-        if (key == Level.OVERWORLD) return 0;
-        if (key == Level.NETHER) return -1;
-        if (key == Level.END) return 1;
-        Integer modId = org.kylebeep.legacyconnector.v1_12_2.dimension.Dimensions1122.idOf(key.location());
-        if (modId != null) return modId;
-        String path = key.location().getPath();
-        for (var type : legacyconnector.v1_12_2.net.minecraft.world.DimensionType.values()) {
-            if (path.equals(type.getName())) return type.getId();
-        }
-        // a modern mod's level: the number DimensionManager gave it, which maps back to the level (a hash did not: packets sent to an
-        // entity's dimension found no level)
         return legacyconnector.v1_12_2.net.minecraftforge.common.DimensionManager.mcc$idOf(key);
     }
 
@@ -180,7 +166,16 @@ public final class WorldBridge1122 {
         if (id == 1) return server.getLevel(Level.END);
         for (var level : server.getAllLevels()) if (dimensionId(level) == id) return level;
         // a dimension registered while the server runs (Galacticraft's planets) gets its level on first use
-        return org.kylebeep.legacyconnector.v1_12_2.dimension.RuntimeDimensions1122.getOrCreate(server, id);
+        var made = org.kylebeep.legacyconnector.v1_12_2.dimension.RuntimeDimensions1122.getOrCreate(server, id);
+        if (made != null) return made;
+        // a number a mod saved while events still named modern dimensions by a hash
+        for (var level : server.getAllLevels()) if (formerId(level.dimension()) == id) return level;
+        return null;
+    }
+
+    /** The number events and {@code MinecraftServer.getWorld} gave a modern dimension before {@code DimensionManager}'s counted there too. */
+    public static int formerId(net.minecraft.resources.ResourceKey<Level> key) {
+        return 1000 + Math.floorMod(key.location().toString().hashCode(), 1_000_000);
     }
 
     private static final class WorldView extends World {
