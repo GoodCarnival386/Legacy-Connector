@@ -101,7 +101,7 @@ and isolated (today: the DragonAPI crafting/smelting hooks in `CoremodHooks`).
 - Access transformers: the shim is public and non-final throughout, as mods compiled against AT-widened Minecraft.
 - What a 1.12.2 or older jar carries beside its own classes: a jar under `lib/`, `libs/` or `libraries/` is unpacked into the mod and stays a file; classes under `META-INF/versions/`
   are files only (Java 8 did not know them); of a bundled library the game ships too (Guava, Gson, Netty, commons, ...) the game's copy is used, and only classes that copy lacks and the mod
-  names are kept, in a package of the jar's own (`legacyconnector_extra/<mod>/`), because two modules cannot share a package. Classes of a mod in `net.minecraft` or Forge packages move there
+  names are kept (all of them from a jar that adds classes to the library without having it: another jar may name them), in a package of the jar's own (`legacyconnector_extra/<mod>/`), because two modules cannot share a package. Classes of a mod in `net.minecraft` or Forge packages move there
   too, and every jar of the set that names one finds it.
 - FML's Scala language adapter (`object` mods) and the libraries 1.7.10 shipped: Scala 2.11, Trove, vecmath.
 - The release contains no jar inside the jar. The runtime mod, the legacy libraries and the coremod API jars are stored as plain entries with an
