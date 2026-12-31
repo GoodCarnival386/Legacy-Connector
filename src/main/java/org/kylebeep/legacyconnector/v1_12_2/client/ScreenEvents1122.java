@@ -296,8 +296,18 @@ public final class ScreenEvents1122 {
             e.setCanceled(true);
         } else if (legacy.getGui() != original && !org.kylebeep.legacyconnector.v1_7_10.client.ScreenGuard.broken(legacy.getGui()) && !(original instanceof legacyconnector.v1_12_2.net.minecraft.client.gui.GuiWorldSelection
                 && legacy.getGui() instanceof legacyconnector.v1_12_2.net.minecraft.client.gui.GuiWorldSelection)) { // the modern world list stays
-            e.setNewScreen(legacy.getGui() == null ? null : ClientGui1122.host(legacy.getGui()));
+            e.setNewScreen(legacy.getGui() == null ? null : inPlaceOf(e.getNewScreen(), ClientGui1122.host(legacy.getGui())));
         }
+    }
+
+    /** 1.12.2: GuiContainer.initGui makes its container the player's open one, and that gets the window id of the screen it stands in for. */
+    static Screen inPlaceOf(Screen meant, Screen shown) {
+        if (meant instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> window && window.getMenu().containerId != 0
+                && !(meant instanceof net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen)
+                && shown instanceof LegacyContainerScreen1122 own && own.getMenu() instanceof ClientMenu1122 menu) {
+            menu.mcc$adopt(window.getMenu().containerId);
+        }
+        return shown;
     }
 
     private static boolean screenOpen;
