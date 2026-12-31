@@ -278,6 +278,7 @@ public class LegacyChunkGenerator extends ChunkGenerator
             return chunk;
         }
         copyInto(chunk, generated.mcc$blocks(), generated.mcc$meta(), generated.mcc$arrayHeight(), additive);
+        if (!additive && getBiomeSource() instanceof LegacyBiomeSource source) source.rememberGenerated(cx, cz, generated.mcc$ownBiomes());
         return chunk;
     }
 
@@ -314,7 +315,7 @@ public class LegacyChunkGenerator extends ChunkGenerator
         if (d != null) return d;
         synchronized (decideLock) {
             if (modern == null) {
-                if (!worldType.isEmpty() || dimension == 0 || dimension == 1) {
+                if (!worldType.isEmpty() || dimension >= -1 && dimension <= 1) {
                     modern = new ModernTerrain1710.Decision(null, "off (not a mod dimension)");
                 } else {
                     IChunkProvider provider = legacy();

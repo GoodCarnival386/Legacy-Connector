@@ -679,13 +679,23 @@ public class Chunk {
             }
             return mcc$biomes;
         }
-        if (mcc$blocks != null) return mcc$biomes = new byte[256];
+        if (mcc$blocks != null) {
+            // as the old chunk's constructor left it: 255 is "not set", such a column is asked of the chunk manager
+            byte[] unset = new byte[256];
+            java.util.Arrays.fill(unset, (byte) -1);
+            return mcc$biomes = unset;
+        }
         byte[] ids = currentBiomeIds();
         if (mcc$liveChunk() != null) {
             mcc$biomes = ids;
             mcc$biomesRead = ids.clone();
         }
         return ids;
+    }
+
+    /** The biome array a generator gave its chunk, null when it never touched it. */
+    public byte[] mcc$ownBiomes() {
+        return mcc$blocks == null ? null : mcc$biomes;
     }
 
     /** The loaded chunk behind this view (a full chunk handed out as a proto chunk is wrapped in an ImposterProtoChunk). */

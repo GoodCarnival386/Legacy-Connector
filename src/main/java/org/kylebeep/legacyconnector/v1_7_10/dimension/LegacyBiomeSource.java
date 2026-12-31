@@ -69,6 +69,7 @@ public class LegacyBiomeSource extends BiomeSource implements org.kylebeep.legac
         own = new java.lang.ref.WeakReference<>(level);
         manager = null;
         for (int i = 0; i < tiles.length(); i++) tiles.set(i, null);
+        for (int i = 0; i < exact.length(); i++) exact.set(i, null); // the other level's manager answered these
     }
 
     private net.minecraft.server.level.ServerLevel own() {
@@ -237,7 +238,7 @@ public class LegacyBiomeSource extends BiomeSource implements org.kylebeep.legac
         var level = own();
         if (level == null) {
             var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
-            level = server == null ? null : server.getLevel(LegacyDimensions.levelKey(dimension));
+            level = server == null ? null : server.getLevel(LegacyDimensions.generatedKey(dimension));
         }
         if (level == null) return null;
         var world = legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(level);
@@ -288,11 +289,6 @@ public class LegacyBiomeSource extends BiomeSource implements org.kylebeep.legac
         return h;
     }
 
-    /**
-     * The legacy biome at a block if its tile was already looked up (generation fills the tiles of every chunk it makes), else null;
-     * never takes a lock. The server thread asks this first ({@code World.getBiomeGenForCoords} of a mod dimension), so a mob or a tile
-     * entity asking for its biome does not wait for a worker that holds the generation lock through a whole chunk's population.
-     */
     /** Chunk columns of exact per-block answers ({@link #exactLegacy}); one slot per chunk position, a newer chunk replaces an older one. */
     private static final int EXACT_SLOTS = 4096;
     private final java.util.concurrent.atomic.AtomicReferenceArray<ExactColumn> exact = new java.util.concurrent.atomic.AtomicReferenceArray<>(EXACT_SLOTS);
@@ -325,9 +321,63 @@ public class LegacyBiomeSource extends BiomeSource implements org.kylebeep.legac
             column = new ExactColumn(key, new BiomeGenBase[256]);
             exact.set(slot, column);
         }
-        column.biomes[((blockZ & 15) << 4) | (blockX & 15)] = biome;
+        int i = ((blockZ & 15) << 4) | (blockX & 15);
+        if (column.biomes[i] == null) column.biomes[i] = biome; // a full array may be shared by the chunks of one biome
     }
 
+    /** One full array per biome, for the chunks that lie in one biome (most do). */
+    private final Map<BiomeGenBase, BiomeGenBase[]> uniform = java.util.Collections.synchronizedMap(new java.util.IdentityHashMap<>());
+
+    /**
+     * Keeps the 256 answers of one chunk (index {@code z << 4 | x}). Nothing is kept unless all are there and the ones at the centres of the biome cells are
+     * what the chunk manager said there: a generator may leave its chunk's biome array unset or fill it with something of its own, and the modern
+     * chunk holds the manager's.
+     */
+    boolean rememberChunk(int cx, int cz, BiomeGenBase[] biomes) {
+        BiomeGenBase first = biomes[0];
+        boolean one = true;
+        for (int i = 0; i < 256; i++) {
+            if (biomes[i] == null) return false;
+            one &= biomes[i] == first;
+        }
+        for (int z = 2; z < 16; z += 4) {
+            for (int x = 2; x < 16; x += 4) if (peekLegacy((cx << 4) + x, (cz << 4) + z) != biomes[z << 4 | x]) return false;
+        }
+        long key = chunkKey(cx << 4, cz << 4);
+        exact.set(slot(key) & (EXACT_SLOTS - 1), new ExactColumn(key, one ? uniform.computeIfAbsent(first, b -> biomes.clone()) : biomes.clone()));
+        return true;
+    }
+
+    /**
+     * The biome array of a chunk the mod's generator just made: 1.7.10 kept it with the chunk and answered every column from it. Costs the
+     * chunk manager nothing, and the server thread later finds each column without waiting for a worker that generates.
+     */
+    void rememberGenerated(int cx, int cz, byte[] ids) {
+        if (ids == null || ids.length < 256) return;
+        BiomeGenBase[] known = BiomeGenBase.getBiomeGenArray();
+        BiomeGenBase[] biomes = new BiomeGenBase[256];
+        for (int i = 0; i < 256; i++) {
+            int id = ids[i] & 255;
+            if (id == 255 || (biomes[i] = known[id]) == null) return; // 255: not set, the manager is asked
+        }
+        rememberChunk(cx, cz, biomes);
+    }
+
+    /** The modern biome this source puts where the chunk manager says {@code biome}. */
+    public Holder<Biome> placed(BiomeGenBase biome) {
+        Holder<Biome> h = holderOf(biome, byLegacyId());
+        return h == null ? fallback() : h;
+    }
+
+    /** The modern biome this source gave the biome cell of a block, if it still knows; never takes a lock. */
+    public Holder<Biome> peekPlaced(int blockX, int blockZ) {
+        int qx = blockX >> 2, qz = blockZ >> 2;
+        long key = ((long) (qx >> TILE_SHIFT) << 32) | ((qz >> TILE_SHIFT) & 0xFFFFFFFFL);
+        Tile tile = tiles.get(slot(key));
+        return tile == null || tile.key != key ? null : tile.biomes[((qz & (TILE - 1)) << TILE_SHIFT) | (qx & (TILE - 1))];
+    }
+
+    /** What the chunk manager said at the centre of a block's biome cell, if its tile is still known: right for that one column, not for the cell. */
     public BiomeGenBase peekLegacy(int blockX, int blockZ) {
         int qx = blockX >> 2, qz = blockZ >> 2;
         long key = ((long) (qx >> TILE_SHIFT) << 32) | ((qz >> TILE_SHIFT) & 0xFFFFFFFFL);
