@@ -1008,6 +1008,8 @@ public final class Legacy1122BlockCore {
         } catch (RuntimeException | LinkageError e) {
             LegacyCall.failed("randomTick", legacy, e, null);
             failure("randomTick", e);
+        } finally {
+            legacyconnector.v1_12_2.net.minecraft.block.BlockFalling.mcc$updateTickOver(); // Block.randomTick is updateTick
         }
     }
 

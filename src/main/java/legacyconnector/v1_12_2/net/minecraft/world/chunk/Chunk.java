@@ -244,7 +244,7 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
             return 0;
         }
         int idx = access.getHighestFilledSectionIndex();
-        return idx < 0 ? 0 : access.getSectionYFromSectionIndex(idx) << 4;
+        return idx < 0 ? 0 : Math.max(0, access.getSectionYFromSectionIndex(idx) << 4); // 1.12 has no blocks below 0
     }
 
     /** Phantom field: reads go to {@link #mcc$get$heightMap}. */
@@ -536,7 +536,10 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
     public void getEntitiesWithinAABBForEntity(Entity except, AxisAlignedBB box, List list, com.google.common.base.Predicate filter) {
         if (world == null) return;
         for (Object o : world.getEntitiesWithinAABBExcludingEntity(except, box)) {
-            if (filter == null || filter.apply(o)) list.add(o);
+            // a part is looked at only when the box touches its owner
+            if (o instanceof legacyconnector.v1_12_2.net.minecraft.entity.MultiPartEntityPart part && part.parent instanceof Entity owner
+                    && !owner.getEntityBoundingBox().intersects(box)) continue;
+            if (mcc$holds((Entity) o) && (filter == null || filter.apply(o))) list.add(o);
         }
     }
 
@@ -544,8 +547,15 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
     public void getEntitiesOfTypeWithinAABB(Class type, AxisAlignedBB box, List list, com.google.common.base.Predicate filter) {
         if (world == null) return;
         for (Object o : world.getEntitiesWithinAABB(type, box)) {
-            if (filter == null || filter.apply(o)) list.add(o);
+            if (mcc$holds((Entity) o) && (filter == null || filter.apply(o))) list.add(o);
         }
+    }
+
+    /** Whether the entity is in this chunk's lists: 1.12's searched those only. A part of an entity is found through its owner. */
+    private boolean mcc$holds(Entity e) {
+        if (e instanceof legacyconnector.v1_12_2.net.minecraft.entity.MultiPartEntityPart part && part.parent instanceof Entity owner) e = owner;
+        return legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper.floor(Entity.mcc$get$posX(e)) >> 4 == x
+                && legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper.floor(Entity.mcc$get$posZ(e)) >> 4 == z;
     }
 
     public boolean needsSaving(boolean all) {

@@ -283,9 +283,14 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
      */
     private org.kylebeep.legacyconnector.core.worldgen.RegionRef mcc$madeIn;
 
-    /** The generation region to read blocks through ({@link #mcc$worldOverride}, or the one the entity was made in while it exists); null: its own level. */
+    /** The generation region to read blocks through ({@link #mcc$worldOverride}, the one this thread generates in the entity's level, or the one the entity was made in while it exists); null: its own level. */
     public final net.minecraft.world.level.LevelAccessor mcc$region() {
         if (mcc$worldOverride != null) return mcc$worldOverride;
+        // the step that runs now comes first: a mob a mod's spawner keeps and asks again was made in an earlier one, whose region is there only until it is collected
+        if (!World.mcc$notGenerating()) {
+            var running = World.mcc$regionIn(mcc$entity != null ? mcc$entity.level() : mcc$local_world == null ? null : mcc$local_world.mcc$levelObject());
+            if (running != null) return running;
+        }
         var in = mcc$madeIn == null ? null : mcc$madeIn.get();
         return in instanceof net.minecraft.world.level.Level ? null : in;
     }
