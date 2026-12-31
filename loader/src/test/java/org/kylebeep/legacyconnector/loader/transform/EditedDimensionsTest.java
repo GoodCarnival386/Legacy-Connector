@@ -87,7 +87,7 @@ class EditedDimensionsTest {
     @Test
     void theModsLineRegistersTheDimensionWhenTheModIsMade() {
         var classes = jar(Opcodes.IF_ICMPNE, 7);
-        var notes = EditedDimensions.apply(classes, GAME::contains);
+        var notes = EditedDimensions.apply(classes, GAME::contains, "ua"::equals);
         assertEquals(List.of("Registered the dimension(s) this jar wrote into Minecraft's own table: {7=WorldProviderWood}"), notes);
         assertEquals(List.of(7, "WorldProviderWood", "none", "register"), entries(classes));
         ClassNode mod = new ClassNode();
@@ -111,8 +111,50 @@ class EditedDimensionsTest {
             m.visitMaxs(0, 0);
             m.visitEnd();
         }));
-        EditedDimensions.apply(classes, GAME::contains);
+        EditedDimensions.apply(classes, GAME::contains, "ua"::equals);
         assertEquals(List.of(7, "WorldProviderWood", "TeleporterWood", "register"), entries(classes));
+    }
+
+    /** The server's method also makes the provider, and two dimensions with a teleporter each. */
+    @Test
+    void eachDimensionGetsItsOwnTeleporterAndNothingElse() {
+        for (boolean second : new boolean[] {false, true}) {
+            var classes = jar(Opcodes.IF_ICMPNE, 7);
+            classes.put("ATeleporter", type("ATeleporter", "ua", w -> {}));
+            classes.put("TeleporterWood", type("TeleporterWood", "ua", w -> {}));
+            classes.put("ig", type("ig", "java/lang/Object", w -> {
+                MethodVisitor m = w.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "a", "(I)Ljava/lang/Object;", null, null);
+                m.visitCode();
+                line(m, Opcodes.IF_ICMPNE, 7, "WorldProviderWood");
+                make(m, "k");
+                m.visitInsn(Opcodes.POP);
+                if (second) line(m, Opcodes.IF_ICMPNE, 7, "TeleporterWood");
+                if (second) line(m, Opcodes.IF_ICMPNE, 8, "ATeleporter");
+                make(m, "ua");
+                m.visitInsn(Opcodes.ARETURN);
+                m.visitMaxs(0, 0);
+                m.visitEnd();
+            }));
+            EditedDimensions.apply(classes, GAME::contains, "ua"::equals);
+            assertEquals(List.of(7, "WorldProviderWood", second ? "TeleporterWood" : "none", "register"), entries(classes));
+        }
+    }
+
+    /** {@code return mod_Wood.provider(id)}: named in the report. */
+    @Test
+    void aProviderTheModsOwnCodeGivesIsReported() {
+        var classes = jar(Opcodes.IF_ICMPNE, 7);
+        classes.put("k", type("k", "java/lang/Object", w -> {
+            MethodVisitor m = w.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "a", "(I)Lk;", null, null);
+            m.visitCode();
+            m.visitVarInsn(Opcodes.ILOAD, 0);
+            m.visitMethodInsn(Opcodes.INVOKESTATIC, "mod_Wood", "provider", "(I)Lk;", false);
+            m.visitInsn(Opcodes.ARETURN);
+            m.visitMaxs(0, 0);
+            m.visitEnd();
+        }));
+        assertEquals(List.of("World providers a modified Minecraft class of this jar makes that could not be taken over: mod_Wood.provider"),
+                EditedDimensions.apply(classes, GAME::contains, "ua"::equals));
     }
 
     /** Another condition than {@code id == number}, or one of the game's own three: nothing is guessed, the report names the provider. */
@@ -120,7 +162,7 @@ class EditedDimensionsTest {
     void whatIsNotThatLineIsReported() {
         for (var classes : List.of(jar(Opcodes.IF_ICMPEQ, 7), jar(Opcodes.IF_ICMPNE, 1))) {
             byte[] mod = classes.get("mod_Wood");
-            assertEquals(List.of("World providers a modified Minecraft class of this jar makes that could not be taken over: WorldProviderWood"), EditedDimensions.apply(classes, GAME::contains));
+            assertEquals(List.of("World providers a modified Minecraft class of this jar makes that could not be taken over: WorldProviderWood"), EditedDimensions.apply(classes, GAME::contains, "ua"::equals));
             assertNull(classes.get("EditedDimensions_mod_Wood"));
             assertArrayEquals(mod, classes.get("mod_Wood"));
         }
@@ -130,7 +172,7 @@ class EditedDimensionsTest {
     void aJarWithoutTheCopyIsLeftAlone() {
         var classes = jar(Opcodes.IF_ICMPNE, 7);
         classes.remove("k");
-        assertEquals(List.of(), EditedDimensions.apply(classes, GAME::contains));
+        assertEquals(List.of(), EditedDimensions.apply(classes, GAME::contains, "ua"::equals));
         assertEquals(Set.of("WorldProviderWood", "mod_Wood"), classes.keySet());
     }
 }

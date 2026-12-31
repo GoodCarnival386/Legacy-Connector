@@ -39,8 +39,8 @@ public final class EditedDimensions {
 
     private EditedDimensions() {}
 
-    /** Adds the entries' class to {@code classes} and calls it where the jar's mods are made; the edited copies stay for the caller to drop. Returns report notes. */
-    public static List<String> apply(Map<String, byte[]> classes, Predicate<String> game) {
+    /** {@code teleporter} is true for the game's class of that name. Adds the entries' class to {@code classes} and calls it where the jar's mods are made; the edited copies stay for the caller to drop. Returns report notes. */
+    public static List<String> apply(Map<String, byte[]> classes, Predicate<String> game, Predicate<String> teleporter) {
         TreeMap<Integer, String> providers = new TreeMap<>();
         TreeSet<String> left = new TreeSet<>();
         List<ClassNode> copies = new ArrayList<>();
@@ -56,6 +56,9 @@ public final class EditedDimensions {
             for (MethodNode m : node.methods) {
                 if ((m.access & Opcodes.ACC_STATIC) == 0 || !m.desc.equals("(I)L" + node.name + ";")) continue;
                 for (AbstractInsnNode i : m.instructions) {
+                    // a provider the mod's own code gives: which dimension it is for is not in this line
+                    if (i instanceof MethodInsnNode c && !c.name.equals("<init>") && classes.containsKey(c.owner) && !game.test(c.owner)
+                            && Type.getReturnType(c.desc).getSort() == Type.OBJECT) left.add(c.owner + "." + c.name);
                     if (!(i instanceof TypeInsnNode made) || i.getOpcode() != Opcodes.NEW || !classes.containsKey(made.desc) || game.test(made.desc)) continue;
                     Integer id = idOf(made);
                     if (id == null || id >= -1 && id <= 1 || providers.putIfAbsent(id, made.desc) != null) left.add(made.desc);
@@ -70,7 +73,7 @@ public final class EditedDimensions {
             } else {
                 String name = HOLDER + mods.get(0).replace('/', '_'); // two jars of the same version do not share it
                 enter(classes, mods, name);
-                classes.put(name, holder(name, providers, teleporters(copies, classes, game, providers.keySet())));
+                classes.put(name, holder(name, providers, teleporters(copies, classes, game, teleporter, providers.keySet())));
                 notes.add("Registered the dimension(s) this jar wrote into Minecraft's own table: " + providers);
             }
         }
@@ -95,24 +98,36 @@ public final class EditedDimensions {
         return i instanceof InsnNode && i.getOpcode() >= Opcodes.ICONST_M1 && i.getOpcode() <= Opcodes.ICONST_5 ? i.getOpcode() - Opcodes.ICONST_0 : null;
     }
 
-    /** Per dimension the jar's teleporter: made in a method of a copy that names the number and also makes the game's class the teleporter extends. */
-    private static Map<Integer, String> teleporters(List<ClassNode> copies, Map<String, byte[]> classes, Predicate<String> game, Collection<Integer> ids) {
+    /**
+     * Per dimension the jar's teleporter: made in a method of a copy that names the number and also makes the game's own. Where such a method makes several of the
+     * jar's, each goes with the numbers named since the one before it.
+     */
+    private static Map<Integer, String> teleporters(List<ClassNode> copies, Map<String, byte[]> classes, Predicate<String> game, Predicate<String> teleporter, Collection<Integer> ids) {
         Map<Integer, String> out = new LinkedHashMap<>();
         for (ClassNode copy : copies) {
             for (MethodNode m : copy.methods) {
+                boolean games = false;
                 TreeSet<String> made = new TreeSet<>();
-                TreeSet<Integer> numbers = new TreeSet<>();
+                TreeSet<Integer> numbers = new TreeSet<>(), since = new TreeSet<>();
+                Map<Integer, String> each = new LinkedHashMap<>();
                 for (AbstractInsnNode i : m.instructions) {
-                    if (i.getOpcode() == Opcodes.NEW) made.add(((TypeInsnNode) i).desc);
                     Integer n = number(i);
-                    if (n != null) numbers.add(n);
+                    if (n != null && ids.contains(n)) {
+                        numbers.add(n);
+                        since.add(n);
+                    }
+                    if (i.getOpcode() != Opcodes.NEW) continue;
+                    String t = ((TypeInsnNode) i).desc;
+                    if (teleporter.test(t)) games = true;
+                    else if (classes.containsKey(t) && !game.test(t) && teleporter.test(new ClassReader(classes.get(t)).getSuperName())) {
+                        made.add(t);
+                        for (int id : since) each.putIfAbsent(id, t);
+                        since.clear();
+                    }
                 }
-                for (String t : made) {
-                    if (!classes.containsKey(t) || game.test(t)) continue;
-                    String of = new ClassReader(classes.get(t)).getSuperName();
-                    if (!game.test(of) || !made.contains(of)) continue;
-                    for (int id : ids) if (numbers.contains(id)) out.putIfAbsent(id, t);
-                }
+                if (!games) continue;
+                if (made.size() == 1) for (int id : numbers) out.putIfAbsent(id, made.first());
+                else each.forEach(out::putIfAbsent);
             }
         }
         return out;
