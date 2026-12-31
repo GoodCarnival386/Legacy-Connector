@@ -2462,7 +2462,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
     }
 
     /** "CLIENT" or "SERVER". Dist is read reflectively: its class is not on the loader's compile classpath. */
-    private static String side() {
+    static String side() {
         try {
             Object dist = net.neoforged.fml.loading.FMLLoader.class.getMethod("getDist").invoke(null);
             return String.valueOf(dist).equals("CLIENT") ? "CLIENT" : "SERVER";
