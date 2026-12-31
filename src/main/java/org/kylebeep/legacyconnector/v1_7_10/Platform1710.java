@@ -702,6 +702,12 @@ public final class Platform1710 implements LegacyPlatform {
     @Override
     public void loaded() {
         org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyBiomeClimate.readAhead();
+        legacyconnector.v1_7_10.net.minecraft.init.Blocks.fire.mcc$takeHeldOdds();
+        // their field is filled lazily, and a mod may read it by reflection
+        for (var stem : new legacyconnector.v1_7_10.net.minecraft.block.Block[] {legacyconnector.v1_7_10.net.minecraft.init.Blocks.pumpkin_stem,
+                legacyconnector.v1_7_10.net.minecraft.init.Blocks.melon_stem}) {
+            if (stem instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockStem s) s.mcc$fruit();
+        }
     }
 
     @Override
