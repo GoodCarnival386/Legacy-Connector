@@ -69,7 +69,10 @@ public abstract class GuiContainer extends GuiScreen {
     protected void mouseClicked(int mouseX, int mouseY, int button) {
         mcc$clicks.reached();
         if (org.kylebeep.legacyconnector.compat.nei.TransferAreas.click(this, mouseX, mouseY, button)) mcc$areaClicked = true;
-        else super.mouseClicked(mouseX, mouseY, button);
+        else {
+            super.mouseClicked(mouseX, mouseY, button);
+            if (mcc$clicksItself()) mcc$press(mouseX, mouseY, button);
+        }
     }
 
     /** The hosting screen clicks the slots, when a press or release comes this far. */
@@ -79,6 +82,137 @@ public abstract class GuiContainer extends GuiScreen {
     protected void mouseMovedOrUp(int mouseX, int mouseY, int which) {
         mcc$clicks.reached();
         super.mouseMovedOrUp(mouseX, mouseY, which);
+        if (mcc$clicksItself()) mcc$release(mouseX, mouseY, which);
+    }
+
+    // What 1.7.10's three mouse methods did with the slots. The hosting screen does it for the mouse; this is for a mod that calls the methods itself.
+
+    private Slot field_146998_K;
+    private long field_146997_J;
+    private int field_146992_L;
+    /** The second click of a double click. */
+    private boolean field_146993_M;
+    /** What the last shift-click moved. */
+    private ItemStack field_146994_N;
+    /** The release after a press that clicked already. */
+    private boolean field_146995_H;
+    private boolean mcc$spreading;
+    private int mcc$spreadButton;
+    private int mcc$spreadKind;
+    private final java.util.Set<Slot> mcc$spreadSlots = new java.util.LinkedHashSet<>();
+
+    /** Nobody else clicks the slots: no event of the hosting screen is under way, and this window is the one that is open. */
+    private boolean mcc$clicksItself() {
+        if (mcc$clicks.asking() || inventorySlots == null) return false;
+        var player = org.kylebeep.legacyconnector.v1_7_10.client.ClientPlayers.local();
+        return player != null && player.containerMenu instanceof org.kylebeep.legacyconnector.v1_7_10.gui.LegacyMenu menu && menu.clientGui() == this;
+    }
+
+    private static ItemStack mcc$carried() {
+        return ItemStack.mcc$wrap(org.kylebeep.legacyconnector.v1_7_10.client.ClientPlayers.local().containerMenu.getCarried());
+    }
+
+    private boolean mcc$picks(int button) {
+        var settings = legacyconnector.v1_7_10.net.minecraft.client.Minecraft.mcc$get$gameSettings(mc);
+        return settings != null && button == settings.keyBindPickBlock.getKeyCode() + 100;
+    }
+
+    /** The slot number a click there has: -999 beside the window, -1 on no slot. */
+    private int mcc$clickedId(Slot slot, int x, int y) {
+        if (x < guiLeft || y < guiTop || x >= guiLeft + xSize || y >= guiTop + ySize) return -999;
+        return slot == null ? -1 : slot.slotNumber;
+    }
+
+    private static boolean mcc$shiftHeld() {
+        return legacyconnector.v1_7_10.org.lwjgl.input.Keyboard.isKeyDown(42) || legacyconnector.v1_7_10.org.lwjgl.input.Keyboard.isKeyDown(54);
+    }
+
+    private void mcc$press(int x, int y, int button) {
+        boolean picks = mcc$picks(button);
+        Slot slot = getSlotAtPosition(x, y);
+        long now = legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getSystemTime();
+        field_146993_M = field_146998_K == slot && now - field_146997_J < 250L && field_146992_L == button;
+        field_146995_H = false;
+        int id = mcc$clickedId(slot, x, y);
+        if ((button == 0 || button == 1 || picks) && id != -1 && !mcc$spreading) {
+            if (mcc$carried() == null) {
+                if (picks) handleMouseClick(slot, id, button, 3);
+                else {
+                    boolean shift = id != -999 && mcc$shiftHeld();
+                    if (shift) field_146994_N = slot != null && slot.getHasStack() ? slot.getStack() : null;
+                    handleMouseClick(slot, id, button, shift ? 1 : id == -999 ? 4 : 0);
+                }
+                field_146995_H = true;
+            } else {
+                mcc$spreading = true;
+                mcc$spreadButton = button;
+                mcc$spreadSlots.clear();
+                if (button == 0 || button == 1) mcc$spreadKind = button;
+            }
+        }
+        field_146998_K = slot;
+        field_146997_J = now;
+        field_146992_L = button;
+    }
+
+    @Override
+    protected void mouseClickMove(int mouseX, int mouseY, int button, long time) {
+        super.mouseClickMove(mouseX, mouseY, button, time);
+        if (!mcc$spreading || !mcc$clicksItself()) return;
+        Slot slot = getSlotAtPosition(mouseX, mouseY);
+        ItemStack carried = mcc$carried();
+        if (slot != null && carried != null && ItemStack.mcc$get$stackSize(carried) > mcc$spreadSlots.size() && Container.func_94527_a(slot, carried, true)
+                && slot.isItemValid(carried) && inventorySlots.canDragIntoSlot(slot)) mcc$spreadSlots.add(slot);
+    }
+
+    private void mcc$release(int x, int y, int button) {
+        Slot slot = getSlotAtPosition(x, y);
+        int id = mcc$clickedId(slot, x, y);
+        if (field_146993_M && slot != null && button == 0 && inventorySlots.func_94530_a(null, slot)) {
+            if (mcc$shiftHeld()) {
+                if (slot.inventory != null && field_146994_N != null) {
+                    var player = legacyconnector.v1_7_10.net.minecraft.client.Minecraft.mcc$get$thePlayer(mc);
+                    for (Object o : new java.util.ArrayList<Object>(inventorySlots.inventorySlots)) {
+                        if (o instanceof Slot other && other.canTakeStack(player) && other.getHasStack() && other.inventory == slot.inventory
+                                && Container.func_94527_a(other, field_146994_N, true)) handleMouseClick(other, other.slotNumber, button, 1);
+                    }
+                }
+            } else handleMouseClick(slot, id, button, 6);
+            field_146993_M = false;
+            field_146997_J = 0L;
+        } else {
+            if (mcc$spreading && mcc$spreadButton != button) {
+                mcc$spreading = false;
+                mcc$spreadSlots.clear();
+                field_146995_H = true;
+                return;
+            }
+            if (field_146995_H) {
+                field_146995_H = false;
+                return;
+            }
+            if (mcc$spreading && !mcc$spreadSlots.isEmpty()) {
+                handleMouseClick(null, -999, Container.func_94534_d(0, mcc$spreadKind), 5);
+                for (Slot over : java.util.List.copyOf(mcc$spreadSlots)) handleMouseClick(over, over.slotNumber, Container.func_94534_d(1, mcc$spreadKind), 5);
+                handleMouseClick(null, -999, Container.func_94534_d(2, mcc$spreadKind), 5);
+            } else if (mcc$carried() != null) {
+                if (mcc$picks(button)) handleMouseClick(slot, id, button, 3);
+                else {
+                    boolean shift = id != -999 && mcc$shiftHeld();
+                    if (shift) field_146994_N = slot != null && slot.getHasStack() ? slot.getStack() : null;
+                    handleMouseClick(slot, id, button, shift ? 1 : 0);
+                }
+            }
+        }
+        if (mcc$carried() == null) field_146997_J = 0L;
+        mcc$spreading = false;
+    }
+
+    /** The light over the slot under the pointer, for the hosting screen: a GUI with its own {@code drawGradientRect} draws it. */
+    public final void mcc$highlight(Slot slot) {
+        int x = slot.xDisplayPosition;
+        int y = slot.yDisplayPosition;
+        drawGradientRect(x, y, x + 16, y + 16, -2130706433, -2130706433);
     }
 
     /** True once after a click a transfer area took: the hosting screen does not click a slot with it. */
@@ -167,7 +301,7 @@ public abstract class GuiContainer extends GuiScreen {
     protected Slot getSlotAtPosition(int x, int y) {
         for (Object o : inventorySlots.inventorySlots) {
             Slot s = (Slot) o;
-            if (isPointInRegion(s.xDisplayPosition, s.yDisplayPosition, 16, 16, x, y)) return s;
+            if (isMouseOverSlot(s, x, y)) return s;
         }
         return null;
     }
