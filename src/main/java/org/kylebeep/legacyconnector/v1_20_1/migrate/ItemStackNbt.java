@@ -512,7 +512,7 @@ public final class ItemStackNbt {
     public static ItemStack of(CompoundTag tag) {
         if (tag == null || !tag.contains("id", Tag.TAG_STRING)) return ItemStack.EMPTY;
         ResourceLocation id = ResourceLocation.tryParse(tag.getString("id"));
-        if (id == null || !BuiltInRegistries.ITEM.containsKey(id)) return ItemStack.EMPTY;
+        if (!org.kylebeep.legacyconnector.core.host.HostRegistries.has(BuiltInRegistries.ITEM, id)) return ItemStack.EMPTY;
         Item item = org.kylebeep.legacyconnector.core.host.HostRegistries.get(BuiltInRegistries.ITEM, id);
         int count = savedCount(tag);
         if (count != 0 && tag.contains("components", Tag.TAG_COMPOUND)) {
