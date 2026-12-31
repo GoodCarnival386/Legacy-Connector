@@ -97,7 +97,7 @@ class SpawnPointsTest {
     @Test
     void aModsOwnBedIsABed() throws ReflectiveOperationException {
         var player = AServerPlayer.of(level(LAND, Map.of(AWAY, Blocks.RED_BED.defaultBlockState(), AWAY.below(), Blocks.STONE.defaultBlockState(),
-                AWAY.below().east(), Blocks.STONE.defaultBlockState(), AWAY.below().west(), Blocks.STONE.defaultBlockState())), GameType.SURVIVAL);
+                AWAY.below().east(), Blocks.STONE.defaultBlockState(), AWAY.below().west(), Blocks.STONE.defaultBlockState())).withServer(), GameType.SURVIVAL);
         player.setRespawnPosition(Level.OVERWORLD, HOME, 0.0F, false, false);
         SpawnPoints.set(player, LAND, HOME, false);
         assertEquals(Level.OVERWORLD, player.getRespawnDimension());

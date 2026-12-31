@@ -65,6 +65,7 @@ class OwnPoint1710Test {
     private ServerPlayer player(ResourceKey<Level> in) throws ReflectiveOperationException {
         var player = AServerPlayer.of(levels.get(in), GameType.SURVIVAL);
         Allocated.set(player, ServerPlayer.class, "server", levels.get(Level.OVERWORLD).getServer());
+        Allocated.set(player, ServerPlayer.class, "respawnDimension", Level.OVERWORLD); // as its constructor does
         return player;
     }
 
