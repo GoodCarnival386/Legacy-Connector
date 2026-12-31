@@ -428,6 +428,10 @@ public final class ItemStackNbt {
             CompoundTag was = new CompoundTag();
             if (legacy != null) for (String key : legacy.getAllKeys()) was.putLong(key, fingerprint(legacy.get(key)));
             out.put(WRITTEN, was);
+        } else {
+            // a tag that held another stack: its components would be read before all else
+            out.remove("components");
+            out.remove(WRITTEN);
         }
         return out;
     }
@@ -520,14 +524,14 @@ public final class ItemStackNbt {
             ItemStack parsed = ItemStack.parseOptional(MigrateContext.provider(), modern);
             if (!parsed.isEmpty()) {
                 if (saved > 99) parsed.setCount(saved);
+                takeCaps(parsed, tag); // before the edits, as below
                 applyEdits(parsed, tag);
-                takeCaps(parsed, tag);
                 return parsed;
             }
         }
         ItemStack stack = new ItemStack(item, count);
+        takeCaps(stack, tag); // before the tag: what the item checks in it may ask for a capability, and Forge had read them by then
         if (tag.contains("tag", Tag.TAG_COMPOUND)) setTag(stack, tag.getCompound("tag"));
-        takeCaps(stack, tag);
         loaded(stack, MigrateContext.provider());
         return stack;
     }
@@ -540,6 +544,7 @@ public final class ItemStackNbt {
         legacyconnector.v1_20_1.Caps1201.writeBack(stack);
         CompoundTag caps = stack.get(org.kylebeep.legacyconnector.core.data.CompatComponents.FORGE_CAPS.get());
         if (caps != null && !caps.isEmpty()) out.put(FORGE_CAPS, caps.copy());
+        else out.remove(FORGE_CAPS); // a tag that is written again must not keep what the stack had before
     }
 
     /**
@@ -548,6 +553,8 @@ public final class ItemStackNbt {
      */
     private static void takeCaps(ItemStack stack, CompoundTag saved) {
         if (stack.isEmpty() || !saved.contains(FORGE_CAPS) || !org.kylebeep.legacyconnector.core.data.CompatComponents.FORGE_CAPS.isBound()) return;
+        // an earlier build of the layer did not know the key: written into a tag of an original world, its component is the newer one
+        if (!saved.contains(WRITTEN) && stack.has(org.kylebeep.legacyconnector.core.data.CompatComponents.FORGE_CAPS.get())) return;
         CompoundTag caps = saved.getCompound(FORGE_CAPS);
         if (caps.isEmpty()) stack.remove(org.kylebeep.legacyconnector.core.data.CompatComponents.FORGE_CAPS.get());
         else stack.set(org.kylebeep.legacyconnector.core.data.CompatComponents.FORGE_CAPS.get(), caps.copy());
