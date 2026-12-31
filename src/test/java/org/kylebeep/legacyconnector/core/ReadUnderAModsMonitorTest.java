@@ -349,13 +349,12 @@ class ReadUnderAModsMonitorTest {
         assertFalse(reads(chunks, () -> ((legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityChest) world.getTileEntity(15, 64, 5)).adjacentChestXPos != null));
     }
 
-    private static final net.minecraft.core.Holder.Reference<net.minecraft.world.level.material.Fluid> WATER = net.minecraft.world.level.material.Fluids.WATER.builtInRegistryHolder();
     private java.util.List<net.minecraft.tags.TagKey<net.minecraft.world.level.material.Fluid>> tagsOfWater;
 
     /** The game knows water by its tag, which comes with the data packs. */
     @org.junit.jupiter.api.BeforeEach
     void waterIsWater() throws Exception {
-        tagsOfWater = WATER.tags().toList();
+        tagsOfWater = net.minecraft.world.level.material.Fluids.WATER.builtInRegistryHolder().tags().toList();
         bind(java.util.List.of(net.minecraft.tags.FluidTags.WATER));
     }
 
@@ -367,7 +366,7 @@ class ReadUnderAModsMonitorTest {
     private static void bind(java.util.List<net.minecraft.tags.TagKey<net.minecraft.world.level.material.Fluid>> tags) throws Exception {
         var bind = net.minecraft.core.Holder.Reference.class.getDeclaredMethod("bindTags", java.util.Collection.class);
         bind.setAccessible(true);
-        bind.invoke(WATER, tags);
+        bind.invoke(net.minecraft.world.level.material.Fluids.WATER.builtInRegistryHolder(), tags);
     }
 
     /** Water freezes at its edge first: the land beside it is looked for on all four sides. */
