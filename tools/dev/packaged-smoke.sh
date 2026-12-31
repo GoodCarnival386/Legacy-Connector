@@ -167,8 +167,9 @@ start() {
   summary=$(sed -n 's/.*LegacyTest SUMMARY: //p' "$kept" | head -n 1)
   result="start $n: $(((done_at - begun) / 1000)).$(printf %03d $(((done_at - begun) % 1000))) s until \"Done\"; runtime ${unpacked:+unpacked in }${unpacked:-kept}; fixture self test: ${summary:-no summary}"
   echo "$result"
-  # for information: the test checks that the mod runs, not each of its checks
-  grep -o 'LegacyTest FAIL .*' "$kept" | sed 's/^/  /' || true
+  if grep -o 'LegacyTest FAIL .*' "$kept" | sed 's/^/  /' >&2 || [[ ! $summary =~ ^[1-9][0-9]*\ passed,\ 0\ failed ]]; then
+    fail "start $n: the fixture's self test did not pass (${summary:-no summary})"
+  fi
 }
 
 prepare "$server"
