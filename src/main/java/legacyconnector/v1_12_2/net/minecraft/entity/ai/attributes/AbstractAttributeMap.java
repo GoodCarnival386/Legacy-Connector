@@ -29,6 +29,7 @@ public abstract class AbstractAttributeMap {
     protected IAttributeInstance mcc$modernInstance(IAttribute attribute) {
         LivingEntity l = mcc$entity.get();
         if (l == null || attribute == null) return null;
+        if (attribute instanceof RangedAttribute ranged) ranged.mcc$carryLimits();
         var holder = attribute.mcc$modern();
         if (holder == null) return null;
         var instance = l.getAttribute(holder);
