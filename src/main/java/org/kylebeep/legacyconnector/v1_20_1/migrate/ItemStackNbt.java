@@ -41,7 +41,7 @@ public final class ItemStackNbt {
         if (provider == null || provider == net.minecraft.core.RegistryAccess.EMPTY) // before any server or level: a provider of the built-in registries
             provider = net.minecraft.core.HolderLookup.Provider.create(java.util.stream.Stream.of(net.minecraft.core.registries.BuiltInRegistries.ITEM.asLookup(),
                     net.minecraft.core.registries.BuiltInRegistries.DATA_COMPONENT_TYPE.asLookup()));
-        return new net.minecraft.commands.arguments.item.ItemParser(provider).parse(reader);
+        return OldItemArguments1201.parse(new net.minecraft.commands.arguments.item.ItemParser(provider), reader);
     }
 
     /** {@code ItemResult.nbt()}: the tag a 1.20.1 stack of this result would have carried (null when none). */
@@ -506,7 +506,7 @@ public final class ItemStackNbt {
     public static ItemStack of(CompoundTag tag) {
         if (tag == null || !tag.contains("id", Tag.TAG_STRING)) return ItemStack.EMPTY;
         ResourceLocation id = ResourceLocation.tryParse(tag.getString("id"));
-        if (id == null || !BuiltInRegistries.ITEM.containsKey(id)) return ItemStack.EMPTY;
+        if (!org.kylebeep.legacyconnector.core.host.HostRegistries.has(BuiltInRegistries.ITEM, id)) return ItemStack.EMPTY;
         Item item = org.kylebeep.legacyconnector.core.host.HostRegistries.get(BuiltInRegistries.ITEM, id);
         int count = savedCount(tag);
         if (count != 0 && tag.contains("components", Tag.TAG_COMPOUND)) {

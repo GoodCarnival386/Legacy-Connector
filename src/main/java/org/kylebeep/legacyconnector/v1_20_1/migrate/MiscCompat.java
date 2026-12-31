@@ -1934,7 +1934,7 @@ public final class MiscCompat {
                 return get(key);
             }
             @Override public boolean containsKey(Object key) {
-                return key instanceof ResourceLocation id && registry.containsKey(id);
+                return key instanceof ResourceLocation id && org.kylebeep.legacyconnector.core.host.HostRegistries.has(registry, id);
             }
             @Override public int size() {
                 return registry.size();
