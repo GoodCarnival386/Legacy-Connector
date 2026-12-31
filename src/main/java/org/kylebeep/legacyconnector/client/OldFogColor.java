@@ -49,6 +49,29 @@ public final class OldFogColor {
         return (lightBefore[place] + (light[place] - lightBefore[place]) * partial) * (1.0F - far) + far;
     }
 
+    /** {@code EntityRenderer.fogColor1} ({@code partial} 1) and {@code fogColor2} (0): 1.7.10's when {@code old}, else 1.12.2's. */
+    public static float followed(boolean old, float partial) {
+        return brightness(place(old), partial, far(old));
+    }
+
+    /** A mod writes {@code fogColor1} ({@code now}) or {@code fogColor2}: the light is followed on from there. */
+    public static void follow(boolean old, boolean now, float value) {
+        follow(place(old), now, value, far(old));
+    }
+
+    static void follow(int place, boolean now, float value, float far) {
+        if (far < 1.0F) (now ? light : lightBefore)[place] = (value - far) / (1.0F - far); // at the farthest view distance both are always 1
+    }
+
+    private static int place(boolean old) {
+        var mc = Minecraft.getInstance();
+        return place(old, mc.getCameraEntity() == mc.player);
+    }
+
+    private static float far(boolean old) {
+        return Minecraft.getInstance().options.getEffectiveRenderDistance() / (old ? 16.0F : 32.0F);
+    }
+
     /** {@code farChunks}: the view distance at which the light no longer counts. {@code atEyes}: 1.7.10, whose own player stood at its eyes, which the depth counts from. */
     public static float[] of(float[] color, Camera camera, float partial, int farChunks, double voidFactor, boolean atEyes) {
         var mc = Minecraft.getInstance();

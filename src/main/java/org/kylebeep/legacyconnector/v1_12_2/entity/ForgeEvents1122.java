@@ -411,6 +411,7 @@ public final class ForgeEvents1122 {
         });
         org.kylebeep.legacyconnector.core.EntitySounds.add(EntitySounds1122.LANE);
         game.addListener((net.neoforged.neoforge.event.PlayLevelSoundEvent.AtEntity e) -> {
+            if (EntitySounds1122.quiet(e.getLevel()) && !(e.getEntity() instanceof net.minecraft.world.entity.player.Player own && own.isLocalPlayer())) return;
             var view = entity(e.getEntity());
             if (view != null) EntitySounds1122.ask(view, e);
         });

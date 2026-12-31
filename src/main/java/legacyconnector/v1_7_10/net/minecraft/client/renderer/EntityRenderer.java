@@ -345,6 +345,56 @@ public class EntityRenderer implements legacyconnector.v1_7_10.net.minecraft.cli
         net.minecraft.client.renderer.FogRenderer.fogBlue = value;
     }
 
+    /** Phantom: the light at the viewer as the fog follows it, washed out by the view distance. */
+    @Deprecated
+    public float fogColor1;
+
+    public static float mcc$get$fogColor1(EntityRenderer e) {
+        return org.kylebeep.legacyconnector.client.OldFogColor.followed(true, 1.0F);
+    }
+
+    public static void mcc$set$fogColor1(EntityRenderer e, float value) {
+        org.kylebeep.legacyconnector.client.OldFogColor.follow(true, true, value);
+    }
+
+    /** Phantom: {@link #fogColor1} a tick ago. */
+    @Deprecated
+    public float fogColor2;
+
+    public static float mcc$get$fogColor2(EntityRenderer e) {
+        return org.kylebeep.legacyconnector.client.OldFogColor.followed(true, 0.0F);
+    }
+
+    public static void mcc$set$fogColor2(EntityRenderer e, float value) {
+        org.kylebeep.legacyconnector.client.OldFogColor.follow(true, false, value);
+    }
+
+    /** Phantom: how far a boss darkens the sky, 0 to 1. */
+    @Deprecated
+    public float bossColorModifier;
+
+    public static float mcc$get$bossColorModifier(EntityRenderer e) {
+        return net.minecraft.client.Minecraft.getInstance().gameRenderer.getDarkenWorldAmount(1.0F);
+    }
+
+    public static void mcc$set$bossColorModifier(EntityRenderer e, float value) {
+        org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.set(net.minecraft.client.renderer.GameRenderer.class,
+                net.minecraft.client.Minecraft.getInstance().gameRenderer, "darkenWorldAmount", value);
+    }
+
+    /** Phantom: {@link #bossColorModifier} a tick ago. */
+    @Deprecated
+    public float bossColorModifierPrev;
+
+    public static float mcc$get$bossColorModifierPrev(EntityRenderer e) {
+        return net.minecraft.client.Minecraft.getInstance().gameRenderer.getDarkenWorldAmount(0.0F);
+    }
+
+    public static void mcc$set$bossColorModifierPrev(EntityRenderer e, float value) {
+        org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.set(net.minecraft.client.renderer.GameRenderer.class,
+                net.minecraft.client.Minecraft.getInstance().gameRenderer, "darkenWorldAmountO", value);
+    }
+
     private legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.DynamicTexture mcc$lightmapTexture;
 
     /** Phantom: a lightmap of its own, all bright: the modern game draws with one of its own that is not in an array. */

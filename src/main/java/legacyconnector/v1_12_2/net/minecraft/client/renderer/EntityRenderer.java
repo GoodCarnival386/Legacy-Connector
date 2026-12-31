@@ -17,11 +17,7 @@ public class EntityRenderer implements legacyconnector.v1_12_2.net.minecraft.cli
     // 1.12's fog and boss-sky state (mods read and set them by reflection; the modern renderer keeps its own)
     /** The third-person camera distance of the last frame: 4 blocks, which 1.12.2 never changed (the modern camera uses 4 too). */
     private float thirdPersonDistancePrev = 4.0F;
-    private float bossColorModifier;
-    private float bossColorModifierPrev;
     private boolean cloudFog;
-    private float fogColor1;
-    private float fogColor2;
     private static EntityRenderer instance;
     public static boolean anaglyphEnable;
     public static int anaglyphField;
@@ -457,6 +453,56 @@ public class EntityRenderer implements legacyconnector.v1_12_2.net.minecraft.cli
     public static float mcc$get$fogColorBlue(EntityRenderer r) {
         float[] view = org.kylebeep.legacyconnector.v1_7_10.client.LegacyFog.viewColor();
         return view != null ? view[2] : net.minecraft.client.renderer.FogRenderer.fogBlue;
+    }
+
+    /** Phantom: the light at the viewer as the fog follows it, washed out by the view distance. */
+    @Deprecated
+    public float fogColor1;
+
+    public static float mcc$get$fogColor1(EntityRenderer r) {
+        return org.kylebeep.legacyconnector.client.OldFogColor.followed(false, 1.0F);
+    }
+
+    public static void mcc$set$fogColor1(EntityRenderer r, float value) {
+        org.kylebeep.legacyconnector.client.OldFogColor.follow(false, true, value);
+    }
+
+    /** Phantom: {@link #fogColor1} a tick ago. */
+    @Deprecated
+    public float fogColor2;
+
+    public static float mcc$get$fogColor2(EntityRenderer r) {
+        return org.kylebeep.legacyconnector.client.OldFogColor.followed(false, 0.0F);
+    }
+
+    public static void mcc$set$fogColor2(EntityRenderer r, float value) {
+        org.kylebeep.legacyconnector.client.OldFogColor.follow(false, false, value);
+    }
+
+    /** Phantom: how far a boss darkens the sky, 0 to 1. */
+    @Deprecated
+    public float bossColorModifier;
+
+    public static float mcc$get$bossColorModifier(EntityRenderer r) {
+        return net.minecraft.client.Minecraft.getInstance().gameRenderer.getDarkenWorldAmount(1.0F);
+    }
+
+    public static void mcc$set$bossColorModifier(EntityRenderer r, float value) {
+        org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.set(net.minecraft.client.renderer.GameRenderer.class,
+                net.minecraft.client.Minecraft.getInstance().gameRenderer, "darkenWorldAmount", value);
+    }
+
+    /** Phantom: {@link #bossColorModifier} a tick ago. */
+    @Deprecated
+    public float bossColorModifierPrev;
+
+    public static float mcc$get$bossColorModifierPrev(EntityRenderer r) {
+        return net.minecraft.client.Minecraft.getInstance().gameRenderer.getDarkenWorldAmount(0.0F);
+    }
+
+    public static void mcc$set$bossColorModifierPrev(EntityRenderer r, float value) {
+        org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.set(net.minecraft.client.renderer.GameRenderer.class,
+                net.minecraft.client.Minecraft.getInstance().gameRenderer, "darkenWorldAmountO", value);
     }
 
     // a colour a mod writes is the one setupFogColor(false) sets up
