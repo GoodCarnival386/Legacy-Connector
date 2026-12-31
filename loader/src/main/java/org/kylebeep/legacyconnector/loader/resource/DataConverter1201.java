@@ -2653,7 +2653,7 @@ public final class DataConverter1201 {
             JsonObject o = e.getAsJsonObject();
             for (String k : new ArrayList<>(o.keySet())) {
                 JsonElement v = o.get(k);
-                if (isString(v)) o.addProperty(k, k.equals("tag") ? mapTag(v.getAsString()) : mapValue(v.getAsString(), c));
+                if (isString(v)) o.addProperty(k, k.equals("tag") && v.getAsString().startsWith("forge:") ? mapTag(v.getAsString()) : mapValue(v.getAsString(), c));
                 else presentNames(v, c);
             }
         }
