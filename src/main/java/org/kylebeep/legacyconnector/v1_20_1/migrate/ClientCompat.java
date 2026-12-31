@@ -305,6 +305,15 @@ public final class ClientCompat {
         com.mojang.blaze3d.systems.RenderSystem.applyModelViewMatrix();
     }
 
+    /**
+     * Before the game takes the model view ({@code GuiHoldRenderSystemMixin}): 1.20.1 had one stack for it and the mods, so an edit a mod left in the matrix
+     * counts for the game's own drawing too, and a stack a mod keeps shows where the game is now. Nothing is done until a mod has asked for the stack.
+     */
+    public static void settleModelView() {
+        ModelViewStack s = modelView;
+        if (s != null && com.mojang.blaze3d.systems.RenderSystem.isOnRenderThread()) s.settle();
+    }
+
     private static final class ModelViewStack extends PoseStack {
         private final org.joml.Matrix4fStack target;
         private int depth;
@@ -320,7 +329,7 @@ public final class ClientCompat {
          * the game has moved or popped it, the edit belongs to a level that is gone and is forgotten.
          */
         private boolean flush() {
-            Matrix4f top = last().pose();
+            Matrix4f top = top();
             if (top.equals(seen)) return false;
             if (!seen.equals(target)) {
                 mark();
@@ -333,11 +342,26 @@ public final class ClientCompat {
 
         /** The top matrix becomes the real one, which game code may have moved since. */
         private void mark() {
-            seen.set(last().pose().set(target));
+            seen.set(top().set(target));
         }
 
         private void sync() {
             if (!flush()) mark();
+        }
+
+        void settle() {
+            sync();
+        }
+
+        private Matrix4f top() {
+            return super.last().pose();
+        }
+
+        /** Asked of a stack the mod kept while the game went on (from the level to the interface): its top is the game's now, as when both had one stack. */
+        @Override
+        public Pose last() {
+            sync();
+            return super.last();
         }
 
         @Override
@@ -398,8 +422,10 @@ public final class ClientCompat {
         }
 
         void mulPoseMatrix(Matrix4f m) {
+            flush();
             superMulPoseMatrix(this, m);
             target.mul(m);
+            mark();
         }
 
         @Override
