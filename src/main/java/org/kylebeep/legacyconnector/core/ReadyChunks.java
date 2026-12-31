@@ -49,4 +49,23 @@ public final class ReadyChunks {
     public static boolean ready(ServerLevel level, int cx, int cz) {
         return now(level, cx, cz) != null;
     }
+
+    /**
+     * A chunk that is not ready any more and still whole in memory, else null. The game stops handing out a chunk as soon as nobody needs it fully loaded,
+     * but keeps it as it is, beside a player's land for as long as the player stays there, and posts its unload event only when it lets go of it. Needed again
+     * before that it goes on as the same chunk, with the same tile entities, and no load event. The old games had a chunk in their table from the one event
+     * to the other, so for reads it is there. Nothing is loaded or waited for. Only on the server thread, which also lets go of chunks.
+     */
+    public static LevelChunk kept(ServerLevel level, int cx, int cz) {
+        if (!level.getServer().isSameThread()) return null;
+        var holder = holder(level, cx, cz);
+        // (the game takes the mark off right before the unload event)
+        return holder != null && holder.getLatestChunk() instanceof LevelChunk chunk && chunk.loaded ? chunk : null;
+    }
+
+    /** The chunk where the old games had one to read: ready, or {@link #kept}. */
+    public static LevelChunk whole(ServerLevel level, int cx, int cz) {
+        var chunk = now(level, cx, cz);
+        return chunk != null ? chunk : kept(level, cx, cz);
+    }
 }

@@ -635,6 +635,7 @@
     "MenuListener1165Mixin",
     "LevelChunkUnload1165Mixin",
     "LevelChunkUnchangedSaveMixin",
+    "LevelChangedTileMixin",
     "LevelBlockEntityJoinsMixin",
     "LevelChunkBeforeBlockGoesMixin",
     "LevelChunkBlockEntityJoinsMixin",
