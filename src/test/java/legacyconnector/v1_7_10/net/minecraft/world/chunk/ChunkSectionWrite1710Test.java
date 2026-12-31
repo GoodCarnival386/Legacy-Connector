@@ -61,6 +61,23 @@ class ChunkSectionWrite1710Test {
     }
 
     @Test
+    void aSectionPutIntoTheChunksOwnArrayIsTakenOver() {
+        Kept chunk = new Kept();
+        chunk.blocks.put("0,0,0", Blocks.stone);
+        chunk.blocks.put("0,32,0", Blocks.stone);
+        ExtendedBlockStorage[] own = chunk.getBlockStorageArray();
+        own[1] = new ExtendedBlockStorage(16, true);
+        own[1].func_150818_a(1, 2, 3, Blocks.planks);
+        own[2] = null;
+        chunk.mcc$writeSections(own);
+        assertSame(Blocks.stone, chunk.getBlock(0, 0, 0)); // the chunk's own view stays as it is
+        assertSame(Blocks.planks, chunk.getBlock(1, 18, 3));
+        assertSame(Blocks.air, chunk.getBlock(0, 32, 0));
+        chunk.blocks.put("1,18,3", Blocks.stone);
+        assertSame(Blocks.stone, chunk.getBlockStorageArray()[1].getBlockByExtId(1, 2, 3)); // and shows the chunk again
+    }
+
+    @Test
     void lightingAChunkMarksItPopulated() {
         Chunk.mcc$beginDetached();
         Chunk chunk;

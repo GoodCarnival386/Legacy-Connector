@@ -923,7 +923,7 @@ public class Chunk {
         java.util.List<Integer> metas = new java.util.ArrayList<>();
         for (int i = 0; i < 16; i++) {
             var section = i < given.length ? given[i] : null;
-            if (section != null && mcc$storage != null && section == mcc$storage[i]) continue;
+            if (section != null && section.mcc$isView(this, i << 4)) continue;
             for (int c = 0; c < 4096; c++) {
                 int x = c & 15, y = c >> 8, z = c >> 4 & 15;
                 Block block = section == null ? legacyconnector.v1_7_10.net.minecraft.init.Blocks.air : section.getBlockByExtId(x, y, z);
@@ -937,6 +937,10 @@ public class Chunk {
         for (int n = 0; n < at.size(); n++) {
             int c = at.get(n);
             mcc$rawStorageWrite(c & 15, (c >> 12) * 16 + (c >> 8 & 15), c >> 4 & 15, blocks.get(n), metas.get(n));
+        }
+        // the chunk's own array: what a mod put in is the chunk's now, and the array shows the chunk again
+        if (given == mcc$storage) for (int i = 0; i < 16; i++) {
+            if (given[i] == null || !given[i].mcc$isView(this, i << 4)) given[i] = new legacyconnector.v1_7_10.net.minecraft.world.chunk.storage.ExtendedBlockStorage(this, i << 4);
         }
     }
 

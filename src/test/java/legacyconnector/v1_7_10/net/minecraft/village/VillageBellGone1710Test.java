@@ -45,6 +45,22 @@ class VillageBellGone1710Test {
     }
 
     @Test
+    void aBedMovedOrAddedCounts() {
+        VillageCollection all = new VillageCollection("villages");
+        Village v = village(all);
+        BlockPos moved = BED.east(), more = BED.north(3);
+        all.mcc$forgetGone(p -> true, p -> true, moved::equals);
+        all.mcc$addHomes(p -> true, bell -> java.util.List.of(moved));
+        assertEquals(1, v.getNumVillageDoors()); // the bed, no longer the bell in its place
+        assertEquals(moved.getX(), v.getCenter().posX);
+        all.mcc$addHomes(p -> true, bell -> java.util.List.of(moved, more));
+        all.mcc$addHomes(p -> true, bell -> java.util.List.of(moved, more));
+        assertEquals(2, v.getNumVillageDoors());
+        all.mcc$addHomes(p -> false, bell -> java.util.List.of(BED));
+        assertEquals(2, v.getNumVillageDoors());
+    }
+
+    @Test
     void anUnloadedPlaceIsNotJudged() {
         VillageCollection all = new VillageCollection("villages");
         Village v = village(all);

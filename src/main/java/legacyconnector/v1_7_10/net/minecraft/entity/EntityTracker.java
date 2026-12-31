@@ -75,7 +75,27 @@ public class EntityTracker {
 
             @Override
             public java.util.Iterator<T> iterator() {
-                return snapshot().iterator();
+                var all = snapshot().iterator();
+                return new java.util.Iterator<T>() {
+                    private T last;
+
+                    @Override
+                    public boolean hasNext() {
+                        return all.hasNext();
+                    }
+
+                    @Override
+                    public T next() {
+                        return last = all.next();
+                    }
+
+                    /** What a mod added goes; what the modern tracker tracks stays its own. */
+                    @Override
+                    public void remove() {
+                        all.remove();
+                        added.remove(last);
+                    }
+                };
             }
 
             @Override

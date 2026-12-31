@@ -24,4 +24,53 @@ class EntityTrackerEntriesTest {
         entries.remove("own");
         assertEquals(Set.of("entry7"), entries);
     }
+
+    @Test
+    void whatAModAddedGoesEveryWay() {
+        Set<String> entries = EntityTracker.mcc$entriesOf(() -> List.of(7), id -> "entry" + id);
+        entries.add("own");
+        for (var it = entries.iterator(); it.hasNext();) if (it.next().equals("own")) it.remove();
+        assertEquals(Set.of("entry7"), entries);
+        entries.add("own");
+        entries.removeIf("own"::equals);
+        assertEquals(Set.of("entry7"), entries);
+        entries.add("own");
+        entries.clear();
+        assertEquals(Set.of("entry7"), entries); // still tracked by the game
+    }
+
+    private static final class Numbered extends Entity {
+        int id;
+
+        private Numbered() {
+            super(null);
+        }
+
+        static EntityTrackerEntry entry(int id) throws ReflectiveOperationException {
+            Numbered e = org.kylebeep.legacyconnector.Allocated.of(Numbered.class);
+            e.id = id;
+            return new EntityTrackerEntry(e);
+        }
+
+        @Override
+        public int getEntityId() {
+            return id;
+        }
+
+        @Override
+        protected void entityInit() {}
+
+        @Override
+        protected void readEntityFromNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {}
+
+        @Override
+        protected void writeEntityToNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {}
+    }
+
+    @Test
+    void anEntryIsItsEntitysNumber() throws ReflectiveOperationException {
+        assertEquals(Numbered.entry(3), Numbered.entry(3));
+        assertEquals(3, Numbered.entry(3).hashCode());
+        org.junit.jupiter.api.Assertions.assertNotEquals(Numbered.entry(3), Numbered.entry(4));
+    }
 }

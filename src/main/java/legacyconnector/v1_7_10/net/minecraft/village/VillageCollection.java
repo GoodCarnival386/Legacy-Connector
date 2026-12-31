@@ -116,6 +116,8 @@ public class VillageCollection extends legacyconnector.v1_7_10.net.minecraft.wor
             var poi = level.getPoiManager();
             mcc$forgetGone(level::hasChunkAt, at -> poi.exists(at, t -> t.is(net.minecraft.world.entity.ai.village.poi.PoiTypes.MEETING)),
                     at -> poi.exists(at, t -> t.is(net.minecraft.world.entity.ai.village.poi.PoiTypes.HOME)));
+            mcc$addHomes(level::hasChunkAt, at -> poi.getInRange(t -> t.is(net.minecraft.world.entity.ai.village.poi.PoiTypes.HOME), at, MCC_REACH,
+                    net.minecraft.world.entity.ai.village.poi.PoiManager.Occupancy.ANY).map(net.minecraft.world.entity.ai.village.poi.PoiRecord::getPos).toList());
         } catch (RuntimeException e) {
             // the point-of-interest store is not available here: the villages stay
         }
@@ -150,6 +152,27 @@ public class VillageCollection extends legacyconnector.v1_7_10.net.minecraft.wor
             var at = net.minecraft.core.BlockPos.of(key);
             return loaded.test(at) && !meeting.test(at);
         })) markDirty();
+    }
+
+    /** Beds put down since the village was made count for it; the bell that stood in for them no longer does. */
+    void mcc$addHomes(java.util.function.Predicate<net.minecraft.core.BlockPos> loaded,
+            java.util.function.Function<net.minecraft.core.BlockPos, List<net.minecraft.core.BlockPos>> homes) {
+        for (var entry : mcc$byMeetingPoint.entrySet()) {
+            var at = net.minecraft.core.BlockPos.of(entry.getKey());
+            if (!loaded.test(at)) continue;
+            Village village = entry.getValue();
+            java.util.Set<net.minecraft.core.BlockPos> known = new java.util.HashSet<>();
+            for (VillageDoorInfo door : village.getVillageDoorInfoList()) known.add(new net.minecraft.core.BlockPos(door.posX, door.posY, door.posZ));
+            boolean added = false;
+            for (var home : homes.apply(at)) {
+                if (!known.add(home.immutable())) continue;
+                village.addVillageDoorInfo(new VillageDoorInfo(home.getX(), home.getY(), home.getZ(), 0, 0, tickCounter));
+                added = true;
+            }
+            if (!added) continue;
+            village.mcc$removeModernHomes(door -> door.posX == at.getX() && door.posY == at.getY() && door.posZ == at.getZ());
+            markDirty();
+        }
     }
 
     /** A villager is here: the wooden doors around it are looked at on a later tick, one position a tick (at most 65 wait). */
