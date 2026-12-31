@@ -3901,6 +3901,20 @@ public final class RenderContext {
         return st().depthWrite;
     }
 
+    /**
+     * Whether a draw is one see-through flat particle that writes depth: a blended quad with a colour below full strength or a soft texture. 1.7.10 left
+     * depth writing on for the lit layer (3), so such smoke cut squares out of the smoke behind it. Here it is drawn without, on purpose unlike the old
+     * game. Solid particles and those made of more than one quad (models) keep it, they would show their far sides.
+     */
+    public static boolean seeThroughParticle(int mode, java.util.List<double[]> corners) {
+        State s = st();
+        Frame frame = s.frames.peek();
+        if (frame == null || frame.kind != KIND_PARTICLES || !s.depthWrite || !s.blend || mode != 7 || corners.size() != 4) return false;
+        for (double[] corner : corners) if ((corner[7] != 0.0D ? (int) (long) corner[5] : argbQuiet(s)) >>> 24 != 255) return true;
+        // the block sheet is not scanned: what it shows is taken as solid
+        return s.texture2d && !net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS.equals(s.texture) && !TextureAlpha.binary(s.texture);
+    }
+
     /** The caller's pose as a number: the same for two draws that put the same corners in the same places. */
     static int poseKey() {
         PoseStack.Pose pose = callerPose();
