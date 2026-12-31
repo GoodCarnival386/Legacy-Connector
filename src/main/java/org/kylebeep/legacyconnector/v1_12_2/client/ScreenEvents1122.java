@@ -304,7 +304,8 @@ public final class ScreenEvents1122 {
     static Screen inPlaceOf(Screen meant, Screen shown) {
         if (meant instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> window && window.getMenu().containerId != 0
                 && !(meant instanceof net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen)
-                && shown instanceof LegacyContainerScreen1122 own && own.getMenu() instanceof ClientMenu1122 menu) {
+                && shown instanceof LegacyContainerScreen1122 own && own.getMenu() instanceof ClientMenu1122 menu
+                && !org.kylebeep.legacyconnector.v1_12_2.gui.ModernMenuView1122.shows(menu.legacy(), window.getMenu())) {
             menu.mcc$adopt(window.getMenu().containerId);
         }
         return shown;
