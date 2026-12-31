@@ -85,7 +85,7 @@ public final class LegacyFrontFacing {
 
     /** Whether a block the front turns away from stands there; false where it cannot be read. */
     public static boolean solidAt(LevelReader level, BlockPos at) {
-        return level.hasChunkAt(at) && level.getBlockState(at).isSolidRender(level, at);
+        return LegacyChunkRead.asked(level, at, () -> level.hasChunkAt(at) && level.getBlockState(at).isSolidRender(level, at), false);
     }
 
     private static BlockState turned(BlockState state, Direction facing) {

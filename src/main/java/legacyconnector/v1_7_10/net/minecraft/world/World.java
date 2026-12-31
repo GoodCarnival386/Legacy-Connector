@@ -1982,8 +1982,8 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
     private BlockState mcc$attachTorch(BlockPos p, BlockState state) {
         if (!org.kylebeep.legacyconnector.core.LegacyTorchSupport.standing(state)) return state;
         LevelAccessor level = lvl();
-        return org.kylebeep.legacyconnector.core.LegacyTorchSupport.attach(state, p, (at, side) -> !outsideRegion(at) && level.hasChunkAt(at)
-                && level.getBlockState(at).isFaceSturdy(level, at, side));
+        return org.kylebeep.legacyconnector.core.LegacyTorchSupport.attach(state, p, (at, side) -> !outsideRegion(at)
+                && org.kylebeep.legacyconnector.core.LegacyChunkRead.asked(level, at, () -> level.hasChunkAt(at) && level.getBlockState(at).isFaceSturdy(level, at, side), false));
     }
 
     /**
@@ -2024,7 +2024,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
     }
 
     private BlockState mcc$readForPairing(BlockPos q) {
-        return outsideRegion(q) ? null : lvl().getBlockState(q);
+        return outsideRegion(q) ? null : org.kylebeep.legacyconnector.core.LegacyChunkRead.asked(lvl(), q, () -> lvl().getBlockState(q), null);
     }
 
     private void mcc$writePartner(org.kylebeep.legacyconnector.core.LegacyChestJoin.Joined joined, int flags) {
@@ -2407,6 +2407,52 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
 
     private int mcc$lightHeight(int x, int z) {
         return mcc$legacySurface(mcc$modernLightHeight(x, z));
+    }
+
+    /** A chunk that a mod holds and the level has not got ready: one resting at an earlier step beside a player's land, or one the game has let go of. */
+    private boolean mcc$notReady(net.minecraft.world.level.chunk.ChunkAccess held) {
+        return held != null && lvl() instanceof ServerLevel sl && !mcc$chunkReady(sl, held.getPos().x, held.getPos().z);
+    }
+
+    /**
+     * {@code Chunk.getHeightValue} of a chunk a mod holds. 1.7.10's chunk said it from its own table, also where the world, which asks whether the chunk
+     * exists, answered 0. Read from the blocks: the chunk's height maps may not be made yet, and asking would make them under the hands of a worker.
+     */
+    public int mcc$heightIn(net.minecraft.world.level.chunk.ChunkAccess held, int x, int z) {
+        if (!mcc$notReady(held) || mcc$loadedBefore((ServerLevel) lvl(), x >> 4, z >> 4)) return getHeightValue(x, z);
+        return mcc$topIn(held, x, z, (state, p) -> org.kylebeep.legacyconnector.v1_7_10.bridge.SurfaceBlocks.dimsLight(this, held, state, p, legacyY(p.getY())), 0);
+    }
+
+    /** {@code Chunk.getPrecipitationHeight} of such a chunk: above the first block that blocks movement or is a liquid. */
+    public int mcc$rainHeightIn(net.minecraft.world.level.chunk.ChunkAccess held, int x, int z) {
+        if (!mcc$notReady(held)) return getPrecipitationHeight(x, z);
+        return mcc$topIn(held, x, z, (state, p) -> org.kylebeep.legacyconnector.v1_7_10.bridge.SurfaceBlocks.blocksMovement(state) || !state.getFluidState().isEmpty(),
+                org.kylebeep.legacyconnector.core.worldgen.WorldFloor.NO_BLOCK);
+    }
+
+    private int mcc$topIn(net.minecraft.world.level.chunk.ChunkAccess held, int x, int z, java.util.function.BiPredicate<BlockState, BlockPos> counts, int none) {
+        int section = held.getHighestFilledSectionIndex();
+        if (section < 0) return none;
+        var p = new BlockPos.MutableBlockPos();
+        for (int y = (held.getSectionYFromSectionIndex(section) << 4) + 15, min = held.getMinBuildHeight(); y >= min; y--) {
+            if (counts.test(held.getBlockState(p.set(x, y, z)), p)) return mcc$legacySurface(y + 1);
+        }
+        return none;
+    }
+
+    /**
+     * Whether such a chunk has a block there that never has a tile entity. 1.7.10's chunk looked at its own block first and said null; the level would load
+     * the chunk and wait for it to say the same.
+     */
+    public boolean mcc$noTileIn(net.minecraft.world.level.chunk.ChunkAccess held, int x, int y, int z) {
+        if (!mcc$notReady(held)) return false;
+        BlockPos p = pos(x, y, z);
+        if (held.isOutsideBuildHeight(p)) return true;
+        BlockState state = held.getBlockState(p);
+        if (state.hasBlockEntity() || org.kylebeep.legacyconnector.core.flatten.ToldByTile.alone(state)
+                || state.getBlock() instanceof net.minecraft.world.WorldlyContainerHolder) return false;
+        Block block = BlockBridge.legacyBlock(state);
+        return block == null || !block.hasTileEntity(BlockBridge.legacyMeta(state));
     }
 
     public int getHeightValue(int x, int z) {
@@ -2821,11 +2867,11 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
     }
 
     public boolean isBlockIndirectlyGettingPowered(int x, int y, int z) {
-        return lvl() instanceof SignalGetter s && s.hasNeighborSignal(pos(x, y, z));
+        return lvl() instanceof SignalGetter s && org.kylebeep.legacyconnector.core.LegacyChunkRead.asked(s, pos(x, y, z), () -> s.hasNeighborSignal(pos(x, y, z)), false);
     }
 
     public int getStrongestIndirectPower(int x, int y, int z) {
-        return lvl() instanceof SignalGetter s ? s.getBestNeighborSignal(pos(x, y, z)) : 0;
+        return lvl() instanceof SignalGetter s ? org.kylebeep.legacyconnector.core.LegacyChunkRead.asked(s, pos(x, y, z), () -> s.getBestNeighborSignal(pos(x, y, z)), 0) : 0;
     }
 
     public boolean getIndirectPowerOutput(int x, int y, int z, int side) {
@@ -2833,11 +2879,11 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
     }
 
     public int getIndirectPowerLevelTo(int x, int y, int z, int side) {
-        return lvl() instanceof SignalGetter s ? s.getSignal(pos(x, y, z), Direction.from3DDataValue(side)) : 0;
+        return lvl() instanceof SignalGetter s ? org.kylebeep.legacyconnector.core.LegacyChunkRead.asked(s, pos(x, y, z), () -> s.getSignal(pos(x, y, z), Direction.from3DDataValue(side)), 0) : 0;
     }
 
     public int getBlockPowerInput(int x, int y, int z) {
-        return lvl() instanceof SignalGetter s ? s.getDirectSignalTo(pos(x, y, z)) : 0;
+        return lvl() instanceof SignalGetter s ? org.kylebeep.legacyconnector.core.LegacyChunkRead.asked(s, pos(x, y, z), () -> s.getDirectSignalTo(pos(x, y, z)), 0) : 0;
     }
 
     @Override
@@ -4379,7 +4425,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         try {
             BlockPos p = pos(x, y, z);
             var land = mcc$land(p);
-            return land != null && land.getBiome(p).value().shouldFreeze(land, p, byWater);
+            return land != null && org.kylebeep.legacyconnector.core.LegacyChunkRead.asked(land, p, () -> land.getBiome(p).value().shouldFreeze(land, p, byWater), false);
         } catch (RuntimeException e) {
             return false;
         }
@@ -4395,10 +4441,12 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
             BlockPos p = pos(x, y, z);
             var land = mcc$land(p);
             if (land == null) return false;
-            var biome = land.getBiome(p).value();
-            if (checkLight) return biome.shouldSnow(land, p);
-            return !biome.warmEnoughToRain(p) && land.getBlockState(p).isAir()
-                    && net.minecraft.world.level.block.Blocks.SNOW.defaultBlockState().canSurvive(land, p);
+            return org.kylebeep.legacyconnector.core.LegacyChunkRead.asked(land, p, () -> {
+                var biome = land.getBiome(p).value();
+                if (checkLight) return biome.shouldSnow(land, p);
+                return !biome.warmEnoughToRain(p) && land.getBlockState(p).isAir()
+                        && net.minecraft.world.level.block.Blocks.SNOW.defaultBlockState().canSurvive(land, p);
+            }, false);
         } catch (RuntimeException e) {
             return false;
         }
