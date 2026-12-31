@@ -14,7 +14,8 @@ import net.minecraft.world.level.Level;
  * A right click with a vanilla item that a mod of a numeric-id version replaced ({@link VanillaReplacements}). There was one item with that number, so a bucket
  * filled in the world was the mod's bucket and ran the mod's code (Aether 1.2.5 lights its portal from its own water bucket, Railcraft places its own carts).
  * Here the world hands out the game's item. Its stack becomes the mod's for the click and the game's again afterwards: cauldrons, recipes and other mods go on
- * seeing the item they know. A stack the player goes on using (a drawn bow) stays the mod's. A stack that is not the one in the hand is used without touching the hand.
+ * seeing the item they know. A stack the player goes on using (a drawn bow) stays the mod's. On a block, a
+ * stack that is not the one in the hand is used without touching the hand; a click into the air gives the mod the stack in the hand, whichever was asked.
  */
 public final class ReplacedItemUse {
     private ReplacedItemUse() {}
