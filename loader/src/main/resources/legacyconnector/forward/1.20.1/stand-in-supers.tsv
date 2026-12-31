@@ -144,3 +144,5 @@ org/kylebeep/legacyconnector/fabric/v1_20_1/LegacyLootPoolBuilder	net/minecraft/
 org/kylebeep/legacyconnector/fabric/v1_20_1/LegacyLootTableBuilder	net/minecraft/world/level/storage/loot/LootTable$Builder
 org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyPopupScreen1201	net/minecraft/client/gui/screens/Screen
 org/kylebeep/legacyconnector/compat/mekanism/FloatingLong	java/lang/Number
+# Iron's Spells: the armour materials' enum
+org/kylebeep/legacyconnector/v1_20_1/compat/ironsspells/ExtendedArmorMaterials	java/lang/Enum

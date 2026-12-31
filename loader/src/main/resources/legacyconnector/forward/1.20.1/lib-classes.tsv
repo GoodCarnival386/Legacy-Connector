@@ -1074,3 +1074,10 @@ mekanism/api/math/FloatingLongSupplier	org/kylebeep/legacyconnector/compat/mekan
 mekanism/common/config/value/CachedFloatingLongValue	org/kylebeep/legacyconnector/compat/mekanism/CachedFloatingLongValue
 mekanism/common/util/text/EnergyDisplay	org/kylebeep/legacyconnector/compat/mekanism/EnergyDisplay
 mekanism/common/registration/WrappedDeferredRegister	org/kylebeep/legacyconnector/compat/mekanism/WrappedDeferredRegister
+# Iron's Spells: the 1.20.1 armour materials, an enum then, with their values
+io/redspace/ironsspellbooks/item/armor/ExtendedArmorMaterials	org/kylebeep/legacyconnector/v1_20_1/compat/ironsspells/ExtendedArmorMaterials
+# Farmer's Delight: its accessor on the recipe manager is gone; the calls go to the manager (lib-calls.tsv)
+vectorwing/farmersdelight/common/mixin/accessor/RecipeManagerAccessor	net/minecraft/world/item/crafting/RecipeManager
+# Create 6 (1.20.1) on Create 6 for 1.21.1: the packet base add-ons extend, and the services of its Catnip library
+com/simibubi/create/foundation/networking/SimplePacketBase	org/kylebeep/legacyconnector/v1_20_1/compat/create/SimplePacketBase
+net/createmod/catnip/platform/ForgeCatnipServices	net/createmod/catnip/platform/NeoForgeCatnipServices

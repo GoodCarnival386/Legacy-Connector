@@ -1,9 +1,11 @@
 package org.kylebeep.legacyconnector.v1_20_1.migrate;
 
+import com.google.gson.JsonObject;
 import com.simibubi.create.content.processing.recipe.ProcessingRecipeParams;
 import com.simibubi.create.content.processing.recipe.StandardProcessingRecipe;
 import com.simibubi.create.foundation.recipe.IRecipeTypeInfo;
 import java.util.List;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeInput;
@@ -23,6 +25,16 @@ public abstract class LegacyProcessingRecipe<T extends RecipeInput> extends Stan
     public List<ItemStack> rollResults() {
         return super.rollResults(RandomSource.create());
     }
+
+    // what an add-on's recipe reads and writes beyond the common fields; LegacyProcessingRecipeSerializer calls them where 1.20.1's serializer did
+
+    public void readAdditional(JsonObject json) {}
+
+    public void readAdditional(FriendlyByteBuf buffer) {}
+
+    public void writeAdditional(JsonObject json) {}
+
+    public void writeAdditional(FriendlyByteBuf buffer) {}
 
     @Override
     public List<ItemStack> rollResults(RandomSource random) {
