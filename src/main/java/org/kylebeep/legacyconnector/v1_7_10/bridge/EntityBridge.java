@@ -83,7 +83,7 @@ public final class EntityBridge {
     public static Entity knownView(net.minecraft.world.entity.Entity modern) {
         if (modern == null) return null;
         if (org.kylebeep.legacyconnector.core.perf.Perf.ENTITY_VIEW_CACHE
-                && ((org.kylebeep.legacyconnector.core.perf.LegacySlot) modern).legacyconnector$slot1710() instanceof Entity known) {
+                && modern instanceof org.kylebeep.legacyconnector.core.perf.LegacySlot slot && slot.legacyconnector$slot1710() instanceof Entity known) {
             return known;
         }
         return VIEWS.get(modern);
@@ -162,7 +162,7 @@ public final class EntityBridge {
         // perf.entityViewCache: the view kept on the entity (wrapped for every legacy event and callback of every entity each tick);
         // VIEWS stays the record of all views (saving, sweeping), the field only mirrors it
         if (org.kylebeep.legacyconnector.core.perf.Perf.ENTITY_VIEW_CACHE
-                && ((org.kylebeep.legacyconnector.core.perf.LegacySlot) modern).legacyconnector$slot1710() instanceof Entity known) {
+                && modern instanceof org.kylebeep.legacyconnector.core.perf.LegacySlot slot && slot.legacyconnector$slot1710() instanceof Entity known) {
             return known;
         }
         Entity view = VIEWS.get(modern);
@@ -266,8 +266,8 @@ public final class EntityBridge {
 
     /** Mirrors a VIEWS entry into the entity's own field (perf.entityViewCache). */
     private static void remember(net.minecraft.world.entity.Entity modern, Entity view) {
-        if (org.kylebeep.legacyconnector.core.perf.Perf.ENTITY_VIEW_CACHE) {
-            ((org.kylebeep.legacyconnector.core.perf.LegacySlot) modern).legacyconnector$setSlot1710(view);
+        if (org.kylebeep.legacyconnector.core.perf.Perf.ENTITY_VIEW_CACHE && modern instanceof org.kylebeep.legacyconnector.core.perf.LegacySlot slot) {
+            slot.legacyconnector$setSlot1710(view);
         }
     }
 

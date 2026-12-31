@@ -16,12 +16,20 @@ public class ForgeHooks {
         return block != null && block.isLadder(world, x, y, z, entity);
     }
 
-    /** The armour points a player wears (the value the armour bar shows). */
-    /** A player throws a stack out of their inventory: the dropped entity, or null when a listener of the toss event cancelled it. */
+    /**
+     * A player throws a stack out of their inventory: the dropped entity, or null when a listener of the toss event cancelled it. The game's own toss posts
+     * the event, which reaches the legacy listeners from there, and puts the entity into the world.
+     */
     public static legacyconnector.v1_7_10.net.minecraft.entity.item.EntityItem onPlayerTossEvent(
             legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player, ItemStack item, boolean includeName) {
-        return player.func_146097_a(item, false, includeName);
+        var modern = player == null || item == null ? net.minecraft.world.item.ItemStack.EMPTY : item.mcc$modern();
+        if (modern.isEmpty()) return null;
+        var dropped = net.neoforged.neoforge.common.CommonHooks.onPlayerTossEvent(player.mcc$player(), modern, includeName);
+        return dropped != null && org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(dropped)
+                instanceof legacyconnector.v1_7_10.net.minecraft.entity.item.EntityItem entity ? entity : null;
     }
+
+    /** The armour points a player wears (the value the armour bar shows). */
 
     public static int getTotalArmorValue(legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player) {
         return player.getTotalArmorValue();
@@ -283,12 +291,12 @@ public class ForgeHooks {
     }
 
     /**
-     * Forge's wrapper around an item's use on a block. The block placement events of the use (the snapshots Forge recorded, and
-     * {@code BlockEvent.PlaceEvent}) are posted by the modern game around the use itself, so this runs the item's own use.
+     * Forge's wrapper around an item's use on a block: the item's own use, then one {@code BlockEvent.PlaceEvent} for the blocks it set; false, with the
+     * old blocks and the old stack back, when a listener cancels that.
      */
     public static boolean onPlaceItemIntoWorld(ItemStack stack, legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player,
             legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z, int side, float hitX, float hitY, float hitZ) {
-        return stack.tryPlaceItemIntoWorld(player, world, x, y, z, side, hitX, hitY, hitZ);
+        return stack != null && org.kylebeep.legacyconnector.v1_7_10.bridge.ItemUse1710.onBlock(stack, player, world, x, y, z, side, hitX, hitY, hitZ);
     }
 
     /** A note block was retuned: posts {@code NoteBlockEvent.Change}; false (and the old note restored) when cancelled. */

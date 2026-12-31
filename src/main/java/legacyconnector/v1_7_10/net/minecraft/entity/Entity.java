@@ -2246,6 +2246,8 @@ public abstract class Entity implements ICommandSender {
         EntityItem item = new EntityItem(mcc$world(), mcc$x(), mcc$y() + offsetY, mcc$z(), stack);
         EntityItem.mcc$set$delayBeforeCanPickup(item, 10); // 1.7.10: a dropped item waits, a player or hopper beside it did not take it at once
         if (captureDrops) capturedDrops.add(item);
+        // the game is collecting what this entity drops at its death (one of its own mobs, dropping through its legacy view)
+        else if (mcc$entity != null && mcc$entity.captureDrops() != null && item.mcc$entity instanceof net.minecraft.world.entity.item.ItemEntity drop) mcc$entity.captureDrops().add(drop);
         else mcc$get$worldObj(this).spawnEntityInWorld(item);
         return item;
     }

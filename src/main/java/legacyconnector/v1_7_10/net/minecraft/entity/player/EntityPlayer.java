@@ -602,15 +602,17 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
         else mcc$world().playSoundToNearExcept(this, name, volume, pitch);
     }
 
+    /** Throws the stack out, with the toss event; Forge's 1.7.10 did not look at {@code randomly}. */
     public EntityItem dropPlayerItemWithRandomChoice(ItemStack stack, boolean randomly) {
-        var dropped = mcc$player().drop(ItemStack.mcc$toModern(stack), randomly, false);
-        return dropped == null ? null : (EntityItem) org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(dropped);
+        return legacyconnector.v1_7_10.net.minecraftforge.common.ForgeHooks.onPlayerTossEvent(this, stack, false);
     }
 
-    /** Throws one item of the held stack, or all of it, and returns the item entity (null with an empty hand or when a mod cancels it). */
+    /** Throws one item of the held stack, or all of it, and returns the item entity (null with an empty hand, when the item refuses or when a mod cancels it). */
     public EntityItem dropOneItem(boolean wholeStack) {
-        var dropped = mcc$player().drop(mcc$player().getInventory().removeFromSelected(wholeStack), false, true);
-        return dropped != null && org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(dropped) instanceof EntityItem item ? item : null;
+        var inventory = mcc$player().getInventory();
+        var held = inventory.getSelected();
+        if (held.isEmpty() || !held.onDroppedByPlayer(mcc$player())) return null;
+        return legacyconnector.v1_7_10.net.minecraftforge.common.ForgeHooks.onPlayerTossEvent(this, ItemStack.mcc$wrap(inventory.removeFromSelected(wholeStack)), true);
     }
 
     public void openGui(Object mod, int id, World world, int x, int y, int z) {
@@ -1033,9 +1035,9 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
         return mcc$player().interactOn(entity.mcc$entity, net.minecraft.world.InteractionHand.MAIN_HAND).consumesAction();
     }
 
-    /** Attacks an entity with the held item (criticals, sweeping, knockback and enchantments included). */
+    /** Attacks an entity with the held item (criticals, sweeping, knockback and enchantments included); a fake player's hit always has its full strength. */
     public void attackTargetEntityWithCurrentItem(legacyconnector.v1_7_10.net.minecraft.entity.Entity target) {
-        if (target != null && target.mcc$entity != null) mcc$player().attack(target.mcc$entity);
+        if (target != null && target.mcc$entity != null) org.kylebeep.legacyconnector.core.FakePlayerAttacks.attack(mcc$player(), target.mcc$entity);
     }
 
     /** Opens the trading screen of a merchant (a villager or a mod's trader). */

@@ -44,6 +44,7 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
                         new net.minecraft.world.level.dimension.DimensionType.MonsterSettings(false, true, net.minecraft.util.valueproviders.ConstantInt.of(0), 0))));
         Allocated.set(level, net.minecraft.world.level.Level.class, "profiler",
                 (java.util.function.Supplier<net.minecraft.util.profiling.ProfilerFiller>) () -> net.minecraft.util.profiling.InactiveProfiler.INSTANCE);
+        Allocated.set(level, net.minecraft.world.level.Level.class, "capturedBlockSnapshots", new java.util.ArrayList<>());
         level.added = level.entities;
         level.told = new java.util.ArrayList<>();
         level.listeners = new java.util.ArrayList<>();
@@ -70,6 +71,8 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
         if (writes) return writeAsAChunk(pos, state);
         if (!writable) return super.setBlock(pos, state, flags, limit);
         boolean changed = getBlockState(pos) != state;
+        // as the game does while an item's use is recorded
+        if (changed && captureBlockSnapshots) capturedBlockSnapshots.add(net.neoforged.neoforge.common.util.BlockSnapshot.create(dimension(), this, pos, flags));
         put(pos, state);
         return changed;
     }
@@ -98,6 +101,11 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
         var source = Allocated.of(Chunks.class);
         source.chunk = Allocated.of(OfBlocks.class);
         source.chunk.in = this;
+        Allocated.set(source.chunk, net.minecraft.world.level.chunk.ChunkAccess.class, "blockEntities", new java.util.HashMap<>());
+        Allocated.set(source.chunk, net.minecraft.world.level.chunk.ChunkAccess.class, "pendingBlockEntities", new java.util.HashMap<>());
+        // tells no neighbour anything
+        Allocated.set(this, net.minecraft.world.level.Level.class, "neighborUpdater", java.lang.reflect.Proxy.newProxyInstance(BlocksLevel.class.getClassLoader(),
+                new Class<?>[] {net.minecraft.world.level.redstone.NeighborUpdater.class}, (p, m, a) -> null));
         Allocated.set(source, net.minecraft.server.level.ServerChunkCache.class, "level", this);
         chunks = source;
         return this;
@@ -138,6 +146,10 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
         public net.minecraft.server.level.ChunkHolder getVisibleChunkIfPresent(long pos) {
             return chunk.in.holder;
         }
+
+        /** Nobody watches. */
+        @Override
+        public void broadcast(net.minecraft.world.entity.Entity entity, net.minecraft.network.protocol.Packet<?> packet) {}
 
         @Override
         public void blockChanged(BlockPos pos) {

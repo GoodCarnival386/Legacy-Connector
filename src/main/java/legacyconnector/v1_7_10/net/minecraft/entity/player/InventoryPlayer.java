@@ -143,7 +143,7 @@ public class InventoryPlayer implements IInventory {
     }
 
     public int getTotalArmorValue() {
-        return player.mcc$player().getArmorValue();
+        return org.kylebeep.legacyconnector.v1_7_10.entity.WornArmour1710.points(player.mcc$player());
     }
 
     public void dropAllItems() {

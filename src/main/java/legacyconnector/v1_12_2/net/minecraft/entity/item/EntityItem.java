@@ -441,7 +441,8 @@ public class EntityItem extends Entity {
     @Override
     public void onCollideWithPlayer(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player) {
         if (!mcc$hosted()) {
-            super.onCollideWithPlayer(player);
+            // one of the game's own item entities, given to the player by a mod (a magnet): the game's pickup, with its events
+            if (mcc$entity != null && player != null && !mcc$entity.isRemoved()) mcc$entity.playerTouch(player.mcc$player());
             return;
         }
         if (mcc$entity.level().isClientSide() || mcc$get$pickupDelay(this) > 0 || mcc$get$isDead(this)) return;
