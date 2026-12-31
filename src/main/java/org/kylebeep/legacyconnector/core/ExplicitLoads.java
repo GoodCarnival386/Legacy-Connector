@@ -19,7 +19,7 @@ import org.kylebeep.legacyconnector.core.worldgen.LegacySearches;
  * have to be made is asked for instead ({@link #ask}): the mod gets the answer for an unloaded chunk, and finds the chunk when it asks again a little later.
  *
  * <p>Both are kept for a while from the last call, up to a number of chunks for each level: the game itself lets go of a chunk loaded this way at once, and a mod
- * that calls every tick would have it read and unloaded over and over.
+ * that calls every tick would have it read and unloaded over and over. The machines in it work for that time, as they did in every loaded chunk of the old games.
  */
 public final class ExplicitLoads {
     /** How long a chunk is kept, in ticks from the last call for it. */
@@ -39,7 +39,8 @@ public final class ExplicitLoads {
      */
     public static boolean now(ServerLevel level, int x, int z, boolean inEvent) {
         if (ReadyChunks.ready(level, x, z)) {
-            keep(level, x, z, true); // one that others keep needs nothing
+            // one that others keep needs nothing, unless it has machines that stand still: the edge of what a player sees is only loaded
+            keep(level, x, z, level.shouldTickBlocksAt(ChunkPos.asLong(x, z)) || !machines(level, x, z));
             return true;
         }
         var server = level.getServer();
@@ -85,7 +86,14 @@ public final class ExplicitLoads {
             open.put(ChunkPos.asLong(x, z), tick + KEPT);
         }
         var at = new ChunkPos(x, z);
-        level.getChunkSource().addRegionTicket(ASKED, at, 0, at); // the same ticket again starts its time anew
+        // the same ticket again starts its time anew; one step nearer the block entities of the chunk are ticked, for which the game wants the chunks around it too
+        level.getChunkSource().addRegionTicket(ASKED, at, machines(level, x, z) ? 1 : 0, at);
+    }
+
+    /** Whether the chunk has block entities; one that is saved and not there yet may have some. Far from players nothing else ran in the old games either. */
+    private static boolean machines(ServerLevel level, int x, int z) {
+        var chunk = ReadyChunks.now(level, x, z);
+        return chunk != null ? !chunk.getBlockEntities().isEmpty() : SavedChunks.whole(level, x, z);
     }
 
     /** For a look at a running game. */

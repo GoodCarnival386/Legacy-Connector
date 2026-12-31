@@ -78,7 +78,7 @@ class ExplicitLoadsTest {
         @Override
         public <T> void addRegionTicket(TicketType<T> type, ChunkPos pos, int distance, T value) {
             assertEquals(ExplicitLoads.KEPT, type.timeout(), "it runs out by itself");
-            tickets.add(pos.x + "," + pos.z);
+            tickets.add(pos.x + "," + pos.z + (distance == 0 ? "" : " ticking " + distance));
         }
     }
 
@@ -110,6 +110,7 @@ class ExplicitLoadsTest {
         Allocated.set(chunks, ServerChunkCache.class, "level", level);
         chunks.chunk = level.getChunkSource().getChunkNow(0, 0);
         Allocated.set(chunks.chunk, ChunkAccess.class, "chunkPos", new ChunkPos(0, 0));
+        machines(0);
         var ready = Allocated.of(Holder.class);
         ready.latest = chunks.chunk;
         ready.ready = true;
@@ -118,6 +119,13 @@ class ExplicitLoadsTest {
         chunks.loads = new ArrayList<>();
         chunks.tickets = new ArrayList<>();
         Allocated.set(level, BlocksLevel.class, "chunks", chunks);
+    }
+
+    /** What stands in the chunk 0,0. */
+    private void machines(int count) throws ReflectiveOperationException {
+        var there = new HashMap<net.minecraft.core.BlockPos, net.minecraft.world.level.block.entity.BlockEntity>();
+        for (int i = 0; i < count; i++) there.put(new net.minecraft.core.BlockPos(i, 64, 0), null);
+        Allocated.set(chunks.chunk, ChunkAccess.class, "blockEntities", there);
     }
 
     @AfterEach
@@ -245,7 +253,7 @@ class ExplicitLoadsTest {
         explored();
         save(1, 1, "minecraft:features");
         nothingLoads();
-        assertEquals(List.of("0,0"), chunks.tickets, "1.12.2 asks for it as well: it is saved");
+        assertEquals(List.of("0,0 ticking 1"), chunks.tickets, "1.12.2 asks for it as well: it is saved, and may have machines");
         var made = holder(1, 1, false); // the game has it further on than the save
         made.latest = chunks.chunk;
         assertEquals(ChunkStatus.FULL, made.latest.getPersistedStatus());
@@ -257,7 +265,7 @@ class ExplicitLoadsTest {
         explored();
         holder(0, 0, true);
         nothingLoads();
-        assertEquals(List.of("0,0"), chunks.tickets);
+        assertEquals(List.of("0,0 ticking 1"), chunks.tickets);
         holder(0, 0, false); // the game keeps a note of the chunks around the loaded ones, with nothing going on
         assertTrue(of1710(0, 0));
     }
@@ -322,5 +330,42 @@ class ExplicitLoadsTest {
         }
         assertEquals(ExplicitLoads.MOST, most);
         assertEquals(3 * ExplicitLoads.MOST, chunks.tickets.size(), "others get their turn when the first have run out");
+    }
+
+    @Test
+    void aChunkWithMachinesIsKeptSoThatTheyWork() throws Exception {
+        explored();
+        for (java.util.function.BooleanSupplier call : List.<java.util.function.BooleanSupplier>of(() -> of1710(0, 0), () -> of1122(0, 0))) {
+            tick(level.getServer().getTickCount() + 2 * ExplicitLoads.KEPT);
+            chunks.there = false;
+            machines(1);
+            assertTrue(call.getAsBoolean());
+            assertEquals(List.of("0,0 ticking 1"), chunks.tickets);
+            machines(0);
+            tick(level.getServer().getTickCount() + 1);
+            assertTrue(call.getAsBoolean());
+            assertEquals(List.of("0,0"), chunks.tickets, "without one the chunks around it are not needed");
+        }
+    }
+
+    @Test
+    void aSavedChunkThatComesLaterMayHaveMachines() throws Exception {
+        explored();
+        holder(0, 0, true);
+        assertFalse(of1710(0, 0));
+        assertEquals(List.of("0,0 ticking 1"), chunks.tickets);
+        assertEquals(List.of(), chunks.loads);
+    }
+
+    @Test
+    void theEdgeOfWhatAPlayerSeesNeedsATicketForItsMachinesOnly() throws Exception {
+        chunks.there = true;
+        level.still = true;
+        assertTrue(of1710(0, 0));
+        assertTrue(of1122(0, 0));
+        assertEquals(List.of(), chunks.tickets);
+        machines(1);
+        assertTrue(of1122(0, 0));
+        assertEquals(List.of("0,0 ticking 1"), chunks.tickets);
     }
 }
