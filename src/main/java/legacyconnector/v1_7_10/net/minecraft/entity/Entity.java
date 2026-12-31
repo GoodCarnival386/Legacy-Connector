@@ -2503,8 +2503,11 @@ public abstract class Entity implements ICommandSender {
         if (!mcc$hosted()) mcc$callRead(tag);
     }
 
+    /** While the present game asks whether to save this one: it saves a mount with its riders, 1.7.10 a rider with its mount. */
+    public boolean mcc$asksToSave;
+
     public boolean writeToNBTOptional(NBTTagCompound tag) {
-        return mcc$get$riddenByEntity(this) == null && writeMountToNBT(tag); // one that is ridden is saved with its rider
+        return (mcc$asksToSave || mcc$get$riddenByEntity(this) == null) && writeMountToNBT(tag); // one that is ridden is saved with its rider
     }
 
     public String getEntityString() {

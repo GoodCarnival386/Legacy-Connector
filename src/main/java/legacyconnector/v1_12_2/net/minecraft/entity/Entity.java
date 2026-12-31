@@ -1349,16 +1349,20 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     }
 
     public boolean writeToNBTOptional(NBTTagCompound tag) {
-        if (mcc$get$isDead(this) || mcc$entity == null) return false;
         String id = getEntityString();
-        if (id == null || isRiding()) return false; // a rider is saved with what it rides
+        if (mcc$get$isDead(this) || mcc$entity == null || id == null || isRiding()) return false; // a rider is saved with what it rides
         tag.setString("id", id);
         writeToNBT(tag);
         return true;
     }
 
+    /** As a rider of the one that is saved. */
     public boolean writeToNBTAtomically(NBTTagCompound tag) {
-        return writeToNBTOptional(tag);
+        String id = getEntityString();
+        if (mcc$get$isDead(this) || mcc$entity == null || id == null) return false;
+        tag.setString("id", id);
+        writeToNBT(tag);
+        return true;
     }
 
     /** Forge: the entity as NBT (with its id). */
