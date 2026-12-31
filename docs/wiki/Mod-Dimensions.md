@@ -311,7 +311,8 @@ type (portals, the scale of 8, height 0 to 255), and nothing of the mod is writt
 
 When a 1.7.10 mod and a 1.12.2 mod both bring a Nether, the 1.12.2 one makes the land.
 
-The mod's land stays block for block what its generator makes. On top of it comes what the Nether of the mod's version did not have:
+The mod's land stays block for block what its generator makes. On top of it comes what the Nether of the mod's version did not have
+(`dimensions.replacedNetherAdditions = false` leaves all of it out):
 
 | Added to the mod's land | Left out, and why |
 |---|---|
