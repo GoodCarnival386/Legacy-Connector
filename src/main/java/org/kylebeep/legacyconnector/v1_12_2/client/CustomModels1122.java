@@ -487,8 +487,7 @@ public final class CustomModels1122 {
         String path = location.getPath();
         if (!path.startsWith("models/")) return null;
         try {
-            var resource = legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft().getResourceManager()
-                    .getResource(new ResourceLocation(location.getNamespace(), path.endsWith(".json") ? path : path + ".json"));
+            var resource = legacyconnector.v1_12_2.net.minecraft.client.resources.SimpleReloadableResourceManager.mcc$converted(new ResourceLocation(location.getNamespace(), path.endsWith(".json") ? path : path + ".json"));
             String raw;
             try (java.io.Reader reader = new java.io.InputStreamReader(resource.getInputStream(), java.nio.charset.StandardCharsets.UTF_8)) {
                 var json = com.google.gson.JsonParser.parseReader(reader).getAsJsonObject();

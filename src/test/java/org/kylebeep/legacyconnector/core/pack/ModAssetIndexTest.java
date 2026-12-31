@@ -72,6 +72,21 @@ class ModAssetIndexTest {
         assertFalse(files.get("assets/mod/y.png").shared());
     }
 
+    /** Up to 1.12.2 the mod loaded last lay on top, every mod over the game. */
+    @Test
+    void oldModsLieOverTheGameTheLastOnTop() throws IOException {
+        var order = ModAssetIndex.order(List.of("minecraft", "old1", "modern1", "old2", "modern2"), f -> f.startsWith("old"), f -> f.equals("minecraft"));
+        assertEquals(List.of("old2", "old1", "modern1", "modern2", "minecraft"), order);
+        for (String jar : List.of("minecraft", "old1", "old2")) file(jar, "minecraft/textures/gui/demo_background.png");
+        file("minecraft", "minecraft/textures/gui/icons.png");
+        file("modern1", "minecraft/textures/gui/own.png");
+        var index = index(order.toArray(String[]::new));
+        assertEquals("old2:minecraft/textures/gui/demo_background.png",
+                text(ModAssetIndex.first(index, "minecraft", "textures/gui/demo_background.png", "textures/gui/demo_background.png")));
+        assertEquals("minecraft:minecraft/textures/gui/icons.png", text(ModAssetIndex.first(index, "minecraft", "textures/gui/icons.png", "textures/gui/icons.png")));
+        assertEquals(java.util.Set.of("textures/gui/demo_background.png"), ModAssetIndex.oldFiles(index, 2));
+    }
+
     @Test
     void namesTheListingDoesNotHoldAsWritten() {
         assertTrue(ModAssetIndex.plain("textures/blocks/a.b.png"));
