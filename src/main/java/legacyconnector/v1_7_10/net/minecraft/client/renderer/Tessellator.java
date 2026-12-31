@@ -537,7 +537,8 @@ public class Tessellator {
             raw[o + 7] = (int) v[6]; // 6 holds the normal
             color |= v.length > 7 && v[7] != 0.0D;
         }
-        var state = new legacyconnector.v1_7_10.net.minecraft.client.shader.TesselatorVertexState(raw, raw.length, list.size(), true, true, false, color);
+        var state = new legacyconnector.v1_7_10.net.minecraft.client.shader.TesselatorVertexState(raw, raw.length, list.size(), mcc$target().hasTexture, mcc$target().hasBrightness,
+                mcc$target().hasNormals, color);
         // copies: the draw's own vertex arrays are reused by the next draws
         java.util.List<double[]> kept = new java.util.ArrayList<>(list.size());
         for (double[] v : list) kept.add(v.clone());
