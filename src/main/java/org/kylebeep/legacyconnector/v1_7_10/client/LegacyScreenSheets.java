@@ -87,10 +87,28 @@ final class LegacyScreenSheets {
             NativeImage own = found == null || java.util.Arrays.equals(found, LegacyGuiTextures.shipped(path)) ? null : SheetArt.image(found);
             if (own != null) return own;
         }
-        return SheetArt.compose(256, 256, 1, sheet -> {
-            if (layout.base != null) sheet.putTexture(layout.base, 0, 0);
-            for (Place place : layout.places) sheet.put(place.sprite, place.x, place.y);
-        });
+        try (NativeImage packs = layout.base == null ? null : SheetArt.image(SheetArt.textureBytes(layout.base))) {
+            return SheetArt.compose(256, 256, 1, sheet -> {
+                if (layout.base != null) sheet.putTexture(layout.base, 0, 0);
+                for (Place place : layout.places) if (!drawnThere(packs, place)) sheet.put(place.sprite, place.x, place.y);
+            });
+        }
+    }
+
+    /** A pack made for the old screen has the part on its sheet itself; on the game's own sheets all these places are empty. */
+    private static boolean drawnThere(NativeImage packs, Place place) {
+        if (packs == null || packs.getWidth() != packs.getHeight()) return false;
+        try (NativeImage part = SheetArt.gamesOwn("textures/gui/sprites/" + place.sprite + ".png")) {
+            return part != null && painted(packs, place, part);
+        }
+    }
+
+    private static boolean painted(NativeImage sheet, Place place, NativeImage part) {
+        int size = sheet.getWidth(), right = (place.x + part.getWidth()) * size / 256, bottom = (place.y + part.getHeight()) * size / 256;
+        for (int y = place.y * size / 256; y < bottom; y++) {
+            for (int x = place.x * size / 256; x < right; x++) if (sheet.getPixelRGBA(x, y) >>> 24 != 0) return true;
+        }
+        return false;
     }
 
     /** {@link LegacyGuiTextures#tradingSheet} of the packs' art. */

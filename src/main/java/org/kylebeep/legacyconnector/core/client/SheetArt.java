@@ -203,6 +203,18 @@ public final class SheetArt {
         }
     }
 
+    /** A texture ({@code textures/....png}) as the game itself ships it, whatever packs are chosen; the caller's to close, null for none. */
+    public static NativeImage gamesOwn(String path) {
+        var own = Minecraft.getInstance().getVanillaPackResources();
+        var file = own == null ? null : own.getResource(PackType.CLIENT_RESOURCES, ResourceLocation.withDefaultNamespace(path));
+        if (file == null) return null;
+        try (InputStream in = file.get()) {
+            return NativeImage.read(in);
+        } catch (IOException | RuntimeException e) {
+            return null;
+        }
+    }
+
     /** Width and height of the sprite in the game's own pack; those of {@code image} for one the game does not ship. */
     public static int[] size(String sprite, NativeImage image) {
         return size(file(sprite), image);

@@ -219,6 +219,38 @@ class SheetArtTest {
         }
     }
 
+    private static final String CONTAINER = "textures/gui/container/", SPRITES = "textures/gui/sprites/container/";
+
+    /** A pack whose window still has its moving parts beside it, as before 1.20.2, keeps them. */
+    @Test
+    void partsOnAPacksOwnSheetStay() throws Exception {
+        for (int size : new int[] {256, 512}) for (String window : new String[] {"furnace", "brewing_stand", "horse", "anvil", "beacon", "enchanting_table"}) {
+            String path = CONTAINER + window + ".png";
+            byte[] old = painted(size, size);
+            try (NativeImage plain = NativeImage.read(new ByteArrayInputStream(old)); NativeImage sheet = bound(path, java.util.Map.of(path, old))) {
+                same(plain, sheet, 1, window + " of " + size);
+            }
+        }
+    }
+
+    /** What the pack's sheet lacks comes from the sprites, each part by itself. */
+    @Test
+    void partsAPacksSheetLacksAreSprites() throws Exception {
+        String furnace = CONTAINER + "furnace.png";
+        byte[] half;
+        try (NativeImage image = new NativeImage(NativeImage.Format.RGBA, 256, 256, true)) {
+            for (int y = 0; y < 14; y++) for (int x = 0; x < 14; x++) image.setPixelRGBA(176 + x, y, 0xFF123456);
+            half = image.asByteArray();
+        }
+        try (NativeImage sheet = bound(furnace, java.util.Map.of(furnace, half));
+                NativeImage arrow = own(ResourceLocation.withDefaultNamespace(SPRITES + "furnace/burn_progress.png"))) {
+            assertEquals(0xFF123456, sheet.getPixelRGBA(180, 5), "the pack's flame");
+            for (int y = 0; y < arrow.getHeight(); y++) for (int x = 0; x < arrow.getWidth(); x++) {
+                assertEquals(arrow.getPixelRGBA(x, y), sheet.getPixelRGBA(176 + x, 14 + y), "the arrow at " + x + "," + y);
+            }
+        }
+    }
+
     /** The achievement picture the layer ships itself under the old name is no pack's, and a trading window in today's layout is still taken apart. */
     @Test
     void theLayersOwnPictureAndTodaysLayoutAreComposed() throws Exception {
