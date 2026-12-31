@@ -684,14 +684,7 @@ public final class EventBridge1710 {
         forge().mcc$whenListened(legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.BiomeEvent.GetWaterColor.class,
                 () -> org.kylebeep.legacyconnector.core.worldgen.LegacyBiomeColors.add(org.kylebeep.legacyconnector.core.worldgen.LegacyBiomeColors.Kind.WATER, BiomeColors1710.LANE));
         // like Save: hook the modern event only once a 1.7.10 mod listens (other mods, ByePregen and C2ME among them, look for ChunkDataEvent listeners)
-        forge().mcc$whenListened(legacyconnector.v1_7_10.net.minecraftforge.event.world.ChunkDataEvent.Load.class, () -> gameBus.addListener((net.neoforged.neoforge.event.level.ChunkDataEvent.Load e) -> {
-            if (!(e.getLevel() instanceof net.minecraft.world.level.Level level)) return;
-            EARLY.forget(level, e.getChunk().getPos().toLong());
-            if (!wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.event.world.ChunkDataEvent.Load.class)) return;
-            org.kylebeep.legacyconnector.core.ChunkLevelTag.during(e.getData(), data -> forge().post(new legacyconnector.v1_7_10.net.minecraftforge.event.world.ChunkDataEvent.Load(
-                    new legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk(World.mcc$wrap(level), e.getChunk()),
-                    new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound(data))));
-        }));
+        forge().mcc$whenListened(legacyconnector.v1_7_10.net.minecraftforge.event.world.ChunkDataEvent.Load.class, () -> gameBus.addListener(net.neoforged.neoforge.event.level.ChunkDataEvent.Load.class, EventBridge1710::chunkRead));
         // a modern ChunkDataEvent.Save listener makes C2ME turn off optimizations: only hook it once a 1.7.10 mod listens
         forge().mcc$whenListened(legacyconnector.v1_7_10.net.minecraftforge.event.world.ChunkDataEvent.Save.class, org.kylebeep.legacyconnector.core.UnchangedChunkSaves::listen);
         forge().mcc$whenListened(legacyconnector.v1_7_10.net.minecraftforge.event.world.ChunkDataEvent.Save.class, () -> gameBus.addListener((net.neoforged.neoforge.event.level.ChunkDataEvent.Save e) -> {
@@ -1725,13 +1718,25 @@ public final class EventBridge1710 {
                 center.x, center.y, center.z, modern.radius());
     }
 
-    /** Legacy listeners see the blocks and entities the explosion hits; what they remove is spared. */
+    /** A chunk was read from the disk: the mods get what they saved with it. An unfinished one comes to them where its save did (see the Save listener). */
+    static void chunkRead(net.neoforged.neoforge.event.level.ChunkDataEvent.Load e) {
+        var level = org.kylebeep.legacyconnector.core.UnfinishedChunks.level(e);
+        if (level == null || !(e.getChunk() instanceof net.minecraft.world.level.chunk.LevelChunk) && !legacyTerrain(level, e.getChunk())) return;
+        EARLY.forget(level, e.getChunk().getPos().toLong());
+        if (!wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.event.world.ChunkDataEvent.Load.class)) return;
+        org.kylebeep.legacyconnector.core.ChunkLevelTag.during(e.getData(), data -> forge().post(new legacyconnector.v1_7_10.net.minecraftforge.event.world.ChunkDataEvent.Load(
+                new legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk(World.mcc$wrap(level), e.getChunk()),
+                new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound(data))));
+    }
+
+    /** Whether a legacy provider made this chunk's land: then it is a whole chunk to its mod, though the game has steps left. */
     private static boolean legacyTerrain(net.minecraft.world.level.Level level, net.minecraft.world.level.chunk.ChunkAccess chunk) {
         return level instanceof net.minecraft.server.level.ServerLevel server
                 && org.kylebeep.legacyconnector.v1_7_10.dimension.LegacyChunkGenerator.isLegacy(server)
                 && chunk.getPersistedStatus().isOrAfter(net.minecraft.world.level.chunk.status.ChunkStatus.NOISE);
     }
 
+    /** Legacy listeners see the blocks and entities the explosion hits; what they remove is spared. */
     private static void explosionDetonate(net.neoforged.neoforge.event.level.ExplosionEvent.Detonate e) {
         if (!wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.event.world.ExplosionEvent.Detonate.class)) return;
         World world = World.mcc$wrap(e.getLevel());

@@ -30,6 +30,29 @@ public final class WorldEvents1122 {
         return legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS;
     }
 
+    /** A chunk was read from the disk: the mods get what they saved with it. */
+    static void chunkRead(net.neoforged.neoforge.event.level.ChunkDataEvent.Load e) {
+        Level l = org.kylebeep.legacyconnector.core.UnfinishedChunks.level(e);
+        if (l == null || !madeIn1122(l, e.getChunk())) return;
+        EARLY.forget(l, e.getChunk().getPos().toLong());
+        if (!listens(ChunkDataEvent.Load.class)) return;
+        org.kylebeep.legacyconnector.core.ChunkLevelTag.during(e.getData(), data -> post(new ChunkDataEvent.Load(
+                legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk.mcc$of(world(l), e.getChunk()), new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound(data))));
+    }
+
+    /**
+     * 1.12.2 saved a chunk once its land was made. Here every unfinished chunk goes to the mods as it is saved; back come those it had: the ones that are
+     * decorated, and those whose land a mod's generator made. An earlier one is still made anew by the steps that follow, and a mod that decorates old land once
+     * more when it finds no note of its own would do so on top of them.
+     */
+    private static boolean madeIn1122(Level l, net.minecraft.world.level.chunk.ChunkAccess chunk) {
+        if (chunk instanceof net.minecraft.world.level.chunk.LevelChunk) return true;
+        var status = chunk.getPersistedStatus();
+        return status.isOrAfter(net.minecraft.world.level.chunk.status.ChunkStatus.FEATURES)
+                || status.isOrAfter(net.minecraft.world.level.chunk.status.ChunkStatus.NOISE) && l instanceof net.minecraft.server.level.ServerLevel server
+                        && org.kylebeep.legacyconnector.v1_12_2.dimension.LegacyChunkGenerator1122.of(server) != null;
+    }
+
     private static boolean listens(Class<? extends Event> type) {
         return bus().mcc$hasListeners(type);
     }
@@ -162,13 +185,7 @@ public final class WorldEvents1122 {
         bus().mcc$whenListened(legacyconnector.v1_12_2.net.minecraftforge.event.terraingen.BiomeEvent.GetWaterColor.class,
                 () -> org.kylebeep.legacyconnector.core.worldgen.LegacyBiomeColors.add(org.kylebeep.legacyconnector.core.worldgen.LegacyBiomeColors.Kind.WATER, BiomeColors1122.LANE));
         // like Save: a modern ChunkDataEvent listener is a hook other mods see (ByePregen and C2ME check for one), so hook it once a 1.12.2 mod listens
-        bus().mcc$whenListened(ChunkDataEvent.Load.class, () -> b.addListener((net.neoforged.neoforge.event.level.ChunkDataEvent.Load e) -> {
-            if (!(e.getLevel() instanceof Level l)) return;
-            EARLY.forget(l, e.getChunk().getPos().toLong());
-            if (!listens(ChunkDataEvent.Load.class)) return;
-            org.kylebeep.legacyconnector.core.ChunkLevelTag.during(e.getData(), data -> post(new ChunkDataEvent.Load(
-                    legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk.mcc$of(world(l), e.getChunk()), new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound(data))));
-        }));
+        bus().mcc$whenListened(ChunkDataEvent.Load.class, () -> b.addListener(net.neoforged.neoforge.event.level.ChunkDataEvent.Load.class, WorldEvents1122::chunkRead));
         // a modern ChunkDataEvent.Save listener makes C2ME turn off optimizations: only hook it once a 1.12.2 mod listens
         bus().mcc$whenListened(ChunkDataEvent.Save.class, org.kylebeep.legacyconnector.core.UnchangedChunkSaves::listen);
         bus().mcc$whenListened(ChunkDataEvent.Save.class, () -> b.addListener((net.neoforged.neoforge.event.level.ChunkDataEvent.Save e) -> {

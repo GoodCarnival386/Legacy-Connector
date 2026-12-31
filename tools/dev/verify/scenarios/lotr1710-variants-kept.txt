@@ -3,6 +3,7 @@
 # The mod gives the ground of its fixed villages no variants, so A is the first place east of one that has them (vPlace).
 #   A: land is made, its variants noted; far away, it is saved and let go. B: new land beside it, for four rounds of the mod's tidying. Back at A, and once more
 #   after everything was written again and the world was closed and opened: every noted chunk has the variants it was made with.
+#   Around A stand chunks whose land is made and that are not finished (vHalf). B finishes some of them: they are named, and have the variants they began with.
 # Control: the build before the repair (missing is not 0 at the first look, changed is not 0 at the second: a chunk saved without its variants gets plain ones).
 #   NOPERF=1 tools/dev/verify-client.sh lotr1710-variants-kept
 mods: 1.7.10 LOTRMod
@@ -19,18 +20,25 @@ js vNote=function(){return vS(function(l,p){vWas={};vN=0;vO=0;var m=vMap();for(v
 js vHeld=function(){return vS(function(l,p){var h=0,r=0;for(var k in vWas){var c=k.split(' '),x=+c[0],z=+c[1];if(l.getChunkSource().getVisibleChunkIfPresent(Java.type('net.minecraft.world.level.ChunkPos').asLong(x,z))!=null){h++;if(l.getChunkSource().getChunkNow(x,z)==null)r++;}}return 'HELD '+h+' read only '+r;});}; 'ready'
 js vCompare=function(){return vS(function(l,p){var m=vMap(),n=0,g=0,d=0;for(var k in vWas){var c=k.split(' ');if(l.getChunkSource().getChunkNow(+c[0],+c[1])==null)continue;n++;if(m[k]===undefined)g++;else if(m[k]!=vWas[k])d++;}return 'COMPARED '+n+' missing '+g+' changed '+d;});}; 'ready'
 js vTouch=function(){return vS(function(l,p){var n=0;for(var k in vWas){var c=k.split(' '),h=l.getChunkSource().getChunkNow(+c[0],+c[1]);if(h!=null){h.setUnsaved(true);n++;}}return 'TOUCHED '+n;});}; 'ready'
+# the unfinished chunks round A with their variants, and those of them that are finished now
+js vHalf=function(){return vS(function(l,p){vBegun={};var n=0,o=0,m=vMap(),S=Java.type('net.minecraft.world.level.chunk.status.ChunkStatus');for(var k in m){var c=k.split(' '),x=+c[0],z=+c[1];if(Math.abs(x-vX)>30||Math.abs(z-vZ)>30)continue;var h=l.getChunkSource().getVisibleChunkIfPresent(Java.type('net.minecraft.world.level.ChunkPos').asLong(x,z)),a=h==null?null:h.getLatestChunk();if(a==null||a.getPersistedStatus().isOrAfter(S.FULL)||!a.getPersistedStatus().isOrAfter(S.NOISE))continue;vBegun[k]=m[k];n++;if(/[1-9]/.test(m[k]))o++;}return 'BEGUN '+n+' with variants '+o;});}; 'ready'
+js vHalfHeld=function(){return vS(function(l,p){var h=0;for(var k in vBegun){var c=k.split(' ');if(l.getChunkSource().getVisibleChunkIfPresent(Java.type('net.minecraft.world.level.ChunkPos').asLong(+c[0],+c[1]))!=null)h++;}return 'BEGUN HELD '+h;});}; 'ready'
+js vDone=function(){return vS(function(l,p){var m=vMap(),n=0,o=0,g=[],d=[],all=[];for(var k in vBegun){var c=k.split(' ');if(l.getChunkSource().getChunkNow(+c[0],+c[1])==null)continue;n++;all.push(k);if(/[1-9]/.test(vBegun[k]))o++;if(m[k]===undefined)g.push(k);else if(m[k]!=vBegun[k])d.push(k);}return 'FINISHED '+n+' with variants '+o+' missing '+g.length+' changed '+d.length+' | missing: '+g.join(', ')+' | changed: '+d.join(', ')+' | all: '+all.join(', ');});}; 'ready'
 # A
 expect ^PLACE :: vPlace()
 expect ^WENT :: vGo(0)
 expect within 400 ^FULL :: vFull(0)
 wait 60
 expect ^NOTED ([89]\d|1\d\d|2\d\d) with variants [1-9]\d* :: vNote()
+expect ^BEGUN [1-9]\d* with variants [1-9]\d* :: vHalf()
 expect ^WENT :: vGo(400)
 expect within 400 ^FULL :: vFull(400)
 expect within 200 ^HELD 0 :: vHeld()
+expect within 200 ^BEGUN HELD 0 :: vHalfHeld()
 # B: new land beside A
 expect ^WENT :: vGo(14)
 expect within 400 ^FULL :: vFull(14)
+expect ^FINISHED [1-9]\d* with variants [1-9]\d* missing 0 changed 0 :: vDone()
 expect ^HELD \d+ read only [1-9] :: vHeld()
 wait 420
 expect ^HELD \d+ read only [1-9] :: vHeld()
@@ -48,4 +56,9 @@ wait 60
 expect ^WENT :: vGo(0)
 expect within 400 ^FULL :: vFull(0)
 expect ^COMPARED ([89]\d|1\d\d|2\d\d) missing 0 changed 0$ :: vCompare()
+# the chunks that were begun at A and finished at B, read again as whole ones
+expect ^WENT :: vGo(14)
+expect within 400 ^FULL :: vFull(14)
+expect ^FINISHED [1-9]\d* with variants [1-9]\d* missing 0 changed 0 :: vDone()
+logabsent Could not find LOTR biome variants
 logabsent NoSuchMethodError|NoSuchFieldError|NoClassDefFoundError
