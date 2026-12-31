@@ -214,8 +214,8 @@ public abstract class GuiScrollingList {
                 int slotBuffer = slotHeight - border;
                 if (slotTop <= bottom && slotTop + slotBuffer >= top) {
                     if (highlightSelected && isSelected(slotIdx)) {
-                        Gui.drawRect(entryLeft, slotTop - 2, entryRight, slotTop + slotBuffer + 2, 0xFF808080);
-                        Gui.drawRect(entryLeft + 1, slotTop - 1, entryRight - 1, slotTop + slotBuffer + 1, 0xFF000000);
+                        Gui.mcc$box(entryLeft, slotTop - 2, entryRight, slotTop + slotBuffer + 2, 0xFF808080);
+                        Gui.mcc$box(entryLeft + 1, slotTop - 1, entryRight - 1, slotTop + slotBuffer + 1, 0xFF000000);
                     }
                     drawSlot(slotIdx, entryRight, slotTop, slotBuffer, tess);
                 }
@@ -238,7 +238,6 @@ public abstract class GuiScrollingList {
     }
 
     protected void drawGradientRect(int left, int top, int right, int bottom, int color1, int color2) {
-        var gui = RenderContext.gui();
-        if (gui != null) gui.fillGradient(left, top, right, bottom, color1, color2);
+        legacyconnector.v1_12_2.net.minecraftforge.fml.client.config.GuiUtils.drawGradientRect(0, left, top, right, bottom, color1, color2);
     }
 }

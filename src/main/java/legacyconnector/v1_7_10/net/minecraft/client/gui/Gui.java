@@ -29,7 +29,23 @@ public class Gui {
         drawRect(x, y1 + 1, x + 1, y2, color);
     }
 
+    /** What both old games left after their rectangles: blending off, the blend function back to the usual one. */
+    private static void mcc$blendingOff() {
+        RenderContext.setBlendFunc(770, 771);
+        RenderContext.setBlend(false);
+    }
+
     public static void drawRect(int x1, int y1, int x2, int y2, int color) {
+        if (RenderContext.gui() == null) { // an item renderer's charge bar: half transparent without the renderer asking
+            RenderContext.setBlendFunc(770, 771);
+            RenderContext.setBlend(true);
+        }
+        mcc$box(x1, y1, x2, y2, color);
+        mcc$blendingOff();
+    }
+
+    /** The picture of drawRect alone: for the places the old games drew a box without drawRect, which left the blending as it was. */
+    public static void mcc$box(int x1, int y1, int x2, int y2, int color) {
         var gui = RenderContext.gui();
         if (gui != null) {
             RenderContext.mcc$fill(gui, x1, y1, x2, y2, color);
@@ -71,10 +87,16 @@ public class Gui {
         var gui = RenderContext.gui();
         if (gui == null) return;
         // 1.7.10 drew the gradient at zLevel (tooltips raise it to 300 to lie over items); a lowered one stays at z 0 as it always did here
-        int z = Math.max(0, (int) zLevel);
+        mcc$gradient(gui, Math.max(0, (int) zLevel), x1, y1, x2, y2, colorTop, colorBottom);
+    }
+
+    /** The old games' gradient with the state it left behind: blending off, alpha test and texture on. */
+    public static void mcc$gradient(net.minecraft.client.gui.GuiGraphics gui, int z, int x1, int y1, int x2, int y2, int colorTop, int colorBottom) {
         var type = RenderContext.mcc$guiDepthOff() ? net.minecraft.client.renderer.RenderType.guiOverlay() : net.minecraft.client.renderer.RenderType.gui();
         RenderContext.mcc$unmodulated(gui, () -> gui.fillGradient(type, x1, y1, x2, y2, colorTop, colorBottom, z));
         legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glEnable(legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.GL_TEXTURE_2D);
+        mcc$blendingOff();
+        RenderContext.setAlphaTest(true); // the gradient was drawn without it and left it on
     }
 
     public void drawCenteredString(FontRenderer font, String text, int x, int y, int color) {

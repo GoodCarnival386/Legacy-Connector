@@ -129,6 +129,6 @@ public class GuiUtils {
     /** A vertical gradient (top colour to bottom colour) at a depth. */
     public static void drawGradientRect(int zLevel, int left, int top, int right, int bottom, int startColor, int endColor) {
         var gui = RenderContext.gui();
-        if (gui != null) gui.fillGradient(left, top, right, bottom, zLevel, startColor, endColor);
+        if (gui != null) legacyconnector.v1_12_2.net.minecraft.client.gui.Gui.mcc$gradient(gui, zLevel, left, top, right, bottom, startColor, endColor);
     }
 }
