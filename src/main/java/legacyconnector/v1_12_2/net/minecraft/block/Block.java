@@ -801,6 +801,20 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
                 }
             };
 
+    /**
+     * What Forge asked a block when it was registered ({@code GameData.BlockCallbacks.onAdd}): the metadata of each of its states, then the state of each
+     * metadata in use. Mods fill their own tables in these two. An error is told and the block stays; Forge stopped the game.
+     */
+    public static void mcc$askStates(Block block) {
+        try {
+            boolean[] used = new boolean[16];
+            for (var state : block.getBlockState().getValidStates()) used[block.getMetaFromState(state)] = true;
+            for (int meta = 0; meta < used.length; meta++) if (used[meta]) block.getStateFromMeta(meta);
+        } catch (RuntimeException | LinkageError e) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Blocks").warn("The states of {} could not be numbered when it was registered: {}", block.getRegistryName(), e.toString());
+        }
+    }
+
     /** Snapshot the canonical state for each registered block and used metadata, in numeric-id order. */
     private static java.util.List<legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState> mcc$stateSnapshot() {
         var states = new java.util.TreeMap<Integer, legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState>();

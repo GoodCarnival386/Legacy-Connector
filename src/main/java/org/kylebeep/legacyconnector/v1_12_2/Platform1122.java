@@ -187,6 +187,7 @@ public final class Platform1122 implements LegacyPlatform {
         LegacyModContainer1122 container = (LegacyModContainer1122) mod.platformData;
         // the active container is set before the mod class loads: static initializers ask FML which mod they belong to
         LegacyModContainer1122.setActive(container);
+        container.constructed();
         org.kylebeep.legacyconnector.compat.Compat1122.beforeConstruct(mod.legacyId);
         try {
             // FML's Scala adapter (OpenComputers): an `object` mod is the singleton Foo$.MODULE$, and its handlers live on Foo$
@@ -236,7 +237,7 @@ public final class Platform1122 implements LegacyPlatform {
             listens |= m.getParameterTypes()[0].isAssignableFrom(legacyconnector.v1_12_2.net.minecraftforge.fml.common.event.FMLFingerprintViolationEvent.class);
         }
         if (!listens && annotation.certificateFingerprint().isEmpty()) return;
-        var event = Fingerprints1122.violation(mod.legacyId, annotation.certificateFingerprint(), mod.installedFile(), mod.mainClassName);
+        var event = Fingerprints1122.violation(mod.legacyId, org.kylebeep.legacyconnector.core.ModValues.fingerprint(org.kylebeep.legacyconnector.core.ModValues.of(mod), annotation.certificateFingerprint()), mod.installedFile(), mod.mainClassName);
         if (event != null && listens) dispatch(mod, event);
     }
 
