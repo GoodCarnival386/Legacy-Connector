@@ -127,6 +127,14 @@ class OneWorld125Test {
             super(net.minecraft.world.entity.EntityType.ITEM, level);
         }
 
+        private int hurt;
+
+        @Override
+        public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
+            hurt++;
+            return true;
+        }
+
         @Override
         public Object legacyconnector$slot1710() {
             return view;
@@ -181,6 +189,116 @@ class OneWorld125Test {
         assertTrue(there.isRemoved());
         assertEquals(100, there.getRemainingFireTicks());
         assertTrue(here.isRemoved());
+    }
+
+    /** The client's level as the game has it, with one entity. */
+    private static net.minecraft.client.multiplayer.ClientLevel clientLevel(net.minecraft.world.entity.Entity entity) throws Exception {
+        var level = Allocated.of(net.minecraft.client.multiplayer.ClientLevel.class);
+        Allocated.set(level, Level.class, "isClientSide", true);
+        Allocated.set(level, Level.class, "dimension", Level.OVERWORLD);
+        Allocated.set(level, Level.class, "levelData", new net.minecraft.client.multiplayer.ClientLevel.ClientLevelData(net.minecraft.world.Difficulty.NORMAL, false, false));
+        @SuppressWarnings("unchecked")
+        var ignore = (net.minecraft.world.level.entity.LevelCallback<net.minecraft.world.entity.Entity>) java.lang.reflect.Proxy.newProxyInstance(
+                OneWorld125Test.class.getClassLoader(), new Class<?>[] {net.minecraft.world.level.entity.LevelCallback.class}, (p, m, a) -> null);
+        var known = new net.minecraft.world.level.entity.TransientEntitySectionManager<>(net.minecraft.world.entity.Entity.class, ignore);
+        known.addEntity(entity);
+        Allocated.set(level, net.minecraft.client.multiplayer.ClientLevel.class, "entityStorage", known);
+        return level;
+    }
+
+    /** ReiMinimap 1.2.5 walks loadedEntityList in its tick for the radar; other mods keep things by world. */
+    @Test
+    void whatATickHookReadsStaysTheClients() throws Exception {
+        serverThreadIs(new Thread());
+        var cow = new Slotted(client);
+        var level = clientLevel(cow);
+        var seen = new WorldClient(level);
+        var kept = new java.util.HashMap<World, String>(Map.of(seen, "kept"));
+        assertEquals(1, World.mcc$get$loadedEntityList(seen).size());
+        var fresh = new WorldClient(level);
+        OneWorld125.enter();
+        try {
+            var list = World.mcc$get$loadedEntityList(fresh);
+            assertEquals(1, list.size(), "read for the first time in the hook");
+            assertSame(cow, ((legacyconnector.v1_7_10.net.minecraft.entity.Entity) list.get(0)).mcc$entity);
+            assertEquals("kept", kept.get(seen));
+            assertSame(level, seen.mcc$levelObject());
+            assertSame(server, seen.mcc$homeLevel());
+        } finally {
+            OneWorld125.exit();
+        }
+        assertSame(level, seen.mcc$homeLevel(), "outside a hook what is made for it is the client's");
+    }
+
+    private static final class SlottedArrow extends net.minecraft.world.entity.projectile.Arrow implements org.kylebeep.legacyconnector.core.perf.LegacySlot {
+        private Object view;
+
+        SlottedArrow(Level level) {
+            super(net.minecraft.world.entity.EntityType.ARROW, level);
+        }
+
+        @Override
+        public Object legacyconnector$slot1710() {
+            return view;
+        }
+
+        @Override
+        public void legacyconnector$setSlot1710(Object value) {
+            view = value;
+        }
+    }
+
+    /** A mod's own shot, with a field of its own beside the game's. */
+    private static final class Shot extends legacyconnector.v1_7_10.net.minecraft.entity.item.EntityItem {
+        private legacyconnector.v1_7_10.net.minecraft.entity.Entity owner;
+
+        Shot(World world) {
+            super(world, 1, 64, 1);
+        }
+    }
+
+    /** Who shot or hit is the server's entity on the server: it gets the kill, the mob turns on it, and its own arrow does not hit it. */
+    @Test
+    void whoShootsOrHitsIsTheServersEntity() throws Exception {
+        serverThreadIs(new Thread());
+        var there = new Slotted(server);
+        var here = new Slotted(client);
+        here.setId(there.getId());
+        server.entities.add(there);
+        var shooter = org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(here);
+        var target = new Slotted(server);
+        var targetHere = new Slotted(client);
+        targetHere.setId(target.getId());
+        server.entities.add(target);
+        var source = new legacyconnector.v1_7_10.net.minecraft.util.EntityDamageSourceIndirect("thrown", shooter, shooter) {
+            @Override
+            public net.minecraft.world.damagesource.DamageSource mcc$modern(Level level) {
+                return null; // the test level has no damage types
+            }
+        };
+        var arrow = new SlottedArrow(server);
+        Shot shot;
+        OneWorld125.enter();
+        try {
+            shot = new Shot(world);
+            shot.owner = shooter;
+            shot.mcc$entity = arrow;
+            arrow.setOwner(here);
+            arrow.pickup = net.minecraft.world.entity.projectile.AbstractArrow.Pickup.CREATIVE_ONLY;
+            world.spawnEntityInWorld(shot);
+            org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(targetHere).attackEntityFrom(source, 1);
+        } finally {
+            OneWorld125.exit();
+        }
+        assertSame(shooter, shot.owner, "not from the client's thread");
+        assertEquals(2, serverTasks());
+        assertSame(there, shot.owner.mcc$entity);
+        assertSame(there, arrow.getOwner());
+        assertEquals(net.minecraft.world.entity.projectile.AbstractArrow.Pickup.CREATIVE_ONLY, arrow.pickup);
+        assertEquals(1, target.hurt);
+        assertEquals(0, targetHere.hurt);
+        assertSame(there, source.getEntity().mcc$entity);
+        assertSame(there, source.getSourceOfDamage().mcc$entity);
     }
 
     @Test

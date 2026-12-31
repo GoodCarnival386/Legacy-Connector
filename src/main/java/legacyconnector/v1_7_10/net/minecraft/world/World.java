@@ -93,11 +93,11 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
     }
 
     public static legacyconnector.v1_7_10.net.minecraft.world.storage.MapStorage mcc$get$mapStorage(World w) {
-        return storage(w.mcc$levelObject() instanceof ServerLevel s ? s.getServer().overworld() : null);
+        return storage(w.mcc$homeLevel() instanceof ServerLevel s ? s.getServer().overworld() : null);
     }
 
     public static legacyconnector.v1_7_10.net.minecraft.world.storage.MapStorage mcc$get$perWorldStorage(World w) {
-        return storage(w.mcc$levelObject() instanceof ServerLevel s ? s : null);
+        return storage(w.mcc$homeLevel() instanceof ServerLevel s ? s : null);
     }
 
     public WorldSavedData loadItemData(Class<?> type, String name) {
@@ -528,7 +528,15 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
      * {@link #mcc$level()}.
      */
     public Level mcc$levelObject() {
-        Level level = mcc$fullLevel(lvl());
+        return mcc$fullLevel(lvl());
+    }
+
+    /**
+     * The level what is made for this world belongs to, and whose saved data and seed it has: {@link #mcc$levelObject}, but the server's for the client's world while
+     * client code of a 1.0 to 1.2.5 mod runs in single player. What such code reads (entities, players, blocks) stays the client's.
+     */
+    public Level mcc$homeLevel() {
+        Level level = mcc$levelObject();
         return isRemote && level != null ? org.kylebeep.legacyconnector.v1_6_4.bridge.OneWorld125.object(level) : level;
     }
 
@@ -2756,7 +2764,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         if (entity instanceof legacyconnector.v1_7_10.net.minecraft.entity.effect.EntityLightningBolt) return addWeatherEffect(entity);
         // an entity made for the client's own level stays there
         if (isRemote && (entity.mcc$entity == null || !entity.mcc$entity.level().isClientSide)
-                && org.kylebeep.legacyconnector.v1_6_4.bridge.OneWorld125.change(this, w -> w.mcc$spawn(entity, event))) return true;
+                && org.kylebeep.legacyconnector.v1_6_4.bridge.OneWorld125.spawn(this, entity, w -> w.mcc$spawn(entity, event))) return true;
         boolean spawned = EntityBridge.spawn(this, entity, event);
         org.kylebeep.legacyconnector.core.worldgen.GenAudit.write(spawned ? org.kylebeep.legacyconnector.core.worldgen.GenAudit.Outcome.ENTITY_SPAWNED : org.kylebeep.legacyconnector.core.worldgen.GenAudit.Outcome.ENTITY_REJECTED);
         if (spawned && mcc$entityList != null) mcc$entityList.add(entity);
@@ -3740,7 +3748,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
     /** The seed of the level itself (what the shim's default {@code WorldProvider.getSeed} returns). */
     public long mcc$levelSeed() {
         if (lvl() instanceof WorldGenLevel g) return g.getSeed();
-        return mcc$levelObject() instanceof ServerLevel s ? s.getSeed() : 0L;
+        return mcc$homeLevel() instanceof ServerLevel s ? s.getSeed() : 0L;
     }
 
     /** 1.7.10's {@code World.worldInfo} ({@code field_72986_A}): mods replace it by reflection (LOTR swaps in its own LOTRWorldInfo). */

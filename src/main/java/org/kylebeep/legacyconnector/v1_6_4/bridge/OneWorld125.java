@@ -85,6 +85,51 @@ public final class OneWorld125 {
         return true;
     }
 
+    /** Spawns {@code entity} in the server's world, as {@link #change(World, Consumer)}: who shot, threw or owns it is the server's entity there. */
+    public static boolean spawn(World client, Entity entity, Consumer<World> spawn) {
+        return change(client, w -> {
+            if (w.mcc$level() instanceof ServerLevel level) {
+                own(entity, Entity.class, level);
+                if (entity.mcc$entity instanceof net.minecraft.world.entity.projectile.Projectile shot) {
+                    var owner = shot.getOwner();
+                    var there = owner == null || !owner.level().isClientSide ? null : level.getEntity(owner.getId());
+                    if (there != null) {
+                        var arrow = shot instanceof net.minecraft.world.entity.projectile.AbstractArrow a ? a : null;
+                        var pickup = arrow == null ? null : arrow.pickup; // a new owner changes who may pick it up
+                        org.kylebeep.legacyconnector.core.entity.ProjectileOwner.set(shot, there);
+                        if (arrow != null) arrow.pickup = pickup;
+                    }
+                }
+            }
+            spawn.accept(w);
+        });
+    }
+
+    /** Hurts the server's entity, as {@link #change(Entity, Consumer)}: who hits is the server's entity there, so it is the one that is thanked and attacked. */
+    public static boolean hurt(Entity client, legacyconnector.v1_7_10.net.minecraft.util.DamageSource source, Consumer<Entity> hurt) {
+        return change(client, e -> {
+            if (e.mcc$entity.level() instanceof ServerLevel level) own(source, Object.class, level);
+            hurt.accept(e);
+        });
+    }
+
+    /** Puts the server's entities where {@code thing}, below the class {@code end}, holds the client's: a mod's class has fields of its own for its owner. */
+    private static void own(Object thing, Class<?> end, ServerLevel level) {
+        for (Class<?> c = thing.getClass(); c != null && c != end; c = c.getSuperclass()) {
+            for (var field : c.getDeclaredFields()) {
+                if (java.lang.reflect.Modifier.isStatic(field.getModifiers()) || !Entity.class.isAssignableFrom(field.getType())) continue;
+                try {
+                    field.setAccessible(true);
+                    if (!(field.get(thing) instanceof Entity held) || held.mcc$entity == null || !held.mcc$entity.level().isClientSide) continue;
+                    var there = level.getEntity(held.mcc$entity.getId());
+                    if (there != null && org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(there) instanceof Entity own && field.getType().isInstance(own)) field.set(thing, own);
+                } catch (RuntimeException | IllegalAccessException e) {
+                    // a field that cannot be reached keeps what it holds
+                }
+            }
+        }
+    }
+
     /** Whether {@code level} is the server's and such client code writes to it: its world data belongs to the server's thread. */
     public static boolean late(ServerLevel level, Runnable change) {
         if (!ran || HOOK.get()[0] == 0 || level.getServer() == null || level.getServer().isSameThread()) return false;

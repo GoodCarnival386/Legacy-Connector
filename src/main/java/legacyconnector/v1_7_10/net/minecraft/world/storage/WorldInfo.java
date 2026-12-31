@@ -75,7 +75,7 @@ public class WorldInfo {
     }
 
     private Level level() {
-        return world == null ? null : world.mcc$levelObject();
+        return world == null ? null : world.mcc$homeLevel();
     }
 
     public long getSeed() {

@@ -2213,7 +2213,7 @@ public abstract class Entity implements ICommandSender {
         if (mcc$entity == null) return false;
         if (source == null) source = DamageSource.generic;
         DamageSource by = source;
-        if (org.kylebeep.legacyconnector.v1_6_4.bridge.OneWorld125.change(this, e -> e.attackEntityFrom(by, amount))) return true;
+        if (org.kylebeep.legacyconnector.v1_6_4.bridge.OneWorld125.hurt(this, by, e -> e.attackEntityFrom(by, amount))) return true;
         if (mcc$entity instanceof org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHost h) {
             return h.mcc$superHurt(source.mcc$modern(mcc$entity.level()), amount);
         }
