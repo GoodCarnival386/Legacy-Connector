@@ -1532,6 +1532,8 @@ public final class Mc1201Migration {
                 m.instructions.set(ti, new MethodInsnNode(Opcodes.INVOKESTATIC, PACK_SERIALIZER_1192, cast ? "cast" : "isInstance",
                         cast ? "(Ljava/lang/Object;)L" + PACK_SERIALIZER_1192 + ";" : "(Ljava/lang/Object;)Z", false));
                 c.calls++;
+            } else if (in instanceof TypeInsnNode ti && ti.getOpcode() == Opcodes.CHECKCAST && ListedRecipes1201.cast(m, ti, h)) {
+                c.calls++;
             } else if (in instanceof MethodInsnNode call) {
                 if (sizesEquipmentSlotSwitchTable(m, call)) continue;
                 if (rewriteSelectionListPosition(call, h)) {
@@ -1620,7 +1622,7 @@ public final class Mc1201Migration {
                 if (codecLambda(m, d)) c.calls++;   // the stack grew: counted so the class gets its frames and limits computed again
                 if (holderSetFactoryLambda(m, d)) c.calls++;
                 registryBufferLambda(d);
-                if (adaptLambda(m, d, t, c)) c.calls++;
+                if (adaptLambda(m, d, t, c) || ListedRecipes1201.lambda(c.current, d, h, c.trampolines)) c.calls++;
                 redirectHandles(d, h, t, c);
                 if (concatOfItems(d)) c.calls++;
             } else if (in instanceof FieldInsnNode f && f.getOpcode() == Opcodes.GETFIELD && f.owner.equals("net/minecraft/client/Minecraft")
