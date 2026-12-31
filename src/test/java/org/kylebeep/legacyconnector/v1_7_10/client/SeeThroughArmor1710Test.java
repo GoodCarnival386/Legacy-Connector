@@ -79,6 +79,16 @@ class SeeThroughArmor1710Test {
         assertTrue(type(CUT).contains("legacy_depth_515_c15"), type(CUT));
         RenderContext.setBlend(true);
         assertTrue(type(HALF).contains("legacy_depth_515_c15"), type(HALF));
+        assertTrue(blended(type(CUT)) && type(CUT).contains("legacy_depth_515_c15"), "full and empty pixels too: " + type(CUT));
+    }
+
+    @Test
+    void hardEdgesFollowEveryOtherBlendFunction() {
+        RenderContext.setBlend(true);
+        for (int[] f : new int[][] {{1, 1}, {770, 1}, {1, 769}, {774, 768}}) {
+            RenderContext.setBlendFunc(f[0], f[1]);
+            assertTrue(blended(type(CUT)) && type(CUT).contains("legacy_blend_" + f[0] + "_" + f[1]), type(CUT));
+        }
     }
 
     /** A screen has culling on, the figure in it had it off; a mod that switches it on in between gets it. */
