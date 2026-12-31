@@ -8,9 +8,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
-import java.util.HashMap;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import legacyconnector.v1_12_2.net.minecraft.block.BlockDispenser;
@@ -24,6 +25,7 @@ import legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidStack;
 import legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidUtil;
 import legacyconnector.v1_12_2.net.minecraftforge.fluids.UniversalBucket;
 import net.minecraft.world.level.block.DispenserBlock;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -37,8 +39,11 @@ class ForgeBucketUses1122Test {
         GameForTests.boot();
     }
 
-    /** What the fluid registry held before a test, by field: the next test class finds none of these fluids in it. */
-    private final Map<Field, Object> before = new HashMap<>();
+    /** A field of the fluid registry with its value and, for a table that can be changed, what stood in it. */
+    private record Kept(Field field, Object value, Object content) {}
+
+    /** The fluid registry before a test: the next test class finds none of these fluids in it. */
+    private final List<Kept> before = new ArrayList<>();
 
     @BeforeEach
     void noteTheFluids() throws IllegalAccessException {
@@ -46,30 +51,36 @@ class ForgeBucketUses1122Test {
             if (!Modifier.isStatic(field.getModifiers()) || field.isSynthetic()) continue;
             field.setAccessible(true);
             Object value = field.get(null);
-            if (value instanceof Map<?, ?> map) before.put(field, new LinkedHashMap<>(map));
-            else if (value instanceof Set<?> set) before.put(field, new LinkedHashSet<>(set));
-            else if (!Modifier.isFinal(field.getModifiers())) before.put(field, value);
+            before.add(new Kept(field, value, value instanceof Map<?, ?> map ? new LinkedHashMap<>(map) : value instanceof Set<?> set ? new LinkedHashSet<>(set) : null));
         }
     }
 
+    /** The build takes "final" off the fields of the shim, so it says nothing about which of them are tables. */
     @AfterEach
     @SuppressWarnings("unchecked")
     void takeTheFluidsOutAgain() throws IllegalAccessException {
-        for (var entry : before.entrySet()) {
-            Field field = entry.getKey();
-            Object was = entry.getValue(), now = field.get(null);
-            if (Modifier.isFinal(field.getModifiers()) || field.getName().equals("bucketFluids")) {
-                if (was instanceof Map<?, ?> map) {
-                    ((Map<Object, Object>) now).clear();
-                    ((Map<Object, Object>) now).putAll(map);
-                } else if (was instanceof Set<?> set) {
-                    ((Set<Object>) now).clear();
-                    ((Set<Object>) now).addAll(set);
-                }
-            } else if (was == null || field.getType().isPrimitive() || was instanceof Set<?>) {
-                field.set(null, was);
-            } else {
-                field.set(null, null); // a table made on demand
+        for (Kept kept : before) {
+            if (kept.field.get(null) != kept.value) kept.field.set(null, kept.value);
+            if (kept.content == null || kept.content.equals(kept.value)) continue;
+            if (kept.value instanceof Map<?, ?> map) {
+                map.clear();
+                ((Map<Object, Object>) map).putAll((Map<Object, Object>) kept.content);
+            } else if (kept.value instanceof Set<?> set) {
+                set.clear();
+                ((Set<Object>) set).addAll((Set<Object>) kept.content);
+            }
+        }
+    }
+
+    @AfterAll
+    static void theRegistryIsWhole() throws IllegalAccessException {
+        for (String name : List.of("FLUIDS", "IDS", "OWNERS", "BUCKET_FLUIDS", "WATER")) {
+            try {
+                Field field = FluidRegistry.class.getDeclaredField(name);
+                field.setAccessible(true);
+                assertNotNull(field.get(null), name + " is gone for every later test");
+            } catch (NoSuchFieldException e) {
+                throw new AssertionError(e);
             }
         }
     }
