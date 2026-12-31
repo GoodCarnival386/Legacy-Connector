@@ -39,7 +39,7 @@ public interface IIcon {
         return Math.round(getMinV() * getSheetHeight());
     }
 
-    /** The modern sprite id the shim draws this icon with (what {@link #getIconName} returns unless an icon reports a legacy name). */
+    /** The modern sprite id the shim draws this icon with ({@link #getIconName} is the name the mod registered it with). */
     default String mcc$modernName() {
         return getIconName();
     }

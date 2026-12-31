@@ -382,8 +382,8 @@ public class TextureAtlasSprite implements IIcon {
     }
 
     /**
-     * The name 1.7.10 reported for the icon when it differs from the modern sprite id: vanilla icons are named bare
-     * ("cobblestone", not "minecraft:block/cobblestone"). Mods build file names and further icon names from it (Extra
+     * The name 1.7.10 reported for the icon, which is the one it was registered with ("mod:spark", where the modern sprite id is "mod:blocks/spark");
+     * vanilla icons are named bare ("cobblestone", not "minecraft:block/cobblestone"). Null: the sprite was never registered, its own name counts. Mods build file names and further icon names from it (Extra
      * Utilities' compressed blocks read "textures/blocks/" + name + ".png" and register name + "_compressed_1").
      */
     public String mcc$legacyName;
