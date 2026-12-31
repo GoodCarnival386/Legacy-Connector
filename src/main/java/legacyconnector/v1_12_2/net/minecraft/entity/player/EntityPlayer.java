@@ -103,7 +103,7 @@ public abstract class EntityPlayer extends EntityLivingBase {
         GameProfile who = profile != null ? profile : new GameProfile(java.util.UUID.randomUUID(), "[Legacy]");
         try {
             Player stand = null;
-            if (level instanceof net.minecraft.server.level.ServerLevel sl) stand = org.kylebeep.legacyconnector.core.LegacyFakePlayers.get(sl, who);
+            if (level instanceof net.minecraft.server.level.ServerLevel sl) stand = org.kylebeep.legacyconnector.core.LegacyFakePlayers.own(sl, who);
             else if (level.isClientSide) stand = org.kylebeep.legacyconnector.v1_12_2.client.Players1122.remote(level, who);
             if (stand != null) org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.bind(this, stand);
         } catch (RuntimeException | LinkageError e) {
@@ -1079,29 +1079,24 @@ public abstract class EntityPlayer extends EntityLivingBase {
         return free ? pos : null;
     }
 
-    /** The 1.12 dimension id of the player's respawn point. */
+    /** Where {@link #setSpawnDimension} is kept: in the player's own data, so it is saved with the player and gone with a new one after death, as in 1.12. */
+    private static final String MCC$SPAWN_DIMENSION = "legacyconnector:spawn_dimension";
+
+    /** Forge: the dimension a mod chose for the player to come back in where nobody can respawn; the overworld when none was chosen. */
     public int getSpawnDimension() {
-        if (mcc$player() instanceof net.minecraft.server.level.ServerPlayer sp) {
-            var level = sp.server.getLevel(sp.getRespawnDimension());
-            return level == null ? 0 : org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.dimensionId(level);
-        }
-        return 0;
+        return hasSpawnDimension() ? mcc$player().getPersistentData().getInt(MCC$SPAWN_DIMENSION) : 0;
     }
 
-    /** Whether the player respawns in another dimension than the one it is bed-bound in at all: true when it has a respawn point. */
+    /** Whether a mod chose a dimension with {@link #setSpawnDimension}; a bed does not. */
     public boolean hasSpawnDimension() {
-        return mcc$player() instanceof net.minecraft.server.level.ServerPlayer sp && sp.getRespawnPosition() != null;
+        return mcc$player() != null && mcc$player().getPersistentData().contains(MCC$SPAWN_DIMENSION, 3);
     }
 
-    /**
-     * Moves the dimension of the player's respawn point (null: the overworld), keeping its position, angle and forced flag. A player without a
-     * respawn point has none to move.
-     */
+    /** Chooses the dimension {@link #getSpawnDimension} answers; null takes the choice back. The player's beds stay as they are. */
     public void setSpawnDimension(Integer dimension) {
-        if (!(mcc$player() instanceof net.minecraft.server.level.ServerPlayer sp) || sp.getRespawnPosition() == null) return;
-        var target = org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.level(sp.server, dimension == null ? 0 : dimension);
-        if (target == null) return;
-        sp.setRespawnPosition(target.dimension(), sp.getRespawnPosition(), sp.getRespawnAngle(), sp.isRespawnForced(), false);
+        if (mcc$player() == null) return;
+        if (dimension == null) mcc$player().getPersistentData().remove(MCC$SPAWN_DIMENSION);
+        else mcc$player().getPersistentData().putInt(MCC$SPAWN_DIMENSION, dimension);
     }
 
     /** Whether the player is on this scoreboard team. */
@@ -1160,16 +1155,16 @@ public abstract class EntityPlayer extends EntityLivingBase {
         var p = mcc$player();
         if (p == null || isRiding()) return;
         int cm = Math.round((float) Math.sqrt(dx * dx + dz * dz) * 100.0F);
+        int far = Math.round((float) Math.sqrt(dx * dx + dy * dy + dz * dz) * 100.0F); // with the height: under water and gliding
         if (p.isEyeInFluid(net.minecraft.tags.FluidTags.WATER)) {
-            if (cm > 0) {
-                p.awardStat(net.minecraft.stats.Stats.WALK_UNDER_WATER_ONE_CM, cm);
-                p.causeFoodExhaustion(0.01F * cm * 0.01F);
+            if (far > 0) {
+                p.awardStat(net.minecraft.stats.Stats.WALK_UNDER_WATER_ONE_CM, far);
+                p.causeFoodExhaustion(0.01F * far * 0.01F);
             }
         } else if (p.isInWater()) {
-            int swum = Math.round((float) Math.sqrt(dx * dx + dy * dy + dz * dz) * 100.0F);
-            if (swum > 0) {
-                p.awardStat(net.minecraft.stats.Stats.SWIM_ONE_CM, swum);
-                p.causeFoodExhaustion(0.01F * swum * 0.01F);
+            if (cm > 0) {
+                p.awardStat(net.minecraft.stats.Stats.SWIM_ONE_CM, cm);
+                p.causeFoodExhaustion(0.01F * cm * 0.01F);
             }
         } else if (p.onClimbable()) {
             if (dy > 0.0D) p.awardStat(net.minecraft.stats.Stats.CLIMB_ONE_CM, (int) Math.round(dy * 100.0D));
@@ -1180,7 +1175,7 @@ public abstract class EntityPlayer extends EntityLivingBase {
                 p.causeFoodExhaustion((p.isSprinting() ? 0.1F : 0.0F) * cm * 0.01F);
             }
         } else if (p.isFallFlying()) {
-            p.awardStat(net.minecraft.stats.Stats.AVIATE_ONE_CM, cm);
+            p.awardStat(net.minecraft.stats.Stats.AVIATE_ONE_CM, far);
         } else if (cm > 25) {
             p.awardStat(net.minecraft.stats.Stats.FLY_ONE_CM, cm);
         }
@@ -1499,6 +1494,7 @@ public abstract class EntityPlayer extends EntityLivingBase {
         var inv = mcc$get$inventory(this);
         inv.readFromNBT(tag.getTagList("Inventory", 10));
         InventoryPlayer.mcc$set$currentItem(inv, tag.getInteger("SelectedItemSlot"));
+        setSpawnDimension(tag.getBoolean("HasSpawnDimensionSet") ? tag.getInteger("SpawnDimension") : null);
         mcc$set$experience(this, tag.getFloat("XpP"));
         mcc$set$experienceLevel(this, tag.getInteger("XpLevel"));
         mcc$set$experienceTotal(this, tag.getInteger("XpTotal"));

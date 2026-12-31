@@ -104,11 +104,37 @@ public final class MiscCompat {
 
     /**
      * 1.20.1 {@code hurtAndBreak(int, LivingEntity, Consumer<LivingEntity> onBroken)}: 1.21.1 wants the server level and reports the broken item;
-     * the old callback receives the entity as before.
+     * the old callback receives the entity as before, while the entity still holds the broken stack. The item's own {@code damageItem} is told the entity,
+     * a player in creative mode wears nothing, and what is left of a broken stack is whole again.
      */
+    @SuppressWarnings("unchecked")
     public static <T extends LivingEntity> void hurtAndBreak(ItemStack stack, int amount, T entity, Consumer<T> onBroken) {
-        if (!(entity.level() instanceof ServerLevel level)) return;
-        stack.hurtAndBreak(amount, level, entity instanceof ServerPlayer sp ? sp : null, item -> onBroken.accept(entity));
+        if (!(entity.level() instanceof ServerLevel level) || entity instanceof Player p && p.getAbilities().instabuild) return;
+        Item item = stack.getItem();
+        // a mod's damageItem may call this itself, with the entity as in 1.20.1: no type is asked of what comes
+        int count = stack.getCount();
+        boolean[] broke = {false};
+        Consumer<Object> broken = ignored -> {
+            broke[0] |= stack.getCount() < count; // a mod's damageItem may tell of a break and keep the tool
+            boolean gone = stack.isEmpty();
+            if (gone) stack.setCount(1);
+            var stat = entity instanceof ServerPlayer ? net.minecraft.stats.Stats.ITEM_BROKEN.get(item) : null;
+            int before = stat == null ? 0 : ((ServerPlayer) entity).getStats().getValue(stat);
+            try {
+                onBroken.accept(entity);
+            } finally {
+                if (gone) stack.setCount(0);
+            }
+            // the break animation counts it already (broadcastBreakEvent)
+            if (gone && stat != null && ((ServerPlayer) entity).getStats().getValue(stat) == before) ((ServerPlayer) entity).awardStat(stat);
+        };
+        stack.hurtAndBreak(amount, level, (LivingEntity) entity, (Consumer<Item>) (Consumer<?>) broken);
+        leftWhole(stack, broke[0]);
+    }
+
+    /** What is left of a stack after one of it broke is whole; a stack that was spared at its last point stays as worn as it is. */
+    static void leftWhole(ItemStack stack, boolean broke) {
+        if (broke && !stack.isEmpty() && stack.isDamageableItem()) stack.setDamageValue(0);
     }
 
     /** {@code Player.broadcastBreakEvent(InteractionHand)}: the break animation of the stack in that hand. */
@@ -787,9 +813,7 @@ public final class MiscCompat {
 
     /**
      * Forge's NBT ingredient ({@code {"type": "forge:nbt", "item": id, "nbt": {..} or "{snbt}"}}, partial: {@code "items": [..]}). The partial one is
-     * {@link PartialNbtIngredient1201}, Forge's own test. The strict one becomes a NeoForge data component ingredient: the item's stack with that NBT set the
-     * way a hosted mod sets it ({@link ItemStackNbt#setTag}), matched by the components that NBT sets. APPROXIMATION: not strictly (a strict data component match also compares the components {@code setTag} removes,
-     * which a stack the mod made carries as removals and the ingredient's stack does not, so it never matched), and custom data is compared as a whole.
+     * {@link PartialNbtIngredient1201}, the strict one {@link StrictNbtIngredient1201}, each with Forge's own test.
      * Null when the JSON is no NBT ingredient.
      */
     public static Ingredient legacyNbtIngredient(JsonElement json) {
@@ -804,14 +828,14 @@ public final class MiscCompat {
             items.add(nbtIngredientItem(names));
         }
         if (items.isEmpty()) throw new com.google.gson.JsonSyntaxException("An NBT ingredient needs an item");
-        CompoundTag tag = o.has("nbt") ? legacyconnector.v1_20_1.net.minecraftforge.common.crafting.CraftingHelper.getNBT(o.get("nbt")) : new CompoundTag();
-        if (!strict) return new PartialNbtIngredient1201(new java.util.LinkedHashSet<>(items), o.has("nbt") ? tag : null).toVanilla();
+        CompoundTag tag = o.has("nbt") ? legacyconnector.v1_20_1.net.minecraftforge.common.crafting.CraftingHelper.getNBT(o.get("nbt")) : null;
+        if (!strict) return new PartialNbtIngredient1201(new java.util.LinkedHashSet<>(items), tag).toVanilla();
+        int count = net.minecraft.util.GsonHelper.getAsInt(o, "count", 1);
         List<Ingredient> parts = new ArrayList<>();
         for (Item item : items) {
-            ItemStack stack = new ItemStack(item);
-            ItemStackNbt.setTag(stack, tag.copy());
-            var components = net.minecraft.core.component.PatchedDataComponentMap.fromPatch(net.minecraft.core.component.DataComponentMap.EMPTY, stack.getComponentsPatch());
-            parts.add(net.neoforged.neoforge.common.crafting.DataComponentIngredient.of(false, net.minecraft.core.component.DataComponentPredicate.allOf(components), item));
+            ItemStack stack = new ItemStack(item, count);
+            if (tag != null) ItemStackNbt.setTag(stack, tag.copy());
+            parts.add(new StrictNbtIngredient1201(stack).toVanilla());
         }
         return parts.size() == 1 ? parts.get(0) : net.neoforged.neoforge.common.crafting.CompoundIngredient.of(parts.toArray(Ingredient[]::new));
     }
@@ -948,7 +972,7 @@ public final class MiscCompat {
 
     /** {@code Tier.getLevel()} had no successor: the tag of blocks the tier cannot mine drops from (vanilla levels 0 to 4). */
     public static net.minecraft.tags.TagKey<Block> incorrectBlocksForLevel(int level) {
-        return switch (level) {
+        return switch (Math.max(level, 0)) { // 1.20.1 asked whether the level was below 1, 2 and 3
             case 0 -> net.minecraft.tags.BlockTags.INCORRECT_FOR_WOODEN_TOOL;
             case 1 -> net.minecraft.tags.BlockTags.INCORRECT_FOR_STONE_TOOL;
             case 2 -> net.minecraft.tags.BlockTags.INCORRECT_FOR_IRON_TOOL;
@@ -959,7 +983,7 @@ public final class MiscCompat {
 
     /** The same for a mod's own tier class, whose {@code getLevel()} answered {@code level}: also the tier's place in Forge's order counts. */
     public static net.minecraft.tags.TagKey<Block> incorrectBlocksForTier(int level, Object tier) {
-        return tier instanceof net.minecraft.world.item.Tier own ? TierTags1201.incorrectFor(own) : incorrectBlocksForLevel(level);
+        return tier instanceof net.minecraft.world.item.Tier own ? TierTags1201.incorrectFor(own, level) : incorrectBlocksForLevel(level);
     }
 
     /** {@code ResourceLocation.isValidResourceLocation(String)}. */
@@ -1619,12 +1643,6 @@ public final class MiscCompat {
 
     // ------------------------------------------------------------------ other signature changes
 
-    /** {@code Commands.performPrefixedCommand(source, command)} returned the result; it returns nothing now. */
-    public static int performPrefixedCommand(net.minecraft.commands.Commands commands, net.minecraft.commands.CommandSourceStack source, String command) {
-        commands.performPrefixedCommand(source, command);
-        return 1;
-    }
-
     /**
      * {@code ItemStack.getAttributeModifiers(slot)}: the layer's put-back of the method ({@link LegacyAttributeSlots}), so legacy mods' injections into it
      * apply to their own calls as on Forge: the stack's modifiers in that slot, {@code ItemAttributeModifierEvent} included.
@@ -1716,7 +1734,7 @@ public final class MiscCompat {
         if (kept != null) name = kept.toString();
         else try {
             name = String.valueOf(Declared.publicMethod(trigger.getClass(), "getId").invoke(trigger));
-        } catch (ReflectiveOperationException | RuntimeException e) {
+        } catch (ReflectiveOperationException | RuntimeException | NoClassDefFoundError e) {
             name = trigger.getClass().getName().toLowerCase(java.util.Locale.ROOT).replace('.', '_').replace('$', '_');
         }
         net.minecraft.core.Registry registry = BuiltInRegistries.TRIGGER_TYPES;
@@ -2111,13 +2129,13 @@ public final class MiscCompat {
         return names;
     }
 
-    /** 1.20.1's {@code AnimalPanic(float, Predicate)}: the predicate decides when panic starts, where 1.21.1 only takes a damage tag. */
+    /** 1.20.1's {@code AnimalPanic(float, Predicate)}: starts for a hurt mob the predicate names (HURT_BY had to be present), where 1.21.1 only takes a damage tag. */
     public static <E extends net.minecraft.world.entity.PathfinderMob> net.minecraft.world.entity.ai.behavior.AnimalPanic<E> animalPanic(float speed,
             java.util.function.Predicate<E> shouldPanic) {
         return new net.minecraft.world.entity.ai.behavior.AnimalPanic<E>(speed) {
             @Override
             protected boolean checkExtraStartConditions(ServerLevel level, E owner) {
-                return shouldPanic.test(owner) || owner.getBrain().hasMemoryValue(net.minecraft.world.entity.ai.memory.MemoryModuleType.IS_PANICKING);
+                return owner.getBrain().hasMemoryValue(net.minecraft.world.entity.ai.memory.MemoryModuleType.HURT_BY) && shouldPanic.test(owner);
             }
         };
     }

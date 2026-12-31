@@ -44,11 +44,18 @@ public class WorldServer extends World {
 
     /** Saves the world's chunks and level data (1.7.10 {@code saveAllChunks(flush, progress)}). */
     public void saveAllChunks(boolean flush, legacyconnector.v1_7_10.net.minecraft.util.IProgressUpdate progress) {
-        if (mcc$fullLevel() instanceof ServerLevel s) s.save(null, flush, false);
+        if (!(mcc$fullLevel() instanceof ServerLevel s)) return;
+        org.kylebeep.legacyconnector.core.LevelSaves.save(s, progress == null ? null : new net.minecraft.util.ProgressListener() {
+            @Override public void progressStartNoAbort(net.minecraft.network.chat.Component title) { progress.displayProgressMessage("Saving level"); }
+            @Override public void progressStart(net.minecraft.network.chat.Component title) { progress.displayProgressMessage("Saving level"); }
+            @Override public void progressStage(net.minecraft.network.chat.Component stage) { progress.resetProgresAndWorkingMessage("Saving chunks"); }
+            @Override public void progressStagePercentage(int percent) { progress.setLoadingProgress(percent); }
+            @Override public void stop() { progress.setDoneWorking(); }
+        }, flush);
     }
 
     public MinecraftServer func_73046_m() {
-        return mcc$fullLevel() instanceof ServerLevel s ? MinecraftServer.mcc$wrap(s.getServer()) : null;
+        return mcc$get$mcServer(this);
     }
 
     /**
@@ -242,6 +249,7 @@ public class WorldServer extends World {
     public MinecraftServer mcServer;
 
     public static MinecraftServer mcc$get$mcServer(WorldServer e) {
-        return e.mcc$fullLevel() instanceof ServerLevel s ? MinecraftServer.mcc$wrap(s.getServer()) : null;
+        // the original kept its server for good: a world left before, whose view let its level go, answers the running one
+        return e.mcc$fullLevel() instanceof ServerLevel s && s.getServer() != null ? MinecraftServer.mcc$wrap(s.getServer()) : MinecraftServer.getServer();
     }
 }

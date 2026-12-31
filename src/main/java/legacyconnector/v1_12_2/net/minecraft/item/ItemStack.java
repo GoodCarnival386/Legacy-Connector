@@ -299,7 +299,7 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
     public void mcc$commit() {
         var b = mcc$backing;
         if (b == null || b.isEmpty()) return;
-        if (stackTagCompound != null) stackTagCompound.mcc$owner = this;
+        if (stackTagCompound != null) stackTagCompound.mcc$ownedBy(this);
         // Refresh immediately before flush to merge modern changes made since the last legacy read.
         if (b.is(net.minecraft.world.item.Items.WRITTEN_BOOK)) mcc$refreshTag(false);
         if (item != null && item.mcc$stackView != null && stackTagCompound != null) item.mcc$stackView.write(stackTagCompound.mcc$modern());
@@ -537,7 +537,7 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
     }
 
     public boolean isItemStackDamageable() {
-        if (item == null || item.getMaxDamage(this) <= 0) return false;
+        if (isEmpty() || item.getMaxDamage(this) <= 0) return false; // an empty stack takes no damage and keeps what it has
         NBTTagCompound tag = getTagCompound();
         return tag == null || !tag.getBoolean("Unbreakable");
     }
@@ -824,6 +824,14 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
             }
         }
         if (attemptDamageItem(amount, new java.util.Random(), null)) {
+            if (entity != null) {
+                entity.renderBrokenItemStack(this); // before the shrink: the particles are the item's
+                // the server lets the game tell of a held item's break (above); the holder's hand is empty here by then
+                var holder = entity.mcc$living();
+                if (holder != null && holder.level().isClientSide) {
+                    org.kylebeep.legacyconnector.core.BrokenOnClient.heard(holder, org.kylebeep.legacyconnector.core.BrokenOnClient.hand(holder, b));
+                }
+            }
             shrink(1);
             mcc$setRawDamage(0); // the field itself: an item that keeps its damage elsewhere was not asked
         }
@@ -1403,22 +1411,30 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
 
     /** Adventure mode: whether the stack's {@code CanDestroy} list names the block. */
     public boolean canDestroy(legacyconnector.v1_12_2.net.minecraft.block.Block blockIn) {
-        NBTTagCompound tag = getTagCompound();
-        if (blockIn == null || tag == null || !tag.hasKey("CanDestroy", 9)) return false;
-        var list = tag.getTagList("CanDestroy", 8);
-        for (int i = 0; i < list.tagCount(); ++i) {
-            if (legacyconnector.v1_12_2.net.minecraft.block.Block.getBlockFromName(list.getStringTagAt(i)) == blockIn) return true;
-        }
-        return false;
+        if (blockIn == canDestroyCacheBlock) return canDestroyCacheResult;
+        canDestroyCacheBlock = blockIn;
+        return canDestroyCacheResult = mcc$names("CanDestroy", blockIn);
     }
 
     /** Adventure mode: whether the stack's {@code CanPlaceOn} list names the block. */
     public boolean canPlaceOn(legacyconnector.v1_12_2.net.minecraft.block.Block blockIn) {
+        if (blockIn == canPlaceOnCacheBlock) return canPlaceOnCacheResult;
+        canPlaceOnCacheBlock = blockIn;
+        return canPlaceOnCacheResult = mcc$names("CanPlaceOn", blockIn);
+    }
+
+    /** The last block each question was about and its answer: 1.12 kept both on the stack, and a new tag did not reset them. */
+    private legacyconnector.v1_12_2.net.minecraft.block.Block canDestroyCacheBlock;
+    private boolean canDestroyCacheResult;
+    private legacyconnector.v1_12_2.net.minecraft.block.Block canPlaceOnCacheBlock;
+    private boolean canPlaceOnCacheResult;
+
+    private boolean mcc$names(String key, legacyconnector.v1_12_2.net.minecraft.block.Block block) {
         NBTTagCompound tag = getTagCompound();
-        if (blockIn == null || tag == null || !tag.hasKey("CanPlaceOn", 9)) return false;
-        var list = tag.getTagList("CanPlaceOn", 8);
+        if (block == null || tag == null || !tag.hasKey(key, 9)) return false;
+        var list = tag.getTagList(key, 8);
         for (int i = 0; i < list.tagCount(); ++i) {
-            if (legacyconnector.v1_12_2.net.minecraft.block.Block.getBlockFromName(list.getStringTagAt(i)) == blockIn) return true;
+            if (legacyconnector.v1_12_2.net.minecraft.block.Block.getBlockFromName(list.getStringTagAt(i)) == block) return true;
         }
         return false;
     }

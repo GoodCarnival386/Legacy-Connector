@@ -92,4 +92,76 @@ class OwnWorlds1710Test {
             assertNotNull(world.getChunkProvider());
         }
     }
+
+    /** A world class that answers a provider, made with each constructor the older versions had. */
+    private static final class Old extends World {
+        int asked;
+
+        /** The saved world's: 1.3.2 to 1.7.10, with settings before the provider (1.5.2 and 1.6.4 with a log agent after it, which the forward rows drop). */
+        Old(legacyconnector.v1_7_10.net.minecraft.world.WorldSettings settings, legacyconnector.v1_7_10.net.minecraft.world.WorldProvider provider,
+                legacyconnector.v1_7_10.net.minecraft.profiler.Profiler profiler) {
+            super(null, "Old", settings, provider, profiler);
+        }
+
+        /** The client world's, provider first: from 1.3.2 on Forge leaves the asking to the class ({@code finishSetup}). */
+        Old(legacyconnector.v1_7_10.net.minecraft.world.WorldProvider provider, legacyconnector.v1_7_10.net.minecraft.world.WorldSettings settings,
+                legacyconnector.v1_7_10.net.minecraft.profiler.Profiler profiler) {
+            super(null, "Old", provider, settings, profiler);
+        }
+
+        /** 1.2.5's three. */
+        Old(legacyconnector.v1_7_10.net.minecraft.world.WorldSettings settings, legacyconnector.v1_7_10.net.minecraft.world.WorldProvider provider) {
+            super(null, "Old", settings, provider);
+        }
+
+        Old(legacyconnector.v1_7_10.net.minecraft.world.WorldProvider provider, legacyconnector.v1_7_10.net.minecraft.world.WorldSettings settings) {
+            super(null, "Old", provider, settings);
+        }
+
+        Old(World other, legacyconnector.v1_7_10.net.minecraft.world.WorldProvider provider) {
+            super(other, provider);
+        }
+
+        @Override
+        public legacyconnector.v1_7_10.net.minecraft.world.chunk.IChunkProvider createChunkProvider() {
+            asked++;
+            return new OwnWorld1710.Chunks(this);
+        }
+    }
+
+    private static legacyconnector.v1_7_10.net.minecraft.world.WorldProvider provider() {
+        return new legacyconnector.v1_7_10.net.minecraft.world.WorldProviderSurface();
+    }
+
+    private static void keepsBlocks(Old world) {
+        assertEquals(1, world.asked);
+        assertTrue(world.setBlock(3, 64, 3, Blocks.stone, 0, 3));
+        assertSame(Blocks.stone, world.getBlock(3, 64, 3));
+    }
+
+    @Test
+    void settingsFirstAsksForTheProvider() {
+        var settings = new legacyconnector.v1_7_10.net.minecraft.world.WorldSettings();
+        keepsBlocks(new Old(settings, provider(), null));
+    }
+
+    @Test
+    void providerFirstLeavesItToTheClass() {
+        var settings = new legacyconnector.v1_7_10.net.minecraft.world.WorldSettings();
+        var world = new Old(provider(), settings, null);
+        assertEquals(0, world.asked);
+        world.finishSetup();
+        keepsBlocks(world);
+    }
+
+    @Test
+    void everyConstructorOf125Asks() {
+        var settings = new legacyconnector.v1_7_10.net.minecraft.world.WorldSettings();
+        keepsBlocks(new Old(settings, provider()));
+        keepsBlocks(new Old(provider(), settings));
+        var provider = provider();
+        var world = new Old(new OwnWorld1710.Building(), provider);
+        keepsBlocks(world);
+        assertSame(world, provider.worldObj, "registered before the class is asked");
+    }
 }

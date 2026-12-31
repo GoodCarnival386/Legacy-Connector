@@ -248,8 +248,16 @@ public class PlayerInteractionManager {
     public EnumActionResult processRightClick(EntityPlayer player, World world, ItemStack stack, EnumHand hand) {
         var sp = player != null && player.mcc$entity instanceof net.minecraft.server.level.ServerPlayer p ? p : mcc$player();
         if (sp == null || world == null || world.mcc$level() == null) return EnumActionResult.PASS;
-        return EnumActionResult.mcc$of(sp.gameMode.useItem(sp, world.mcc$level(), Stacks1122.toModernLive(stack), hand == EnumHand.OFF_HAND
+        var item = stack.getItem();
+        int count = stack.getCount(), damage = stack.getMetadata();
+        var result = EnumActionResult.mcc$of(sp.gameMode.useItem(sp, world.mcc$level(), Stacks1122.toModernLive(stack), hand == EnumHand.OFF_HAND
                 ? net.minecraft.world.InteractionHand.OFF_HAND : net.minecraft.world.InteractionHand.MAIN_HAND));
+        // the game told a client; a handler a mod gave to a player without one hears of a changed stack here, as 1.12.2 ended the use
+        if (player instanceof EntityPlayerMP mp && mp.mcc$ownHandler() != null && !mp.isHandActive()) {
+            ItemStack held = mp.getHeldItem(hand);
+            if (held.getItem() != item || held.getCount() != count || held.getMetadata() != damage) mp.sendContainerToPlayer(EntityPlayer.mcc$get$inventoryContainer(mp));
+        }
+        return result;
     }
 
 }

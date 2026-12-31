@@ -69,9 +69,15 @@ public final class VoidFog1710 {
         float far = sight(mc.level.getBrightness(LightLayer.SKY, body), eyes);
         if (far >= mc.gameRenderer.getRenderDistance()) return;
         boolean sky = e.getMode() == FogRenderer.FogMode.FOG_SKY;
-        boolean dense = !sky && mc.level.effects().isFoggyAt(seer.getBlockX(), seer.getBlockZ());
-        e.setNearPlaneDistance(sky ? 0.0F : dense ? far * 0.05F : far * 0.75F);
-        e.setFarPlaneDistance(dense ? Math.min(far, 192.0F) * 0.5F : far);
+        float[] planes = planes(sky, mc.level.effects().isFoggyAt((int) seer.getX(), (int) seer.getZ()), far);
+        e.setNearPlaneDistance(planes[0]);
+        e.setFarPlaneDistance(planes[1]);
         e.setCanceled(true);
+    }
+
+    /** Where the fog starts and ends for this sight. The dense fog of a provider ({@code doesXZShowFog}) is set last and so counts for the sky too. */
+    static float[] planes(boolean sky, boolean dense, float far) {
+        if (dense) return new float[] {far * 0.05F, Math.min(far, 192.0F) * 0.5F};
+        return new float[] {sky ? 0.0F : far * 0.75F, far};
     }
 }

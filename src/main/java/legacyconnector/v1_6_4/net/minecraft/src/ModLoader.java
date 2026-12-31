@@ -201,8 +201,20 @@ public class ModLoader {
         return legacyconnector.v1_6_4.facade.net.minecraft.world.WorldType.mcc$get$base12Biomes();
     }
 
+    /**
+     * The biomes of a spawn that names none. FML for 1.2.5 took the numbers 0 to 22 but for "Sky" and "Hell" (oceans, rivers, beaches and hills too), ModLoader
+     * before it every biome of the game but those two; since 1.3 it is the seven of 1.2's default world.
+     */
+    static BiomeGenBase[] mcc$spawnBiomes(String version) {
+        if (!"1.2.5".equals(version)) return base12Biomes(); // mods of 1.0 and 1.1 answer 1.2.5 as well
+        var all = BiomeGenBase.getBiomeGenArray();
+        var biomes = new java.util.ArrayList<BiomeGenBase>(21);
+        for (int id = 0; id < 23; id++) if (all[id] != null && all[id] != BiomeGenBase.hell && all[id] != BiomeGenBase.sky) biomes.add(all[id]);
+        return biomes.toArray(new BiomeGenBase[0]);
+    }
+
     public static void addSpawn(Class<? extends Entity> entityClass, int weightedProb, int min, int max, EnumCreatureType spawnList) {
-        EntityRegistry.addSpawn(entityClass, weightedProb, min, max, spawnList, base12Biomes());
+        EntityRegistry.addSpawn(entityClass, weightedProb, min, max, spawnList, mcc$spawnBiomes(legacyconnector.v1_6_4.net.minecraft.util.Ids.sourceVersionOnStack()));
     }
 
     public static void addSpawn(Class<? extends Entity> entityClass, int weightedProb, int min, int max, EnumCreatureType spawnList, BiomeGenBase... biomes) {
@@ -237,7 +249,7 @@ public class ModLoader {
     }
 
     public static void removeSpawn(Class<? extends Entity> entityClass, EnumCreatureType spawnList) {
-        EntityRegistry.removeSpawn(entityClass, spawnList, base12Biomes());
+        EntityRegistry.removeSpawn(entityClass, spawnList, mcc$spawnBiomes(legacyconnector.v1_6_4.net.minecraft.util.Ids.sourceVersionOnStack()));
     }
 
     public static void removeSpawn(Class<? extends Entity> entityClass, EnumCreatureType spawnList, BiomeGenBase... biomes) {

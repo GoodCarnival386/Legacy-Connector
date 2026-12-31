@@ -73,7 +73,7 @@ public final class LegacyConfig {
             # Large buildings make the server wait for that job (long pauses) and take much memory. false: a structure gets its file when it is built.
             structures.previews = false
 
-            # A legacy mod that denies a kind of terrain feature for a chunk (Forge's PopulateChunkEvent.Populate: dungeons, lava lakes, ice;
+            # A legacy mod that denies a kind of terrain feature for a chunk (Forge's PopulateChunkEvent.Populate: dungeons, lava lakes, ice, a new chunk's animals;
             # DecorateBiomeEvent.Decorate: trees, flowers, grass, springs, sand and clay disks, ...) stops the game's features of that kind there;
             # such mods mostly make their own instead. false: the game's are made as well.
             worldgen.deniedKinds = true
@@ -165,6 +165,8 @@ public final class LegacyConfig {
             # How legacy swords and tools (1.7.10 and older mods) fight. true (default): they follow the current game's combat, fitted the
             # way 1.9 fitted vanilla's: an attack cooldown with the recharge bar (sword 1.6 attacks per second and 1 less damage, pickaxe 1.2,
             # axe and shovel 1.0) and the sword's sweep attack. false: the old game's combat, see combat.legacyAttacks below.
+            # It also decides whether drawing a mod's bow narrows the view as the game's bow does, for mods of 1.11.2 and older that do not do it
+            # themselves (their game did it for its own bow only; false: no change of the view).
             items.modernCombat = true
 
             # Only read while items.modernCombat = false. true (default): legacy weapons (swords, tools and any other item that deals damage,
@@ -700,7 +702,7 @@ public final class LegacyConfig {
         return bool("legacyEmulation." + name, true);
     }
 
-    /** {@code worldgen.deniedKinds} (on): a legacy mod's denied DUNGEON or ICE population event stops the modern feature (DeniedKinds). */
+    /** {@code worldgen.deniedKinds} (on): a legacy mod's denied population or decoration event stops the modern feature of that kind (DeniedKinds) or the chunk's animals (RefusedAnimals). */
     public static boolean deniedKinds() {
         return bool("worldgen.deniedKinds", true);
     }

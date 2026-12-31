@@ -96,9 +96,27 @@ class KeptModListTest {
             assertTrue(size > 0);
             own.clear();
             assertEquals(size, indexed(loader).size(), loader.getName());
-            Object instance = loader.getMethod("instance").invoke(null);
-            ((java.util.List<?>) loader.getMethod("getActiveModList").invoke(instance)).clear();
-            assertEquals(size, ((java.util.List<?>) loader.getMethod("getActiveModList").invoke(instance)).size());
+        }
+        var loader = legacyconnector.v1_12_2.net.minecraftforge.fml.common.Loader.instance();
+        int size = loader.getActiveModList().size();
+        assertTrue(size > 0);
+        loader.getActiveModList().clear();
+        assertEquals(size, loader.getActiveModList().size());
+    }
+
+    /** 1.7.10's list of active mods is the loader's own, as in Forge: mods change the order of the lifecycle events in it. */
+    @Test
+    void aChangeOfTheActiveModsOf1710Stays() {
+        var loader = legacyconnector.v1_7_10.cpw.mods.fml.common.Loader.instance();
+        var live = loader.getActiveModList();
+        var before = new java.util.ArrayList<>(live);
+        assertTrue(before.size() > 0);
+        try {
+            live.clear();
+            assertSame(live, loader.getActiveModList());
+            assertEquals(0, loader.getActiveModList().size());
+        } finally {
+            live.addAll(before); // the list is one for the whole test run
         }
     }
 }

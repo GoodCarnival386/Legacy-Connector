@@ -114,12 +114,18 @@ public final class CritCompat {
         return ItemPredicate.Builder.item().build();
     }
 
+    /** 1.20.1 had one constant of each, which mods compare with {@code ==}. */
+    private static final class Any {
+        static final EntityPredicate ENTITY = EntityPredicate.Builder.entity().build();
+        static final LocationPredicate LOCATION = LocationPredicate.Builder.location().build();
+    }
+
     public static EntityPredicate anyEntity() {
-        return EntityPredicate.Builder.entity().build();
+        return Any.ENTITY;
     }
 
     public static LocationPredicate anyLocation() {
-        return LocationPredicate.Builder.location().build();
+        return Any.LOCATION;
     }
 
     /** 1.20.1's {@code ItemPredicate.register(id, factory)}: custom predicate types, read from a {@code "type"} key of the JSON before the vanilla fields. */
@@ -294,7 +300,7 @@ public final class CritCompat {
                 try {
                     JsonObject json = (JsonObject) Declared.publicMethod(instance.getClass(), "serializeToJson", LegacySerializationContext.class).invoke(instance, LegacySerializationContext.INSTANCE);
                     return com.mojang.serialization.DataResult.success(JsonOps.INSTANCE.convertTo(ops, (JsonElement) json));
-                } catch (ReflectiveOperationException | RuntimeException e) {
+                } catch (ReflectiveOperationException | RuntimeException | NoClassDefFoundError e) {
                     return com.mojang.serialization.DataResult.error(() -> "Cannot write the conditions of trigger " + name + ": " + e);
                 }
             }

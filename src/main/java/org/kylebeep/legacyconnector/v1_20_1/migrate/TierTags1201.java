@@ -43,31 +43,37 @@ public final class TierTags1201 {
 
     /** The tag each tier answered with (by identity), and the tier behind each tag. */
     private static final Map<Tier, TagKey<Block>> TAGS = new MapMaker().weakKeys().makeMap();
-    private static final Map<ResourceLocation, Tier> TIERS = new ConcurrentHashMap<>();
+    private static final Map<ResourceLocation, Legacy> TIERS = new ConcurrentHashMap<>();
+
+    /** A tier and the level it was first asked with. */
+    private record Legacy(Tier tier, int level) {}
 
     private static volatile boolean filled;
 
-    /** {@code getIncorrectBlocksForDrops()} of a legacy tier: the same tag at every call, on both sides. */
-    public static TagKey<Block> incorrectFor(Tier tier) {
+    /**
+     * {@code getIncorrectBlocksForDrops()} of a legacy tier with its {@code getLevel()}: the same tag at every call, on both sides. The level comes with the
+     * call: a tier whose level had to be looked up here could be asked for its blocks again.
+     */
+    public static TagKey<Block> incorrectFor(Tier tier, int level) {
         TagKey<Block> known = TAGS.get(tier);
         if (known != null) return known;
         ResourceLocation name = TierSortingRegistry.getName(tier);
         // a tier first asked for in a running game: its own tag has no blocks before the next reload, the level's has
-        if (filled) return MiscCompat.incorrectBlocksForLevel(EntityCompat.tierLevel(tier));
+        if (filled) return MiscCompat.incorrectBlocksForLevel(level);
         ResourceLocation id = ResourceLocation.fromNamespaceAndPath("legacyconnector", "incorrect_for_tier/"
-                + (name != null ? name.getNamespace() + "/" + name.getPath() : described(tier)));
-        TIERS.putIfAbsent(id, tier);
+                + (name != null ? name.getNamespace() + "/" + name.getPath() : described(tier, level)));
+        TIERS.putIfAbsent(id, new Legacy(tier, level));
         TagKey<Block> tag = TagKey.create(Registries.BLOCK, id);
         TagKey<Block> other = TAGS.putIfAbsent(tier, tag);
         return other != null ? other : tag;
     }
 
     /** A name for a tier without one: the same for the same tier in every run, as a client gets the tag's blocks from the server. */
-    private static String described(Tier tier) {
+    private static String described(Tier tier, int level) {
         StringBuilder s = new StringBuilder(tier.getClass().getName()).append('/');
         if (tier instanceof Enum<?> constant) return path(s.append(constant.name()));
         try {
-            s.append(EntityCompat.tierLevel(tier)).append('_').append(tier.getUses()).append('_').append(tier.getSpeed()).append('_')
+            s.append(level).append('_').append(tier.getUses()).append('_').append(tier.getSpeed()).append('_')
                     .append(tier.getAttackDamageBonus()).append('_').append(tier.getEnchantmentValue());
             TagKey<Block> own = Round6Compat.tierTag(tier);
             if (own != null) s.append('/').append(own.location().getNamespace()).append('/').append(own.location().getPath());
@@ -117,12 +123,13 @@ public final class TierTags1201 {
         for (Tier tier : TierSortingRegistry.getSortedTiers()) tier.getIncorrectBlocksForDrops();
         // the tiers outside the order first: the game's tags as the data packs wrote them
         Map<ResourceLocation, List<TagLoader.EntryWithSource>> made = new java.util.LinkedHashMap<>();
-        TIERS.forEach((id, tier) -> {
+        TIERS.forEach((id, legacy) -> {
+            Tier tier = legacy.tier();
             List<TagLoader.EntryWithSource> list = newList.get();
             if (TierSortingRegistry.isTierSorted(tier)) {
                 addTags(list, later(tier));
             } else {
-                int level = EntityCompat.tierLevel(tier);
+                int level = EntityCompat.declaredTierLevel(tier).orElse(legacy.level());
                 List<TagLoader.EntryWithSource> game = tags.get(MiscCompat.incorrectBlocksForLevel(level).location());
                 // only the stone, iron and diamond tags counted for such a tier; NeoForge added the netherite one
                 if (game != null) for (TagLoader.EntryWithSource e : game) if (!isNetheriteTag(e.entry())) list.add(e);

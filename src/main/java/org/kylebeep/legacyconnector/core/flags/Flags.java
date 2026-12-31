@@ -255,6 +255,7 @@ public enum Flags implements Switch {
     NATIVE_CROSS_CALLS("legacyconnector.nativeCrossCalls", Type.TOGGLE, "true", Category.COMPAT, "false: native 1.21.1 mods' calls into classes of hosted 1.12.2 and 1.7.10 jars are left as they are (they fail where the two releases' game types differ); true converts the game objects at those calls."),
     BACKPORT_COPIES("legacyconnector.backportCopies", Type.STRING, "", Category.INTERNAL, "Set by the loader: legacy mods whose copies of Minecraft 1.21.1 content are switched off, as id or id:kept,+standing (switches the pack keeps; with a plus those whose copies only stand for the game's), separated by semicolons (mods.disableBackportCopies)."),
     PRESENT_LEGACY_MODS("legacyconnector.presentLegacyMods", Type.STRING, "", Category.INTERNAL, "Set by the loader: ids of the legacy mods and APIs present in the pack."),
+    PRESENT_LEGACY_VERSIONS("legacyconnector.presentLegacyVersions", Type.STRING, "", Category.INTERNAL, "Set by the loader: versions of the legacy mods present in the pack."),
     /** Set by the loader: packages of the legacy APIs found in the jars. */
     LEGACY_API_PACKAGES("legacyconnector.legacyApiPackages", Type.STRING, "", Category.INTERNAL, "Set by the loader: packages of the legacy APIs found in the jars."),
     LEGACY_APIS("legacyconnector.legacyApis", Type.STRING, "", Category.INTERNAL, "Set by the loader: legacy API ids and versions found in the jars."),
@@ -270,6 +271,7 @@ public enum Flags implements Switch {
     FORGE1201_LEFT_OUT("legacyconnector.forge1201.leftOut", Type.STRING, "", Category.INTERNAL, "Set by the loader: ids of the translated mods left out because they broke an earlier launch (quarantine)."),
     CONTENT_PACKS("legacyconnector.contentPacks", Type.STRING, "", Category.INTERNAL, "Set by the loader: the content packs, one path per line, whose classes were translated with the mod that adds them to the class path."),
     FORGE1201_SERVICES("legacyconnector.forge1201.services", Type.STRING, "", Category.INTERNAL, "Set by the loader: ModLauncher transformation service classes of 1.20.1 service jars, run by the runtime before the game reads its options."),
+    INSTALLED_FILES("legacyconnector.installedFiles", Type.STRING, "", Category.INTERNAL, "Set by the loader: one line per hosted legacy mod, its mod id and the user's jar or folder it was translated from in this launch, tab separated."),
     OVERLAY_ORIGINALS("legacyconnector.overlayOriginals", Type.STRING, "", Category.INTERNAL, "Set by the loader: one line per class-only translated jar, the translated jar and the user's jar it reads its unchanged files from, tab separated."),
     NATIVE_CALLED("legacyconnector.nativeCalled", Type.STRING, "", Category.INTERNAL, "Set by the loader: the legacy ids of hosted mods whose classes native 1.21.1 mods call; their postInit and loadComplete run after the native mods' common setup."),
     /** Set by the loader: mods with missing dependencies (shown in the load report). */

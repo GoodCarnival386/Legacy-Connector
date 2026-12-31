@@ -500,10 +500,10 @@ public final class LinkGaps1192 {
         return net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(stem.fruit);
     }
 
-    /** {@code item.onUsingTick(stack, entity, count)} on any item: 1.21.1 ticks through onUseTick (a 1.19.2 item's override is bridged to it). */
+    /** {@code item.onUsingTick(stack, entity, count)} on any item: its own, else Forge's default. */
     public static void usingTick(net.minecraft.world.item.Item item, net.minecraft.world.item.ItemStack stack, net.minecraft.world.entity.LivingEntity entity,
             int count) {
-        item.onUseTick(entity.level(), entity, stack, count);
+        UsingTick1192.tick(item, stack, entity, count);
     }
 
     // ---- group 6 of the ATM8 audit -------------------------------------------------------------------------------------------------------------
@@ -769,14 +769,6 @@ public final class LinkGaps1192 {
             output.accept(r);
             Minecraft.getInstance().setScreen(last);
         }, dir.toPath(), title);
-    }
-
-    /** 1.19.2 {@code PlaceRecipe.placeRecipe(..., recipe, ...)}: 1.21.1 takes the recipe's holder and only reads the recipe from it. */
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    public static void placeRecipe(net.minecraft.recipebook.PlaceRecipe place, int width, int height, int output,
-            net.minecraft.world.item.crafting.Recipe recipe, java.util.Iterator ingredients, int max) {
-        place.placeRecipe(width, height, output, new net.minecraft.world.item.crafting.RecipeHolder<>(
-                ResourceLocation.fromNamespaceAndPath("legacyconnector", "placed_recipe"), recipe), ingredients, max);
     }
 
     /**

@@ -48,6 +48,7 @@
     "ReiFabricPluginsMixin",
     "C2meOpenClBiomesMixin",
     "C2meRawChunkUnitWorldsMixin",
+    "DistantHorizonsIdleQueueMixin",
     "DistantHorizonsOldGroundMixin",
     "TerraBlenderRegionTypesMixin"
   ],
@@ -68,6 +69,7 @@
     "SodiumSliceHeldFluidMixin",
     "SodiumSliceSkyLightMixin",
     "SodiumOcclusionSideMixin",
+    "SodiumSidesAskedMixin",
     "SodiumSectionDirtyMixin",
     "SodiumSectionRevisitMixin",
     "SodiumDistanceRangeMixin",

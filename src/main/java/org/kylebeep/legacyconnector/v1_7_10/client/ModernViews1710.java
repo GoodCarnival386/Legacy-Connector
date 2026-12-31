@@ -746,6 +746,29 @@ public final class ModernViews1710 {
         }
     }
 
+    private static java.lang.reflect.Field worldSummary;
+
+    /** The folder of the world chosen in the modern world list a 1.7.10 one stands for (null in it: none is); null when it stands for none. */
+    public static String[] chosenWorld(GuiScreen screen) {
+        if (!(modernOf(screen) instanceof net.minecraft.client.gui.screens.worldselection.SelectWorldScreen modern)) return null;
+        for (var child : modern.children()) {
+            if (!(child instanceof net.minecraft.client.gui.screens.worldselection.WorldSelectionList list)) continue;
+            var entry = list.getSelectedOpt().orElse(null);
+            if (entry == null) break;
+            try {
+                if (worldSummary == null) {
+                    var f = entry.getClass().getDeclaredField("summary");
+                    f.setAccessible(true);
+                    worldSummary = f;
+                }
+                return new String[] {((net.minecraft.world.level.storage.LevelSummary) worldSummary.get(entry)).getLevelId()};
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                break;
+            }
+        }
+        return new String[1];
+    }
+
     private static Screen slotScreen;
     private static GuiScreen slotView;
     /** The mod's version in {@link #slotView} has a {@code drawScreen} of its own. */

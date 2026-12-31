@@ -655,9 +655,8 @@ public final class ItemBridge {
         List<Runnable> moved = new ArrayList<>();
         for (int meta : discoverMetas(item)) {
             LegacyItemAdapter adapter = new LegacyItemAdapter(item, meta, properties(item));
-            ResourceLocation id = variantId(item, base, meta);
             int waiting = moved.size();
-            item.mcc$variants.put(meta, registerVariant(id, adapter, sameName, derivedVariant(derivedBase, meta), moved));
+            item.mcc$variants.put(meta, registerKind(item, base, meta, adapter, sameName, derivedBase, moved));
             DispenserBridge.variantRegistered(item, item.mcc$variants.get(meta));
             if (meta == 0 && moved.size() > waiting) SUBTYPE_BASES.put(item, base);
         }
@@ -668,7 +667,7 @@ public final class ItemBridge {
             for (int meta : discoverMetas(runs)) {
                 if (item.mcc$variants.containsKey(meta)) continue;
                 LegacyItemAdapter adapter = new LegacyItemAdapter(runs, meta, properties(runs));
-                item.mcc$variants.put(meta, registerVariant(variantId(item, base, meta), adapter, sameName, derivedVariant(derivedBase, meta), late));
+                item.mcc$variants.put(meta, registerKind(item, base, meta, adapter, sameName, derivedBase, late));
                 if (runs != item) runs.mcc$variants.put(meta, item.mcc$variants.get(meta));
                 DispenserBridge.variantRegistered(runs, item.mcc$variants.get(meta));
             }
@@ -857,9 +856,10 @@ public final class ItemBridge {
                 int meta = e.getKey();
                 if (meta == 0) continue;
                 ResourceLocation id = BuiltInRegistries.ITEM.getKey(e.getValue());
-                if (id == null || !id.getPath().equals(base.getPath() + "_" + meta)) continue; // named already
+                ResourceLocation from = KINDS.known(item, base, meta);
+                if (id == null || !id.getPath().equals(from.getPath() + "_" + meta)) continue; // named already
                 String derived = org.kylebeep.legacyconnector.core.NameMappings.derived(
-                        org.kylebeep.legacyconnector.core.NameMappings.Kind.BLOCK_ITEM, base).getPath() + "_" + meta;
+                        org.kylebeep.legacyconnector.core.NameMappings.Kind.BLOCK_ITEM, from).getPath() + "_" + meta;
                 if (org.kylebeep.legacyconnector.core.LearnedNames.get(base.getNamespace(), derived) != null) continue;
                 if (!asked) {
                     baseName = learnableName(item, 0);
@@ -867,7 +867,7 @@ public final class ItemBridge {
                 }
                 String name = learnableName(item, meta);
                 if (name == null || name.equals(baseName) || name.equals(base.getPath())) continue;
-                for (String c : new String[] {name, base.getPath() + "_" + name}) {
+                for (String c : from.equals(base) ? new String[] {name, base.getPath() + "_" + name} : new String[] {from.getPath() + "_" + name}) {
                     if (c.length() > 96 || BlockBridge.idTaken(ResourceLocation.fromNamespaceAndPath(base.getNamespace(), c))
                             || org.kylebeep.legacyconnector.core.LearnedNames.used(base.getNamespace(), c)) continue;
                     if (org.kylebeep.legacyconnector.core.LearnedNames.learn(base.getNamespace(), derived, c)) {
@@ -1037,7 +1037,7 @@ public final class ItemBridge {
         List<Runnable> moved = new ArrayList<>();
         for (int meta : discoverMetas(item)) {
             if (own.contains(meta) || item.mcc$variants.containsKey(meta)) continue;
-            item.mcc$variants.put(meta, registerVariant(variantId(item, base, meta), new LegacyItemAdapter(item, meta, properties(item)), false, null, moved));
+            item.mcc$variants.put(meta, registerKind(item, base, meta, new LegacyItemAdapter(item, meta, properties(item)), false, null, moved));
         }
         moved.forEach(Runnable::run);
         LEGACY_OF_MODERN.clear();
@@ -1121,10 +1121,12 @@ public final class ItemBridge {
         List<Integer> metas = new ArrayList<>(discoverMetas(item));
         Collections.reverse(metas); // meta 0 last, so it becomes the block's canonical BlockItem
         List<Runnable> moved = new ArrayList<>();
+        ResourceLocation derivedId = org.kylebeep.legacyconnector.core.NameMappings.derived(org.kylebeep.legacyconnector.core.NameMappings.Kind.BLOCK_ITEM, id);
         for (int meta : metas) {
+            int waiting = moved.size();
             LegacyBlockItemAdapter modern = new LegacyBlockItemAdapter(adapter, item, meta, properties(item));
-            item.mcc$variants.put(meta, registerVariant(variantId(item, id, meta), modern, sameName, derivedVariant(org.kylebeep.legacyconnector.core.NameMappings.derived(
-                    org.kylebeep.legacyconnector.core.NameMappings.Kind.BLOCK_ITEM, id), meta), moved));
+            item.mcc$variants.put(meta, registerKind(item, id, meta, modern, sameName, derivedId, moved));
+            if (meta == 0 && moved.size() > waiting) SUBTYPE_BASES.put(item, id);
         }
         runMovedBlockItems(moved, adapter, item, metas.isEmpty() ? null : metas.get(metas.size() - 1));
         Runnable growBlockItem = () -> LegacyRegistrar.lateKinds(adapter.block(), () -> {
@@ -1132,8 +1134,7 @@ public final class ItemBridge {
             for (int meta : discoverMetas(item)) {
                 if (item.mcc$variants.containsKey(meta)) continue;
                 LegacyBlockItemAdapter modern = new LegacyBlockItemAdapter(adapter, item, meta, properties(item));
-                item.mcc$variants.put(meta, registerVariant(variantId(item, id, meta), modern, sameName, derivedVariant(org.kylebeep.legacyconnector.core.NameMappings.derived(
-                        org.kylebeep.legacyconnector.core.NameMappings.Kind.BLOCK_ITEM, id), meta), late));
+                item.mcc$variants.put(meta, registerKind(item, id, meta, modern, sameName, derivedId, late));
             }
             late.forEach(Runnable::run);
         });
@@ -1145,6 +1146,22 @@ public final class ItemBridge {
         if (listsLate(item)) lateGrow(growBlockItem);
     }
 
+    /** Which item has the kinds of a base id. */
+    private static final org.kylebeep.legacyconnector.core.registry.KindBases KINDS = new org.kylebeep.legacyconnector.core.registry.KindBases();
+
+    /**
+     * Registers the variant of a damage value under its id ({@link #variantId}), or the item's own one when another item has it.
+     *
+     * @param derivedBase the base id before any renaming, or null for one that never had another
+     */
+    private static net.minecraft.world.item.Item registerKind(Item item, ResourceLocation base, int meta, net.minecraft.world.item.Item variant, boolean sameName,
+            ResourceLocation derivedBase, List<Runnable> moved) {
+        ResourceLocation from = meta == 0 || sameName ? base : KINDS.of(item, base, meta);
+        ResourceLocation id = variantId(item, base, from, meta);
+        ResourceLocation derived = derivedBase == null ? null : derivedVariant(from.equals(base) ? derivedBase : from, meta);
+        return registerVariant(id, variant, sameName, derived, moved, () -> meta == 0 ? KINDS.own(item, base) : LegacyRegistrar.ownId(id));
+    }
+
     /** The id a moved item's subtypes are named after: its first variant has another ({@link #registerVariant}). */
     private static final Map<Item, ResourceLocation> SUBTYPE_BASES = new java.util.IdentityHashMap<>();
 
@@ -1152,13 +1169,13 @@ public final class ItemBridge {
      * Registers a variant under {@code id} and, when {@code derived} was its id before any renaming, keeps that as an alias. When another
      * legacy item, or another metadata, holds {@code id} (names that differ only in what a modern id cannot say, or a subtype's id that is also
      * an item's name), the variant goes to {@code moved}, to be run once the item's other variants have their ids, and gets an id of its own.
-     * {@code sameName}: its legacy name was registered before, the same name twice; the first then stays, as for any other holder.
+     * {@code ownId} answers that one. {@code sameName}: its legacy name was registered before, the same name twice; the first then stays, as for any other holder.
      */
     static net.minecraft.world.item.Item registerVariant(ResourceLocation id, net.minecraft.world.item.Item variant, boolean sameName,
-            ResourceLocation derived, List<Runnable> moved) {
+            ResourceLocation derived, List<Runnable> moved, java.util.function.Supplier<ResourceLocation> ownId) {
         if (!sameName && BuiltInRegistries.ITEM.containsKey(id) && otherLegacyContent(BuiltInRegistries.ITEM.get(id), variant)) {
             moved.add(() -> {
-                ResourceLocation own = LegacyRegistrar.ownId(id);
+                ResourceLocation own = ownId.get();
                 LegacyRegistrar.register(BuiltInRegistries.ITEM, own, variant);
                 if (derived != null) BlockBridge.aliasRenamed(BuiltInRegistries.ITEM, derived, own);
             });
@@ -1185,12 +1202,13 @@ public final class ItemBridge {
         }
     }
 
-    /** The id of an item's damage variant: its own name (English name, else name key; core/NameMappings), {@code <base>_<meta>} only without one. */
-    private static ResourceLocation variantId(Item item, ResourceLocation base, int meta) {
+    /** The id of an item's damage variant: its own name (English name, else name key; core/NameMappings), {@code <base>_<meta>} only without one.
+     *  {@code from}: the base id this kind is named after ({@code KINDS}). */
+    private static ResourceLocation variantId(Item item, ResourceLocation base, ResourceLocation from, int meta) {
         // a subtype of numbered content takes the English name of that damage value (core/NameMappings)
-        return org.kylebeep.legacyconnector.core.NameMappings.subtype(org.kylebeep.legacyconnector.core.NameMappings.Kind.BLOCK_ITEM, base, meta, null,
-                () -> BlockBridge.subtypeOwnName(item, meta),
-                () -> BlockBridge.subtypeKey(item, meta), BlockBridge::idTaken);
+        return org.kylebeep.legacyconnector.core.NameMappings.subtype(org.kylebeep.legacyconnector.core.NameMappings.Kind.BLOCK_ITEM, from, meta, null,
+                org.kylebeep.legacyconnector.core.registry.KindBases.named(from, base, () -> BlockBridge.subtypeOwnName(item, meta)),
+                org.kylebeep.legacyconnector.core.registry.KindBases.named(from, base, () -> BlockBridge.subtypeKey(item, meta)), BlockBridge::idTaken);
     }
 
     /** The id the layer gave an item's damage variant before any mapping ({@code <derived base>_<meta>}): an alias of the mapped one. */

@@ -123,7 +123,8 @@ public class Block {
     public Block(org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaInfo info) {
         this.mcc$vanilla = info;
         // what 1.7.10's own registration gave this block (material, sound, tab, ...); blocks 1.7.10 did not have derive them from the modern block
-        this.mcc$row = org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaObjects1710.block(info.legacyName());
+        // (a block without a number of 1.7.10 may still have the name of one: its stone_slab is the smooth stone slab of today, its stone_stairs the cobblestone stairs)
+        this.mcc$row = info.legacyId() < 0 ? null : org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaObjects1710.block(info.legacyName());
         Material tableMaterial = mcc$row == null ? null : (Material) org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaObjects1710.constant(Material.class, mcc$row.material());
         this.blockMaterial = tableMaterial != null ? tableMaterial : BlockBridge.vanillaMaterial(info);
         this.stepSound = soundTypeStone;
@@ -803,6 +804,11 @@ public class Block {
         if (this instanceof BlockHopper && side == ForgeDirection.UP) return true;
         if (this instanceof BlockCompressedPowered) return true;
         return isNormalCube(world, x, y, z);
+    }
+
+    /** Forge's answer for a block of the game that 1.7.10 had (glass, ice and pistons have no solid side, a slab or a stair no solid underside); null for any other. */
+    public static Boolean mcc$gameSideSolid(Block block, IBlockAccess world, int x, int y, int z, ForgeDirection side) {
+        return block != null && block.mcc$row != null && block.mcc$vanillaShell() ? block.isSideSolid(world, x, y, z, side) : null;
     }
 
     public boolean isWood(IBlockAccess world, int x, int y, int z) {
@@ -1512,9 +1518,10 @@ public class Block {
     }
 
     public boolean canBeReplacedByLeaves(IBlockAccess world, int x, int y, int z) {
-        // vanilla blocks are wrappers that do not know their shape: air and leaves are replaceable whatever isOpaqueCube says
-        return !isOpaqueCube() || this == legacyconnector.v1_7_10.net.minecraft.init.Blocks.air || getMaterial() == legacyconnector.v1_7_10.net.minecraft.block.material.Material.air
-                || getMaterial() == legacyconnector.v1_7_10.net.minecraft.block.material.Material.leaves;
+        // 1.7.10: not a full block, a value each block stores when it is made; leaves are opaque at that moment, so leaves never replace other leaves
+        if (mcc$vanilla == null) return !isFullBlock();
+        return this == legacyconnector.v1_7_10.net.minecraft.init.Blocks.air
+                || getMaterial() != legacyconnector.v1_7_10.net.minecraft.block.material.Material.leaves && !isOpaqueCube();
     }
 
     public boolean canSustainLeaves(IBlockAccess world, int x, int y, int z) {
@@ -1957,7 +1964,7 @@ public class Block {
         if (drops == null) drops = getDrops(world, x, y, z, meta, fortune);
         if (drops == null) return;
         // listed for the game, whose own drops event the listeners hear afterwards
-        if (mcc$listed() == null) chance = legacyconnector.v1_7_10.net.minecraftforge.event.ForgeEventFactory.fireBlockHarvesting(drops, world, this, x, y, z, meta,
+        if (!mcc$isListed(this)) chance = legacyconnector.v1_7_10.net.minecraftforge.event.ForgeEventFactory.fireBlockHarvesting(drops, world, this, x, y, z, meta,
                 fortune, chance, false, harvesters.get());
         for (ItemStack stack : drops) {
             if (world.rand.nextFloat() <= chance) dropBlockAsItem(world, x, y, z, stack);
@@ -1972,6 +1979,11 @@ public class Block {
     private java.util.List<ItemStack> mcc$listed() {
         Listing asked = mcc$LISTING.get();
         return asked != null && asked.block == this ? asked.drops : null;
+    }
+
+    /** Whether the game is asking this block for the list of its drops, and posts the event for them itself. */
+    public static boolean mcc$isListed(Block block) {
+        return block != null && block.mcc$listed() != null;
     }
 
     /**

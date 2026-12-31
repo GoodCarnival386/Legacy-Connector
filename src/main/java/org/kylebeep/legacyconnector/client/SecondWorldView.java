@@ -88,6 +88,7 @@ public final class SecondWorldView {
         Matrix4f savedProjection = new Matrix4f(RenderSystem.getProjectionMatrix());
         var savedSorting = RenderSystem.getVertexSorting();
         float[] colour = RenderSystem.getShaderColor().clone();
+        boolean depthWrites = com.mojang.blaze3d.platform.GlStateManager.DEPTH.mask;
         var savedCamera = viewCamera;
         var stack = RenderSystem.getModelViewStack();
         stack.pushMatrix().set(modelView);
@@ -122,6 +123,7 @@ public final class SecondWorldView {
             stack.popMatrix();
             RenderSystem.applyModelViewMatrix();
             RenderSystem.setProjectionMatrix(savedProjection, savedSorting);
+            RenderSystem.depthMask(depthWrites); // the game's weather leaves it off, 1.12.2's did not touch it
             RenderSystem.setShaderColor(colour[0], colour[1], colour[2], colour[3]);
         }
     }

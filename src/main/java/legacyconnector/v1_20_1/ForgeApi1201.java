@@ -1510,13 +1510,25 @@ public final class ForgeApi1201 {
 
     public static void eventSetCanceled(Object event, boolean canceled) {
         if (event instanceof net.neoforged.bus.api.ICancellableEvent c) c.setCanceled(canceled);
+        else if (event instanceof net.neoforged.neoforge.event.entity.item.ItemExpireEvent e) org.kylebeep.legacyconnector.core.ItemExpiry.setCanceled(e, canceled);
         if (canceled && event instanceof net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent travel) {
             org.kylebeep.legacyconnector.core.entity.EndPortalAsks.oldModRefused(travel.getEntity());
         }
     }
 
     public static boolean eventIsCanceled(Object event) {
-        return event instanceof net.neoforged.bus.api.ICancellableEvent c && c.isCanceled();
+        return event instanceof net.neoforged.bus.api.ICancellableEvent c ? c.isCanceled()
+                : event instanceof net.neoforged.neoforge.event.entity.item.ItemExpireEvent e && org.kylebeep.legacyconnector.core.ItemExpiry.canceled(e);
+    }
+
+    /** {@code ItemExpireEvent.getExtraLife()}: the item's own lifespan until a handler says otherwise. */
+    public static int itemExpireExtraLife(net.neoforged.neoforge.event.entity.item.ItemExpireEvent event) {
+        return org.kylebeep.legacyconnector.core.ItemExpiry.extraLife(event);
+    }
+
+    /** {@code ItemExpireEvent.setExtraLife(int)}: counts only when the event is cancelled, before or after. */
+    public static void itemExpireSetExtraLife(net.neoforged.neoforge.event.entity.item.ItemExpireEvent event, int extraLife) {
+        org.kylebeep.legacyconnector.core.ItemExpiry.setExtraLife(event, extraLife);
     }
 
     /** The cancel flag of a legacy event class that answers Forge's isCanceled/setCanceled itself (see {@link #legacyEventIsCanceled}). */
@@ -1674,8 +1686,28 @@ public final class ForgeApi1201 {
         return (legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.Event$Result) RESULTS.get(event);
     }
 
+    /** Forge 1.20.1's events with {@code @HasResult}, under the names their counterparts have here (NeoForge's, or the layer's own of the old name). */
+    private static final java.util.Set<String> WITH_RESULT = java.util.Set.of(
+            "RenderNameTagEvent", "ScreenEvent$MouseButtonPressed$Post", "ScreenEvent$MouseButtonReleased$Post", "EntityMobGriefingEvent",
+            "SpawnClusterSizeEvent", "MobEffectEvent$Applicable", "MobDespawnEvent", "MobSpawnEvent$AllowDespawn", "MobSpawnEvent$PositionCheck",
+            "MobSpawnEvent$SpawnPlacementCheck", "ZombieEvent$SummonAidEvent", "BonemealEvent", "CriticalHitEvent", "EntityItemPickupEvent",
+            "FillBucketEvent", "PlayerSpawnPhantomsEvent", "SleepingLocationCheckEvent", "SleepingTimeCheckEvent", "CreateFluidSourceEvent",
+            "CropGrowEvent$Pre", "BlockGrowFeatureEvent", "SaplingGrowTreeEvent");
+
+    /**
+     * Forge's {@code Event.hasResult()}: whether the event's class or one above it has {@code @HasResult}. NeoForge's events no longer say so, hence the
+     * list; a mod's own say it themselves, and so do those the layer posts for an older version.
+     */
     public static boolean eventHasResult(Object event) {
-        return true;
+        for (Class<?> c = event.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
+            String name = c.getName();
+            if (!name.startsWith("net.neoforged.") && !name.startsWith("legacyconnector.v1_20_1.net.minecraftforge.")) {
+                if (c.isAnnotationPresent(legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.Event$HasResult.class)) return true;
+                continue;
+            }
+            if (WITH_RESULT.contains(name.substring(name.lastIndexOf('.') + 1))) return true;
+        }
+        return false;
     }
 
     public static boolean eventIsCancelable(Object event) {
@@ -2306,6 +2338,11 @@ public final class ForgeApi1201 {
     /** {@code DungeonHooks.addDungeonMob(type, rate)}. */
     public static float addDungeonMob(net.minecraft.world.entity.EntityType<?> type, int rate) {
         return org.kylebeep.legacyconnector.v1_20_1.migrate.DungeonMobs1201.add(type, rate);
+    }
+
+    /** {@code DungeonHooks.removeDungeonMob(type)}. */
+    public static int removeDungeonMob(net.minecraft.world.entity.EntityType<?> type) {
+        return org.kylebeep.legacyconnector.v1_20_1.migrate.DungeonMobs1201.remove(type);
     }
 
     /** {@code LoadingModList.getErrors()}: the loading issues of severity error (FML 4 keeps issues, not exceptions). */

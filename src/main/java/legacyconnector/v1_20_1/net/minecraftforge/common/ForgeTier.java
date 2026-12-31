@@ -53,7 +53,7 @@ public class ForgeTier implements Tier {
 
     @Override
     public TagKey<Block> getIncorrectBlocksForDrops() {
-        return org.kylebeep.legacyconnector.v1_20_1.migrate.TierTags1201.incorrectFor(this);
+        return org.kylebeep.legacyconnector.v1_20_1.migrate.TierTags1201.incorrectFor(this, getLevel());
     }
 
     @Override

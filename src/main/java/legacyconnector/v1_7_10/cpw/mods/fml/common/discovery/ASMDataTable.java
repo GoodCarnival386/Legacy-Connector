@@ -14,12 +14,13 @@ import net.neoforged.fml.ModList;
  */
 public class ASMDataTable {
     private static ASMDataTable instance;
-    private final Map<String, Set<ASMData>> byAnnotation = new HashMap<>();
+    /** By annotation name, the shim's prefix left off: {@link #getAll} answers both spellings. FML's field of this name. */
+    private final com.google.common.collect.SetMultimap<String, ASMData> globalAnnotationData = com.google.common.collect.LinkedHashMultimap.create();
     /** The annotations by the mod file they were found in, built on the first {@link #getAnnotationsFor} after a change (asked once per mod). */
     private Map<File, com.google.common.collect.SetMultimap<String, ASMData>> byFile;
 
     private synchronized void mcc$add(String annotation, ASMData data) {
-        byAnnotation.computeIfAbsent(annotation, k -> new LinkedHashSet<>()).add(data);
+        globalAnnotationData.put(mcc$plain(annotation), data);
         byFile = null;
     }
     private final Map<String, Set<ModCandidate>> byPackage = new HashMap<>();
@@ -126,11 +127,13 @@ public class ASMDataTable {
         return v;
     }
 
+    /** The table's own set for the name, as FML's ({@code SetMultimap.get}): one a mod keeps shows what is added later. */
     public Set<ASMData> getAll(String annotation) {
-        Set<ASMData> out = new LinkedHashSet<>(byAnnotation.getOrDefault(annotation, Set.of()));
-        if (!annotation.startsWith("legacyconnector.")) out.addAll(byAnnotation.getOrDefault("legacyconnector.v1_7_10." + annotation, Set.of()));
-        else out.addAll(byAnnotation.getOrDefault(annotation.substring("legacyconnector.v1_7_10.".length()), Set.of()));
-        return out;
+        return globalAnnotationData.get(mcc$plain(annotation));
+    }
+
+    private static String mcc$plain(String annotation) {
+        return annotation.startsWith("legacyconnector.v1_7_10.") ? annotation.substring("legacyconnector.v1_7_10.".length()) : annotation;
     }
 
     public com.google.common.collect.SetMultimap<String, ASMData> getAnnotationsFor(legacyconnector.v1_7_10.cpw.mods.fml.common.ModContainer container) {
@@ -148,11 +151,9 @@ public class ASMDataTable {
         synchronized (this) {
             if (byFile == null) {
                 index = new HashMap<>();
-                for (var e : byAnnotation.entrySet()) {
-                    for (ASMData d : e.getValue()) {
-                        File file = d.getCandidate() == null ? null : d.getCandidate().getModContainer();
-                        if (file != null) index.computeIfAbsent(file, k -> com.google.common.collect.LinkedHashMultimap.create()).put(e.getKey(), d);
-                    }
+                for (ASMData d : globalAnnotationData.values()) {
+                    File file = d.getCandidate() == null ? null : d.getCandidate().getModContainer();
+                    if (file != null) index.computeIfAbsent(file, k -> com.google.common.collect.LinkedHashMultimap.create()).put(d.getAnnotationName(), d);
                 }
                 byFile = index;
             }

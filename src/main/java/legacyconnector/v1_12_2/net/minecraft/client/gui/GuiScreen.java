@@ -150,7 +150,7 @@ public class GuiScreen extends Gui implements GuiYesNoCallback {
                 selectedButton = b;
                 b.playPressSound(mc == null ? null : mc.getSoundHandler());
                 actionPerformed(b);
-                if (org.kylebeep.legacyconnector.v1_12_2.client.ClientGui1122.currentLegacyScreen() == this) {
+                if (mcc$isShown()) {
                     mcc$post(new legacyconnector.v1_12_2.net.minecraftforge.client.event.GuiScreenEvent.ActionPerformedEvent.Post(this, pre.getButton(), buttonList));
                 }
             }
@@ -196,6 +196,29 @@ public class GuiScreen extends Gui implements GuiYesNoCallback {
         this.itemRender = legacyconnector.v1_12_2.net.minecraft.client.renderer.RenderItem.mcc$instance();
         this.width = w;
         this.height = h;
+    }
+
+    /** What legacy mods see of the modern screen shown for this object, when a mod made one of the game's screens itself; see {@link #mcc$twinOf}. */
+    private java.lang.ref.WeakReference<GuiScreen> mcc$shownAs;
+
+    /**
+     * The game shows its own screen for this object, a mod's {@code new GuiOptions(...)}, and mods see that screen as {@code view}. In 1.12.2 the two were
+     * one: the mod's object gets the size, the renderers and the very button list of the view, so what the mod keeps works on what is shown.
+     */
+    public void mcc$twinOf(GuiScreen view) {
+        mcc$shownAs = new java.lang.ref.WeakReference<>(view);
+        mc = view.mc;
+        fontRenderer = view.fontRenderer;
+        itemRender = view.itemRender;
+        width = view.width;
+        height = view.height;
+        buttonList = view.buttonList;
+        labelList = view.labelList;
+    }
+
+    private boolean mcc$isShown() {
+        GuiScreen shown = org.kylebeep.legacyconnector.v1_12_2.client.ClientGui1122.currentLegacyScreen();
+        return shown == this || shown != null && mcc$shownAs != null && mcc$shownAs.get() == shown;
     }
 
     public void setGuiSize(int w, int h) {
@@ -301,7 +324,7 @@ public class GuiScreen extends Gui implements GuiYesNoCallback {
                 Object[] b = colorSite.answer(true);
                 if (b != null && b[0] instanceof Integer c) bottom = c;
             }
-            gui.fillGradient(0, 0, width, height, top, bottom);
+            drawGradientRect(0, 0, width, height, top, bottom);
         }
         else drawBackground(tint);
     }
@@ -386,6 +409,7 @@ public class GuiScreen extends Gui implements GuiYesNoCallback {
             InputEvent1122.eventX = x;
             InputEvent1122.eventY = y;
         }
+        legacyconnector.v1_7_10.org.lwjgl.input.Mouse.mcc$beginMotion();
         try {
             if (!mcc$post(new legacyconnector.v1_12_2.net.minecraftforge.client.event.GuiScreenEvent.MouseInputEvent.Pre(this))) {
                 handleMouseInput();
@@ -400,6 +424,7 @@ public class GuiScreen extends Gui implements GuiYesNoCallback {
             legacyconnector.v1_12_2.org.lwjgl.input.Mouse.mcc$setEventWheel(ow);
             InputEvent1122.guiX = ox;
             InputEvent1122.guiY = oy;
+            legacyconnector.v1_7_10.org.lwjgl.input.Mouse.mcc$endMotion();
         }
     }
 
@@ -411,12 +436,8 @@ public class GuiScreen extends Gui implements GuiYesNoCallback {
         mcc$dispatchMouse(x, y, button, false, 0);
     }
 
-    /** A movement with no button held: 1.7.10 to 1.12 sent it through handleMouseInput too (CoFH GUIs take their tooltip position from it). */
+    /** A movement, with a button held or without: 1.7.10 to 1.12 sent it through handleMouseInput too (CoFH GUIs take their tooltip position from it). */
     public void mcc$mouseMoved(int x, int y) {
-        mcc$dispatchMouse(x, y, -1, false, 0);
-    }
-
-    public void mcc$mouseDragged(int x, int y) {
         mcc$dispatchMouse(x, y, -1, false, 0);
     }
 

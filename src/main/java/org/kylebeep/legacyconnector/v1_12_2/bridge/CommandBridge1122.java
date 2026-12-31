@@ -89,6 +89,11 @@ public final class CommandBridge1122 {
                 ? usable(player.createCommandSourceStack(), handler.mcc$commands()) : Set.of());
     }
 
+    /** Whether a command typed with this name is a 1.12.2 mod's: its event is posted when it runs. */
+    static boolean ours(String name) {
+        return OURS.contains(name);
+    }
+
     static void register(CommandDispatcher<CommandSourceStack> dispatcher, ICommand command) {
         List<String> names = new ArrayList<>();
         try {
@@ -205,7 +210,7 @@ public final class CommandBridge1122 {
             var error = new Throwable[1];
             int done = LegacySearches.request(LegacySearches.asker(ctx.getSource()), () -> execute(ctx, command, args, error));
             // the game tells the source and counts the command as failed (command blocks, execute store, 1.12.2's answer 0)
-            if (error[0] != null) throw new com.mojang.brigadier.exceptions.SimpleCommandExceptionType(errorText(error[0]).mcc$modern()).create();
+            if (error[0] != null) throw org.kylebeep.legacyconnector.core.commands.FailedCommands.of(ctx.getSource(), ctx.getInput(), errorText(error[0]).mcc$modern());
             return done;
         } finally {
             org.kylebeep.legacyconnector.core.CommandAnswers.recheck(ctx.getSource().getServer());
@@ -218,14 +223,14 @@ public final class CommandBridge1122 {
         var lock = org.kylebeep.legacyconnector.core.LegacyModLocks.of(command);
         lock.lock();
         try {
+            int target = usernameIndex(command, args); // asked of the typed words, before the event, as in 1.12.2
             // Forge's CommandEvent: mods may cancel the command, change its arguments or report an exception instead
             var event = new legacyconnector.v1_12_2.net.minecraftforge.event.CommandEvent(command, sender, args);
             if (legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event)) {
                 if (event.getException() instanceof Exception thrown) throw thrown;
                 return 1;
             }
-            String[] params = event.getParameters();
-            int target = usernameIndex(command, params);
+            String[] params = event.getParameters() != null ? event.getParameters() : args;
             if (target < 0) {
                 command.execute(MinecraftServer.mcc$instance(), sender, params);
                 return 1;
@@ -267,7 +272,7 @@ public final class CommandBridge1122 {
     }
 
     /** 1.12's CommandHandler.getUsernameIndex: the first argument the command takes a name at that holds a selector for several entities, or -1. */
-    static int usernameIndex(ICommand command, String[] args) {
+    public static int usernameIndex(ICommand command, String[] args) {
         for (int i = 0; i < args.length; i++) {
             boolean name;
             try {

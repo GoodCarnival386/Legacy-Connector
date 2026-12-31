@@ -27,10 +27,11 @@ import org.slf4j.LoggerFactory;
  * the recipes legacy mods registered, so the items that stem from vanilla crafting got nothing. Once a server runs, the vanilla crafting recipes
  * are offered as the legacy recipe objects Forge's list held ({@code ShapedRecipes}, {@code ShapelessRecipes}, and the ore-dictionary kinds
  * for an ingredient that accepts several items, as a tag does). The views are read-only data: they are never registered (the game already has the
- * recipes) and never matched. Minecraft's own recipes keep 1.7.10's shape: its vanilla recipes held stacks only, never ore lists, and mods relied on
- * it (Thermal Expansion 2.4's sawmill casts the first input of every ore recipe to a stack), so a tag cell of a vanilla recipe is one stack: the
- * item with any metadata when every item of the tag is one legacy item, else the tag's first item (the recipe's input field shows it, while its
- * {@code matches} still accepts every item of the tag, so a derived recipe finds the planks for a stripped log or a wood block too).
+ * recipes) and never matched. Minecraft's own recipes keep 1.7.10's shape: a cell holds a stack, or the stacks of an ore name where Forge had put one
+ * ({@link VanillaOreForms1710}: planks, sticks, ingots, dyes...). Mods relied on both (Thermal Expansion 2.4's sawmill casts the log of a planks
+ * recipe to a stack), so a tag that is no such ingredient is one stack: the item with any metadata when every item of the tag is one legacy item,
+ * else the tag's first item (the recipe's input field shows it, while its {@code matches} still accepts every item of the tag, so a derived recipe
+ * finds the planks for a stripped log or a wood block too). The recipes Forge replaced stand behind the vanilla ones it left, as in its list.
  *
  * <p>A view a mod removes from the list takes its recipe out of the game, as removing it from 1.7.10's list did: the generated pack overrides
  * the recipe's file with one whose NeoForge condition never holds, so the recipe manager skips it ({@link #generateRemovals}).
@@ -56,6 +57,11 @@ public final class VanillaRecipes1710 {
         ResourceLocation id = IDS.get(view);
         if (id != null && REMOVED.add(id)) LOG.info("A legacy mod removed the crafting recipe {} from the recipe list: it is taken out of the game", id);
         return id;
+    }
+
+    /** Whether a mod removed the recipe of this id from the list. */
+    public static boolean isRemoved(ResourceLocation id) {
+        return !REMOVED.isEmpty() && REMOVED.contains(id);
     }
 
     /** Whether a recipe was removed since the pack was last generated. */
@@ -92,27 +98,43 @@ public final class VanillaRecipes1710 {
         if (cachedFor == key) return cached;
         synchronized (VanillaRecipes1710.class) {
             if (cachedFor == key) return cached;
-            List<IRecipe> out = new ArrayList<>();
+            List<IRecipe> out = new ArrayList<>(), replaced = new ArrayList<>(), others = new ArrayList<>();
             int failed = 0;
             for (RecipeHolder<CraftingRecipe> holder : manager.getAllRecipesFor(RecipeType.CRAFTING)) {
                 // every crafting recipe the game has (vanilla, modern mods, data packs, mods of other legacy versions), except the ones legacy
                 // mods registered here: those are in the list already, as the mods' own objects
                 if (RecipeBridge.isBridged(holder.id()) || holder.value().getClass().getName().startsWith("org.kylebeep.legacyconnector.")) continue;
                 try {
-                    IRecipe view = view(holder.value(), server.registryAccess(), "minecraft".equals(holder.id().getNamespace()));
+                    boolean vanilla = "minecraft".equals(holder.id().getNamespace());
+                    IRecipe view = view(holder.value(), server.registryAccess(), vanilla);
                     if (view != null) {
-                        out.add(view);
+                        (!vanilla ? others : isOre(view) ? replaced : out).add(view);
                         IDS.put(view, holder.id());
                     }
                 } catch (RuntimeException | LinkageError e) {
                     failed++;
                 }
             }
+            out.addAll(replaced);
+            out.addAll(others);
             cached = List.copyOf(out);
             cachedFor = key;
             LOG.info("Offering {} vanilla and modern crafting recipes to legacy mods through CraftingManager.getRecipeList() ({} not convertible)", out.size(), failed);
             return cached;
         }
+    }
+
+    /**
+     * Whether a world's recipes are others than those {@code shown}: asked on the server's thread only, where the mods' code runs and no walk through the
+     * list can be under way elsewhere.
+     */
+    public static boolean changed(List<IRecipe> shown) {
+        var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        return server != null && server.isSameThread() && (cachedFor != server.getRecipeManager() || cached != shown);
+    }
+
+    private static boolean isOre(IRecipe view) {
+        return view instanceof ShapedOreRecipe || view instanceof ShapelessOreRecipe;
     }
 
     private static IRecipe view(CraftingRecipe recipe, net.minecraft.core.HolderLookup.Provider access, boolean vanilla) {
@@ -125,7 +147,7 @@ public final class VanillaRecipes1710 {
             int h = shaped.getHeight();
             Object[] cells = new Object[w * h];
             for (int i = 0; i < cells.length; i++) cells[i] = cell(shaped.getIngredients().get(i), vanilla);
-            return shaped(w, h, cells, output);
+            return vanilla ? vanillaShaped(w, h, cells, output) : shaped(w, h, cells, output);
         }
         if (recipe instanceof ShapelessRecipe shapeless) {
             List<Object> cells = new ArrayList<>();
@@ -133,9 +155,56 @@ public final class VanillaRecipes1710 {
                 Object cell = cell(ing, vanilla);
                 if (cell != null) cells.add(cell);
             }
-            return shapeless(cells, output);
+            return vanilla ? vanillaShapeless(cells, output) : shapeless(cells, output);
         }
         return null;
+    }
+
+    /** One of Minecraft's own recipes: an ore recipe where Forge had made it one, whose cells take what the game's take besides the ore's stacks. */
+    private static IRecipe vanillaShaped(int w, int h, Object[] cells, ItemStack output) {
+        String[] ores = ores(java.util.Arrays.asList(cells), output, true);
+        if (ores == null) return shaped(w, h, cells, output);
+        List<Object> args = new ArrayList<>();
+        for (int y = 0; y < h; y++) {
+            StringBuilder row = new StringBuilder();
+            for (int x = 0; x < w; x++) row.append(cells[y * w + x] == null ? ' ' : (char) ('a' + y * w + x));
+            args.add(row.toString());
+        }
+        for (int i = 0; i < cells.length; i++) {
+            if (cells[i] == null) continue;
+            args.add((char) ('a' + i));
+            args.add(ores[i] != null ? ores[i] : shown(cells[i]));
+        }
+        ShapedOreRecipe recipe = new ShapedOreRecipe(output, args.toArray());
+        recipe.mcc$alsoTakes(alsoTaken(java.util.Arrays.asList(cells)));
+        return recipe;
+    }
+
+    private static IRecipe vanillaShapeless(List<Object> cells, ItemStack output) {
+        String[] ores = ores(cells, output, false);
+        if (ores == null) return shapeless(cells, output);
+        Object[] args = new Object[cells.size()];
+        for (int i = 0; i < args.length; i++) args[i] = ores[i] != null ? ores[i] : shown(cells.get(i));
+        ShapelessOreRecipe recipe = new ShapelessOreRecipe(output, args);
+        recipe.mcc$alsoTakes(alsoTaken(cells));
+        return recipe;
+    }
+
+    private static String[] ores(List<Object> cells, ItemStack output, boolean shaped) {
+        List<ItemStack> stacks = new ArrayList<>();
+        for (Object c : cells) stacks.add(shown(c));
+        return VanillaOreForms1710.of(output, stacks, shaped);
+    }
+
+    private static ItemStack shown(Object cell) {
+        return cell instanceof Alternatives a ? a.shown() : (ItemStack) cell;
+    }
+
+    /** Per cell the stacks of a tag that is several legacy items, else null. */
+    private static List<List<ItemStack>> alsoTaken(List<Object> cells) {
+        List<List<ItemStack>> out = new ArrayList<>();
+        for (Object c : cells) out.add(c instanceof Alternatives a ? a.all() : null);
+        return out;
     }
 
     private static IRecipe shaped(int w, int h, Object[] cells, ItemStack output) {
@@ -209,7 +278,7 @@ public final class VanillaRecipes1710 {
         if (local != null) return local;
         synchronized (VanillaRecipes1710.class) {
             if (fromPack != null) return fromPack;
-            List<IRecipe> out = new ArrayList<>();
+            List<IRecipe> out = new ArrayList<>(), replaced = new ArrayList<>();
             int failed = 0;
             for (var recipe : org.kylebeep.legacyconnector.core.ModernCrafting.recipes()) {
                 try {
@@ -219,19 +288,20 @@ public final class VanillaRecipes1710 {
                     for (List<net.minecraft.world.item.Item> options : recipe.cells()) cells.add(cell(options));
                     IRecipe view;
                     if (recipe.shaped()) {
-                        view = shaped(recipe.width(), recipe.height(), cells.toArray(), output);
+                        view = vanillaShaped(recipe.width(), recipe.height(), cells.toArray(), output);
                     } else {
                         cells.removeIf(java.util.Objects::isNull);
-                        view = shapeless(cells, output);
+                        view = vanillaShapeless(cells, output);
                     }
                     if (view != null) {
-                        out.add(view);
+                        (isOre(view) ? replaced : out).add(view);
                         IDS.put(view, recipe.id());
                     }
                 } catch (RuntimeException | LinkageError e) {
                     failed++;
                 }
             }
+            out.addAll(replaced);
             fromPack = List.copyOf(out);
             LOG.info("Offering {} vanilla crafting recipes read from the game's data pack to legacy mods while no world is loaded ({} not convertible)", out.size(), failed);
             return fromPack;

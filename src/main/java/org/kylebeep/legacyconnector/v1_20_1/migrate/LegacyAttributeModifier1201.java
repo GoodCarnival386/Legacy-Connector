@@ -6,7 +6,6 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 
 import java.lang.ref.WeakReference;
-import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Supplier;
@@ -43,9 +42,9 @@ public abstract class LegacyAttributeModifier1201 {
         this.operation = operation;
     }
 
-    /** 1.20.1's name-only constructor: the id comes from the name, as {@code HolderCompat.newModifier(String, ...)} makes it. */
+    /** 1.20.1's name-only constructor: a random id, as {@code HolderCompat.newModifier(String, ...)} gives it. */
     protected LegacyAttributeModifier1201(String name, double amount, AttributeModifier.Operation operation) {
-        this(UUID.nameUUIDFromBytes(name.getBytes(StandardCharsets.UTF_8)), name, amount, operation);
+        this(UUID.randomUUID(), name, amount, operation);
     }
 
     /** The amount; a subclass overrides this or {@link #amount()} to compute it. */

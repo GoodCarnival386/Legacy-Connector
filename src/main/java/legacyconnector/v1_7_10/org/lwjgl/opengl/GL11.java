@@ -61,7 +61,7 @@ public class GL11 extends GL11Guard {
         }
         if (size && RenderSystem.isOnRenderThread()) {
             var rl = RenderContext.texture();
-            if (rl != null) {
+            if (rl != null && RenderContext.mcc$boundById() < 0) {
                 try {
                     int id = net.minecraft.client.Minecraft.getInstance().getTextureManager().getTexture(rl).getId();
                     int previous = org.lwjgl.opengl.GL11.glGetInteger(GL_TEXTURE_BINDING_2D);
@@ -98,6 +98,7 @@ public class GL11 extends GL11Guard {
             return;
         }
         LegacyPrograms.stateAboutToChange(); // geometry waiting to be drawn was drawn with the old picture
+        RenderContext.mcc$bindForGl(target);
         GL11Guard.glTexImage2D(target, level, internalFormat, width, height, border, format, type, org.kylebeep.legacyconnector.v1_7_10.client.GlPixels.safe(pixels, width, height, format, type));
     }
 
@@ -115,6 +116,7 @@ public class GL11 extends GL11Guard {
             return;
         }
         LegacyPrograms.stateAboutToChange(); // geometry waiting to be drawn was drawn with the old picture
+        RenderContext.mcc$bindForGl(target);
         GL11Guard.glTexImage2D(target, level, internalFormat, width, height, border, format, type, org.kylebeep.legacyconnector.v1_7_10.client.GlPixels.safe(pixels, width, height, format, type));
     }
 
@@ -132,6 +134,7 @@ public class GL11 extends GL11Guard {
             return;
         }
         LegacyPrograms.stateAboutToChange();
+        RenderContext.mcc$bindForGl(target);
         GL11Guard.glTexSubImage2D(target, level, xOffset, yOffset, width, height, format, type, org.kylebeep.legacyconnector.v1_7_10.client.GlPixels.safe(pixels, width, height, format, type));
         org.kylebeep.legacyconnector.v1_6_4.bridge.SheetWrites147.written(target, level, xOffset, yOffset, width, height, format, type, pixels);
     }
@@ -150,6 +153,7 @@ public class GL11 extends GL11Guard {
             return;
         }
         LegacyPrograms.stateAboutToChange();
+        RenderContext.mcc$bindForGl(target);
         GL11Guard.glTexSubImage2D(target, level, xOffset, yOffset, width, height, format, type, org.kylebeep.legacyconnector.v1_7_10.client.GlPixels.safe(pixels, width, height, format, type));
         org.kylebeep.legacyconnector.v1_6_4.bridge.SheetWrites147.written(target, level, xOffset, yOffset, width, height, format, type, pixels);
     }
@@ -735,7 +739,10 @@ public class GL11 extends GL11Guard {
             int tex =legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.TextureManager.INSTANCE.mcc$resolve(texture);
             // the block or item sheet of 1.4.7 by its id: its quads are tiles of the sheet, not places in the atlas (the liquid in Thaumcraft's crucible)
             if (legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.TextureManager.INSTANCE.mcc$bindSheet(tex)) {
-                if (tex < 0x40000000) GlStateManager._bindTexture(tex);
+                if (tex < 0x40000000) {
+                    GlStateManager._bindTexture(tex);
+                    RenderContext.mcc$boundById(tex);
+                }
                 return;
             }
             // an id RenderEngine.getTexture(path) returned for a texture the game had not loaded yet: bind it by its location
@@ -747,6 +754,7 @@ public class GL11 extends GL11Guard {
             }
             GlStateManager._bindTexture(tex);
             if (tex != 0) RenderContext.bindRawTexture(tex);
+            else RenderContext.mcc$boundById(0);
         } else {
             GL11Guard.glBindTexture(target, texture);
         }

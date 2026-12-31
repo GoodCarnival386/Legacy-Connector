@@ -41,7 +41,7 @@ public final class SoundBridge {
         SOUNDS.put("random.burp", SoundEvents.PLAYER_BURP);
         SOUNDS.put("random.eat", SoundEvents.GENERIC_EAT);
         SOUNDS.put("random.drink", SoundEvents.GENERIC_DRINK);
-        SOUNDS.put("random.splash", SoundEvents.GENERIC_SPLASH);
+        SOUNDS.put("random.splash", SoundEvents.FISHING_BOBBER_SPLASH); // the bite: only EntityFishHook plays it, and the bobber has its recording
         SOUNDS.put("random.swim", SoundEvents.GENERIC_SWIM);
         SOUNDS.put("random.door_open", SoundEvents.WOODEN_DOOR_OPEN);
         SOUNDS.put("random.door_close", SoundEvents.WOODEN_DOOR_CLOSE);
@@ -49,7 +49,7 @@ public final class SoundBridge {
         SOUNDS.put("random.chestclosed", SoundEvents.CHEST_CLOSE);
         SOUNDS.put("random.anvil_land", SoundEvents.ANVIL_LAND);
         SOUNDS.put("random.anvil_use", SoundEvents.ANVIL_USE);
-        SOUNDS.put("random.anvil_break", SoundEvents.ANVIL_BREAK);
+        SOUNDS.put("random.anvil_break", SoundEvents.ANVIL_DESTROY); // worn out; ANVIL_BREAK is the stone sound of mining it
         SOUNDS.put("random.successful_hit", SoundEvents.ARROW_HIT_PLAYER);
         SOUNDS.put("random.glass", SoundEvents.GLASS_BREAK);
         SOUNDS.put("random.fuse", SoundEvents.TNT_PRIMED);

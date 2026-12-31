@@ -1,6 +1,7 @@
 package org.kylebeep.legacyconnector.v1_7_10.entity;
 
 import legacyconnector.v1_7_10.cpw.mods.fml.common.registry.IEntityAdditionalSpawnData;
+import legacyconnector.v1_7_10.cpw.mods.fml.common.registry.IThrowableEntity;
 import legacyconnector.v1_7_10.net.minecraft.entity.Entity;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import org.slf4j.LoggerFactory;
@@ -8,8 +9,9 @@ import org.slf4j.LoggerFactory;
 /**
  * Spawn data of legacy hosts: the legacy class name for the fallback types (whose client-side host cannot know it
  * otherwise), then the payload of a legacy {@code IEntityAdditionalSpawnData}, length-prefixed so a mod that reads
- * a different amount than it wrote cannot corrupt the packet. The thrower of a projectile stands before that payload: FML's client called
- * {@code setThrower} before {@code readSpawnData}.
+ * a different amount than it wrote cannot corrupt the packet. The thrower of a projectile and the mod's data watcher values stand before that payload:
+ * FML's client called {@code setThrower}, then filled the watcher, then called {@code readSpawnData}. The values the modern entity holds itself (flags,
+ * health) are not among them: they arrive with its own data, right after the spawn.
  */
 final class LegacySpawnData {
     private LegacySpawnData() {}
@@ -35,7 +37,9 @@ final class LegacySpawnData {
         // 1.7.10's spawn packet named the shooter of arrows, fireballs and thrown items (S0E "thrower id"): clients read it as shootingEntity /
         // the thrower; a mod's client-side onUpdate (a bow arrow that heals or removes its shooter) otherwise sees none.
         buf.writeVarInt(ownerId(legacy));
+        buf.writeVarInt(throwerId(legacy)); // FML's own message named the thrower of its interface
         IEntityAdditionalSpawnData data = LegacySpawnExtras.of(legacy);
+        buf.writeNbt(data == null ? null : watched(legacy));
         if (data != null) {
             var payload = org.kylebeep.legacyconnector.core.network.LegacyBuffers.buffer();
             try {
@@ -52,37 +56,38 @@ final class LegacySpawnData {
         }
     }
 
-    /** An entity without a thrower, and an FML {@code IThrowableEntity} whose thrower is nobody: its client is told that. */
-    private static final int NONE = -1, NOBODY = -2;
+    private static net.minecraft.nbt.CompoundTag watched(Entity legacy) {
+        try {
+            return legacy.mcc$dataWatcher().mcc$toTag();
+        } catch (RuntimeException | LinkageError e) {
+            LoggerFactory.getLogger("LegacyConnector/Entities").debug("no watched values of {}: {}", legacy.getClass().getName(), e.toString());
+            return null;
+        }
+    }
 
+    /** The entity id of the shooter the class of the game itself keeps, -1 for none. */
     private static int ownerId(Entity legacy) {
         try {
             var owner = ownerOf(legacy);
-            return owner != null ? owner.getId() : legacy instanceof legacyconnector.v1_7_10.cpw.mods.fml.common.registry.IThrowableEntity ? NOBODY : NONE;
+            return owner == null ? -1 : owner.getId();
         } catch (RuntimeException | LinkageError e) {
-            LoggerFactory.getLogger("LegacyConnector/Entities").debug("no thrower of {}: {}", legacy.getClass().getName(), e.toString());
-            return NONE;
+            LoggerFactory.getLogger("LegacyConnector/Entities").debug("no shooter of {}: {}", legacy.getClass().getName(), e.toString());
+            return -1;
         }
     }
 
     private static net.minecraft.world.entity.Entity ownerOf(Entity legacy) {
         Entity o = null;
-        // FML's spawn message named the thrower of its own interface, whatever the entity's class is
-        if (legacy instanceof legacyconnector.v1_7_10.cpw.mods.fml.common.registry.IThrowableEntity t) o = t.getThrower();
-        else if (legacy instanceof legacyconnector.v1_7_10.net.minecraft.entity.projectile.EntityArrow a) o = legacyconnector.v1_7_10.net.minecraft.entity.projectile.EntityArrow.mcc$get$shootingEntity(a);
+        if (legacy instanceof legacyconnector.v1_7_10.net.minecraft.entity.projectile.EntityArrow a) o = legacyconnector.v1_7_10.net.minecraft.entity.projectile.EntityArrow.mcc$get$shootingEntity(a);
         else if (legacy instanceof legacyconnector.v1_7_10.net.minecraft.entity.projectile.EntityFireball f) o = legacyconnector.v1_7_10.net.minecraft.entity.projectile.EntityFireball.mcc$get$shootingEntity(f);
         else if (legacy instanceof legacyconnector.v1_7_10.net.minecraft.entity.projectile.EntityThrowable t) o = t.getThrower();
         return o == null ? null : o.mcc$entity;
     }
 
+    /** Client: the shooter the game's own classes keep. FML's {@code setThrower} is {@link #applyThrower}'s, once for each entity. */
     private static void applyOwner(Entity legacy, net.minecraft.world.level.Level level, int id) {
-        if (id == NONE || legacy == null) return;
-        net.minecraft.world.entity.Entity modern = id < 0 || level == null ? null : level.getEntity(id);
-        if (legacy instanceof legacyconnector.v1_7_10.cpw.mods.fml.common.registry.IThrowableEntity t) {
-            // FML told the entity even when its thrower is nobody or not in this client's world
-            t.setThrower(modern == null ? null : org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(modern));
-            return;
-        }
+        if (id < 0 || legacy == null || level == null) return;
+        net.minecraft.world.entity.Entity modern = level.getEntity(id);
         if (modern == null) return;
         Entity owner = org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(modern);
         if (legacy instanceof legacyconnector.v1_7_10.net.minecraft.entity.projectile.EntityArrow a) legacyconnector.v1_7_10.net.minecraft.entity.projectile.EntityArrow.mcc$set$shootingEntity(a, owner);
@@ -90,6 +95,31 @@ final class LegacySpawnData {
             if (owner instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase l) legacyconnector.v1_7_10.net.minecraft.entity.projectile.EntityFireball.mcc$set$shootingEntity(f, l);
         } else if (legacy instanceof legacyconnector.v1_7_10.net.minecraft.entity.projectile.EntityThrowable t) {
             if (owner instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase l) t.mcc$setThrower(l);
+        }
+    }
+
+    /** The thrower's entity id an {@code IThrowableEntity} is sent with, -2 for no thrower, -1 for an entity that is not one. */
+    static int throwerId(Entity legacy) {
+        if (!(legacy instanceof IThrowableEntity throwable)) return -1;
+        try {
+            Entity thrower = throwable.getThrower();
+            return thrower == null ? -2 : thrower.getEntityId();
+        } catch (RuntimeException | LinkageError e) {
+            return -2;
+        }
+    }
+
+    /**
+     * Client: FML's {@code setThrower}, for every {@code IThrowableEntity} (a mod's hook keeps a thrower of its own beside the field of the class above
+     * it), with the entity of the sent id, null when the client has none of it or none was sent.
+     */
+    static void applyThrower(Entity legacy, net.minecraft.world.level.Level level, int id) {
+        if (id == -1 || !(legacy instanceof IThrowableEntity throwable)) return;
+        net.minecraft.world.entity.Entity modern = id < 0 || level == null ? null : level.getEntity(id);
+        try {
+            throwable.setThrower(modern == null ? null : org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(modern));
+        } catch (RuntimeException | LinkageError e) {
+            LoggerFactory.getLogger("LegacyConnector/Entities").debug("thrower of {} not applied: {}", legacy.getClass().getName(), e.toString());
         }
     }
 
@@ -112,6 +142,7 @@ final class LegacySpawnData {
         } finally {
             vanilla.release();
         }
+        int owner = buf.readVarInt(), thrower = buf.readVarInt();
         // FML numbered the entity and its parts before the mod read its own data (which may register the parts with the client world)
         if (legacy != null) {
             try {
@@ -121,11 +152,17 @@ final class LegacySpawnData {
                 LoggerFactory.getLogger("LegacyConnector/Entities").warn("{} failed to take its number: {}", legacy.getClass().getName(), e.toString());
             }
         }
-        int thrower = buf.readVarInt();
         try {
-            applyOwner(legacy, host.mcc$self().level(), thrower);
+            applyOwner(legacy, host.mcc$self().level(), owner);
         } catch (RuntimeException | LinkageError e) {
             LoggerFactory.getLogger("LegacyConnector/Entities").debug("owner of {} not applied: {}", host, e.toString());
+        }
+        applyThrower(legacy, host.mcc$self().level(), thrower);
+        var watched = buf.readNbt();
+        try {
+            if (legacy != null && watched != null) legacy.mcc$dataWatcher().mcc$fromTag(watched);
+        } catch (RuntimeException | LinkageError e) {
+            LoggerFactory.getLogger("LegacyConnector/Entities").debug("watched values of {} not applied: {}", host, e.toString());
         }
         int length = buf.readVarInt();
         var payload = buf.readBytes(length);

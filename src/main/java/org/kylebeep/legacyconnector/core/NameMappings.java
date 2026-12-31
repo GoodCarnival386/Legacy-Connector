@@ -647,6 +647,13 @@ public final class NameMappings {
         return OWN_IDS.contains(id) || taken != null && taken.test(id) ? null : id;
     }
 
+    /** Keeps an id from every other content of this start ({@link #reserved}). */
+    public static void reserve(ResourceLocation id) {
+        synchronized (ALIASES) {
+            OWN_IDS.add(id);
+        }
+    }
+
     /**
      * Whether an id is spoken for although no entry may be registered under it: an id the layer gave out or renamed away from (saved worlds
      * hold it), or a subtype's learned name.

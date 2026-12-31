@@ -119,8 +119,17 @@ public class ViewFrustum {
         }
     }
 
+    /** The chunk of the grid that stands for the position: null only above and below it, a position beside the grid wraps around. */
     protected RenderChunk getRenderChunk(BlockPos pos) {
-        var section = org.kylebeep.legacyconnector.client.SecondWorldView.gameSectionAt(pos.getX() & ~15, pos.getY() & ~15, pos.getZ() & ~15);
+        if (mcc$own != null) {
+            int y = Math.floorDiv(pos.getY(), 16);
+            if (y < 0 || y >= countChunksY) return null;
+            int at = (Math.floorMod(Math.floorDiv(pos.getZ(), 16), countChunksZ) * countChunksY + y) * countChunksX
+                    + Math.floorMod(Math.floorDiv(pos.getX(), 16), countChunksX);
+            return at < mcc$own.length ? mcc$own[at] : null;
+        }
+        var lr = net.minecraft.client.Minecraft.getInstance().levelRenderer;
+        var section = lr == null || lr.viewArea == null ? null : lr.viewArea.getRenderSectionAt(new net.minecraft.core.BlockPos(pos.getX(), pos.getY(), pos.getZ()));
         return section == null ? null : RenderChunk.mcc$view(section);
     }
 }

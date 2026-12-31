@@ -2,7 +2,6 @@ package org.kylebeep.legacyconnector.v1_7_10.client;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
-import legacyconnector.v1_7_10.net.minecraft.command.CommandException;
 import legacyconnector.v1_7_10.net.minecraft.command.ICommand;
 import legacyconnector.v1_7_10.net.minecraft.command.ICommandSender;
 import legacyconnector.v1_7_10.net.minecraftforge.client.ClientCommandHandler;
@@ -64,12 +63,8 @@ public final class ClientCommands1710 {
             }
             command.processCommand(sender, args);
             return 1;
-        } catch (CommandException ex) {
-            ctx.getSource().sendFailure(Component.translatable(ex.getMessage(), ex.getErrorOjbects()));
-            return 0;
-        } catch (RuntimeException | LinkageError ex) {
-            LOG.error("Legacy client command /{} failed", ctx.getInput(), ex);
-            ctx.getSource().sendFailure(Component.literal("An error occurred while executing legacy command: " + ex));
+        } catch (RuntimeException | LinkageError ex) { // a CommandException too: told as the server's commands are, a wrong usage introduced as such
+            ctx.getSource().sendFailure(org.kylebeep.legacyconnector.v1_7_10.bridge.CommandBridge1710.failure(command, ex));
             return 0;
         }
     }

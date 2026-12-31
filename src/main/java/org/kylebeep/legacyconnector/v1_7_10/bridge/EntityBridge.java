@@ -165,6 +165,7 @@ public final class EntityBridge {
                 && slot.legacyconnector$slot1710() instanceof Entity known) {
             return known;
         }
+        if (modern instanceof org.kylebeep.legacyconnector.core.LegacyFakePlayers.Own own && own.view instanceof Entity mods) return mods;
         Entity view = VIEWS.get(modern);
         if (view != null) {
             remember(modern, view);
@@ -203,7 +204,8 @@ public final class EntityBridge {
 
     /** The view already made for a modern entity, or null (no view is created). */
     public static Entity existing(net.minecraft.world.entity.Entity modern) {
-        return modern == null ? null : VIEWS.get(modern);
+        if (modern instanceof org.kylebeep.legacyconnector.core.LegacyFakePlayers.Own own && own.view instanceof Entity mods) return mods;
+        return knownView(modern);
     }
 
     private static Entity create(net.minecraft.world.entity.Entity modern) {
@@ -261,7 +263,8 @@ public final class EntityBridge {
     public static void bind(Entity legacy, net.minecraft.world.entity.Entity modern) {
         legacy.mcc$entity = modern;
         noteClass(modern, legacy);
-        if (MAKING.bind(modern, legacy)) remember(modern, legacy);
+        if (modern instanceof org.kylebeep.legacyconnector.core.LegacyFakePlayers.Own own) own.view = legacy;
+        else if (MAKING.bind(modern, legacy)) remember(modern, legacy);
     }
 
     /** Mirrors a VIEWS entry into the entity's own field (perf.entityViewCache). */
@@ -295,6 +298,7 @@ public final class EntityBridge {
         noteClass(entity.mcc$entity, entity);
         if (MAKING.bind(entity.mcc$entity, entity)) remember(entity.mcc$entity, entity);
         org.kylebeep.legacyconnector.core.EntityKinds.spawning(entity.mcc$entity);
+        org.kylebeep.legacyconnector.core.LevelMoves.arrive(level, entity.mcc$entity);
         // 1.7.10 added a dead entity and dropped it on the next tick; the modern level refuses it (and logs every attempt).
         if (entity.mcc$entity.isRemoved()) return false;
         if (level instanceof net.minecraft.server.level.ServerLevel sl && sl.getEntity(entity.mcc$entity.getUUID()) == entity.mcc$entity) return true;

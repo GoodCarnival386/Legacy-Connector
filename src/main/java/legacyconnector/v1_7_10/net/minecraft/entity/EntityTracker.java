@@ -75,17 +75,21 @@ public class EntityTracker {
     /** The players the modern server currently sends this entity to (not the entity itself). */
     public static Set<EntityPlayerMP> mcc$trackingPlayers(Entity entity) {
         Set<EntityPlayerMP> out = new LinkedHashSet<>();
-        if (entity == null || entity.mcc$entity == null || !(entity.mcc$entity.level() instanceof ServerLevel level)) return out;
-        // while this thread generates a chunk nobody sees an entity made there yet, and the level's player lists are the server thread's
-        World world = Entity.mcc$get$worldObj(entity);
-        if (world != null && world.mcc$levelObject() != null && world.mcc$liveLevel() == null) return out;
-        // what ChunkMap.getPlayersWatching answers, which NeoForge has only in later 21.1 builds
-        var tracked = level.getChunkSource().chunkMap.entityMap.get(entity.mcc$entity.getId());
-        if (tracked == null) return out;
-        for (net.minecraft.server.network.ServerPlayerConnection watcher : new java.util.ArrayList<>(tracked.seenBy)) {
+        for (net.minecraft.server.network.ServerPlayerConnection watcher : new java.util.ArrayList<>(mcc$watching(entity))) {
             if (EntityBridge.wrap(watcher.getPlayer()) instanceof EntityPlayerMP mp) out.add(mp);
         }
         return out;
+    }
+
+    /** The connections the modern tracker sends the entity to: its own set, or an empty one when it does not track the entity (here). */
+    static Set<net.minecraft.server.network.ServerPlayerConnection> mcc$watching(Entity entity) {
+        if (entity == null || entity.mcc$entity == null || !(entity.mcc$entity.level() instanceof ServerLevel level)) return new LinkedHashSet<>();
+        // while this thread generates a chunk nobody sees an entity made there yet, and the level's player lists are the server thread's
+        World world = Entity.mcc$get$worldObj(entity);
+        if (world != null && world.mcc$levelObject() != null && world.mcc$liveLevel() == null) return new LinkedHashSet<>();
+        // what ChunkMap.getPlayersWatching answers, which NeoForge has only in later 21.1 builds
+        var tracked = level.getChunkSource().chunkMap.entityMap.get(entity.mcc$entity.getId());
+        return tracked == null ? new LinkedHashSet<>() : tracked.seenBy;
     }
 
     /** Sends a legacy packet to one player (custom channels, tile entity updates and vanilla packets the shim knows). */

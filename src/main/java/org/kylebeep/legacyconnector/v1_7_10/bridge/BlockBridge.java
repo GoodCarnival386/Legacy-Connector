@@ -818,6 +818,18 @@ public final class BlockBridge {
         }
     }
 
+    /** The items the layer made for blocks that had none in the old game. */
+    private static final java.util.Set<legacyconnector.v1_7_10.net.minecraft.item.Item> MADE_UP =
+            java.util.Collections.synchronizedSet(java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>()));
+
+    /**
+     * Whether the old game had no such item: its block was constructed by a mod of 1.6.4 or older and never registered (a planted crop, a multiblock part).
+     * Creative tabs and item viewers went through {@code Item.itemsList}, so nothing could list it.
+     */
+    public static boolean hadNoItem(legacyconnector.v1_7_10.net.minecraft.item.Item item) {
+        return MADE_UP.contains(item);
+    }
+
     private static boolean registerImplicitOne(Block block, int id) {
         org.kylebeep.legacyconnector.core.LegacyModRecord owner = implicitOwner(block);
         if (owner == null) return false;
@@ -829,12 +841,15 @@ public final class BlockBridge {
             for (int n = 2; BY_NAME.containsKey(owner.contentId + ":" + name); n++) name = name.replaceAll("_v\\d+$", "") + "_v" + n;
             legacyconnector.v1_7_10.net.minecraft.item.Item item = legacyconnector.v1_6_4.net.minecraft.util.Ids.item(id);
             boolean hasItemBlock = item instanceof ItemBlock ib0 && ib0.mcc$block() == block;
-            // 1.6.4 had an item for every block id: a block whose mod put none in Item.itemsList gets a plain ItemBlock, as if registered
+            // Up to 1.6.4 only registering a block gave it an item (the game's own Block.<clinit> filled Item.itemsList for vanilla blocks alone). A block the
+            // mod only constructed gets a plain ItemBlock all the same: commands, drops and pick block of today need one. No list shows it (MADE_UP).
+            boolean itemless = item == null;
             register(block, hasItemBlock ? null : ItemBlock.class, name, owner.legacyId, new Object[0]);
             if (hasItemBlock && block.mcc$modern != null) {
                 ItemBridge.registerBlockItem((ItemBlock) item, block, BuiltInRegistries.BLOCK.getKey((net.minecraft.world.level.block.Block) block.mcc$modern), NAMES.get(block));
             } else if (!hasItemBlock) {
-                ItemBridge.fromBlock(block);
+                legacyconnector.v1_7_10.net.minecraft.item.Item made = ItemBridge.fromBlock(block);
+                if (itemless && made != null) MADE_UP.add(made);
             }
             return true;
         } catch (RuntimeException | LinkageError e) {
@@ -1688,7 +1703,7 @@ public final class BlockBridge {
     public static BlockState withMeta(BlockState current, int meta) {
         if (current.getBlock() instanceof LegacyBlockAdapter a) return a.stateForMeta(meta);
         // a write keeps the block that is there: the read-as pairing only changes what legacy code reads
-        return toModern(rawLegacyBlock(current), meta);
+        return org.kylebeep.legacyconnector.core.flatten.ToldByTile.stays(current, toModern(rawLegacyBlock(current), meta));
     }
 
     public static net.minecraft.world.level.block.Block modernBlock(Block block) {

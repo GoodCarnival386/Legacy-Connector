@@ -222,7 +222,10 @@ public class GuiScreen extends Gui implements GuiYesNoCallback {
     public void drawWorldBackground(int tint) {
         var gui = RenderContext.gui();
         if (gui == null) return;
-        if (net.minecraft.client.Minecraft.getInstance().level != null) gui.fillGradient(0, 0, width, height, -1072689136, -804253680);
+        if (net.minecraft.client.Minecraft.getInstance().level != null) {
+            // drawGradientRect at the depth drawTexturedModalRect draws a panel at, whatever the screen's zLevel is
+            mcc$gradient(gui, 0, 0, 0, width, height, -1072689136, -804253680);
+        }
         else drawBackground(tint);
         // drawn now, its depth (z=0) kept as 1.7.10 kept it: screens draw behind it with GL_GEQUAL to mark the area they clip to
         // (the Thaumonomicon's research map at z=-200; see RenderContext.mcc$beginScreenDepth)
@@ -274,6 +277,7 @@ public class GuiScreen extends Gui implements GuiYesNoCallback {
         mcc$eventY = y;
         legacyconnector.v1_7_10.org.lwjgl.input.Mouse.mcc$setEvent(button, pressed);
         legacyconnector.v1_7_10.org.lwjgl.input.Mouse.mcc$setEventWheel(wheel, true);
+        legacyconnector.v1_7_10.org.lwjgl.input.Mouse.mcc$beginMotion();
         try {
             handleMouseInput();
         } finally {
@@ -283,6 +287,7 @@ public class GuiScreen extends Gui implements GuiYesNoCallback {
             mcc$eventY = oy;
             legacyconnector.v1_7_10.org.lwjgl.input.Mouse.mcc$setEvent(-1, false);
             legacyconnector.v1_7_10.org.lwjgl.input.Mouse.mcc$setEventWheel(0, false);
+            legacyconnector.v1_7_10.org.lwjgl.input.Mouse.mcc$endMotion();
         }
     }
 
@@ -294,12 +299,8 @@ public class GuiScreen extends Gui implements GuiYesNoCallback {
         mcc$dispatchMouse(x, y, button, false, 0);
     }
 
-    /** A movement with no button held: 1.7.10 to 1.12 sent it through handleMouseInput too (CoFH GUIs take their tooltip position from it). */
+    /** A movement, with a button held or without: 1.7.10 to 1.12 sent it through handleMouseInput too (CoFH GUIs take their tooltip position from it). */
     public void mcc$mouseMoved(int x, int y) {
-        mcc$dispatchMouse(x, y, -1, false, 0);
-    }
-
-    public void mcc$mouseDragged(int x, int y, int button) {
         mcc$dispatchMouse(x, y, -1, false, 0);
     }
 

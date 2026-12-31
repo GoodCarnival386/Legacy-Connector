@@ -75,3 +75,6 @@ codechicken/nei/recipe/IRecipeHandler	getOtherStacks	(I)Ljava/util/ArrayList;	ge
 codechicken/nei/recipe/TemplateRecipeHandler$CachedRecipe	getIngredients	()Ljava/util/ArrayList;	getIngredients	()Ljava/util/List;
 codechicken/nei/recipe/TemplateRecipeHandler$CachedRecipe	getOtherStacks	()Ljava/util/ArrayList;	getOtherStacks	()Ljava/util/List;
 codechicken/nei/recipe/TemplateRecipeHandler$CachedRecipe	getCycledIngredients	(ILjava/util/ArrayList;)Ljava/util/ArrayList;	getCycledIngredients	(ILjava/util/List;)Ljava/util/List;
+# --- 1.3 to 1.6: dropPlayerItemWithRandomChoice was the bare drop, without Forge's toss event and scattered when asked (what a mod drops on a player's death must not be
+# cancelled as a toss). 1.7.10 gave that name to the toss with the event and kept the bare drop as func_146097_a; dropPlayerItem, the toss, has its line in member-manual.tsv
+net/minecraft/entity/player/EntityPlayer	dropPlayerItemWithRandomChoice	(Lnet/minecraft/item/ItemStack;Z)Lnet/minecraft/entity/item/EntityItem;	func_146097_a	(Lnet/minecraft/item/ItemStack;ZZ)Lnet/minecraft/entity/item/EntityItem;

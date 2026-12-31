@@ -8,12 +8,12 @@ import legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound;
  * no block entity, so for a vanilla pot this is a view: the plant is read from the potted block, and {@link #func_145964_a}
  * swaps the pot block for the one holding the new plant.
  */
-public class TileEntityFlowerPot extends TileEntity {
+public class TileEntityFlowerPot extends TileEntity implements org.kylebeep.legacyconnector.core.flatten.ToldByTile.OfBlock {
     private Item flowerPotItem;
     private int flowerPotData;
     /** The modern flower pot this views; null for a standalone tile entity. */
-    private final net.minecraft.world.level.Level mcc$level;
-    private final net.minecraft.core.BlockPos mcc$pos;
+    private net.minecraft.world.level.LevelAccessor mcc$level;
+    private net.minecraft.core.BlockPos mcc$pos;
 
     public TileEntityFlowerPot() {
         this.mcc$level = null;
@@ -27,16 +27,22 @@ public class TileEntityFlowerPot extends TileEntity {
     }
 
     /** View of the vanilla flower pot at a position. */
-    public TileEntityFlowerPot(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos) {
+    public TileEntityFlowerPot(net.minecraft.world.level.LevelAccessor level, net.minecraft.core.BlockPos pos) {
         this.mcc$level = level;
         this.mcc$pos = pos.immutable();
-        if (level.getBlockState(pos).getBlock() instanceof net.minecraft.world.level.block.FlowerPotBlock pot
-                && pot.getPotted() != net.minecraft.world.level.block.Blocks.AIR) {
-            var plant = pot.getPotted().defaultBlockState();
-            var block = org.kylebeep.legacyconnector.v1_7_10.bridge.BlockBridge.legacyBlock(plant);
-            this.flowerPotItem = block == null ? null : Item.getItemFromBlock(block);
-            this.flowerPotData = org.kylebeep.legacyconnector.v1_7_10.bridge.BlockBridge.legacyMeta(plant);
-        }
+        this.mcc$said = mcc$pos.asLong();
+        xCoord = pos.getX();
+        yCoord = pos.getY();
+        zCoord = pos.getZ();
+        mcc$from(level.getBlockState(pos));
+    }
+
+    /** A mod set this tile entity on that pot: its plant stands there from here on, and another one it is given as well. */
+    public void mcc$show(net.minecraft.world.level.LevelAccessor level, net.minecraft.core.BlockPos pos) {
+        mcc$level = level;
+        mcc$pos = pos.immutable();
+        mcc$said = net.minecraft.core.BlockPos.asLong(xCoord, yCoord, zCoord); // the old generators' shifted passes have another height
+        mcc$plant();
     }
 
     @Override
@@ -48,32 +54,58 @@ public class TileEntityFlowerPot extends TileEntity {
 
     @Override
     public void readFromNBT(NBTTagCompound tag) {
+        mcc$shows();
         super.readFromNBT(tag);
+        mcc$said = net.minecraft.core.BlockPos.asLong(xCoord, yCoord, zCoord);
         this.flowerPotItem = Item.getItemById(tag.getInteger("Item"));
         this.flowerPotData = tag.getInteger("Data");
+        if (mcc$level != null) mcc$plant();
     }
 
     /** Puts a plant (item and metadata; null for none) into the pot. */
     public void func_145964_a(Item item, int data) {
         this.flowerPotItem = item;
         this.flowerPotData = data;
-        if (mcc$level != null) mcc$plant(item, data);
+        if (mcc$level != null) mcc$plant();
+    }
+
+    @Override
+    public void mcc$from(net.minecraft.world.level.block.state.BlockState state) {
+        if (!(state.getBlock() instanceof net.minecraft.world.level.block.FlowerPotBlock pot)) return; // a mod's own pot says it itself
+        flowerPotItem = null;
+        flowerPotData = 0;
+        if (pot.getPotted() == net.minecraft.world.level.block.Blocks.AIR) return;
+        var plant = pot.getPotted().defaultBlockState();
+        var block = org.kylebeep.legacyconnector.v1_7_10.bridge.BlockBridge.legacyBlock(plant);
+        flowerPotItem = block == null ? null : Item.getItemFromBlock(block);
+        flowerPotData = org.kylebeep.legacyconnector.v1_7_10.bridge.BlockBridge.legacyMeta(plant);
+    }
+
+    @Override
+    public net.minecraft.world.level.block.state.BlockState mcc$told(net.minecraft.world.level.block.state.BlockState now) {
+        var legacyBlock = flowerPotItem == null ? null : legacyconnector.v1_7_10.net.minecraft.block.Block.getBlockFromItem(flowerPotItem);
+        var plant = legacyBlock == null ? null : org.kylebeep.legacyconnector.v1_7_10.bridge.BlockBridge.toModern(legacyBlock, flowerPotData);
+        return org.kylebeep.legacyconnector.core.flatten.ToldByTile.pot(now, plant == null ? null : plant.getBlock());
+    }
+
+    /** Where the data says it stands that a mod read into this. That is no move: a schematic's tile has the coordinates of the place it was saved at. */
+    private long mcc$said;
+
+    /** Whether this shows its pot. A mod that gives it another place takes it along with its plant: the old pot is no longer its own. */
+    private boolean mcc$shows() {
+        if (mcc$level == null) return false;
+        long at = net.minecraft.core.BlockPos.asLong(xCoord, yCoord, zCoord);
+        if (at == mcc$pos.asLong() || at == mcc$said) return true;
+        mcc$level = null;
+        return false;
     }
 
     /** Replaces the modern pot by the pot holding the plant's block (the empty pot when the plant cannot be potted). */
-    private void mcc$plant(Item item, int data) {
+    private void mcc$plant() {
+        if (!mcc$shows()) return;
         if (!(mcc$level.getBlockState(mcc$pos).getBlock() instanceof net.minecraft.world.level.block.FlowerPotBlock current)) return;
-        net.minecraft.world.level.block.FlowerPotBlock empty = current.getEmptyPot();
-        net.minecraft.world.level.block.Block target = empty;
-        var legacyBlock = item == null ? null : legacyconnector.v1_7_10.net.minecraft.block.Block.getBlockFromItem(item);
-        if (legacyBlock != null) {
-            var plant = org.kylebeep.legacyconnector.v1_7_10.bridge.BlockBridge.toModern(legacyBlock, data);
-            if (plant != null) {
-                var full = empty.getFullPotsView().get(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(plant.getBlock()));
-                if (full != null && full.get() != net.minecraft.world.level.block.Blocks.AIR) target = full.get();
-            }
-        }
-        if (target != current) mcc$level.setBlock(mcc$pos, target.defaultBlockState(), 3);
+        var then = mcc$told(current.defaultBlockState());
+        if (then.getBlock() != current) mcc$level.setBlock(mcc$pos, then, 3);
     }
 
     public Item getFlowerPotItem() {

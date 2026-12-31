@@ -30,6 +30,10 @@ public abstract class RendererLivingEntity extends Render {
         this.renderPassModel = model;
     }
 
+    public ModelBase mcc$renderPassModel() {
+        return renderPassModel;
+    }
+
     @Override
     public void doRender(Entity entity, double x, double y, double z, float yaw, float partialTicks) {
         doRender((EntityLivingBase) entity, x, y, z, yaw, partialTicks);

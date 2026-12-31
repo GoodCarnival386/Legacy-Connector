@@ -55,7 +55,7 @@ public class EntityRenderer implements legacyconnector.v1_12_2.net.minecraft.cli
 
     /** 1.12.2 set it from the render distance at the start of every world pass, so on the game's renderer it is always that. */
     public static float mcc$get$farPlaneDistance(EntityRenderer r) {
-        return r == instance ? net.minecraft.client.Minecraft.getInstance().options.getEffectiveRenderDistance() * 16 : r.mcc$farPlaneDistance;
+        return r == instance ? net.minecraft.client.Minecraft.getInstance().options.renderDistance().get() * 16 : r.mcc$farPlaneDistance;
     }
 
     /** Without effect on the game's own renderer. */
@@ -300,13 +300,7 @@ public class EntityRenderer implements legacyconnector.v1_12_2.net.minecraft.cli
         org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.mcc$setupOverlay();
     }
 
-    /** The fog colour {@link #setupFogColor} turned black, put back by {@code setupFogColor(false)}. */
-    private float[] mcc$fogBeforeBlack;
-
-    /**
-     * Fog colour for a mod's sky or overlay drawing: black (stars and far objects drawn without fog tint), or back to the level's fog colour
-     * of this frame (1.12.2 kept it in fogColorRed/Green/Blue; here it is the colour the modern fog renderer set before it was made black).
-     */
+    /** Fog colour for a mod's sky or overlay drawing: black (stars and far objects drawn without fog tint), or the level's fog colour of this frame. */
     public void setupFogColor(boolean black) {
         float[] view = org.kylebeep.legacyconnector.v1_7_10.client.LegacyFog.viewColor();
         if (view != null) { // the colour of a view of the mod's own: legacy GL state, the frame's fog keeps its colour
@@ -314,13 +308,13 @@ public class EntityRenderer implements legacyconnector.v1_12_2.net.minecraft.cli
             if (black) return;
         }
         if (black) {
-            float[] current = com.mojang.blaze3d.systems.RenderSystem.getShaderFogColor();
-            if (mcc$fogBeforeBlack == null && current != null && current.length >= 4) mcc$fogBeforeBlack = current.clone();
             com.mojang.blaze3d.systems.RenderSystem.setShaderFogColor(0.0F, 0.0F, 0.0F, 1.0F);
-        } else if (mcc$fogBeforeBlack != null) {
-            float[] c = mcc$fogBeforeBlack;
-            mcc$fogBeforeBlack = null;
-            com.mojang.blaze3d.systems.RenderSystem.setShaderFogColor(c[0], c[1], c[2], c[3]);
+        } else {
+            net.minecraft.client.renderer.FogRenderer.levelFogColor();
+        }
+        // 1.12.2 always wrote GL_FOG_COLOR here: a fog colour the mod set itself ends as well
+        if (!black && view == null && com.mojang.blaze3d.systems.RenderSystem.getShaderFogColor() != null) {
+            GlStateManager.glFog(2918, java.nio.FloatBuffer.wrap(com.mojang.blaze3d.systems.RenderSystem.getShaderFogColor().clone()));
         }
     }
 
@@ -449,23 +443,20 @@ public class EntityRenderer implements legacyconnector.v1_12_2.net.minecraft.cli
         return Minecraft.mcc$get$pointedEntity(r.mc);
     }
 
-    private static float fogChannel(int i) {
-        float[] view = org.kylebeep.legacyconnector.v1_7_10.client.LegacyFog.viewColor();
-        if (view != null) return view[i];
-        float[] c = com.mojang.blaze3d.systems.RenderSystem.getShaderFogColor();
-        return c == null || c.length <= i ? 0.0F : c[i];
-    }
-
+    /** The colour of the view a mod draws of its own; the frame's otherwise. */
     public static float mcc$get$fogColorRed(EntityRenderer r) {
-        return fogChannel(0);
+        float[] view = org.kylebeep.legacyconnector.v1_7_10.client.LegacyFog.viewColor();
+        return view != null ? view[0] : net.minecraft.client.renderer.FogRenderer.fogRed;
     }
 
     public static float mcc$get$fogColorGreen(EntityRenderer r) {
-        return fogChannel(1);
+        float[] view = org.kylebeep.legacyconnector.v1_7_10.client.LegacyFog.viewColor();
+        return view != null ? view[1] : net.minecraft.client.renderer.FogRenderer.fogGreen;
     }
 
     public static float mcc$get$fogColorBlue(EntityRenderer r) {
-        return fogChannel(2);
+        float[] view = org.kylebeep.legacyconnector.v1_7_10.client.LegacyFog.viewColor();
+        return view != null ? view[2] : net.minecraft.client.renderer.FogRenderer.fogBlue;
     }
 
     // ------------------------------------------------------------------ the parts of a world pass, for mods that draw a view of their own
@@ -507,6 +498,12 @@ public class EntityRenderer implements legacyconnector.v1_12_2.net.minecraft.cli
         GlStateManager.disableFog();
         GlStateManager.popMatrix();
         mcc$perspective(partialTicks, legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper.SQRT_2);
+    }
+
+    /** The form of 1.8.9 to 1.10.2: the clouds from where the render view entity is. */
+    private void renderCloudsCheck(RenderGlobal renderGlobalIn, float partialTicks, int pass) {
+        double[] at = RenderGlobal.mcc$viewPosition(partialTicks);
+        if (at != null) renderCloudsCheck(renderGlobalIn, partialTicks, pass, at[0], at[1], at[2]);
     }
 
     private void mcc$perspective(float partialTicks, float far) {

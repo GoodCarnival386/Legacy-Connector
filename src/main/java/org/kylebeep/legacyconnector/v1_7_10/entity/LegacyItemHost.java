@@ -252,7 +252,7 @@ public class LegacyItemHost extends net.minecraft.world.entity.item.ItemEntity i
 
     @Override
     public void mcc$superPush(net.minecraft.world.entity.Entity other) {
-        super.push(other);
+        org.kylebeep.legacyconnector.core.LegacyMobRules.collide(this, other, legacy == null ? 0.0F : legacy.entityCollisionReduction, false);
     }
 
     @Override

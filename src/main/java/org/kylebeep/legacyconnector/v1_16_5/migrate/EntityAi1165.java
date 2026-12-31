@@ -64,6 +64,7 @@ import net.minecraft.world.level.block.entity.TheEndGatewayBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.Vec3;
+import org.kylebeep.legacyconnector.v1_20_1.migrate.AskedOverrides1201;
 
 /**
  * Forward stage A1, round 10 (entity-ai): 1.16 entity, mob and player members that later versions renamed, reshaped or dropped, for the calls
@@ -172,7 +173,9 @@ public final class EntityAi1165 {
 
     /** {@code effect.applyEffect(entity)}: one tick of the effect's work, while it lasts. */
     public static void applyEffect(MobEffectInstance effect, LivingEntity entity) {
-        if (effect.getDuration() > 0) effect.getEffect().value().applyEffectTick(entity, effect.getAmplifier());
+        var own = AskedOverrides1201.own(effect, AskedOverrides1201.ApplyEffect.class, "applyEffect(Lnet/minecraft/world/entity/LivingEntity;)V");
+        if (own != null) own.applyEffect(entity);
+        else if (effect.isInfiniteDuration() || effect.getDuration() > 0) effect.getEffect().value().applyEffectTick(entity, effect.getAmplifier());
     }
 
     /** {@code EnchantmentHelper.getMobLooting(entity)}: the looting level of what the entity holds (1.21 reads it from the registry). */
@@ -588,7 +591,7 @@ public final class EntityAi1165 {
     public static java.util.stream.Stream<net.minecraft.world.phys.shapes.VoxelShape> entityCollisions(net.minecraft.world.level.LevelAccessor level,
             Entity entity, net.minecraft.world.phys.AABB box, java.util.function.Predicate<Entity> filter) {
         if (box.getSize() < 1.0E-7) return java.util.stream.Stream.empty();
-        return level.getEntities(entity, box.inflate(1.0E-7), e -> (filter == null || filter.test(e)) && (entity == null || entity.canCollideWith(e)))
+        return level.getEntities(entity, box.inflate(1.0E-7), Level1165.solidFor(entity, filter))
                 .stream().map(e -> net.minecraft.world.phys.shapes.Shapes.create(e.getBoundingBox()));
     }
 

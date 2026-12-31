@@ -250,21 +250,13 @@ public final class ItemCallbacks {
 
     /**
      * 1.7.10 called {@code onUpdate} only for the main inventory (InventoryPlayer.decrementAnimations), with the real slot index; worn
-     * armor got {@code onArmorTick} instead. 1.21 ticks every compartment with an index within it and {@code selected == index}, so a
-     * worn helmet would arrive as "slot 0, held" and the offhand as slot 0: armor is skipped, the offhand is slot 40 (where the legacy
-     * inventory view keeps it) and never the held item.
+     * armor got {@code onArmorTick} instead. 1.21.1 ticks every compartment and counts on through them (armor 36 to 39, offhand 40): those are
+     * skipped. An offhand is unknown to these mods, and slot 40 lies behind the end of {@code mainInventory}, which they index with the number.
      */
     static void inventoryTick(Item legacy, net.minecraft.world.item.ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
         if (entity instanceof net.minecraft.world.entity.player.Player player) {
             var inv = player.getInventory();
-            if (slot < 0 || slot >= inv.items.size() || inv.items.get(slot) != stack) {
-                if (org.kylebeep.legacyconnector.core.InventorySlots.offhand(inv, stack, slot)) {
-                    if (slot < 40) slot = 40 + slot;
-                    selected = false;
-                } else {
-                    return; // worn armor (onArmorTick) or a stack no longer in its slot
-                }
-            }
+            if (slot < 0 || slot >= inv.items.size() || inv.items.get(slot) != stack) return; // worn, in the offhand, or no longer in its slot
         }
         ItemStack view = ItemStack.mcc$wrap(stack);
         if (view == null) return;
@@ -348,6 +340,21 @@ public final class ItemCallbacks {
         }
         return (float) sum;
     }
+
+    /**
+     * The item classes with an onBlockDestroyed that does something: a mod's own, or that of the old tools, swords and shears. The client calls those too:
+     * the tool wears there, and its player hears and sees it break (the server plays that for the others alone).
+     */
+    static final ClassValue<Boolean> OWN_DESTROYED = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            for (Class<?> c = type; c != null && c != Item.class; c = c.getSuperclass()) {
+                if (org.kylebeep.legacyconnector.util.OwnMethods.declares(c, "onBlockDestroyed", ItemStack.class, World.class,
+                        legacyconnector.v1_7_10.net.minecraft.block.Block.class, int.class, int.class, int.class, EntityLivingBase.class)) return true;
+            }
+            return false;
+        }
+    };
 
     static boolean mineBlock(Item legacy, net.minecraft.world.item.ItemStack stack, Level level, BlockState state, BlockPos pos, LivingEntity miner) {
         return legacy.onBlockDestroyed(ItemStack.mcc$wrap(stack), World.mcc$wrap(level), BlockBridge.legacyBlock(state), pos.getX(), pos.getY(), pos.getZ(),

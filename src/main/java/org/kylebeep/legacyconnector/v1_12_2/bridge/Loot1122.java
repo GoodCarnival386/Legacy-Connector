@@ -147,6 +147,8 @@ public final class Loot1122 {
         String name = legacy.getName();
         if (legacy.mcc$sourcePool() != null && LootPoolProvenance1122.isAlias(legacy.mcc$sourcePool(), name))
             name = legacy.mcc$sourcePool().getName();
+        else if (legacy.mcc$sourcePool() != null && "pool0".equals(legacy.mcc$sourcePool().getName()) && "main".equals(name))
+            name = "pool0"; // the name the old mod saw is no new name for the game's pool
         if (named && name != null) b.name(name);
         for (LootEntry e : legacy.mcc$entries()) {
             if (e instanceof OpaqueNativeLootEntry nativeEntry) b.add(new ExactEntryBuilder(nativeEntry.mcc$nativeEntry()));

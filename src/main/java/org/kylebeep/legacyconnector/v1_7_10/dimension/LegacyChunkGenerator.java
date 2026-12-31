@@ -535,6 +535,7 @@ public class LegacyChunkGenerator extends ChunkGenerator
         });
         gameBus.addListener((net.neoforged.neoforge.event.tick.LevelTickEvent.Post e) -> {
             if (!(e.getLevel() instanceof net.minecraft.server.level.ServerLevel level)) return;
+            if (level.getChunkSource().getGenerator() instanceof LegacyChunkGenerator ticked) ticked.unloadQueued(Util.backgroundExecutor());
             java.util.Queue<Long> queue;
             synchronized (RECREATE) {
                 queue = RECREATE.get(level);
@@ -542,6 +543,48 @@ public class LegacyChunkGenerator extends ChunkGenerator
             if (queue == null || queue.isEmpty() || !(level.getChunkSource().getGenerator() instanceof LegacyChunkGenerator generator)) return;
             generator.drainRecreate(level, queue);
         });
+    }
+
+    /** The provider classes whose own {@code unloadQueuedChunks} does something: nearly every mod's only returns false. */
+    private static final ClassValue<Boolean> UNLOADS = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            for (Class<?> c = type; c != null && !c.getName().startsWith("legacyconnector."); c = c.getSuperclass()) {
+                if (org.kylebeep.legacyconnector.util.OwnMethods.declares(c, "unloadQueuedChunks")) {
+                    return !org.kylebeep.legacyconnector.util.OwnMethods.onlyReturns(c, "unloadQueuedChunks", "()Z");
+                }
+            }
+            return false;
+        }
+    };
+    private final java.util.concurrent.atomic.AtomicBoolean unloading = new java.util.concurrent.atomic.AtomicBoolean();
+    private int unloadFailures;
+
+    /**
+     * 1.7.10's {@code ChunkProviderServer.unloadQueuedChunks}, called at every tick of the world, ended with the generator's own: a mod drops what it
+     * remembers of chunks there. The generator's threads use the same provider under its monitors, so it runs under them too, and not on the server thread,
+     * which must not wait for a chunk in the making. While one call waits the next ticks add none.
+     */
+    void unloadQueued(java.util.concurrent.Executor executor) {
+        IChunkProvider provider = legacy; // not made for this: a world nobody has generated in has nothing to drop
+        if (provider == null || !UNLOADS.get(provider.getClass()) || !unloading.compareAndSet(false, true)) return;
+        try {
+            executor.execute(() -> {
+                try {
+                    synchronized (LegacyGeneration.monitor(provider)) {
+                        synchronized (provider) {
+                            provider.unloadQueuedChunks();
+                        }
+                    }
+                } catch (RuntimeException | LinkageError e) {
+                    if (unloadFailures++ < 3) LOG.error("unloadQueuedChunks of the generator of dimension {} failed", LegacyDimensions.label(dimension), e);
+                } finally {
+                    unloading.set(false);
+                }
+            });
+        } catch (java.util.concurrent.RejectedExecutionException e) {
+            unloading.set(false); // the server is stopping
+        }
     }
 
     /** Whether a provider lays its structures out again for a chunk read from disk: a mod's own, and the old overworld, Nether and superflat generators (and what extends them). */

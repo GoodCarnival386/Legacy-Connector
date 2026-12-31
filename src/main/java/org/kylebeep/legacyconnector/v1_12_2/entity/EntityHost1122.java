@@ -192,7 +192,7 @@ public class EntityHost1122 extends net.minecraft.world.entity.Entity implements
 
     @Override
     public void mcc$superPush(net.minecraft.world.entity.Entity other) {
-        super.push(other);
+        org.kylebeep.legacyconnector.core.LegacyMobRules.collide(this, other, legacy == null ? 0.0F : legacy.entityCollisionReduction, true);
     }
 
     @Override
@@ -440,9 +440,10 @@ public class EntityHost1122 extends net.minecraft.world.entity.Entity implements
     protected void readAdditionalSaveData(CompoundTag tag) {
         if (legacy == null) return;
         unread.read(tag, saved -> {
-            legacy.mcc$loadExtended(new NBTTagCompound(saved));
-            legacy.mcc$readEntityFromNBT(new NBTTagCompound(saved));
-            legacy.mcc$readCaps(new NBTTagCompound(saved));
+            CompoundTag data = org.kylebeep.legacyconnector.v1_12_2.bridge.DataFix1122.entity(saved, legacy);
+            legacy.mcc$loadExtended(new NBTTagCompound(data));
+            legacy.mcc$readEntityFromNBT(new NBTTagCompound(data));
+            legacy.mcc$readCaps(new NBTTagCompound(data));
         }, e -> Hosts1122.nbtFailure(this, "reading", e));
     }
 
@@ -455,6 +456,7 @@ public class EntityHost1122 extends net.minecraft.world.entity.Entity implements
             legacy.mcc$writeEntityToNBT(new NBTTagCompound(tag));
             legacy.mcc$writeCaps(new NBTTagCompound(tag));
         }, legacy, net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(getType()), blockPosition().toShortString());
+        org.kylebeep.legacyconnector.v1_12_2.bridge.DataFix1122.stamp(tag, legacy);
     }
 
     @Override

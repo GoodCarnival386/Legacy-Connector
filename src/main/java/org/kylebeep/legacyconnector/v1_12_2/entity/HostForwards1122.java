@@ -432,7 +432,7 @@ public final class HostForwards1122 {
 
     /** {@code handleWaterMovement}: whether the entity is in water after it; the splash runs when the game's own method finds the entity falling in. */
     public static Boolean inWater(Entity legacy, Runnable splash) {
-        return declares(legacy, "handleWaterMovement") ? (Boolean) guarded(legacy, "handleWaterMovement", () -> legacy.mcc$handleWater(splash)) : null;
+        return answers(legacy, "handleWaterMovement") ? (Boolean) guarded(legacy, "handleWaterMovement", () -> legacy.mcc$handleWater(splash)) : null;
     }
 
     /** {@code getMaxFallHeight}: how deep a drop the mob's paths take. */

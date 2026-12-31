@@ -79,10 +79,13 @@ public final class HostedBeds {
         }
     }
 
-    /** Whether waking up makes the bed the spawn point; the game's own calls did that when they did not wake at once. */
-    public static boolean setsSpawn(boolean immediately) {
+    /**
+     * Whether waking up makes the bed the spawn point. The game's own calls on the server said so when they did not wake at once; the client, which
+     * wakes a player when the server tells it, never did.
+     */
+    public static boolean setsSpawn(boolean client, boolean immediately) {
         Boolean asked = SETS_SPAWN.get();
-        return asked != null ? asked : !immediately;
+        return asked != null ? asked : !client && !immediately;
     }
 
     static boolean isTime(ServerPlayer player, BlockPos pos, BlockState bed, boolean day) {
@@ -153,7 +156,7 @@ public final class HostedBeds {
 
     /** Getting up by oneself or in the morning made the bed the spawn point; being hurt or losing the bed did not. A mod that wakes somebody says so itself. */
     private static void wakesUp(PlayerWakeUpEvent e) {
-        if (!setsSpawn(e.wakeImmediately()) || !(e.getEntity() instanceof ServerPlayer player)) return;
+        if (!(e.getEntity() instanceof ServerPlayer player) || !setsSpawn(false, e.wakeImmediately())) return;
         var pos = player.getSleepingPos().orElse(null);
         if (pos == null || !player.level().hasChunkAt(pos) || !isBed(player.level(), pos, player.level().getBlockState(pos), player)) return;
         player.setRespawnPosition(player.level().dimension(), pos, player.getYRot(), false, true);

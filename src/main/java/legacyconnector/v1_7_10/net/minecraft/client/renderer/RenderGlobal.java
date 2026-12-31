@@ -183,34 +183,33 @@ public class RenderGlobal implements legacyconnector.v1_7_10.net.minecraft.world
      * (DragonAPI's rerenderAllChunksLazily marks 512 blocks around the player, about 65,000 sections, on every ChromatiCraft progression
      * packet) touched only those. The modern view area wraps coordinates outside it onto the same sections, so the whole range froze the
      * client for seconds while dirtying the same sections again and again; the cut range rebuilds exactly the sections that change.
-     * The range is taken as given: 1.7.10's callers widened a changed block by one themselves.
+     * The range is taken as given: 1.7.10's callers widened a changed block by one themselves. A coremod's hook gets it uncut ({@code DirtySections.legacy}).
      */
     private static void mcc$setDirty(int x1, int y1, int z1, int x2, int y2, int z2) {
         var mc = net.minecraft.client.Minecraft.getInstance();
+        if (!mc.isSameThread()) {
+            mc.execute(() -> mcc$setDirty(x1, y1, z1, x2, y2, z2));
+            return;
+        }
         var renderer = mc.levelRenderer;
         if (renderer == null) return;
         var level = mc.level;
-        int[] asked = {x1, y1, z1, x2, y2, z2};
+        int[] view = null;
         if (level != null) {
             var cam = mc.gameRenderer.getMainCamera().getBlockPosition();
             int reach = (mc.options.getEffectiveRenderDistance() + 1) * 16;
-            x1 = Math.max(x1, cam.getX() - reach);
-            x2 = Math.min(x2, cam.getX() + reach);
-            z1 = Math.max(z1, cam.getZ() - reach);
-            z2 = Math.min(z2, cam.getZ() + reach);
-            y1 = Math.max(y1, level.getMinBuildHeight());
-            y2 = Math.min(y2, level.getMaxBuildHeight() - 1);
-            if (x1 > x2 || y1 > y2 || z1 > z2) return;
+            view = new int[] {cam.getX() - reach, level.getMinBuildHeight(), cam.getZ() - reach,
+                    cam.getX() + reach, level.getMaxBuildHeight() - 1, cam.getZ() + reach};
         }
-        if (!mc.isSameThread() || org.kylebeep.legacyconnector.core.client.DirtySections.wide(x1, y1, z1, x2, y2, z2)) {
-            org.kylebeep.legacyconnector.core.client.DirtySections.mark(renderer, x1, y1, z1, x2, y2, z2);
-            return;
-        }
-        // section by section, as 1.7.10 did: the modern setBlocksDirty widens the range once more and marks a section for every single block of it
-        // (a column of a world 256 high: 6,525 calls for at most 4 chunks)
-        var hook = org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesRender.SECTIONS_DIRTY;
-        if (hook.listed()) org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesRender.sectionsDirty(asked[0], asked[1], asked[2], asked[3], asked[4], asked[5]);
-        org.kylebeep.legacyconnector.core.client.DirtySections.forEach(x1, y1, z1, x2, y2, z2, renderer::setSectionDirty);
+        org.kylebeep.legacyconnector.core.client.DirtySections.legacy(new int[] {x1, y1, z1, x2, y2, z2}, view, (ax, ay, az, bx, by, bz) -> {
+            // section by section, as 1.7.10 did: the modern setBlocksDirty widens the range once more and marks a section for every single block of it
+            // (a column of a world 256 high: 6,525 calls for at most 4 chunks)
+            if (org.kylebeep.legacyconnector.core.client.DirtySections.wide(ax, ay, az, bx, by, bz)) {
+                org.kylebeep.legacyconnector.core.client.DirtySections.mark(renderer, ax, ay, az, bx, by, bz);
+            } else {
+                org.kylebeep.legacyconnector.core.client.DirtySections.forEach(ax, ay, az, bx, by, bz, renderer::setSectionDirty);
+            }
+        });
     }
 
     /** Rebuilds every chunk's geometry (mods call it after changing how their blocks draw, e.g. a config toggle). */
@@ -343,17 +342,29 @@ public class RenderGlobal implements legacyconnector.v1_7_10.net.minecraft.world
         if (world == null) return;
         var block = world.getBlock(hit.blockX, hit.blockY, hit.blockZ);
         if (block.getMaterial() == legacyconnector.v1_7_10.net.minecraft.block.material.Material.air) return;
+        // 1.7.10 drew it see-through, two pixels wide, without a texture and without writing depth, and left blending off
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glEnable(legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.GL_BLEND);
+        OpenGlHelper.glBlendFunc(770, 771, 1, 0);
         legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glColor4f(0.0F, 0.0F, 0.0F, 0.4F);
-        block.setBlockBoundsBasedOnState(world, hit.blockX, hit.blockY, hit.blockZ);
-        var e = (legacyconnector.v1_7_10.net.minecraft.entity.Entity) player;
-        double x = legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$lastTickPosX(e)
-                + (legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$posX(e) - legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$lastTickPosX(e)) * partialTicks;
-        double y = legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$lastTickPosY(e)
-                + (legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$posY(e) - legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$lastTickPosY(e)) * partialTicks;
-        double z = legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$lastTickPosZ(e)
-                + (legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$posZ(e) - legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$lastTickPosZ(e)) * partialTicks;
-        var box = block.getSelectedBoundingBoxFromPool(world, hit.blockX, hit.blockY, hit.blockZ);
-        if (box != null) drawOutlinedBoundingBox(box.expand(0.002D, 0.002D, 0.002D).getOffsetBoundingBox(-x, -y, -z), -1);
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glLineWidth(2.0F);
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glDisable(legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.GL_TEXTURE_2D);
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glDepthMask(false);
+        try {
+            block.setBlockBoundsBasedOnState(world, hit.blockX, hit.blockY, hit.blockZ);
+            var e = (legacyconnector.v1_7_10.net.minecraft.entity.Entity) player;
+            double x = legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$lastTickPosX(e)
+                    + (legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$posX(e) - legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$lastTickPosX(e)) * partialTicks;
+            double y = legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$lastTickPosY(e)
+                    + (legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$posY(e) - legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$lastTickPosY(e)) * partialTicks;
+            double z = legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$lastTickPosZ(e)
+                    + (legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$posZ(e) - legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$lastTickPosZ(e)) * partialTicks;
+            var box = block.getSelectedBoundingBoxFromPool(world, hit.blockX, hit.blockY, hit.blockZ);
+            if (box != null) drawOutlinedBoundingBox(box.expand(0.002D, 0.002D, 0.002D).getOffsetBoundingBox(-x, -y, -z), -1);
+        } finally {
+            legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glDepthMask(true);
+            legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glEnable(legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.GL_TEXTURE_2D);
+            legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glDisable(legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.GL_BLEND);
+        }
     }
 
     /** {@link #damagedBlocks}: the modern renderer's blocks being broken, as 1.7.10 progress entries (read only). */

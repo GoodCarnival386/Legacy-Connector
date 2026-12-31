@@ -140,7 +140,11 @@ public final class ConfigManager {
      */
     private static void sync(Configuration cfg, Class<?> cls, String modid, String category, boolean loading, Object instance) {
         if (cfg == null || cls == null) return;
-        walk(cfg, cls, modid, category, loading, instance);
+        try {
+            walk(cfg, cls, modid, category, loading, instance);
+        } catch (RuntimeException | LinkageError e) {
+            LOG.warn("Could not sync the config of {}: {}", cls.getName(), e.toString());
+        }
         if (cfg.hasChanged()) cfg.save();
     }
 
