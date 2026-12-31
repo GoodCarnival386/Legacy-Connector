@@ -918,6 +918,11 @@ public final class RenderContext {
         if (m != null) org.kylebeep.legacyconnector.core.glsl.MatrixBuffers.put(m, out);
     }
 
+    /** Whether legacy code has replaced the game's projection by its own: the camera is then not in the game's model-view, which is empty, but in the pose. */
+    public static boolean ownProjection() {
+        return st().projection != null;
+    }
+
     /**
      * The legacy camera as GL holds it now: the model-view (the pose, with the modern camera rotation when no legacy projection replaced
      * the modern one, as {@link #readModelView}) and the projection (as {@link #readProjection}). False outside a legacy frame. Used to
