@@ -1085,6 +1085,13 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         if (org.kylebeep.legacyconnector.core.worldgen.LegacySearches.inAction() && mcc$notGenerating()) org.kylebeep.legacyconnector.core.worldgen.LegacySearches.loadForAction(sl, cx, cz);
     }
 
+    /** The chunk that a write goes into, inside one explicit action ({@code LegacySearches.loadForWrite}). */
+    private void mcc$loadForWrite(net.minecraft.core.BlockPos p) {
+        if (org.kylebeep.legacyconnector.core.worldgen.LegacySearches.inAction() && acc() instanceof ServerLevel sl && mcc$notGenerating()) {
+            org.kylebeep.legacyconnector.core.worldgen.LegacySearches.loadForWrite(sl, p.getX() >> 4, p.getZ() >> 4);
+        }
+    }
+
     /** A block read off the server thread: only a chunk that is fully loaded right now is read. Null on the server thread. */
     private BlockState offThreadState(net.minecraft.core.BlockPos p) {
         if (!(acc() instanceof ServerLevel sl) || sl.getServer().isSameThread()) return null;
@@ -1303,6 +1310,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             deferOutsideRegion(p, state);
             return false;
         }
+        mcc$loadForWrite(p);
         BlockState modernState = StatesBridge1122.toModern(state);
         BlockState rock = mcc$builds(p, modernState);
         if (refusedByOrePartition(p, modernState)) {
@@ -1563,6 +1571,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             deferOutsideRegion(p, modernState); // vanilla blocks of a template spill past the region like mod blocks
             return false;
         }
+        mcc$loadForWrite(p);
         BlockState rock = mcc$builds(p, modernState);
         if (refusedByOrePartition(p, modernState)) {
             if (shifted()) {

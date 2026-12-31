@@ -92,6 +92,11 @@ class ExplicitLoadsTest {
 
         @Override public ChunkAccess getChunkIfPresent(ChunkStatus status) { return ready ? latest : null; }
         @Override public ChunkAccess getLatestChunk() { return latest; }
+
+        /** As for a chunk that was only read; a chunk near a player or the spawn has a lower one. */
+        int ticket;
+
+        @Override public int getTicketLevel() { return ticket; }
     }
 
     @BeforeAll
@@ -113,6 +118,7 @@ class ExplicitLoadsTest {
         var ready = Allocated.of(Holder.class);
         ready.latest = chunks.chunk;
         ready.ready = true;
+        ready.ticket = 33;
         chunks.ready = ready;
         chunks.holders = new HashMap<>();
         chunks.loads = new ArrayList<>();
@@ -157,6 +163,43 @@ class ExplicitLoadsTest {
     private boolean of1122(int x, int z) {
         var world = org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122.wrap(level);
         return new legacyconnector.v1_12_2.net.minecraft.world.gen.ChunkProviderServer(world).loadChunk(x, z) != null;
+    }
+
+    /** In a mod's handler for the server's start, as the platforms run it. */
+    private static boolean starting(java.util.function.BooleanSupplier call) {
+        boolean[] answer = new boolean[1];
+        LegacySearches.starting("explicitloads", () -> legacyconnector.v1_7_10.net.minecraft.world.World.mcc$loadingReads(() -> answer[0] = call.getAsBoolean()));
+        return answer[0];
+    }
+
+    /** The first tick would let go of it, and the mod wants it then. */
+    @Test
+    void aChunkLoadedWhileTheServerStartsIsKeptAsWell() throws Exception {
+        explored();
+        for (boolean old : new boolean[] {true, false}) {
+            chunks.there = false;
+            chunks.loads.clear();
+            chunks.tickets.clear();
+            tick(old ? 0 : 2 * ExplicitLoads.KEPT);
+            assertTrue(starting(() -> old ? of1710(0, 0) : of1122(0, 0)));
+            assertEquals(List.of("0,0"), chunks.loads);
+            assertEquals(List.of("0,0"), chunks.tickets);
+        }
+        ((Holder) chunks.ready).ticket = 31; // near the spawn
+        chunks.tickets.clear();
+        tick(4 * ExplicitLoads.KEPT);
+        assertTrue(starting(() -> of1710(0, 0) && of1122(0, 0)));
+        assertEquals(List.of(), chunks.tickets, "others keep it");
+    }
+
+    @Test
+    void whileTheServerStartsLoadChunkMakesOneIn1710Only() throws Exception {
+        tick(0);
+        assertFalse(starting(() -> of1122(0, 0)));
+        assertEquals(List.of(), chunks.loads, "loadChunk made none in 1.12.2, provideChunk did");
+        assertEquals(List.of(), chunks.tickets);
+        assertTrue(starting(() -> of1710(0, 0)), "in 1.7.10 it did");
+        assertEquals(List.of("0,0"), chunks.loads);
     }
 
     private void nothingLoads() {

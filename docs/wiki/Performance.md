@@ -124,7 +124,7 @@ comparison comes from object layout, not from a Forge heap dump.
   for its whole generation: Gany's Surface's snow tick, which reads the height of every active chunk, held ticks of up to 25 s next to
   a moving player. The height of a chunk that is not ready reads as sea level, without waiting, except inside one explicit action
   (`World.mcc$loadingReads`): a server-bound legacy packet handler (SimpleNetworkWrapper and FML channels: a map click, a GUI
-  button), a legacy command's `processCommand` and a teleporter's `placeInPortal`. There a read loads the chunk, as 1.7.10 did, so
+  button), a legacy command's `processCommand`, a teleporter's `placeInPortal` and a mod's handler for the server's start. There a read loads the chunk, as 1.7.10 did, so
   the player lands on the real ground (LOTR's map teleport, which reads `getTopSolidOrLiquidBlock` before it runs `/tp`; check:
   `tools/dev/server-scripts/scenarios/lotr-map-tp.js`). Tick code never gets the scope.
 - A legacy block write beside a chunk that is not loaded does not wait for it (`core/NeighbourUpdates`: 1.7.10, 1.12.2 and Beta worlds). The old
@@ -191,12 +191,16 @@ then waits for its chunk builder threads, which may be waiting for that renderer
 The server thread never waits on generation: legacy chunk reads there (`getChunkFromChunkCoords`, `provideChunk`, `blockExists`,
 `activeChunkSet`, biome lookups) answer from loaded chunks or the empty chunk, never from a chunk a worker is still generating, and a chunk nobody has loaded reads
 as not loaded without waiting. Only one explicit action loads and waits, as 1.7.10 did (`World.mcc$mayLoadChunks`: a player's packet,
-a command, a teleporter placing an entity); the same rule covers `AnvilChunkLoader.loadChunk`. A mod that calls `ChunkProviderServer.loadChunk` (or Forge's
+a command, a teleporter placing an entity, a handler for the server's start); the same rule covers `AnvilChunkLoader.loadChunk`. A mod that calls `ChunkProviderServer.loadChunk` (or Forge's
 `originalLoadChunk`) itself in a tick or an event gets a chunk that is saved as finished on the spot, since the server only waits for the disk then; not in a structure
 search, in the load event of a chunk, or while a worker has the chunk in hand. In 1.7.10, where the call also made chunks, one that is not made yet is the empty chunk
 for now and the game makes it. 1.12.2's call answers null for such a chunk, as it did. Either way the chunk is kept for 30 seconds from the last call, at most 32
-chunks of a dimension at a time (`core/ExplicitLoads`): the game itself would let go of it at once, and a mod that calls every tick would have it read again each time. Event
-handlers are not such an action: LOTR's chunk-unwatch handler, which reads the chunk a flying player leaves behind, stood the server
+chunks of a dimension at a time (`core/ExplicitLoads`): the game itself would let go of it at once, and a mod that calls every tick would have it read again each time.
+A mod's handler of `FMLServerAboutToStartEvent`, `FMLServerStartingEvent` or `FMLServerStartedEvent` is one explicit action (`LegacySearches.starting`, 1.7.10 and 1.12.2): it runs once, on
+the server thread, before the first tick. Each mod's handler may load 700 chunks, by number and never by a clock, so what one mod loads is not taken from the next; writes are not
+counted. About-to-start comes before the worlds are loaded, there as here. A dedicated server's watchdog runs from the end of the world's loading and takes everything up to the first
+tick as one tick, so its time starts anew with each chunk that came (`core/TickClock`). What a chunk's own load event reads meanwhile, and what a thread of the mod reads, is still not
+loaded. Other event handlers are not such an action: LOTR's chunk-unwatch handler, which reads the chunk a flying player leaves behind, stood the server
 still until the watchdog killed it when that read waited for the chunk. With C2ME
 the feature step of different chunks runs in parallel; the per-mod locks keep one mod's generators on one chunk at a time, so a pack's
 throughput grows with the number of mods that generate, not with one mod's cost.

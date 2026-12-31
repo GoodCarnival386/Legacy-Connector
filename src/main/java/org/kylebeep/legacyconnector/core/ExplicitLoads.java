@@ -4,6 +4,8 @@ import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import java.util.Comparator;
 import java.util.Map;
 import java.util.WeakHashMap;
+import net.minecraft.server.level.ChunkLevel;
+import net.minecraft.server.level.FullChunkStatus;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.world.level.ChunkPos;
@@ -63,6 +65,19 @@ public final class ExplicitLoads {
     /** Has the game load or make the chunk in its own time and keep it for a while. A structure search asks for none: it looks at thousands. */
     public static void ask(ServerLevel level, int x, int z) {
         asked++;
+        keep(level, x, z, false);
+    }
+
+    /**
+     * A chunk that a mod loads with {@code loadChunk} in one of the server's start events ({@link LegacySearches#starting()}), which has loaded it already unless it
+     * is out of bounds. It is kept like the others: the first tick would let go of it. One that is not there is asked for.
+     */
+    public static void whileStarting(ServerLevel level, int x, int z) {
+        if (!LegacySearches.starting()) return;
+        var holder = ReadyChunks.holder(level, x, z);
+        // a chunk that was only read has a ticket of the lowest level for a full chunk
+        if (holder != null && holder.getTicketLevel() < ChunkLevel.byStatus(FullChunkStatus.FULL) && ReadyChunks.ready(level, x, z)) return; // others keep it
+        if (!ReadyChunks.ready(level, x, z)) asked++;
         keep(level, x, z, false);
     }
 
