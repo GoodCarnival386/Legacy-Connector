@@ -17,6 +17,8 @@ import org.kylebeep.legacyconnector.v1_7_10.gui.LegacyMenu;
 public class LegacyContainerScreen extends AbstractContainerScreen<LegacyMenu> {
     private final GuiContainer legacy;
     private final boolean customKeys;
+    /** The legacy {@code drawScreen} draws the window where it calls its super method (see {@link GuiContainer#drawScreen}). */
+    private final boolean windowInDrawScreen;
     /** The legacy GUI overrides handleMouseClick: every slot click goes through it (it may send its own packet or rewrite the click). */
     private final boolean customSlotClick;
     /** The legacy GUI overrides the slot drawing (drawSlotInventory / func_146977_a; not a method that is merely named drawSlot): slots are drawn through it. */
@@ -41,6 +43,8 @@ public class LegacyContainerScreen extends AbstractContainerScreen<LegacyMenu> {
                 legacyconnector.v1_7_10.net.minecraft.item.ItemStack.class, int.class, int.class)
                 || ClientGui.overrides(legacy, "func_146285_a", legacyconnector.v1_7_10.net.minecraft.item.ItemStack.class, int.class, int.class));
         this.customKeys = legacy != null && ClientGui.readsKeys(legacy.getClass());
+        // an override that never calls its super method showed no window in 1.7.10; its mods are left as they were here (the window, then their drawing)
+        this.windowInDrawScreen = legacy != null && SuperCalls.made(legacy.getClass(), "drawScreen", "(IIF)V") && !LegacyMenu.buttonsOnTop(legacy.getClass());
     }
 
     /** What recipe viewers draw as a tooltip in the middle of this screen, drawn when the legacy GUI is done. */
@@ -145,33 +149,66 @@ public class LegacyContainerScreen extends AbstractContainerScreen<LegacyMenu> {
         sidePanels.begin(leftPos, imageWidth, width);
         // The slot tooltip waits until the legacy screen has drawn: its drawScreen draws on top of the slots (ProjectE's menus showed none).
         deferTooltip = legacy != null && !failed;
-        try {
-            super.render(graphics, mouseX, mouseY, partialTick);
-        } finally {
-            deferTooltip = false;
-            laterTooltips.end();
+        boolean inside = windowInDrawScreen && !failed;
+        if (!inside) {
+            try {
+                super.render(graphics, mouseX, mouseY, partialTick);
+            } finally {
+                deferTooltip = false;
+                laterTooltips.end();
+            }
+            if (legacy == null || failed) {
+                sidePanels.end();
+                laterTooltips.draw(graphics);
+                return;
+            }
+            legacy.mcc$pointAt(legacy.mcc$hovered == null ? null : legacy.mcc$hovered.get());
         }
-        if (legacy == null || failed) {
-            sidePanels.end();
-            laterTooltips.draw(graphics);
-            return;
-        }
-        legacy.mcc$pointAt(legacy.mcc$hovered == null ? null : legacy.mcc$hovered.get());
         legacyconnector.v1_7_10.net.minecraft.client.gui.GuiScreen.mcc$beginFrame();
-        // Items and slot decorations sit at z 150-200 in the modern GUI, legacy GUIs had no depth: what the mod draws now goes in front.
+        boolean[] drawn = {!inside};
+        int[] pointer = {mouseX, mouseY}; // the tooltip hangs at the pointer the window was drawn with
         graphics.pose().pushPose();
-        graphics.pose().translate(0.0F, 0.0F, FOREGROUND_Z);
+        // Items and slot decorations sit at z 150-200 in the modern GUI, legacy GUIs had no depth: what the mod draws over the window goes in front.
+        if (!inside) graphics.pose().translate(0.0F, 0.0F, FOREGROUND_Z);
         RenderContext.beginGui(graphics);
         try {
-            // Runs the mod's own drawScreen override (CoFH draws its tooltips and gauge hovers there); the base draws the buttons.
-            failed = !ScreenGuard.run(this, () -> legacy.drawScreen(mouseX, mouseY, partialTick));
+            if (inside) legacy.mcc$window = (x, y, partial) -> {
+                drawn[0] = true;
+                pointer[0] = x;
+                pointer[1] = y;
+                drawWindow(graphics, x, y, partial);
+                graphics.pose().translate(0.0F, 0.0F, FOREGROUND_Z); // for what follows the super call
+            };
+            // Runs the mod's own drawScreen override (CoFH draws its tooltips and gauge hovers there).
+            if (!ScreenGuard.run(this, () -> legacy.drawScreen(mouseX, mouseY, partialTick))) failed = true;
         } finally {
+            legacy.mcc$window = null;
             RenderContext.end();
             graphics.pose().popPose();
             sidePanels.end();
+            deferTooltip = false;
+            laterTooltips.end();
         }
-        if (failed || !modTooltip(graphics, mouseX, mouseY) && !screenTooltip(graphics, mouseX, mouseY)) renderTooltip(graphics, mouseX, mouseY);
+        if (!drawn[0]) hoveredSlot = null; // the GUI showed no window this frame
+        else if (inside && !failed && !(legacy.mcc$originUnset() && menu.slots.isEmpty())) followOrigin(); // a GUI may move itself for its super call only
+        if (failed || !modTooltip(graphics, pointer[0], pointer[1]) && !screenTooltip(graphics, pointer[0], pointer[1])) renderTooltip(graphics, pointer[0], pointer[1]);
         laterTooltips.draw(graphics);
+    }
+
+    /** The window, drawn from inside the legacy {@code drawScreen}: what the GUI drew before lies under it. */
+    private void drawWindow(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        RenderContext.flushPending();
+        com.mojang.blaze3d.systems.RenderSystem.setShaderColor(1, 1, 1, 1);
+        com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
+        com.mojang.blaze3d.systems.RenderSystem.enableDepthTest();
+        com.mojang.blaze3d.systems.RenderSystem.depthMask(true);
+        if (!(legacy.mcc$originUnset() && menu.slots.isEmpty())) followOrigin();
+        try {
+            super.render(graphics, mouseX, mouseY, partialTick);
+        } finally {
+            laterTooltips.end();
+        }
+        legacy.mcc$pointAt(legacy.mcc$hovered == null ? null : legacy.mcc$hovered.get());
     }
 
     private final SidePanels sidePanels = new SidePanels();
@@ -286,6 +323,7 @@ public class LegacyContainerScreen extends AbstractContainerScreen<LegacyMenu> {
         } finally {
             RenderContext.end();
         }
+        syncSlotPositions(); // 1.7.10 read the slots' places after the background layer
     }
 
     @Override
