@@ -14,7 +14,11 @@ import org.junit.jupiter.api.Test;
 /** The handle of one of several capability types a library merged into one: the mod sees its type's view, and the handle is as lasting as any other. */
 class CapsViewHandleTest {
     @BeforeAll
-    static void boot() {
+    static void boot() throws Exception {
+        var dist = net.neoforged.fml.loading.FMLLoader.class.getDeclaredField("dist");
+        dist.setAccessible(true);
+        dist.set(null, net.neoforged.api.distmarker.Dist.DEDICATED_SERVER);
+        net.neoforged.fml.loading.LoadingModList.of(java.util.List.of(), java.util.List.of(), java.util.List.of(), java.util.List.of(), java.util.Map.of());
         net.minecraft.SharedConstants.tryDetectVersion();
         net.minecraft.server.Bootstrap.bootStrap();
     }
