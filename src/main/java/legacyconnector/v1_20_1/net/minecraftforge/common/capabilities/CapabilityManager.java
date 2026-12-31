@@ -84,6 +84,22 @@ public final class CapabilityManager {
         });
     }
 
+    /**
+     * Forge's own lookup by internal name, not public there either: a mod that names its capabilities by class takes it by reflection. {@code registering} is
+     * the registration, which Forge refused the second time.
+     */
+    @SuppressWarnings("unchecked")
+    <T> Capability<T> get(String realName, boolean registering) {
+        ensureBuiltins();
+        String type = internal(realName);
+        Capability<T> cap = (Capability<T>) CAPABILITIES.computeIfAbsent(type, Capability::new);
+        if (!registering) return cap;
+        if (!REGISTERED.add(type)) throw new IllegalArgumentException("Cannot register a capability implementation multiple times : " + realName);
+        cap.mcc$register();
+        mcc$markRegistered(type);
+        return cap;
+    }
+
     /** Whether a capability interface can be loaded (a missing one belongs to an optional mod that is not installed). */
     private static boolean present(String internalName, ClassLoader loader) {
         try {
