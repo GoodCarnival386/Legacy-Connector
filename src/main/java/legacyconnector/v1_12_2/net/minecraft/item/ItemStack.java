@@ -839,7 +839,7 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
             amount = (int) Math.min(amount, ((long) getMaxDamage() - getItemDamage() + 1) * (unbreaking + 1));
             int saved = 0;
             for (int i = 0; unbreaking > 0 && i < amount; i++) {
-                if (random.nextInt(unbreaking + 1) > 0) saved++;
+                if (legacyconnector.v1_12_2.net.minecraft.enchantment.EnchantmentDurability.negateDamage(this, unbreaking, random)) saved++;
             }
             amount -= saved;
             if (amount <= 0) return false;

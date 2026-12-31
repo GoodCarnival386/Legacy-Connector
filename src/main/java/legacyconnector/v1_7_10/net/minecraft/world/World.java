@@ -3197,7 +3197,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
     /**
      * Null on a miss, as in 1.7.10. The modern clip stands in for the block-by-block walk over each block's collisionRayTrace:
      * by default every block is hit through its selection box (OUTLINE: nodes, torches, flowers, which items such as
-     * Thaumcraft's wand target); {@code ignoreNoBoundingBox} skips blocks without a collision box (COLLIDER, projectiles).
+     * Thaumcraft's wand target); {@code ignoreNoBoundingBox} passes blocks without a collision box (projectiles). Of liquids only still ones stop the line.
      */
     public legacyconnector.v1_7_10.net.minecraft.util.MovingObjectPosition rayTraceBlocks(legacyconnector.v1_7_10.net.minecraft.util.Vec3 start,
             legacyconnector.v1_7_10.net.minecraft.util.Vec3 end, boolean liquids, boolean ignoreNoBoundingBox, boolean returnLastUncollidable) {
@@ -3205,10 +3205,10 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         // bounds, but not a click: a wand's long trace would load all the land it passes
         net.minecraft.world.level.BlockGetter view = lvl() instanceof ServerLevel sl ? new org.kylebeep.legacyconnector.v1_7_10.adapter.ReadyChunksView(sl,
                 mcc$mayLoadChunks(sl) && !org.kylebeep.legacyconnector.core.worldgen.LegacySearches.inClick()) : lvl();
-        var hit = view.clip(new net.minecraft.world.level.ClipContext(start.mcc$modern(), end.mcc$modern(),
-                ignoreNoBoundingBox ? net.minecraft.world.level.ClipContext.Block.COLLIDER : net.minecraft.world.level.ClipContext.Block.OUTLINE,
-                liquids ? net.minecraft.world.level.ClipContext.Fluid.ANY : net.minecraft.world.level.ClipContext.Fluid.NONE,
-                org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyRayContext.INSTANCE));
+        var fluid = liquids ? net.minecraft.world.level.ClipContext.Fluid.SOURCE_ONLY : net.minecraft.world.level.ClipContext.Fluid.NONE;
+        var context = org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyRayContext.INSTANCE;
+        var hit = view.clip(ignoreNoBoundingBox ? new org.kylebeep.legacyconnector.core.BodiedClip(start.mcc$modern(), end.mcc$modern(), fluid, context)
+                : new net.minecraft.world.level.ClipContext(start.mcc$modern(), end.mcc$modern(), net.minecraft.world.level.ClipContext.Block.OUTLINE, fluid, context));
         if (liquids) {
             var source = mcc$legacyLiquidSource(view, start, end, hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS ? null : hit.getLocation());
             if (source != null) return source;
