@@ -49,6 +49,18 @@ class FuelTimes1122Test {
     }
 
     @Test
+    void theOlderFurnacesAskedTheHandlersLast() {
+        for (String version : new String[] {"1.8.9", "1.9.4", "1.10.2"}) {
+            assertEquals(true, GameRegistry.mcc$askedLast(version, true), version);
+            assertEquals(true, GameRegistry.mcc$askedLast(version, false), version);
+        }
+        assertEquals(true, GameRegistry.mcc$askedLast("1.11.2", true));
+        assertEquals(false, GameRegistry.mcc$askedLast("1.11.2", false));
+        assertEquals(false, GameRegistry.mcc$askedLast("1.12.2", true));
+        assertEquals(false, GameRegistry.mcc$askedLast("", true));
+    }
+
+    @Test
     void nothingIsNoFuel() {
         assertEquals(0, TileEntityFurnace.getItemBurnTime(ItemStack.EMPTY));
     }

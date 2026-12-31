@@ -35,8 +35,8 @@ public final class FuelBridge {
     private static final java.util.Set<Class<?>> FAILED = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     public static void onBurnTime(FurnaceFuelBurnTimeEvent event) {
-        if (GameRegistry.mcc$fuelHandlers().isEmpty()) return;
-        int time = withHandlers(event.getItemStack(), event.getBurnTime());
+        if (event.getItemStack().isEmpty()) return;
+        int time = answer(event.getItemStack(), event.getBurnTime());
         if (time != event.getBurnTime()) event.setBurnTime(time);
     }
 
@@ -50,6 +50,13 @@ public final class FuelBridge {
 
     /** The burn time while mods load, when the present event bus tells nobody: the handlers and the old event are asked here. */
     public static int whileLoading(net.minecraft.world.item.ItemStack stack, int time) {
-        return ForgeEvents1710.fuel(stack, withHandlers(stack, time));
+        return answer(stack, time);
+    }
+
+    /** The mods' event first; then the table and the handlers, when no mod decided it. */
+    private static int answer(net.minecraft.world.item.ItemStack stack, int time) {
+        int told = ForgeEvents1710.fuel(stack);
+        if (told >= 0) return told;
+        return GameRegistry.mcc$fuelHandlers().isEmpty() ? time : withHandlers(stack, time);
     }
 }

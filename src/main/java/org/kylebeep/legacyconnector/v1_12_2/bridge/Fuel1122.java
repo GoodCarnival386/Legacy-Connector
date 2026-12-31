@@ -27,7 +27,8 @@ public final class Fuel1122 {
                 }
             }
             if (own < 0 && GameRegistry.mcc$hasFuelHandlers()) {
-                int t = GameRegistry.getFuelValue(stack);
+                var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(Stacks1122.toModern(stack).getItem());
+                int t = GameRegistry.mcc$fuelValue(stack, usual > 0, "minecraft".equals(item.getNamespace()));
                 if (t > 0) return t;
             }
         } catch (RuntimeException | LinkageError e) {
