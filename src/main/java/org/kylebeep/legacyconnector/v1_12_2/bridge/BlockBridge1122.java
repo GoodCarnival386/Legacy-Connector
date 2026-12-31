@@ -71,7 +71,9 @@ public final class BlockBridge1122 {
     static void solidity(BlockBehaviour.Properties p, Block block, Material m) {
         if (m == null) return;
         if (m.blocksMovement()) {
-            p.forceSolidOn(); // the modern game goes by the size of the collision box: a thin or moving block was no ground, and water washed it away
+            // the modern game goes by the size of the collision box and takes a block whose shape is asked for each time (dynamicShape) for not solid: a thin or
+            // moving block was no ground, height maps left it out, and water washed it away
+            p.forceSolidOn();
             return;
         }
         p.forceSolidOff();
