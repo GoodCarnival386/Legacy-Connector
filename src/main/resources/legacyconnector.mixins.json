@@ -1044,6 +1044,7 @@
     "ClientLanguageLegacyKeysMixin",
     "LegacyGlStringsMixin",
     "CustomHeadLayerLegacyArmorMixin",
+    "VillagerProfessionLayerLegacyBadgeMixin",
     "SkullRenderCoremodHookMixin",
     "SkullRenderLegacy1165Mixin",
     "BlockExpressionModelMixin",
