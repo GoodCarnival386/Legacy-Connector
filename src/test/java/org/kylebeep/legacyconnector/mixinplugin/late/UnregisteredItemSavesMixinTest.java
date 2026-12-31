@@ -29,12 +29,21 @@ class UnregisteredItemSavesMixinTest {
             Files.copy(own.resolve("out.class"), type);
         }
         String kept = "5 minecraft:apple, none";
-        assertEquals(lines(kept, kept, kept, kept, kept, kept, kept, kept, "5 minecraft:apple", "5 minecraft:apple", "none", "{Slot:3b,count:2,id:\"minecraft:air\"}"), run(dir, root, "old"));
+        assertEquals(lines(kept, kept, kept, kept, kept, kept, kept, kept, "5 minecraft:apple", "5 minecraft:apple", "none", "{Slot:3b,count:2,id:\"minecraft:air\"}"), run(dir, root, "old"), () -> log(dir));
         // the player's file is the one written before
         String lost = "not saved";
         List<String> game = lines(lost, lost, lost, lost, lost, "1 minecraft:stick, none", lost, lost, lost, lost, lost, lost);
-        assertEquals(game, run(dir, root, "present"));
-        assertEquals(game, run(dir, null, "old"), "without the repair");
+        assertEquals(game, run(dir, root, "present"), () -> log(dir));
+        assertEquals(game, run(dir, null, "old"), () -> "without the repair: " + log(dir));
+    }
+
+    /** What the last process said: why a place was not saved. */
+    private static String log(Path dir) {
+        try {
+            return Files.readString(dir.resolve("lines.log"));
+        } catch (java.io.IOException e) {
+            return e.toString();
+        }
     }
 
     private static List<String> lines(String... found) {

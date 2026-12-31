@@ -58,7 +58,7 @@ public final class UnregisteredItemSavesRun {
     }
 
     public static void main(String[] args) throws Exception {
-        GameForTests.boot();
+        GameForTests.living(); // with the attributes and fluid types every entity asks for
         try (PrintStream out = new PrintStream(new FileOutputStream(args[0]), true)) {
             OpenItemRegistry open = OpenItemRegistry.open();
             never = new Item(new Item.Properties());
@@ -72,7 +72,7 @@ public final class UnregisteredItemSavesRun {
                 String found;
                 try {
                     found = places.get(i).savedAndRead();
-                } catch (IllegalStateException e) { // the game notes it and goes on without the chest, the entity...
+                } catch (IllegalStateException | net.minecraft.ReportedException | com.google.common.util.concurrent.UncheckedExecutionException e) { // the game notes it and goes on without the chest, the entity...
                     e.printStackTrace();
                     found = "not saved";
                 }
