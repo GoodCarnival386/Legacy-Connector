@@ -970,6 +970,8 @@
     "WindowTestHiddenMixin",
     "AdvancementToastAchievementMixin",
     "KeyboardCharacterPostMixin",
+    "ScreenInputPostMixin",
+    "ScreenWheelPostMixin",
     "LegacyInsetFaceLightMixin",
     "LegacyTallModelLightMixin",
     "LevelRendererNeighborLight1122Mixin",

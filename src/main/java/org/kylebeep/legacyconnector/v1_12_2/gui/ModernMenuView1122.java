@@ -14,6 +14,11 @@ import org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122;
 public interface ModernMenuView1122 {
     AbstractContainerMenu mcc$modern();
 
+    /** Whether the container only shows {@code open}: its clicks and what the server sends are that menu's. */
+    static boolean shows(Object container, AbstractContainerMenu open) {
+        return open != null && container instanceof ModernMenuView1122 view && view.mcc$modern() == open;
+    }
+
     /** Adds views for modern slots added since the last call (menus add slots in their constructors, a few later). */
     void mcc$sync();
 

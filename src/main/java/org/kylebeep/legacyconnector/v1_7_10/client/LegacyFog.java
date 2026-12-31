@@ -158,6 +158,15 @@ public final class LegacyFog {
 
     private LegacyFog() {}
 
+    /**
+     * Whether the frame has the ordinary fog of the distance. Only there the old game's {@code setupFog} posted {@code RenderFogEvent}: inside water or
+     * lava and with Blindness it set that fog itself and asked nobody (Darkness, which came later, counts as Blindness here).
+     */
+    public static boolean ofDistance(net.minecraft.world.level.material.FogType type, net.minecraft.world.entity.Entity viewer) {
+        return type == net.minecraft.world.level.material.FogType.NONE && !(viewer instanceof net.minecraft.world.entity.LivingEntity living
+                && (living.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS) || living.hasEffect(net.minecraft.world.effect.MobEffects.DARKNESS)));
+    }
+
     public static void begin() {
         capturing = true;
         start = Float.NaN;

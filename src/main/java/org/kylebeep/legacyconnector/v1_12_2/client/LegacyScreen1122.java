@@ -64,10 +64,8 @@ public class LegacyScreen1122 extends Screen implements ScreenGuard.Host {
         RenderContext.beginGui(graphics);
         try {
             guard(() -> {
-                if (ScreenEvents1122.drawPre(legacy, mouseX, mouseY, partialTick)) {
-                    legacy.drawScreen(mouseX, mouseY, partialTick);
-                    ScreenEvents1122.drawPost(legacy, mouseX, mouseY, partialTick);
-                }
+                if (ScreenEvents1122.drawPre(legacy, mouseX, mouseY, partialTick)) legacy.drawScreen(mouseX, mouseY, partialTick);
+                ScreenEvents1122.drawPost(legacy, mouseX, mouseY, partialTick); // also when a handler drew the screen itself
             });
         } finally {
             RenderContext.end();

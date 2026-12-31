@@ -61,6 +61,7 @@ public final class ScreenEvents1122 {
         NeoForge.EVENT_BUS.addListener(ScreenEvents1122::onKeyPressed);
         NeoForge.EVENT_BUS.addListener(ScreenEvents1122::onKeyPressedPost);
         NeoForge.EVENT_BUS.addListener(ScreenEvents1122::onKeyReleased);
+        NeoForge.EVENT_BUS.addListener(ScreenEvents1122::onKeyReleasedPost);
         NeoForge.EVENT_BUS.addListener(ScreenEvents1122::onCharTyped);
         NeoForge.EVENT_BUS.addListener(ScreenEvents1122::onButtonForPolling);
         NeoForge.EVENT_BUS.addListener(ScreenEvents1122::onFrameEnd);
@@ -222,6 +223,21 @@ public final class ScreenEvents1122 {
         characterHandled(e.getScreen(), e.getCodePoint());
     }
 
+    private static void onKeyReleasedPost(ScreenEvent.KeyReleased.Post e) {
+        keyInput(e.getScreen(), e.getKeyCode(), '\0', false, false);
+    }
+
+    /** After a screen took a key itself: 1.12.2 posted the Post event for it too, as long as that screen was still the open one. */
+    public static void keyHandled(Screen screen, int key, boolean pressed) {
+        if (net.minecraft.client.Minecraft.getInstance().screen == screen) keyInput(screen, key, '\0', pressed, false);
+    }
+
+    /** After the wheel turned over a screen that is still open, whether the screen took it or not. */
+    public static void wheelTurned(Screen screen, double mouseX, double mouseY, double turned) {
+        int wheel = (int) Math.round(turned * 120.0D);
+        if (wheel != 0 && net.minecraft.client.Minecraft.getInstance().screen == screen) mouseInput(screen, mouseX, mouseY, -1, false, wheel, false);
+    }
+
     /** Called after a screen consumed a typed character; NeoForge only posts its Post event for unhandled input. */
     public static void characterHandled(Screen screen, char character) {
         keyInput(screen, -1, character, true, false);
@@ -249,9 +265,21 @@ public final class ScreenEvents1122 {
         return view;
     }
 
-    /** The GuiOpenEvent of legacy screens is posted when they are displayed ({@code ClientGui1122.display}); this one is for the game's screens. */
-    private static void onOpening(ScreenEvent.Opening e) {
-        if (legacyHost(e.getNewScreen()) || !wants(GuiOpenEvent.class)) return;
+    /** The screens of containers the server opened, until they are shown. */
+    private static final java.util.Set<Screen> SERVED = java.util.Collections.newSetFromMap(new WeakHashMap<>());
+
+    /** A mod's container screen the server asked for: Forge showed it like any other, so the handlers hear of it when the game puts it up. */
+    static void openedByServer(Screen screen) {
+        if (screen instanceof LegacyContainerScreen1122 container && container.legacy() != null) SERVED.add(screen);
+    }
+
+    /**
+     * The GuiOpenEvent of legacy screens a mod shows itself is posted when they are displayed ({@code ClientGui1122.display}); this one is for the game's
+     * screens and for the container screens the server opened.
+     */
+    static void onOpening(ScreenEvent.Opening e) {
+        boolean served = SERVED.remove(e.getNewScreen());
+        if (legacyHost(e.getNewScreen()) && !served || !wants(GuiOpenEvent.class)) return;
         GuiScreen original = legacyOf(e.getNewScreen());
         GuiOpenEvent legacy = new GuiOpenEvent(original);
         boolean cancelled;
@@ -268,8 +296,19 @@ public final class ScreenEvents1122 {
             e.setCanceled(true);
         } else if (legacy.getGui() != original && !org.kylebeep.legacyconnector.v1_7_10.client.ScreenGuard.broken(legacy.getGui()) && !(original instanceof legacyconnector.v1_12_2.net.minecraft.client.gui.GuiWorldSelection
                 && legacy.getGui() instanceof legacyconnector.v1_12_2.net.minecraft.client.gui.GuiWorldSelection)) { // the modern world list stays
-            e.setNewScreen(legacy.getGui() == null ? null : ClientGui1122.host(legacy.getGui()));
+            e.setNewScreen(legacy.getGui() == null ? null : inPlaceOf(e.getNewScreen(), ClientGui1122.host(legacy.getGui())));
         }
+    }
+
+    /** 1.12.2: GuiContainer.initGui makes its container the player's open one, and that gets the window id of the screen it stands in for. */
+    static Screen inPlaceOf(Screen meant, Screen shown) {
+        if (meant instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> window && window.getMenu().containerId != 0
+                && !(meant instanceof net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen)
+                && shown instanceof LegacyContainerScreen1122 own && own.getMenu() instanceof ClientMenu1122 menu
+                && !org.kylebeep.legacyconnector.v1_12_2.gui.ModernMenuView1122.shows(menu.legacy(), window.getMenu())) {
+            menu.mcc$adopt(window.getMenu().containerId);
+        }
+        return shown;
     }
 
     private static boolean screenOpen;

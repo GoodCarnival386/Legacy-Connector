@@ -1100,6 +1100,14 @@ public final class ClientEvents1122 {
         return legacyconnector.v1_12_2.net.minecraft.client.Minecraft.mcc$get$entityRenderer(legacyMc());
     }
 
+    /** Inside a liquid, a mod's own included, 1.12.2 set the liquid's fog and posted no RenderFogEvent. */
+    static boolean inLiquid(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {
+        if (state == null) return false;
+        var material = state.getMaterial();
+        return material == legacyconnector.v1_12_2.net.minecraft.block.material.Material.WATER
+                || material == legacyconnector.v1_12_2.net.minecraft.block.material.Material.LAVA;
+    }
+
     /**
      * 1.12's setupFog: FogDensity first (cancelled, the density makes exponential fog), then
      * RenderFogEvent, whose handlers set the fog with GL fog calls (captured by {@link LegacyFog}).
@@ -1124,9 +1132,11 @@ public final class ClientEvents1122 {
                     render = false; // 1.12.2 posts RenderFogEvent only where no density was given
                 }
             }
+            if (render && (!LegacyFog.ofDistance(e.getType(), e.getCamera().getEntity()) || inLiquid(state))) render = false;
             if (!render && !set) return;
             int mode = e.getMode() == net.minecraft.client.renderer.FogRenderer.FogMode.FOG_SKY ? -1 : 0;
-            if (render) post(new EntityViewRenderEvent.RenderFogEvent(entityRenderer(), entity, state, e.getPartialTick(), mode, e.getFarPlaneDistance()), "fog");
+            if (render) post(new EntityViewRenderEvent.RenderFogEvent(entityRenderer(), entity, state, e.getPartialTick(), mode,
+                    Minecraft.getInstance().gameRenderer.getRenderDistance()), "fog");
             if (set) placed.fire(mode, (float) e.getPartialTick()); // setupFog's end
             boolean changed = false;
             if (!Float.isNaN(LegacyFog.start)) {
@@ -1169,14 +1179,20 @@ public final class ClientEvents1122 {
         e.setBlue(legacy.getBlue());
     }
 
+    /** Forge 1.12.2 gave the angle the world is turned by, half a turn from the viewer's own. */
+    static float oldYaw(float yaw) {
+        return yaw + 180.0F;
+    }
+
     private static void onCamera(net.neoforged.neoforge.client.event.ViewportEvent.ComputeCameraAngles e) {
         if (!wants(EntityViewRenderEvent.CameraSetup.class)) return;
         var entity = EntityBridge1122.wrap(e.getCamera().getEntity());
         if (entity == null) return;
-        var legacy = new EntityViewRenderEvent.CameraSetup(entityRenderer(), entity, stateAt(e.getCamera()), e.getPartialTick(), e.getYaw(), e.getPitch(), e.getRoll());
+        var legacy = new EntityViewRenderEvent.CameraSetup(entityRenderer(), entity, stateAt(e.getCamera()), e.getPartialTick(), oldYaw(e.getYaw()), e.getPitch(),
+                e.getRoll());
         post(legacy, "camera setup");
         // an angle that is no number would turn the whole picture black and never let the frustum search end (client/CameraWatch)
-        if (Float.isFinite(legacy.getYaw())) e.setYaw(legacy.getYaw());
+        if (Float.isFinite(legacy.getYaw()) && legacy.getYaw() != oldYaw(e.getYaw())) e.setYaw(legacy.getYaw() - 180.0F);
         if (Float.isFinite(legacy.getPitch())) e.setPitch(legacy.getPitch());
         if (Float.isFinite(legacy.getRoll())) e.setRoll(legacy.getRoll());
     }
@@ -1203,10 +1219,40 @@ public final class ClientEvents1122 {
         return out;
     }
 
+    /** The lines a mod gave with its own box ({@code GuiUtils.drawHoveringText}), while that box is drawn; else null. */
+    private static List<String> given;
+
+    /** Draws a mod's own box: the events get the item and the lines the mod named. */
+    public static void drawing(GuiGraphics gui, net.minecraft.world.item.ItemStack stack, List<String> lines, Runnable box) {
+        var outerLines = given;
+        var outerStack = gui.tooltipStack;
+        given = lines;
+        gui.tooltipStack = stack;
+        try {
+            box.run();
+        } finally {
+            given = outerLines;
+            gui.tooltipStack = outerStack;
+        }
+    }
+
+    /** The lines of the box being drawn: a box about no item (a button's, a mod's own) was announced too, with an empty stack. */
+    static List<String> boxLines(net.minecraft.world.item.ItemStack stack, List<net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent> parts) {
+        if (given != null) return given;
+        if (!stack.isEmpty()) return tooltipLines(stack);
+        List<String> lines = new ArrayList<>();
+        for (var part : parts) {
+            if (part instanceof net.minecraft.client.gui.screens.inventory.tooltip.ClientTextTooltip line) {
+                lines.add(org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyText.formatted(line.text));
+            }
+        }
+        return lines;
+    }
+
     private static void onTooltip(net.neoforged.neoforge.client.event.RenderTooltipEvent.Pre e) {
-        if (!wants(RenderTooltipEvent.Pre.class) || e.getItemStack().isEmpty()) return;
+        if (!wants(RenderTooltipEvent.Pre.class)) return;
         var font = e.getFont() instanceof LegacyFont1122 own ? own.legacy() : legacyconnector.v1_12_2.net.minecraft.client.gui.FontRenderer.mcc$INSTANCE;
-        var legacy = new RenderTooltipEvent.Pre(Stacks1122.view(e.getItemStack()), tooltipLines(e.getItemStack()), e.getX(), e.getY(), e.getScreenWidth(),
+        var legacy = new RenderTooltipEvent.Pre(Stacks1122.view(e.getItemStack()), boxLines(e.getItemStack(), e.getComponents()), e.getX(), e.getY(), e.getScreenWidth(),
                 e.getScreenHeight(), -1, font);
         RenderContext.beginGui(e.getGraphics());
         try {
@@ -1226,8 +1272,8 @@ public final class ClientEvents1122 {
     }
 
     private static void onTooltipColor(net.neoforged.neoforge.client.event.RenderTooltipEvent.Color e) {
-        if (!wants(RenderTooltipEvent.Color.class) || e.getItemStack().isEmpty()) return;
-        var legacy = new RenderTooltipEvent.Color(Stacks1122.view(e.getItemStack()), tooltipLines(e.getItemStack()), e.getX(), e.getY(),
+        if (!wants(RenderTooltipEvent.Color.class)) return;
+        var legacy = new RenderTooltipEvent.Color(Stacks1122.view(e.getItemStack()), boxLines(e.getItemStack(), e.getComponents()), e.getX(), e.getY(),
                 legacyconnector.v1_12_2.net.minecraft.client.gui.FontRenderer.mcc$INSTANCE, e.getBackgroundStart(), e.getBorderStart(), e.getBorderEnd());
         post(legacy, "tooltip colour");
         if (legacy.getBackground() != legacy.getOriginalBackground()) e.setBackground(legacy.getBackground());
@@ -1241,10 +1287,10 @@ public final class ClientEvents1122 {
     /** {@code RenderTooltipEvent.PostBackground} / {@code PostText}: x, y, width and height are those of the tooltip's text, as Forge 1.12.2 gave them. */
     private static void onTooltipDrawn(org.kylebeep.legacyconnector.v1_16_5.client.TooltipPost1165 e, boolean background) {
         var type = background ? RenderTooltipEvent.PostBackground.class : RenderTooltipEvent.PostText.class;
-        if (e.getGraphics() == null || e.getItemStack().isEmpty() || !wants(type)) return;
+        if (e.getGraphics() == null || !wants(type)) return;
         var font = e.getFont() instanceof LegacyFont1122 own ? own.legacy() : legacyconnector.v1_12_2.net.minecraft.client.gui.FontRenderer.mcc$INSTANCE;
         var stack = Stacks1122.view(e.getItemStack());
-        var lines = tooltipLines(e.getItemStack());
+        var lines = boxLines(e.getItemStack(), e.getComponents());
         RenderContext.beginGui(e.getGraphics());
         try {
             post(background ? new RenderTooltipEvent.PostBackground(stack, lines, e.getX(), e.getY(), font, e.getWidth(), e.getHeight())
@@ -1274,6 +1320,15 @@ public final class ClientEvents1122 {
         var legacy = new ScreenshotEvent(copy, e.getScreenshotFile());
         boolean cancelled = post(legacy, "screenshot");
         e.setScreenshotFile(legacy.getScreenshotFile());
+        // the handlers had the picture itself: what they drew on it is saved
+        if (!cancelled) {
+            for (int y = 0; y < image.getHeight(); y++) {
+                for (int x = 0; x < image.getWidth(); x++) {
+                    int argb = copy.getRGB(x, y), abgr = (argb & 0xFF00FF00) | (argb & 0xFF) << 16 | (argb >> 16) & 0xFF;
+                    if (abgr != image.getPixelRGBA(x, y)) image.setPixelRGBA(x, y, abgr);
+                }
+            }
+        }
         if (legacy.getResultMessage() != null) e.setResultMessage(legacy.getResultMessage().mcc$modern());
         if (cancelled) e.setCanceled(true);
     }
