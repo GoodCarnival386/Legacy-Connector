@@ -210,7 +210,7 @@ public final class CommandBridge1122 {
             var error = new Throwable[1];
             int done = LegacySearches.request(LegacySearches.asker(ctx.getSource()), () -> execute(ctx, command, args, error));
             // the game tells the source and counts the command as failed (command blocks, execute store, 1.12.2's answer 0)
-            if (error[0] != null) throw new com.mojang.brigadier.exceptions.SimpleCommandExceptionType(errorText(error[0]).mcc$modern()).create();
+            if (error[0] != null) throw org.kylebeep.legacyconnector.core.commands.FailedCommands.of(ctx.getSource(), ctx.getInput(), errorText(error[0]).mcc$modern());
             return done;
         } finally {
             org.kylebeep.legacyconnector.core.CommandAnswers.recheck(ctx.getSource().getServer());
@@ -223,14 +223,14 @@ public final class CommandBridge1122 {
         var lock = org.kylebeep.legacyconnector.core.LegacyModLocks.of(command);
         lock.lock();
         try {
+            int target = usernameIndex(command, args); // asked of the typed words, before the event, as in 1.12.2
             // Forge's CommandEvent: mods may cancel the command, change its arguments or report an exception instead
             var event = new legacyconnector.v1_12_2.net.minecraftforge.event.CommandEvent(command, sender, args);
             if (legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event)) {
                 if (event.getException() instanceof Exception thrown) throw thrown;
                 return 1;
             }
-            String[] params = event.getParameters();
-            int target = usernameIndex(command, params);
+            String[] params = event.getParameters() != null ? event.getParameters() : args;
             if (target < 0) {
                 command.execute(MinecraftServer.mcc$instance(), sender, params);
                 return 1;

@@ -317,6 +317,7 @@ public class InventoryPlayer implements IInventory {
     public boolean addItemStackToInventory(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return false;
         if (mcc$own != null) return mcc$addOwn(stack);
+        LiveStacks1122.flushAll(); // what a mod just took from a slot makes room there
         var modern = Stacks1122.toModern(stack);
         boolean added = org.kylebeep.legacyconnector.v1_12_2.entity.LentHand.withHeld(inv(), () -> inv().add(modern));
         // vanilla shrank the passed stack by what fitted
@@ -357,6 +358,7 @@ public class InventoryPlayer implements IInventory {
             stack.setCount(0);
             return true;
         }
+        LiveStacks1122.flushAll();
         var modern = Stacks1122.toModern(stack);
         boolean added = slot < 0 ? org.kylebeep.legacyconnector.v1_12_2.entity.LentHand.withHeld(inv(), () -> inv().add(modern)) : inv().add(slot, modern);
         stack.setCount(modern.getCount());
@@ -364,7 +366,9 @@ public class InventoryPlayer implements IInventory {
     }
 
     public void placeItemBackInInventory(legacyconnector.v1_12_2.net.minecraft.world.World world, ItemStack stack) {
-        if (stack != null && !stack.isEmpty()) inv().placeItemBackInInventory(Stacks1122.toModern(stack));
+        if (stack == null || stack.isEmpty()) return;
+        LiveStacks1122.flushAll();
+        inv().placeItemBackInInventory(Stacks1122.toModern(stack));
     }
 
     public void deleteStack(ItemStack stack) {

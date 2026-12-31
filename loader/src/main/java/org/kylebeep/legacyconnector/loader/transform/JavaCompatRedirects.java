@@ -494,6 +494,8 @@ public final class JavaCompatRedirects {
         rename("com/google/common/reflect/TypeToken", "isAssignableFrom", "(Ljava/lang/reflect/Type;)Z", "isSupertypeOf");
         // authlib 1.5 -> 6: profile completeness and property filling moved.
         virtualToStatic("com/mojang/authlib/GameProfile", "isComplete", "()Z", COMPAT + "LibraryCompat");
+        // ... and a profile could be without an id
+        virtualToStatic("com/mojang/authlib/GameProfile", "getId", "()Ljava/util/UUID;", COMPAT + "GameProfileCompat");
         // authlib 6: Property is a record.
         virtualToStatic("com/mojang/authlib/properties/Property", "getName", "()Ljava/lang/String;", COMPAT + "LibraryCompat");
         virtualToStatic("com/mojang/authlib/properties/Property", "getValue", "()Ljava/lang/String;", COMPAT + "LibraryCompat");

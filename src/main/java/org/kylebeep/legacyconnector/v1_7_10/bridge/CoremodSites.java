@@ -48,7 +48,15 @@ public final class CoremodSites {
     /** Operation of a mixin's handler at a method's return: it takes the result first and answers the one to return ({@code VanillaMixinHooks}). */
     static final String RESULT = "result";
 
-    record Listed(String site, String owner, String name, String desc, String op) {}
+    /** Start of the op of a bound hook whose answer makes a boolean method return: the list's ninth column follows (see {@link Site#ends}). */
+    static final String ANSWER = "answer:";
+
+    /** @param answer what the patched method returns because of the hook (the loader's {@code CoremodHookDiscovery.Hook.answer}), or "" */
+    record Listed(String site, String owner, String name, String desc, String op, String answer) {
+        Listed(String site, String owner, String name, String desc, String op) {
+            this(site, owner, name, desc, op, "");
+        }
+    }
 
     /**
      * The key prefix the loader gives a hook whose method a coremod replaced and the shim class swaps in place (the loader's CoremodInPlaceSwaps): the swap
@@ -1756,6 +1764,20 @@ public final class CoremodSites {
             return cancel;
         }
 
+        /**
+         * What a method that returns a boolean returns because of a hook here, or null when no hook ends it: the method then goes on. The first hook that does
+         * ends it, as in the patched method; one the loader could not tell the returned value of is called and changes nothing.
+         */
+        public Boolean ends(Object... values) {
+            for (Bound b : bound()) {
+                if (b.apart() || !(call(b, values) instanceof Boolean said) || !b.op.startsWith(ANSWER)) continue;
+                String how = b.op.substring(ANSWER.length());
+                if (how.equals("value")) return said;
+                if (how.startsWith(said + "=")) return Boolean.valueOf(how.substring(how.indexOf('=') + 1));
+            }
+            return null;
+        }
+
         /** Calls every hook; true when one answered false (a hook after which the patched method gave up: "may this happen" asked of the mod). */
         public boolean vetoes(Object... values) {
             boolean veto = false;
@@ -1807,7 +1829,7 @@ public final class CoremodSites {
                 Object r = call(b, values);
                 if (r == null) continue;
                 boolean duplicated = b.op.endsWith("_dup");
-                String op = RETURNS_ON_FALSE.equals(b.op) ? "" : duplicated ? b.op.substring(0, b.op.length() - 4) : b.op;
+                String op = RETURNS_ON_FALSE.equals(b.op) || b.op.startsWith(ANSWER) ? "" : duplicated ? b.op.substring(0, b.op.length() - 4) : b.op;
                 boolean useOp = !op.isEmpty() && (duplicated || !takes(b, index));
                 Bound combine = takes(b, index) || useOp ? null : combiner(all, b);
                 if (useOp && values[index] instanceof Boolean v && r instanceof Boolean n) {
@@ -2290,7 +2312,7 @@ public final class CoremodSites {
             handle = handle.asType(handle.type().generic().changeReturnType(Object.class)).asSpreader(Object[].class, types.length)
                     .asType(MethodType.methodType(Object.class, Object[].class));
             return new Bound(className + "." + l.name + l.desc, handle, from, narrowed, fixed, combiner, owner.getClassLoader(), combiner ? null : guardOf(owner, method.sig(), from, offered),
-                    instance ? "" : l.op);
+                    instance ? "" : l.op.isEmpty() && !l.answer.isEmpty() ? ANSWER + l.answer : l.op);
         } catch (LinkageError | RuntimeException e) {
             LOG.warn("Coremod hook {}.{} is not available: {}", className, l.name, e.toString());
             return null;

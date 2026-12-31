@@ -1074,8 +1074,10 @@ public final class ItemStack {
     }
 
     public ItemStack splitStack(int amount) {
-        net.minecraft.world.item.ItemStack split = mcc$stack.copyWithCount(Math.min(amount, Math.max(mcc$count(), 0)));
-        mcc$setCount(mcc$count() - split.getCount());
+        // less than none grows this stack, as in 1.7.10 (a click on a slot over its limit); the modern part would answer 0 for it
+        int count = Math.min(amount, Math.max(mcc$count(), 0));
+        net.minecraft.world.item.ItemStack split = mcc$stack.copyWithCount(count);
+        mcc$setCount(mcc$count() - count);
         ItemStack part = new ItemStack(split, mcc$item);
         part.mcc$enchantmentsWait = mcc$enchantmentsWait;
         part.mcc$shownAsOre = mcc$shownAsOre;

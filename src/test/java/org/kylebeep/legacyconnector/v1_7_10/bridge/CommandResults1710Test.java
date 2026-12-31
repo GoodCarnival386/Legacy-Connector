@@ -58,7 +58,7 @@ class CommandResults1710Test {
         }
     }
 
-    private static final class Sub extends CommandBase {
+    private static class Sub extends CommandBase {
         @Override public String getCommandName() { return "sub"; }
         @Override public String getCommandUsage(ICommandSender sender) { return "/sub"; }
         @Override public void processCommand(ICommandSender sender, String[] args) {}
@@ -94,6 +94,39 @@ class CommandResults1710Test {
         assertEquals(0, handler.executeCommand(sender, "/sum 1 2"));
         assertEquals(5, sender.told.size());
         assertEquals(0, sum.sum);
+    }
+
+    @Test
+    void aBrokenPermissionCheckIsToldToo() {
+        var broken = new Sub() {
+            @Override public boolean canCommandSenderUseCommand(ICommandSender who) { throw new IllegalStateException("no name"); }
+        };
+        var own = new CommandHandler();
+        own.registerCommand(broken);
+        assertEquals(0, own.executeCommand(sender, "/sub"));
+        assertEquals(1, sender.told.size());
+    }
+
+    /** A command error of one player is told and the next one's turn comes; any other error ends it, and those before it count. */
+    @Test
+    void aSelectorsCommandCountsTheOnesThatSucceeded() {
+        List<String> ran = new ArrayList<>(), told = new ArrayList<>();
+        var greet = new Sub() {
+            @Override
+            public void processCommand(ICommandSender who, String[] args) {
+                if (args[0].equals("away")) throw new WrongUsageException("away");
+                if (args[0].equals("crash")) throw new IllegalStateException("broken");
+                ran.add(args[0]);
+            }
+        };
+        java.util.function.Consumer<net.minecraft.network.chat.Component> tell = text -> told.add(text.getString());
+        assertEquals(2, CommandBridge1710.each(greet, sender, new String[] {"@a"}, 0, List.of("Ann", "away", "Bob"), tell));
+        assertEquals(1, told.size());
+        assertEquals(1, CommandBridge1710.each(greet, sender, new String[] {"@a"}, 0, List.of("Cid", "crash", "Dan"), tell));
+        assertEquals(2, told.size());
+        assertEquals(List.of("Ann", "Bob", "Cid"), ran);
+        assertThrows(IllegalStateException.class, () -> CommandBridge1710.each(greet, sender, new String[] {"@a"}, 0, List.of("crash", "Dan"), tell));
+        assertEquals(2, told.size(), "the caller tells it");
     }
 
     @Test

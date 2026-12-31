@@ -126,7 +126,7 @@ public class TileEntitySkull extends TileEntity implements org.kylebeep.legacyco
 
     /** A profile known only by its name (the modern profile needs an id: the nil one). */
     private static GameProfile mcc$named(String name) {
-        return new GameProfile(net.minecraft.Util.NIL_UUID, name);
+        return org.kylebeep.legacyconnector.compat.jdk.GameProfileCompat.named(name);
     }
 
     @Override

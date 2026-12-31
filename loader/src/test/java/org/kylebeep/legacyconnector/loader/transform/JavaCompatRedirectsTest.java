@@ -462,6 +462,18 @@ class JavaCompatRedirectsTest implements Opcodes {
         assertEquals(0, JavaCompatRedirects.apply(n));
     }
 
+    /** A profile without an id answers null to a mod, as the old authlib did. */
+    @Test
+    void theIdOfAProfileIsAskedOfTheLayer() {
+        ClassNode n = node("t/M2");
+        MethodNode m = method(n, "f", "(Lcom/mojang/authlib/GameProfile;)Ljava/util/UUID;");
+        m.visitVarInsn(ALOAD, 0);
+        m.visitMethodInsn(INVOKEVIRTUAL, "com/mojang/authlib/GameProfile", "getId", "()Ljava/util/UUID;", false);
+        m.visitInsn(ARETURN);
+        assertEquals(1, JavaCompatRedirects.apply(n));
+        assertEquals(List.of(op(ALOAD, ""), op(INVOKESTATIC, COMPAT + "GameProfileCompat.getId(Lcom/mojang/authlib/GameProfile;)Ljava/util/UUID;"), op(ARETURN, "")), insns(m));
+    }
+
     @Test
     void gameProfileConstructorArgumentsAreFixedInPlace() {
         ClassNode n = node("t/M");

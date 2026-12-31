@@ -534,6 +534,8 @@
     "ShulkerBoxInsertHookMixin",
     "ShulkerBoxEntityInsertHookMixin",
     "FurnaceInputHookMixin",
+    "FurnaceFuelHookMixin",
+    "FurnaceMenuFuelHookMixin",
     "ChorusFruitHookMixin",
     "AnimalFoodHookMixin",
     "PlayerMovementExhaustionHookMixin",

@@ -84,6 +84,27 @@ public final class CoremodHookDiscovery {
         }
 
         /**
+         * What the patched method, one that returns a boolean, returns because of the hook: {@code value} for the hook's own answer, {@code true=false} when
+         * it returns false once the hook answers true (and so on for the other pairs); "" when the hook does not end the method, or not in one of these ways.
+         */
+        public String answer() {
+            int hash = site.indexOf('#');
+            if (hash < 0 || !site.substring(0, hash).endsWith(")Z") || !desc.endsWith(")Z") || !via.isEmpty()) return "";
+            int at = added.indexOf("invokestatic " + owner + "." + name + desc);
+            if (at < 0 || at + 1 >= added.size()) return "";
+            String next = added.get(at + 1);
+            if (next.equals("ireturn")) return "value";
+            if (!next.equals("ifeq") && !next.equals("ifne") || at + 3 >= added.size() || !added.get(at + 3).equals("ireturn")) return "";
+            String returned = switch (added.get(at + 2)) {
+                case "iconst_0" -> "false";
+                case "iconst_1" -> "true";
+                default -> "";
+            };
+            // ifeq jumps over the return when the hook answers false
+            return returned.isEmpty() ? "" : next.equals("ifeq") + "=" + returned;
+        }
+
+        /**
          * The field of the patched class the transformer stores the hook's result into ({@code putfield} right after the call, e.g. a field the same
          * transformer added), as {@code <simple class name>.<field>} (the run time's state key of an added field), or "" when the result goes elsewhere.
          */
