@@ -159,6 +159,126 @@ class LateOres1122Test {
         assertTrue(chunk.isUnsaved());
     }
 
+    /** What the tests below rest on: a question to the level about a chunk that is not ready fails, and does not answer. */
+    @Test
+    void theLevelItselfWouldWait() throws Exception {
+        chunks.isRead();
+        var at = new BlockPos(X, 30, Z);
+        org.junit.jupiter.api.Assertions.assertThrows(AssertionError.class, () -> level.getBlockState(at));
+        org.junit.jupiter.api.Assertions.assertThrows(AssertionError.class, () -> level.getBlockEntity(at));
+        org.junit.jupiter.api.Assertions.assertThrows(AssertionError.class, () -> level.removeBlockEntity(at));
+    }
+
+    @Test
+    void aFurnaceItLightsDoesNotWait() throws Exception {
+        var chunk = chunks.isRead();
+        var at = new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(X, 30, Z);
+        tick(() -> {
+            assertTrue(world.setBlockState(at, legacyconnector.v1_12_2.net.minecraft.init.Blocks.FURNACE.getDefaultState(), 2));
+            var burning = new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound();
+            burning.setInteger("BurnTime", 100);
+            world.getTileEntity(at).readFromNBT(burning);
+            assertFalse(chunk.isUnsaved(), "half of what the mod makes could be saved");
+        });
+        assertTrue(chunk.getBlockState(new BlockPos(X, 30, Z)).getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT));
+    }
+
+    @Test
+    void theMetadataOfABlockEntityDoesNotWait() throws Exception {
+        chunks.isRead();
+        var at = new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(X, 30, Z);
+        tick(() -> {
+            assertTrue(world.setBlockState(at, legacyconnector.v1_12_2.net.minecraft.init.Blocks.FURNACE.getDefaultState(), 2));
+            world.getTileEntity(at).getBlockMetadata();
+        });
+    }
+
+    @Test
+    void aHeadItTurnsIntoAnotherDoesNotWait() throws Exception {
+        var chunk = chunks.isRead();
+        var at = new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(X, 30, Z);
+        tick(() -> {
+            assertTrue(world.setBlockState(at, legacyconnector.v1_12_2.net.minecraft.init.Blocks.SKULL.getStateFromMeta(1), 2));
+            ((legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntitySkull) world.getTileEntity(at)).setType(1);
+            assertFalse(chunk.isUnsaved(), "half of what the mod makes could be saved");
+        });
+        assertTrue(chunk.getBlockState(new BlockPos(X, 30, Z)).is(Blocks.WITHER_SKELETON_SKULL));
+    }
+
+    @Test
+    void theOtherHalfOfAChestIsLookedForWithoutWaiting() throws Exception {
+        chunks.isRead();
+        var at = new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(X, 30, Z);
+        tick(() -> {
+            assertTrue(world.setBlockState(at, legacyconnector.v1_12_2.net.minecraft.init.Blocks.CHEST.getDefaultState(), 2));
+            ((legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityChest) world.getTileEntity(at)).checkForAdjacentChests();
+        });
+    }
+
+    @Test
+    void aBlockEntityItTakesAwayDoesNotWait() throws Exception {
+        var chunk = chunks.isRead();
+        var at = new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(X, 30, Z);
+        tick(() -> {
+            assertTrue(world.setBlockState(at, legacyconnector.v1_12_2.net.minecraft.init.Blocks.FURNACE.getDefaultState(), 2));
+            var first = chunk.getBlockEntities().get(new BlockPos(X, 30, Z));
+            assertTrue(first != null);
+            world.removeTileEntity(at);
+            assertTrue(first.isRemoved() && chunk.getBlockEntities().isEmpty());
+            assertTrue(world.getTileEntity(at) instanceof legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityFurnace, "the old game made a new one for whoever asked");
+        });
+    }
+
+    @Test
+    void aBlockEntityItSetsDoesNotWait() throws Exception {
+        var chunk = chunks.isRead();
+        var at = new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(X, 30, Z);
+        tick(() -> {
+            assertTrue(world.setBlockState(at, legacyconnector.v1_12_2.net.minecraft.init.Blocks.FURNACE.getDefaultState(), 2));
+            world.setTileEntity(at, new legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityFurnace());
+            assertEquals(1, chunk.getBlockEntities().size());
+        });
+    }
+
+    @Test
+    void aBlockEntityItSetsOnStoneDoesNotWait() throws Exception {
+        var chunk = chunks.isRead();
+        tick(() -> world.setTileEntity(new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(X, 20, Z), new legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityFurnace()));
+        assertTrue(chunk.getBlockEntities().isEmpty());
+    }
+
+    @Test
+    void aPotItPlantsDoesNotWait() throws Exception {
+        var chunk = chunks.isRead();
+        var at = new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(X, 30, Z);
+        tick(() -> {
+            assertTrue(world.setBlockState(at, legacyconnector.v1_12_2.net.minecraft.init.Blocks.FLOWER_POT.getDefaultState(), 2));
+            ((legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityFlowerPot) world.getTileEntity(at)).setItemStack(new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Blocks.RED_FLOWER));
+            assertFalse(chunk.isUnsaved(), "half of what the mod makes could be saved");
+        });
+        assertTrue(chunk.getBlockState(new BlockPos(X, 30, Z)).is(Blocks.POTTED_POPPY));
+    }
+
+    @Test
+    void aBlockThatIsToldOfAChangeBesideItIsFoundWithoutWaiting() throws Exception {
+        chunks.isRead();
+        var at = new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(X, 30, Z);
+        tick(() -> world.observedNeighborChanged(at, legacyconnector.v1_12_2.net.minecraft.init.Blocks.STONE, at.up()));
+    }
+
+    @Test
+    void aChestItFillsDoesNotWait() throws Exception {
+        var chunk = chunks.isRead();
+        var at = new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(X, 30, Z);
+        tick(() -> {
+            assertTrue(world.setBlockState(at, legacyconnector.v1_12_2.net.minecraft.init.Blocks.CHEST.getDefaultState(), 2));
+            ((legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityChest) world.getTileEntity(at)).setInventorySlotContents(0, new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Blocks.STONE));
+            assertFalse(chunk.isUnsaved(), "half of what the mod makes could be saved");
+        });
+        assertFalse(((net.minecraft.world.level.block.entity.ChestBlockEntity) chunk.getBlockEntities().get(new BlockPos(X, 30, Z))).getItem(0).isEmpty());
+        assertTrue(chunk.isUnsaved());
+    }
+
     @Test
     void aBlockWithABlockEntityHasItAtOnce() throws Exception {
         var chunk = chunks.isRead();

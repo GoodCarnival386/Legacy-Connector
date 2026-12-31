@@ -145,6 +145,24 @@ class LeavingChunk1710Test {
     }
 
     @Test
+    void aNoteBlockThereIsHandedOutWithoutWaiting() {
+        chunks.isOnItsWay();
+        ((org.kylebeep.legacyconnector.BlocksLevel) world.mcc$level()).asksItsChunks = true;
+        assertTrue(world.getTileEntity(LeavingChunk.X * 16 + 9, 42, LeavingChunk.Z * 16 + 9) instanceof legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityNote);
+    }
+
+    @Test
+    void aChestThereIsHandedOutWithoutWaiting() {
+        var level = (org.kylebeep.legacyconnector.BlocksLevel) world.mcc$level();
+        var chest = new net.minecraft.world.level.block.entity.ChestBlockEntity(new BlockPos(X, Y + 2, Z), net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState());
+        chest.setLevel(level);
+        chunks.put(chest);
+        chunks.isOnItsWay();
+        level.asksItsChunks = true;
+        assertTrue(world.getTileEntity(X, Y + 2, Z) instanceof legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityChest);
+    }
+
+    @Test
     void theGamesOwnChestIsSavedOnceMoreToo() {
         var chest = new BlockPos(X, Y + 2, Z);
         chunks.isOnItsWay();

@@ -1467,6 +1467,7 @@ public final class DeferredGenWrites {
                 BlockState there = level.getBlockState(pos);
                 WaitingBlockReach.placing(level, there.getBlock(), pos.getX(), pos.getZ(), () -> {
                     there.handleNeighborChanged(level, pos, source.getBlock(), pos, false);
+                    org.kylebeep.legacyconnector.core.NeighbourUpdates.changedBeside(level, pos, source);
                     refreshShapes(level, pos); // a fence connects to the one beside it
                 });
             } catch (RuntimeException x) {

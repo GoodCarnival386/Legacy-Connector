@@ -35,6 +35,15 @@ public final class ChunkSaveMarks {
         if (chunk != null) chunk.setUnsaved(true);
     }
 
+    /**
+     * Whether {@code Level.blockEntityChanged} goes on to mark the chunk; {@code there} is the game's own answer. It is also yes for a chunk that is only
+     * read yet: taking that one would load it and wait, and it is marked when the mod's callback is over ({@link LateWrites}).
+     */
+    public static boolean there(Level level, BlockPos pos, boolean there) {
+        if (!there) changed(level, pos);
+        return there && !LateWrites.changed(level, pos);
+    }
+
     private static void mark(Level level, BlockPos pos) {
         // also one that is on its way out: it is saved when it goes, if it is marked
         LevelChunk chunk = level instanceof ServerLevel server ? ReadyChunks.whole(server, pos.getX() >> 4, pos.getZ() >> 4)

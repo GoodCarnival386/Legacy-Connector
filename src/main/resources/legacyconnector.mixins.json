@@ -636,6 +636,8 @@
     "LevelChunkUnload1165Mixin",
     "LevelChunkUnchangedSaveMixin",
     "LevelChangedTileMixin",
+    "ChunkMapLateWritesMixin",
+    "ChunkMapSaveInvoker",
     "LevelBlockEntityJoinsMixin",
     "LevelChunkBeforeBlockGoesMixin",
     "LevelChunkBlockEntityJoinsMixin",

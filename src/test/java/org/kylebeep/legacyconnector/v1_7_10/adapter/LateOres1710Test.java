@@ -263,6 +263,225 @@ class LateOres1710Test {
         assertTrue(chunk.isUnsaved());
     }
 
+    /** What the tests below rest on: a question to the level about a chunk that is not ready fails, and does not answer. */
+    @Test
+    void theLevelItselfWouldWait() throws Exception {
+        chunks.isRead();
+        var at = new BlockPos(X, 30, Z);
+        org.junit.jupiter.api.Assertions.assertThrows(AssertionError.class, () -> level.getBlockState(at));
+        org.junit.jupiter.api.Assertions.assertThrows(AssertionError.class, () -> level.getBlockEntity(at));
+        org.junit.jupiter.api.Assertions.assertThrows(AssertionError.class, () -> level.removeBlockEntity(at));
+    }
+
+    @Test
+    void aFurnaceItLightsDoesNotWait() throws Exception {
+        var chunk = chunks.isRead();
+        tick(() -> {
+            assertTrue(world.setBlock(X, 30, Z, legacyconnector.v1_7_10.net.minecraft.init.Blocks.furnace, 0, 2));
+            var furnace = (legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityFurnace) world.getTileEntity(X, 30, Z);
+            furnace.furnaceBurnTime = 100;
+            furnace.mcc$flush();
+            assertFalse(chunk.isUnsaved(), "half of what the mod makes could be saved");
+        });
+        assertTrue(chunk.getBlockState(new BlockPos(X, 30, Z)).getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT));
+    }
+
+    @Test
+    void aHeadItTurnsIntoAnotherDoesNotWait() throws Exception {
+        var chunk = chunks.isRead();
+        tick(() -> {
+            assertTrue(world.setBlock(X, 30, Z, legacyconnector.v1_7_10.net.minecraft.init.Blocks.skull, 1, 2));
+            ((legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntitySkull) world.getTileEntity(X, 30, Z)).func_152107_a(1);
+            assertFalse(chunk.isUnsaved(), "half of what the mod makes could be saved");
+        });
+        assertTrue(chunk.getBlockState(new BlockPos(X, 30, Z)).is(Blocks.WITHER_SKELETON_SKULL));
+    }
+
+    @Test
+    void aBlockEntityItTakesAwayDoesNotWait() throws Exception {
+        var chunk = chunks.isRead();
+        tick(() -> {
+            assertTrue(world.setBlock(X, 30, Z, legacyconnector.v1_7_10.net.minecraft.init.Blocks.furnace, 0, 2));
+            var first = chunk.getBlockEntities().get(new BlockPos(X, 30, Z));
+            assertTrue(first != null);
+            world.removeTileEntity(X, 30, Z);
+            assertTrue(first.isRemoved() && chunk.getBlockEntities().isEmpty());
+            assertTrue(world.getTileEntity(X, 30, Z) instanceof legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityFurnace, "the old game made a new one for whoever asked");
+        });
+    }
+
+    @Test
+    void aBlockEntityItSetsDoesNotWait() throws Exception {
+        var chunk = chunks.isRead();
+        tick(() -> {
+            assertTrue(world.setBlock(X, 30, Z, legacyconnector.v1_7_10.net.minecraft.init.Blocks.furnace, 0, 2));
+            world.setTileEntity(X, 30, Z, new legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityFurnace());
+            assertEquals(1, chunk.getBlockEntities().size());
+        });
+    }
+
+    @Test
+    void aBlockEntityItSetsOnStoneDoesNotWait() throws Exception {
+        var chunk = chunks.isRead();
+        tick(() -> world.setTileEntity(X, 20, Z, new legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityFurnace()));
+        assertTrue(chunk.getBlockEntities().isEmpty());
+    }
+
+    @Test
+    void aPotItPlantsDoesNotWait() throws Exception {
+        var chunk = chunks.isRead();
+        tick(() -> {
+            assertTrue(world.setBlock(X, 30, Z, legacyconnector.v1_7_10.net.minecraft.init.Blocks.flower_pot, 0, 2));
+            ((legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityFlowerPot) world.getTileEntity(X, 30, Z)).func_145964_a(legacyconnector.v1_7_10.net.minecraft.item.Item.getItemFromBlock(legacyconnector.v1_7_10.net.minecraft.init.Blocks.red_flower), 0);
+            assertFalse(chunk.isUnsaved(), "half of what the mod makes could be saved");
+        });
+        assertTrue(chunk.getBlockState(new BlockPos(X, 30, Z)).is(Blocks.POTTED_POPPY));
+    }
+
+    @Test
+    void theFrontOfAFurnaceBesideItIsFoundWithoutWaiting() throws Exception {
+        chunks.isRead();
+        tick(() -> {
+            assertTrue(org.kylebeep.legacyconnector.core.LegacyFrontFacing.solidAt(level, new BlockPos(X, 30, Z)), "a furnace beside it turns away");
+        });
+    }
+
+    @Test
+    void theRedstonePowerIsAskedWithoutWaiting() throws Exception {
+        chunks.isRead();
+        tick(() -> assertEquals(0, world.getIndirectPowerLevelTo(X, 30, Z, 1)));
+    }
+
+    @Test
+    void theRedstonePowerOnABlockIsAskedWithoutWaiting() throws Exception {
+        chunks.isRead();
+        tick(() -> assertEquals(0, world.getBlockPowerInput(X, 30, Z)));
+    }
+
+    @Test
+    void aChestItFillsDoesNotWait() throws Exception {
+        var chunk = chunks.isRead();
+        tick(() -> {
+            assertTrue(world.setBlock(X, 30, Z, legacyconnector.v1_7_10.net.minecraft.init.Blocks.chest, 0, 2));
+            ((legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityChest) world.getTileEntity(X, 30, Z)).setInventorySlotContents(0, new legacyconnector.v1_7_10.net.minecraft.item.ItemStack(legacyconnector.v1_7_10.net.minecraft.init.Blocks.stone));
+            assertFalse(chunk.isUnsaved(), "half of what the mod makes could be saved");
+        });
+        assertFalse(((net.minecraft.world.level.block.entity.ChestBlockEntity) chunk.getBlockEntities().get(new BlockPos(X, 30, Z))).getItem(0).isEmpty());
+        assertTrue(chunk.isUnsaved());
+    }
+
+    /** Filled again by a later tick, when the chunk has been saved in between. */
+    @Test
+    void aChangeOfABlockEntityMarksItsChunkWhenTheCallbackIsOver() throws Exception {
+        var chunk = chunks.isRead();
+        tick(() -> {
+            level.blockEntityChanged(new BlockPos(X, 30, Z));
+            assertFalse(chunk.isUnsaved(), "half of what the mod makes could be saved");
+        });
+        assertTrue(chunk.isUnsaved());
+    }
+
+    /** The blocks whose update waits for the chunk. */
+    private java.util.Set<BlockPos> toldLater() throws Exception {
+        var f = org.kylebeep.legacyconnector.v1_7_10.bridge.DeferredGenWrites.class.getDeclaredField("PENDING");
+        f.setAccessible(true);
+        var byChunk = (java.util.Map<?, ?>) ((java.util.Map<?, ?>) f.get(null)).get(level);
+        var out = new java.util.HashSet<BlockPos>();
+        if (byChunk == null) return out;
+        for (var w : byChunk.values()) {
+            var told = w.getClass().getDeclaredField("told");
+            told.setAccessible(true);
+            if (told.get(w) == null) continue;
+            for (var t : ((java.util.Map<?, ?>) told.get(w)).keySet()) {
+                var pos = t.getClass().getDeclaredField("pos");
+                pos.setAccessible(true);
+                out.add(BlockPos.of((long) pos.get(t)));
+            }
+        }
+        return out;
+    }
+
+    /** The old games told a comparator at once; here it is told when the chunk is there. One beside the chest, one behind a stone, and one that has nothing to do with it. */
+    @Test
+    void theComparatorsAroundItAreToldLater() throws Exception {
+        var chunk = chunks.isRead();
+        var chest = new BlockPos(CX * 16 + 8, 30, CZ * 16 + 8);
+        var comparator = Blocks.COMPARATOR.defaultBlockState();
+        for (var at : java.util.List.of(chest.east(), chest.west(2), chest.south(3))) chunk.getSection(chunk.getSectionIndex(30)).setBlockState(at.getX() & 15, 30 & 15, at.getZ() & 15, comparator, false);
+        tick(() -> level.updateNeighbourForOutputSignal(chest, Blocks.CHEST));
+        assertEquals(java.util.Set.of(chest.east(), chest.west(2)), toldLater());
+    }
+
+    /** The mark of the inner callback is that of the outer one: only then the mod is done. */
+    @Test
+    void aCallbackInsideAnotherEndsWithIt() throws Exception {
+        var chunk = chunks.isRead();
+        tick(() -> {
+            tick(() -> world.setBlock(X, 30, Z, legacyconnector.v1_7_10.net.minecraft.init.Blocks.chest, 0, 2));
+            assertTrue(LegacyTickTurns.running());
+            assertFalse(chunk.isUnsaved(), "half of what the mod makes could be saved");
+        });
+        assertTrue(chunk.isUnsaved());
+    }
+
+    /** It enters the world and the game lets go of it again, all inside the callback: whoever saves it then has to find it marked. */
+    @Test
+    void aChunkThatEntersAndLeavesInsideTheCallbackIsSavedWithTheBlockEntity() throws Exception {
+        var chunk = chunks.isRead();
+        tick(() -> {
+            assertTrue(world.setBlock(X, 30, Z, legacyconnector.v1_7_10.net.minecraft.init.Blocks.chest, 0, 2));
+            ((legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityChest) world.getTileEntity(X, 30, Z)).setInventorySlotContents(0, new legacyconnector.v1_7_10.net.minecraft.item.ItemStack(legacyconnector.v1_7_10.net.minecraft.init.Blocks.stone));
+            chunks.isNeeded();
+            assertTrue(chunks.wouldBeSaved(), "it is let go of before the callback is over");
+            chunks.isGone();
+        });
+        assertTrue(chunk.isUnsaved());
+        assertFalse(((net.minecraft.world.level.block.entity.ChestBlockEntity) chunk.getBlockEntities().get(new BlockPos(X, 30, Z))).getItem(0).isEmpty());
+    }
+
+    /** Let go of before it was in the world, it is saved with what the mod made and with the chest the disk has. The mod's note may be somewhere else. */
+    @Test
+    void oneThatNeverEntersIsSavedToo() throws Exception {
+        var chunk = chunks.isRead();
+        var mine = new BlockPos(X, 30, Z);
+        var disks = mine.east();
+        var chest = Blocks.CHEST.defaultBlockState();
+        chunk.getSection(chunk.getSectionIndex(30)).setBlockState(disks.getX() & 15, 30 & 15, disks.getZ() & 15, chest, false);
+        org.kylebeep.legacyconnector.Allocated.set(chunk, net.minecraft.world.level.chunk.LevelChunk.class, "postLoad",
+                (net.minecraft.world.level.chunk.LevelChunk.PostLoadProcessor) c -> c.setBlockEntity(new net.minecraft.world.level.block.entity.ChestBlockEntity(disks, chest)));
+        org.junit.jupiter.api.Assertions.assertSame(chunks.seen(), org.kylebeep.legacyconnector.core.LateWrites.toSave(chunks.seen()), "nothing was put there");
+        assertTrue(chunk.getBlockEntities().isEmpty());
+        tick(() -> assertTrue(world.setBlock(X, 30, Z, legacyconnector.v1_7_10.net.minecraft.init.Blocks.chest, 0, 2)));
+        LegacyTickTurns.drop(); // the server stops: it lets go of its chunks after that
+        var saved = org.kylebeep.legacyconnector.core.LateWrites.toSave(chunks.seen());
+        org.junit.jupiter.api.Assertions.assertSame(chunk, saved);
+        assertTrue(saved.isUnsaved());
+        assertFalse(saved.isLightCorrect(), "it is lit when it is read again");
+        assertEquals(java.util.Set.of(mine, disks), chunk.getBlockEntities().keySet());
+        org.junit.jupiter.api.Assertions.assertSame(chunks.seen(), org.kylebeep.legacyconnector.core.LateWrites.toSave(chunks.seen()), "once");
+    }
+
+    /** Without the block entities of the disk it must not be saved over them. */
+    @Test
+    void oneWhoseBlockEntitiesCannotBeReadStaysAsTheDiskHasIt() throws Exception {
+        var chunk = chunks.isRead();
+        org.kylebeep.legacyconnector.Allocated.set(chunk, net.minecraft.world.level.chunk.LevelChunk.class, "postLoad",
+                (net.minecraft.world.level.chunk.LevelChunk.PostLoadProcessor) c -> { throw new IllegalStateException("of the test"); });
+        tick(() -> assertTrue(world.setBlock(X, 30, Z, legacyconnector.v1_7_10.net.minecraft.init.Blocks.coal_ore, 0, 2)));
+        org.junit.jupiter.api.Assertions.assertSame(chunks.seen(), org.kylebeep.legacyconnector.core.LateWrites.toSave(chunks.seen()));
+    }
+
+    /** In the world the game saves it by itself. */
+    @Test
+    void oneThatEnteredIsLeftToTheGame() throws Exception {
+        var chunk = chunks.isRead();
+        var read = chunks.seen();
+        tick(() -> assertTrue(world.setBlock(X, 30, Z, legacyconnector.v1_7_10.net.minecraft.init.Blocks.coal_ore, 0, 2)));
+        chunks.isNeeded();
+        org.junit.jupiter.api.Assertions.assertSame(chunk, org.kylebeep.legacyconnector.core.LateWrites.toSave(chunk));
+        org.junit.jupiter.api.Assertions.assertSame(read, org.kylebeep.legacyconnector.core.LateWrites.toSave(read));
+    }
+
     @Test
     void aBlockWithABlockEntityHasItAtOnce() throws Exception {
         var chunk = chunks.isRead();
