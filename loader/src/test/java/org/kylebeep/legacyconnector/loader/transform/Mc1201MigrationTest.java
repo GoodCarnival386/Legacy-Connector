@@ -3933,6 +3933,68 @@ class Mc1201MigrationTest implements Opcodes {
         assertEquals("(Ljava/lang/Iterable;" + rl + buf + ")V", find(m, helper, "sendToPlayers").desc);
     }
 
+    /** Architectury 9's receivers and its channel, whose one id has a receiver on each side: 13 refuses the second, so none of these calls stays on it. */
+    @Test
+    void architecturyReceiversAndChannelsGoThroughTheHelpers() {
+        architecturyCalls();
+    }
+
+    /** The same beside the native Architectury 13, which still declares the channel's methods: they are there, but do the refused registration. */
+    @Test
+    void architecturyChannelsGoThroughTheHelpersBesideTheNativeBuild(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws java.io.IOException {
+        String nc = "dev/architectury/networking/NetworkChannel";
+        org.objectweb.asm.ClassWriter w = new org.objectweb.asm.ClassWriter(0);
+        w.visit(V21, ACC_PUBLIC, nc, null, "java/lang/Object", null);
+        for (String[] e : new String[][] {{"register", "(Ljava/lang/Class;Ljava/util/function/BiConsumer;Ljava/util/function/Function;Ljava/util/function/BiConsumer;)V"},
+                {"sendToServer", "(Ljava/lang/Object;)V"}}) w.visitMethod(ACC_PUBLIC | ACC_NATIVE, e[0], e[1], null, null).visitEnd();
+        w.visitEnd();
+        java.nio.file.Path jar = dir.resolve("architectury.jar");
+        try (var out = new java.util.zip.ZipOutputStream(java.nio.file.Files.newOutputStream(jar))) {
+            out.putNextEntry(new java.util.zip.ZipEntry(nc + ".class"));
+            out.write(w.toByteArray());
+        }
+        NativeClasses1201.setJars(List.of(jar));
+        try {
+            assertNotNull(NativeClasses1201.info(nc), "the native class is known");
+            architecturyCalls();
+        } finally {
+            NativeClasses1201.setJars(List.of());
+        }
+    }
+
+    private static void architecturyCalls() {
+        String nm = "dev/architectury/networking/NetworkManager", nc = "dev/architectury/networking/NetworkChannel";
+        String side = "L" + nm + "$Side;", receiver = "L" + nm + "$NetworkReceiver;", rl = "Lnet/minecraft/resources/ResourceLocation;", object = "Ljava/lang/Object;";
+        String register = "(Ljava/lang/Class;Ljava/util/function/BiConsumer;Ljava/util/function/Function;Ljava/util/function/BiConsumer;)V";
+        ClassNode user = cls("test/Net", "java/lang/Object");
+        MethodNode m = method(user, ACC_PUBLIC | ACC_STATIC, "init", "(" + side + rl + receiver + "L" + nc + ";" + object + ")V");
+        for (int i = 0; i < 3; i++) m.instructions.add(new VarInsnNode(ALOAD, i));
+        m.instructions.add(new MethodInsnNode(INVOKESTATIC, nm, "registerReceiver", "(" + side + rl + receiver + ")V", false));
+        m.instructions.add(new VarInsnNode(ALOAD, 3));
+        for (int i = 0; i < 4; i++) m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, nc, "register", register, false));
+        m.instructions.add(new VarInsnNode(ALOAD, 3));
+        m.instructions.add(new VarInsnNode(ALOAD, 4));
+        m.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, nc, "sendToServer", "(" + object + ")V", false));
+        m.instructions.add(new VarInsnNode(ALOAD, 3));
+        m.instructions.add(new InvokeDynamicInsnNode("accept", "(L" + nc + ";)Ljava/util/function/Consumer;",
+                new Handle(H_INVOKESTATIC, "java/lang/invoke/LambdaMetafactory", "metafactory", "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;"
+                        + "Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;", false),
+                Type.getType("(" + object + ")V"), new Handle(H_INVOKEVIRTUAL, nc, "sendToServer", "(" + object + ")V", false), Type.getType("(" + object + ")V")));
+        m.instructions.add(new InsnNode(POP));
+        m.instructions.add(new InsnNode(RETURN));
+        m.maxStack = 5;
+        m.maxLocals = 5;
+
+        apply(user);
+
+        String helpers = "org/kylebeep/legacyconnector/v1_20_1/migrate/";
+        assertEquals("(" + object + rl + object + ")V", find(m, helpers + "ArchitecturyNetCompat", "registerReceiver").desc);
+        assertEquals("(" + object + register.substring(1), find(m, helpers + "ArchitecturyChannelCompat", "register").desc);
+        assertEquals("(" + object + object + ")V", find(m, helpers + "ArchitecturyChannelCompat", "sendToServer").desc);
+        for (AbstractInsnNode in : m.instructions) if (in instanceof InvokeDynamicInsnNode d) assertEquals(helpers + "ArchitecturyChannelCompat", ((Handle) d.bsmArgs[1]).getOwner());
+    }
+
     @Test
     void aReturnTypeNarrowedByARowIsCastBackToTheOldType() {
         // TerrainParticle.updateSprite answered Particle in 1.20.1 and TerrainParticle in 1.21.1: code compiled against the old type passes the value on
