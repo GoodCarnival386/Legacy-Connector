@@ -1924,7 +1924,7 @@ public final class LegacyBlockCore {
         if (legacy.getMaterial() == Material.air || legacy.getMaterial().isLiquid()) return Shapes.empty();
         if (bound.ownRaycast && context instanceof net.minecraft.world.phys.shapes.EntityCollisionContext entityContext
                 && entityContext.getEntity() instanceof net.minecraft.world.entity.player.Player player && level instanceof net.minecraft.world.level.Level l) {
-            VoxelShape part = targetedPart(l, pos, player);
+            VoxelShape part = targetedPart(l, pos, player, false);
             if (part != null) return part;
         }
         LegacyRayContext trace = context instanceof LegacyRayContext t ? t : null;
@@ -2021,14 +2021,7 @@ public final class LegacyBlockCore {
         try {
             var hit = ownTrace(world(level), pos, org.kylebeep.legacyconnector.core.TraceContext.entry(pos, from, to), to, () -> left[0] = boundsShape());
             if (hit == null) return Shapes.empty();
-            // the bounds the trace leaves are the part's only where the line meets them at the hit: many blocks with several parts set them back to the whole
-            // cube before they answer, and the hit itself says where the flight ends
-            var met = left[0].clip(from, to, pos);
-            var at = hit.hitVec == null ? null : hit.hitVec.mcc$modern();
-            if (met != null && (at == null || met.getLocation().distanceToSqr(at) < 1.0E-6D)) return left[0];
-            VoxelShape part = at == null || hit.sideHit < 0 || hit.sideHit > 5 ? null : org.kylebeep.legacyconnector.core.TraceContext.behind(pos, at,
-                    net.minecraft.core.Direction.from3DDataValue(hit.sideHit), to.subtract(from));
-            return part == null && met != null ? left[0] : part; // no part: the flight began inside one, or the hit names no place in this cell
+            return org.kylebeep.legacyconnector.core.TraceContext.hitPart(pos, left[0], from, to, hit.hitVec == null ? null : hit.hitVec.mcc$modern(), hit.sideHit);
         } catch (RuntimeException | LinkageError e) {
             shapeFailure(e);
             return null;
@@ -2038,9 +2031,10 @@ public final class LegacyBlockCore {
     /**
      * What the player's crosshair targets in a multipart block: the part the block's own {@code collisionRayTrace} hits along the player's look (the bounds it leaves are the
      * part's), so a ray through the empty part of the cell reaches the block behind (a second wire is placed against a wall that already carries one). Empty when the ray meets
-     * no part, null when the block cannot be asked (the ordinary shape then applies).
+     * no part, null when the block cannot be asked (the ordinary shape then applies). Where the bounds it leaves are not those of the hit, the click goes by the
+     * hit; {@code drawn}: the outline, which 1.7.10 drew by the bounds all the same.
      */
-    private VoxelShape targetedPart(net.minecraft.world.level.Level level, BlockPos pos, net.minecraft.world.entity.player.Player player) {
+    private VoxelShape targetedPart(net.minecraft.world.level.Level level, BlockPos pos, net.minecraft.world.entity.player.Player player, boolean drawn) {
         var eye = player.getEyePosition();
         var look = player.getViewVector(1.0F);
         double reach = player.blockInteractionRange() + 1.0;
@@ -2081,7 +2075,10 @@ public final class LegacyBlockCore {
                 double minX = legacy.getBlockBoundsMinX(), minY = legacy.getBlockBoundsMinY(), minZ = legacy.getBlockBoundsMinZ();
                 double maxX = legacy.getBlockBoundsMaxX(), maxY = legacy.getBlockBoundsMaxY(), maxZ = legacy.getBlockBoundsMaxZ();
                 if (maxX <= minX || maxY <= minY || maxZ <= minZ) return null;
-                return clampedBox(minX, minY, minZ, maxX, maxY, maxZ, 1);
+                VoxelShape left = clampedBox(minX, minY, minZ, maxX, maxY, maxZ, 1);
+                if (drawn) return left;
+                VoxelShape part = org.kylebeep.legacyconnector.core.TraceContext.hitPart(pos, left, eye, end, hit.hitVec == null ? null : hit.hitVec.mcc$modern(), hit.sideHit);
+                return part == null ? left : part;
             } catch (RuntimeException | LinkageError e) {
                 shapeFailure(e);
                 return null;
@@ -2090,6 +2087,12 @@ public final class LegacyBlockCore {
                 legacy.setBlockBounds((float) x1, (float) y1, (float) z1, (float) x2, (float) y2, (float) z2);
             }
         }
+    }
+
+    /** See {@link org.kylebeep.legacyconnector.core.DrawnWhole}. */
+    VoxelShape drawnWhole(Level level, BlockPos pos, Player player) {
+        if (!bound.ownRaycast || bound.selectedBox || legacy.getMaterial() == Material.air || legacy.getMaterial().isLiquid()) return null;
+        return org.kylebeep.legacyconnector.core.DrawnWhole.differing(targetedPart(level, pos, player, true), targetedPart(level, pos, player, false));
     }
 
     /** How far a selection box may reach out of its block's cell, in blocks. */
