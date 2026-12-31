@@ -572,6 +572,9 @@ final class JsCoremods1201 {
      * true (an element that may stand once in a structure). The patch runs on that loop as 1.14.4 and 1.15.2 compiled it (the element in slot 27, a label
      * at the loop's head and after the store); the hook it added there is then called at the same place of the 1.21.1 loop, whatever slot holds the element
      * now. A patch that adds anything else is skipped and logged, and the method stays as it is.
+     *
+     * <p>{@code held-enchantment}: a method that takes the {@code Holder} of an enchantment where it took the enchantment. The value stands in the same
+     * slot; each load of it the patch added is turned into the enchantment as translated code knows it, for the mod's hook it is passed to.
      */
     static final String ADAPTERS = """
 
@@ -615,6 +618,22 @@ final class JsCoremods1201 {
               }
               function real(n, step) { do { n = step > 0 ? n.getNext() : n.getPrevious(); } while (n !== null && n.getOpcode() < 0); return n; }
               return {
+                'held-enchantment': function (key, moved, transformer, log) {
+                  var types = Java.type('org.objectweb.asm.Type').getArgumentTypes(moved[2]), slots = {}, slot = 1; // (as in an instance method; a static one's slots are one lower)
+                  for (var i = 0; i < types.length; slot += types[i++].getSize()) if (String(types[i].getDescriptor()) === 'Lnet/minecraft/core/Holder;') slots[slot] = true;
+                  return function (method) {
+                    var shift = (method.access & 8) !== 0 ? 1 : 0, before = new (Java.type('java.util.IdentityHashMap'))(), list = method.instructions.toArray();
+                    for (var i = 0; i < list.length; i++) before.put(list[i], true);
+                    var out = transformer(method), now = out ? out : method;
+                    list = now.instructions.toArray();
+                    for (var i = 0; i < list.length; i++) {
+                      if (before.containsKey(list[i]) || list[i].getOpcode() !== 25 || !slots[list[i]['var'] + shift]) continue;
+                      now.instructions.insert(list[i], new Call(184, 'org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyEnchantments', 'legacy',
+                          '(Lnet/minecraft/core/Holder;)Lorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacyEnchantment;', false));
+                    }
+                    return out;
+                  };
+                },
                 'jigsaw-elements': function (key, moved, transformer, log) {
                   function skipped(why) {
                     log('Legacy Connector: skipped the legacy coremod patch ' + key + ' of ' + moved[0] + '.' + moved[1] + ': ' + why);
