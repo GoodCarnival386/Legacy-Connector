@@ -101,6 +101,7 @@ class StandInMembers1201Test {
         loaded.set("value", 8);
         assertEquals(8, (int) data.get("value"), "a view of the loaded data, not a copy");
         assertFalse(Files.exists(file));
+        if (net.neoforged.fml.loading.FMLPaths.GAMEDIR.get() == null) net.neoforged.fml.loading.FMLPaths.loadAbsolutePaths(dir);
         RoundCompat.saveConfig(fml);
         assertEquals(1, config.saves, "the subclass saves");
         assertTrue(Files.readString(file).contains("value = 8"));
