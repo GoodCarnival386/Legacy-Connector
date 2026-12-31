@@ -39,7 +39,9 @@ public final class RecipeScreen extends GuiRecipe {
         this.recipe = recipe;
         Point origin = getRecipePosition(recipe);
         this.mcc$manager = GuiContainerManager.withMouse(this, new Point(recipeX + origin.x, recipeY + origin.y));
-        this.currenthandlers.add(handler);
+        // the mod's own handler: it may look for itself there
+        if (!(handler instanceof PlainHandler plain)) this.currenthandlers.add(handler);
+        else if (plain.shown() instanceof legacyconnector.v1_7_10.codechicken.nei.recipe.ICraftingHandler own) this.currenthandlers.add(own);
     }
 
     private static int perPage(TemplateRecipeHandler handler) {

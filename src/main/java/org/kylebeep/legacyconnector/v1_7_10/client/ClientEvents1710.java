@@ -83,6 +83,7 @@ public final class ClientEvents1710 {
             if (!org.kylebeep.legacyconnector.core.LegacyMods.hasFamily("1.7.10")) return;
             org.kylebeep.legacyconnector.core.client.ReplacedInput.drain(legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft().mcc$replacedTasks());
             if (net.minecraft.client.Minecraft.getInstance().player != null) syncEquipped();
+            org.kylebeep.legacyconnector.compat.nei.NeiBridge.followHandlers();
         });
         bus.addListener(ClientEvents1710::onItemInFrame);
         org.kylebeep.legacyconnector.core.WorldStateReset.onClientLogout(() -> {

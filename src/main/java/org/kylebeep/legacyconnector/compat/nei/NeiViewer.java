@@ -33,6 +33,10 @@ public interface NeiViewer {
      */
     boolean open(List<TemplateRecipeHandler> handlers, String vanilla, boolean probe);
 
+    /** Brings the recipe categories up to date with {@link NeiBridge#handlerKeys()}: also called once when the viewer is new. */
+    default void refreshHandlers() {
+    }
+
     /** Brings the item list up to date with {@link NeiBridge#hiddenItems()}. */
     void refreshHidden();
 }

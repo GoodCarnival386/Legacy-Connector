@@ -913,7 +913,11 @@ conversion of the content into `book.json` + entries, not a per-mod fix):
 
 ## NEI → JEI recipe categories
 
-Every `TemplateRecipeHandler` a mod registers through its `NEI*Config` plugin becomes one JEI category
+Every recipe handler in NEI's public lists (`GuiCraftingRecipe.craftinghandlers`, `GuiUsageRecipe.usagehandlers`; `API.registerRecipeHandler` and
+`registerUsageHandler` add to them) becomes one category of the recipe viewer, also one that implements `ICraftingHandler` or `IUsageHandler` itself. The
+lists are followed while the game runs: a handler a mod takes out is hidden in JEI, and EMI reloads its recipes. A handler added after JEI has started shows
+after JEI's next start. NEI's own handlers (crafting, furnace, brewing, fuel, fireworks) are in the lists for mods that look for them and get no category; the
+shaped and shapeless one list no recipes. `openRecipeGui` answers false when nothing has a recipe. A JEI category is
 (`<mod>:nei_<handler class>`, 166 pixels wide like NEI's recipe area; 65 high, or 130 for handlers that show one
 recipe a page). Its title is the handler's `getRecipeName()` (translated when it is a key); its icon and catalysts are the
 machines that run it: the stacks registered with NEI's `API.addRecipeCatalyst`, else the mod's block or item whose name best
