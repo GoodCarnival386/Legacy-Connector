@@ -38,18 +38,26 @@ public class WorldClient extends World {
         this.connection = netHandler;
         var provider = getProvider();
         if (provider != null) provider.setWorld(this);
+        mcc$makeChunkProvider();
+    }
+
+    @Override
+    protected legacyconnector.v1_12_2.net.minecraft.world.chunk.IChunkProvider createChunkProvider() {
+        return getChunkProvider();
     }
 
     // ------------------------------------------------------------------ area R2b: the client world's own methods
 
     @Override
     public synchronized ChunkProviderClient getChunkProvider() {
+        if (mcc$givenProvider() instanceof ChunkProviderClient own) return own; // of a world a mod made itself
         if (clientChunkProvider == null) clientChunkProvider = new ChunkProviderClient(this);
         return clientChunkProvider;
     }
 
     /** Whether the server sent the chunk. */
     protected boolean isChunkLoaded(int x, int z, boolean allowEmpty) {
+        if (mcc$ownWorld()) return allowEmpty || !getChunk(x, z).isEmpty();
         return allowEmpty || mcc$level().hasChunk(x, z);
     }
 

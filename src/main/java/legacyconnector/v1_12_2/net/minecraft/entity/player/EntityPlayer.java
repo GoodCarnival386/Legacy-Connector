@@ -670,7 +670,7 @@ public abstract class EntityPlayer extends EntityLivingBase {
     }
 
     public boolean canHarvestBlock(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {
-        return mcc$player().hasCorrectToolForDrops(org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122.toModern(state));
+        return legacyconnector.v1_12_2.net.minecraftforge.event.ForgeEventFactory.doPlayerHarvestCheck(this, state, mcc$get$inventory(this).canHarvestBlock(state));
     }
 
     // ------------------------------------------------------------------ sleeping and spawn

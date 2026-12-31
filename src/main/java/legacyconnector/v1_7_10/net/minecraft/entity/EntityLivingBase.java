@@ -616,6 +616,33 @@ public abstract class EntityLivingBase extends Entity {
         };
     }
 
+    /** Puts the rider beside the vehicle it left: on solid ground or water next to it, else on top of the vehicle. */
+    public void dismountEntity(Entity vehicle) {
+        double x = Entity.mcc$get$posX(vehicle);
+        double y = Entity.mcc$get$boundingBox(vehicle).minY + Entity.mcc$get$height(vehicle);
+        double z = Entity.mcc$get$posZ(vehicle);
+        double px = Entity.mcc$get$posX(this), py = Entity.mcc$get$posY(this), pz = Entity.mcc$get$posZ(this);
+        var world = Entity.mcc$get$worldObj(this);
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz < 1; dz++) {
+                if (dx == 0 && dz == 0) continue;
+                int bx = (int) (px + dx), bz = (int) (pz + dz);
+                if (!world.func_147461_a(Entity.mcc$get$boundingBox(this).getOffsetBoundingBox(dx, 1.0D, dz)).isEmpty()) continue;
+                if (legacyconnector.v1_7_10.net.minecraft.world.World.doesBlockHaveSolidTopSurface(world, bx, (int) py, bz)) {
+                    setPositionAndUpdate(px + dx, py + 1.0D, pz + dz);
+                    return;
+                }
+                if (legacyconnector.v1_7_10.net.minecraft.world.World.doesBlockHaveSolidTopSurface(world, bx, (int) py - 1, bz)
+                        || world.getBlock(bx, (int) py - 1, bz).getMaterial() == legacyconnector.v1_7_10.net.minecraft.block.material.Material.water) {
+                    x = px + dx;
+                    y = py + 1.0D;
+                    z = pz + dz;
+                }
+            }
+        }
+        setPositionAndUpdate(x, y, z);
+    }
+
     public void setPositionAndUpdate(double x, double y, double z) {
         if (mcc$entity != null) mcc$entity.teleportTo(x, y, z);
         else setPosition(x, y, z);

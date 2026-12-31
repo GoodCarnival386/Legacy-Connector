@@ -341,7 +341,12 @@ public class DimensionManager {
         return out;
     }
 
-    /** The modern server creates and unloads its levels itself; a legacy world handed in here is not adopted. */
+    /**
+     * No world: the dimension's one is unloaded (mods do that before they delete its folder). The server makes its levels itself, so a world handed in here is not
+     * adopted: the real one, put back after a wrapper of a mod, never left.
+     */
     public static void setWorld(int id, legacyconnector.v1_12_2.net.minecraft.world.WorldServer world, legacyconnector.v1_12_2.net.minecraft.server.MinecraftServer server) {
+        var level = world == null ? mcc$loadedLevel(id) : null;
+        if (level != null) org.kylebeep.legacyconnector.core.LevelUnloads.drop(level);
     }
 }

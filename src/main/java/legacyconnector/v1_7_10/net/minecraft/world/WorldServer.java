@@ -18,12 +18,14 @@ public class WorldServer extends World {
     public WorldServer(MinecraftServer server, legacyconnector.v1_7_10.net.minecraft.world.storage.ISaveHandler saveHandler, String name,
             int dimension, WorldSettings settings, legacyconnector.v1_7_10.net.minecraft.profiler.Profiler profiler) {
         super(mcc$levelOf(server, dimension));
+        finishSetup(); // of a dimension that is not there: the class's own chunks
     }
 
     /** The same with the provider given: the real world of the provider's dimension, seen through that provider (a proxy of a loaded world hands on the world's own). */
     public WorldServer(MinecraftServer server, legacyconnector.v1_7_10.net.minecraft.world.storage.ISaveHandler saveHandler, String name,
             WorldProvider provider, WorldSettings settings, legacyconnector.v1_7_10.net.minecraft.profiler.Profiler profiler) {
         super(mcc$levelOf(server, provider.dimensionId), provider);
+        finishSetup();
     }
 
     private static LevelAccessor mcc$levelOf(MinecraftServer server, int dimension) {

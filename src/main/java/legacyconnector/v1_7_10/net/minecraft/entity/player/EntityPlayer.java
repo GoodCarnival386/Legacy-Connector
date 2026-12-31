@@ -464,7 +464,7 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
     }
 
     public boolean canHarvestBlock(Block block) {
-        return mcc$player().hasCorrectToolForDrops(BlockBridge.toModern(block, 0));
+        return legacyconnector.v1_7_10.net.minecraftforge.event.ForgeEventFactory.doPlayerHarvestCheck(this, block, mcc$player().hasCorrectToolForDrops(BlockBridge.toModern(block, 0)));
     }
 
     public float getCurrentPlayerStrVsBlock(Block block, boolean useTool) {

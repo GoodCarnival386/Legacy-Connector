@@ -428,9 +428,9 @@ public final class SoundBridge {
             case "witchMagic" -> ParticleTypes.WITCH;
             case "spell", "mobSpell", "mobSpellAmbient" -> ParticleTypes.EFFECT;
             case "instantSpell" -> ParticleTypes.INSTANT_EFFECT;
-            case "townaura" -> ParticleTypes.MYCELIUM;
+            case "townaura", "depthsuspend" -> ParticleTypes.MYCELIUM;
             case "fireworksSpark" -> ParticleTypes.FIREWORK;
-            case "suspended", "depthsuspend" -> ParticleTypes.UNDERWATER;
+            case "suspended" -> ParticleTypes.UNDERWATER;
             default -> null;
         };
     }

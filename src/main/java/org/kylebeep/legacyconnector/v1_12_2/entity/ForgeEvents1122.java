@@ -150,6 +150,15 @@ public final class ForgeEvents1122 {
                 default -> net.minecraft.world.entity.player.Player.BedSleepingProblem.OTHER_PROBLEM;
             });
         });
+        game.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.HarvestCheck e) -> {
+            if (!wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerEvent.HarvestCheck.class)) return;
+            EntityPlayer p = player(e.getEntity());
+            if (p == null) return;
+            var event = new legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerEvent.HarvestCheck(p,
+                    org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122.toLegacy(e.getTargetBlock()), e.canHarvest());
+            post(event);
+            e.setCanHarvest(event.canHarvest());
+        });
         game.addListener((net.neoforged.neoforge.event.entity.player.PlayerWakeUpEvent e) -> {
             EntityPlayer p = player(e.getEntity());
             if (p != null) post(new PlayerWakeUpEvent(p, e.wakeImmediately(), e.updateLevel(),
