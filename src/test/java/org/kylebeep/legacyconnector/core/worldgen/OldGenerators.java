@@ -133,6 +133,11 @@ public final class OldGenerators {
         return all;
     }
 
+    /** The words the ticks of fluids had when the digests were recorded. */
+    private static java.util.List<String> asRecorded(java.util.List<String> ticks) {
+        return ticks.stream().map(t -> t.replaceFirst("^(\\S+ \\S+ \\S+) ((?:flowing_)?(?:water|lava)) ", "$1 fluid minecraft:$2 ")).toList();
+    }
+
     /** 600 calls all over the land, one after the other in the same region: every answer, every next random number, every block and every tick asked for goes into the digest. */
     public static Made run(Function<GenRegionForTests, Call> generator) {
         OreSpread.reset();
@@ -161,6 +166,6 @@ public final class OldGenerators {
             blocks += (p.asLong() * 0x9E3779B97F4A7C15L ^ e.getValue().toString().hashCode()) * 0xC2B2AE3D27D4EB4FL;
             if (land().getOrDefault(p, Blocks.AIR.defaultBlockState()) != e.getValue()) changed++;
         }
-        return new Made(Long.toHexString(hash) + " " + Long.toHexString(blocks) + " " + Integer.toHexString(region.ticks.hashCode()), changed, yes, failed);
+        return new Made(Long.toHexString(hash) + " " + Long.toHexString(blocks) + " " + Integer.toHexString(asRecorded(region.ticks).hashCode()), changed, yes, failed);
     }
 }

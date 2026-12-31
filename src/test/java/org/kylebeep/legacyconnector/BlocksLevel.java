@@ -231,9 +231,25 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
         }
     }
 
+    /** A chunk that knows its place, for a test's own chunk store: a height asked of it is that of its own land. */
+    public net.minecraft.world.level.chunk.LevelChunk chunkAt(int x, int z) {
+        try {
+            var chunk = Allocated.of(OfBlocks.class);
+            chunk.in = this;
+            chunk.at = new net.minecraft.world.level.ChunkPos(x, z);
+            Allocated.set(chunk, net.minecraft.world.level.chunk.ChunkAccess.class, "blockEntities", new java.util.HashMap<>());
+            Allocated.set(chunk, net.minecraft.world.level.chunk.ChunkAccess.class, "pendingBlockEntities", new java.util.HashMap<>());
+            return chunk;
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
+    }
+
     /** Every chunk of the level: it reads the level's blocks. */
     private static final class OfBlocks extends net.minecraft.world.level.chunk.LevelChunk {
         private BlocksLevel in;
+        /** Set for a chunk of one place ({@link #chunkAt}). */
+        private net.minecraft.world.level.ChunkPos at;
 
         private OfBlocks() {
             super(null, null);
@@ -244,10 +260,10 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
             return in.getBlockState(pos);
         }
 
-        /** One chunk stands for all: it is the first one. */
+        /** One chunk stands for all, the first one, unless it was made for a place. */
         @Override
         public net.minecraft.world.level.ChunkPos getPos() {
-            return net.minecraft.world.level.ChunkPos.ZERO;
+            return at != null ? at : net.minecraft.world.level.ChunkPos.ZERO;
         }
 
         @Override
@@ -258,9 +274,10 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
         /** No height maps are kept: the column is read, as the game does to fill one. */
         @Override
         public int getHeight(net.minecraft.world.level.levelgen.Heightmap.Types type, int x, int z) {
-            BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos(x, 0, z);
+            BlockPos.MutableBlockPos column = at == null ? new BlockPos.MutableBlockPos(x, 0, z)
+                    : new BlockPos.MutableBlockPos(at.getMinBlockX() + (x & 15), 0, at.getMinBlockZ() + (z & 15));
             for (int y = in.getMaxBuildHeight() - 1; y >= in.getMinBuildHeight(); y--) {
-                if (type.isOpaque().test(getBlockState(at.setY(y)))) return y;
+                if (type.isOpaque().test(getBlockState(column.setY(y)))) return y;
             }
             return in.getMinBuildHeight() - 1;
         }
