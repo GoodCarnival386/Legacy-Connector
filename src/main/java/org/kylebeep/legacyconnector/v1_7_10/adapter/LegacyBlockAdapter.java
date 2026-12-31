@@ -45,9 +45,20 @@ public interface LegacyBlockAdapter extends LegacyBlockHostBase, net.minecraft.w
     }
 
     @Override
-    default boolean mcc$fluidProof(BlockState state, net.minecraft.world.level.material.Fluid fluid) {
+    default Boolean mcc$fluidProof(BlockState state, net.minecraft.world.level.material.Fluid fluid) {
         LegacyBlockCore core = mcc$core();
-        return core != null && core.mcc$fluidProof(fluid);
+        return core == null ? null : core.mcc$fluidProof(fluid);
+    }
+
+    @Override
+    default org.kylebeep.legacyconnector.core.WaterKinds.Known mcc$waterKind() {
+        Block legacy = (Block) mcc$core().legacy();
+        String name = org.kylebeep.legacyconnector.v1_7_10.bridge.BlockBridge.nameOf(legacy);
+        boolean itself = org.kylebeep.legacyconnector.core.WaterKinds.modAnswers(legacy.getClass(), "getMaterial",
+                java.lang.invoke.MethodType.methodType(legacyconnector.v1_7_10.net.minecraft.block.material.Material.class))
+                || org.kylebeep.legacyconnector.core.WaterKinds.modAnswers(legacy.getMaterial().getClass(), "blocksMovement", java.lang.invoke.MethodType.methodType(boolean.class));
+        return org.kylebeep.legacyconnector.core.WaterKinds.Known.of(name, legacy.getClass(), itself,
+                () -> org.kylebeep.legacyconnector.v1_7_10.bridge.BlockBridge.todayOfItsClass(legacy));
     }
 
     @Override
