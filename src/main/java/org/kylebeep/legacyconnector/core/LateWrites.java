@@ -46,7 +46,12 @@ public final class LateWrites {
     /** The mod's tick callback has ended, whichever way: the chunks it wrote to are to be saved. */
     static void over() {
         if (WRITTEN.isEmpty()) return;
-        for (LevelChunk chunk : WRITTEN) chunk.setUnsaved(true);
+        for (LevelChunk chunk : WRITTEN) {
+            Owed owed = OWED.get(chunk);
+            // saved without having been in the world, it is lit anew when it is read again. (This marks the chunk as well, so not before.)
+            if (owed != null && !owed.light.isEmpty()) chunk.setLightCorrect(false);
+            chunk.setUnsaved(true);
+        }
         WRITTEN.clear();
     }
 
@@ -117,10 +122,7 @@ public final class LateWrites {
         for (Heightmap.Types type : KEPT_HEIGHTS) chunk.getOrCreateHeightmapUnprimed(type).update(x, y, z, state);
         boolean empty = section.hasOnlyAir();
         if (wasEmpty != empty) owed(chunk).sections.add(pos.immutable());
-        if (LightEngine.hasDifferentLightProperties(chunk, pos, before, state)) {
-            owed(chunk).light.add(pos.immutable());
-            chunk.setLightCorrect(false); // saved without having been in the world, it is lit anew when it is read again
-        }
+        if (LightEngine.hasDifferentLightProperties(chunk, pos, before, state)) owed(chunk).light.add(pos.immutable());
         // liquids flow, and shapes join, once the chunks around it are there, as for generated blocks
         if (!state.getFluidState().isEmpty() || !state.isAir() && !state.canOcclude()) chunk.addPackedPostProcess(
                 net.minecraft.world.level.chunk.ProtoChunk.packOffsetCoordinates(pos), index);

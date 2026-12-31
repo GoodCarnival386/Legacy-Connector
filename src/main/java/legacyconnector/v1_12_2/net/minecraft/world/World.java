@@ -1773,7 +1773,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         if (under != 0) return under == 1;
         var p = modern(pos);
         var land = mcc$land(p);
-        if (land == null || !isBlockLoaded(pos)) return _default;
+        if (land == null || !isBlockLoaded(pos) && mcc$atHand(p.getX(), p.getZ()) == null) return _default;
         return org.kylebeep.legacyconnector.v1_12_2.bridge.BlockBridge1122.normalCube(land, p, mcc$state(p));
     }
 
@@ -1795,7 +1795,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         if (under != 0) return under == 1;
         var p = modern(pos);
         var land = mcc$land(p);
-        if (land == null || !isBlockLoaded(pos)) return _default;
+        if (land == null || !isBlockLoaded(pos) && mcc$atHand(p.getX(), p.getZ()) == null) return _default;
         Boolean game = org.kylebeep.legacyconnector.v1_12_2.bridge.BlockFaces1122.gameSideSolid(getBlockState(pos), this, pos, side);
         if (game != null) return game;
         return org.kylebeep.legacyconnector.core.SolidFaces.isSideSolid(mcc$state(p), land, p, side.mcc$modern());

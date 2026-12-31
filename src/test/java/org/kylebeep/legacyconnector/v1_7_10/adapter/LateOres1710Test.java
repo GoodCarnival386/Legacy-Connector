@@ -113,6 +113,7 @@ class LateOres1710Test {
             assertFalse(world.isAirBlock(X, 30, Z));
             assertEquals(legacyconnector.v1_7_10.net.minecraft.init.Blocks.stone, world.getBlock(X, 30, Z));
             assertTrue(world.isSideSolid(X, 30, Z, legacyconnector.v1_7_10.net.minecraftforge.common.util.ForgeDirection.UP, false));
+            assertTrue(world.isBlockNormalCubeDefault(X, 30, Z, false));
             assertEquals(41, world.getHeightValue(X, Z));
             assertFalse(world.getChunkProvider().chunkExists(CX, CZ));
             assertFalse(world.blockExists(X, 30, Z));
@@ -129,7 +130,11 @@ class LateOres1710Test {
             assertFalse(world.setBlock(X, 41, Z, legacyconnector.v1_7_10.net.minecraft.init.Blocks.stone, 0, 2), "it is there already");
             assertEquals(42, world.getHeightValue(X, Z));
         });
-        tick(() -> assertTrue(world.setBlock(X, 30, Z, legacyconnector.v1_7_10.net.minecraft.init.Blocks.glowstone, 0, 2)));
+        chunk.setUnsaved(false);
+        tick(() -> {
+            assertTrue(world.setBlock(X, 30, Z, legacyconnector.v1_7_10.net.minecraft.init.Blocks.glowstone, 0, 2));
+            assertFalse(chunk.isUnsaved(), "half of what the mod makes could be saved");
+        });
         assertEquals(java.util.List.of(), chunks.lightAskedFor(), "another thread lights the chunk now");
         assertFalse(chunk.isLightCorrect(), "let go of now and saved, it has to be lit anew");
         chunks.isNeeded();
@@ -297,6 +302,42 @@ class LateOres1710Test {
             assertTrue(LateWrites.chunk(level, at.above(), Blocks.COAL_ORE.defaultBlockState()) != null);
         });
         assertNull(LateWrites.chunk(level, at.above(), Blocks.COAL_ORE.defaultBlockState()));
+    }
+
+    /** Straight into the chunk's storage, block by block: also this is saved and lit when the mod is done and the chunk in the world. */
+    @Test
+    void oresWrittenIntoTheStorageWaitToo() throws Exception {
+        var chunk = chunks.isRead();
+        chunk.initializeLightSources();
+        tick(() -> {
+            var storage = world.getChunkProvider().provideChunk(CX, CZ).getBlockStorageArray()[1];
+            storage.func_150818_a(X & 15, 30 & 15, Z & 15, legacyconnector.v1_7_10.net.minecraft.init.Blocks.coal_ore);
+            storage.func_150818_a(X & 15, 31 & 15, Z & 15, legacyconnector.v1_7_10.net.minecraft.init.Blocks.glowstone);
+            assertFalse(chunk.isUnsaved(), "half of what the mod makes could be saved");
+        });
+        theyWaited(chunk);
+    }
+
+    @Test
+    void aWholeSectionWaitsToo() throws Exception {
+        var chunk = chunks.isRead();
+        chunk.initializeLightSources();
+        tick(() -> {
+            org.kylebeep.legacyconnector.v1_7_10.bridge.RawStorageWrites.writeSection(level, chunk, 16, i -> (i == ((30 & 15) << 8 | (Z & 15) << 4 | X & 15) ? Blocks.COAL_ORE
+                    : i == ((31 & 15) << 8 | (Z & 15) << 4 | X & 15) ? Blocks.GLOWSTONE : Blocks.STONE).defaultBlockState());
+            assertFalse(chunk.isUnsaved(), "half of what the mod makes could be saved");
+        });
+        theyWaited(chunk);
+    }
+
+    private void theyWaited(net.minecraft.world.level.chunk.LevelChunk chunk) throws Exception {
+        assertTrue(chunk.isUnsaved());
+        assertEquals(1, chunks.count(Blocks.COAL_ORE));
+        assertEquals(1, chunks.count(Blocks.GLOWSTONE));
+        org.kylebeep.legacyconnector.v1_7_10.bridge.RawStorageWrites.flushLight(); // the end of the tick
+        assertEquals(java.util.List.of(), chunks.lightAskedFor(), "another thread lights the chunk now");
+        chunks.isNeeded();
+        assertEquals(java.util.List.of(new BlockPos(X, 31, Z)), chunks.lightAskedFor());
     }
 
     @Test
