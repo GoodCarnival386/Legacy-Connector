@@ -1937,6 +1937,8 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         boolean translucentMeta = false;
         boolean cutoutMeta = false;
         List<String> reasons = new ArrayList<>();
+        // an animated block's renderer draws the part that moves: when the part that stands still is an empty model, the chunk draws nothing
+        boolean animated = StatesBridge1122.animated(block);
         for (var entry : byMeta.entrySet()) {
             int meta = entry.getKey();
             List<IBlockState> candidates = new ArrayList<>(entry.getValue());
@@ -1960,7 +1962,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
                     best = r;
                     bestState = state;
                 }
-                if (!r.empty) {
+                if (!r.empty || animated) {
                     best = r;
                     bestState = state;
                     break;
