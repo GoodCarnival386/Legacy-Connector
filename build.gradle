@@ -748,15 +748,16 @@ tasks.named('processResources') {
     // the field order of the in-place versions' game classes (OldFieldOrder1201)
     from(project(':loader').layout.buildDirectory.dir('generated/field-order'))
     // the access rows of reflected game fields (FieldAccessRows1201) read the forward stages' tables at run time; the shipped runtime sits in another
-    // class loader than the loader's resources, so it carries its own copy: mc-fields.tsv whole, of mc-calls.tsv only the $get$/$set$ rows
+    // class loader than the loader's resources, so it carries its own copy; CallRows1201 answers looked-up methods from the call rows of mc-calls.tsv and
+    // forge-call-rewrites.tsv, RenamedFields1201 renamed fields from mc-members.tsv and mc-classes.tsv (without their comments)
     from(project(':loader').layout.projectDirectory.dir('src/main/resources/legacyconnector/forward')) {
         include '*/mc-fields.tsv'
         into 'legacyconnector/access-rows'
     }
     from(project(':loader').layout.projectDirectory.dir('src/main/resources/legacyconnector/forward')) {
-        include '*/mc-calls.tsv'
+        include '*/mc-calls.tsv', '*/forge-call-rewrites.tsv', '*/mc-members.tsv', '*/mc-classes.tsv'
         into 'legacyconnector/access-rows'
-        filter { String line -> (line.startsWith('#') || line.split('\t', -1).length > 1 && (line.split('\t', -1)[1].startsWith('$get$') || line.split('\t', -1)[1].startsWith('$set$'))) ? line : null }
+        filter { String line -> line.isBlank() || line.startsWith('#') ? null : line }
     }
 }
 

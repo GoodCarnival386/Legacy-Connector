@@ -59,6 +59,16 @@ public final class Caps1201 {
         final Map<LazyOptional<?>, Boolean> earlier = new com.google.common.collect.MapMaker().weakKeys().makeMap();
         /** Listens for NeoForge's word that the capabilities of the block changed; the level holds it weakly. */
         net.neoforged.neoforge.capabilities.ICapabilityInvalidationListener changes;
+        /** What mods read and wrote of Forge's private handler fields of a container. */
+        org.kylebeep.legacyconnector.v1_20_1.migrate.ContainerHandlers1201.Fields fields;
+    }
+
+    /** Kept with the block entity, so that a handler that refers to it does not keep it in memory. Null when there is none and {@code make} is false. */
+    public static org.kylebeep.legacyconnector.v1_20_1.migrate.ContainerHandlers1201.Fields containerFields(BlockEntity container, boolean make) {
+        Attached attached = make ? record(container) : state(container);
+        if (attached == null) return null;
+        if (attached.fields == null && make) attached.fields = new org.kylebeep.legacyconnector.v1_20_1.migrate.ContainerHandlers1201.Fields();
+        return attached.fields;
     }
 
     private record HandedKey(Object cap, Direction side) {}
@@ -303,6 +313,8 @@ public final class Caps1201 {
     private static <T> LazyOptional<T> defaultContainerHandler(Object recv, Capability<T> cap, Direction side) {
         if (cap != (Object) legacyconnector.v1_20_1.net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER
                 || !(recv instanceof net.minecraft.world.level.block.entity.BaseContainerBlockEntity be) || be.isRemoved()) return null;
+        LazyOptional<?> given = org.kylebeep.legacyconnector.v1_20_1.migrate.ContainerHandlers1201.given(be, side);
+        if (given != null) return given.cast();
         net.minecraft.resources.ResourceLocation type = net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(be.getType());
         if (type == null || "minecraft".equals(type.getNamespace())) return null;
         Attached held = record(be);
@@ -337,9 +349,15 @@ public final class Caps1201 {
             if (before != null) before.invalidate();
             return now;
         }
+        return (LazyOptional<T>) containerHandle(be);
+    }
+
+    /** The one handle of a container that is no chest: its answer to a question for its items, and what a read of Forge's private {@code itemHandler} gets. */
+    public static LazyOptional<?> containerHandle(net.minecraft.world.level.block.entity.BaseContainerBlockEntity be) {
+        Attached held = record(be);
         synchronized (held) {
             if (held.container == null) held.container = LazyOptional.ofNullable(unSidedHandler(be));
-            return (LazyOptional<T>) held.container;
+            return held.container;
         }
     }
 
@@ -408,6 +426,7 @@ public final class Caps1201 {
         synchronized (a) {
             if (a.container != null) own.add(a.container);
             if (a.furnace != null) own.addAll(List.of(a.furnace));
+            if (a.fields != null) a.fields.end(own);
             a.container = null;
             a.furnace = null;
         }
