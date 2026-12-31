@@ -247,6 +247,7 @@ public final class LegacyConnector {
         org.kylebeep.legacyconnector.v1_7_10.bridge.BreakingTool.register(); // LegacyItems.breakingTool for every block break
         org.kylebeep.legacyconnector.core.ExitWatchdog.install();
         org.kylebeep.legacyconnector.core.worldgen.GenerationStallLog.register();
+        org.kylebeep.legacyconnector.core.degraded.LedgerStage.register(modBus, net.neoforged.neoforge.common.NeoForge.EVENT_BUS, net.neoforged.fml.loading.FMLEnvironment.dist);
         org.kylebeep.legacyconnector.core.problems.LegacyProblems.register(modBus);
         org.kylebeep.legacyconnector.core.LegacyCrashInfo.register();
         org.kylebeep.legacyconnector.core.scripts.LegacyScripts.register(); // legacy pack scripts as data pack recipes and tags
