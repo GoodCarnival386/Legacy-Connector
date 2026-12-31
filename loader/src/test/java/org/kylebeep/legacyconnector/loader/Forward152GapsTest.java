@@ -139,6 +139,40 @@ class Forward152GapsTest {
         assertEquals(null, ForwardMembers.forVersion(LegacyVersion.V1_5_2).constructorRules().get(key));
     }
 
+    private static List<String> constructorArgs(LegacyVersion v, String owner, String desc) {
+        String[] rule = ForwardMembers.forVersion(v).constructorRules().get(owner + ".<init>" + desc);
+        return rule == null ? null : List.of(rule).subList(3, rule.length);
+    }
+
+    /** Vanilla 1.2.5 to 1.6.4: WorldGenSand(radius, id). The rule only swaps the two, so the descriptor stays. */
+    @Test
+    void theRadiusOfASandDiscCameBeforeItsBlock() {
+        for (LegacyVersion v : List.of(LegacyVersion.V1_6_4, LegacyVersion.V1_5_2, LegacyVersion.V1_4_7)) {
+            assertEquals(List.of("(II)V", "args", "1", "0"), constructorArgs(v, "net/minecraft/world/gen/feature/WorldGenSand", "(II)V"), v.toString());
+        }
+    }
+
+    /** Vanilla 1.4.7 and 1.5.2: the last number is the metadata, the one before a side the particle did not use (its icon was that of side 0). */
+    @Test
+    void aDiggingParticleGetsTheMetadataAsMetadata() {
+        String owner = "net/minecraft/client/particle/EntityDiggingFX", to = "(Lnet/minecraft/world/World;DDDDDDLnet/minecraft/block/Block;II";
+        List<String> want = List.of(to + ")V", "args", "0", "1", "2", "3", "4", "5", "6", "7", "9", "-1:legacyconnector/v1_6_4/forward/Forward152#zero#()I");
+        assertEquals(want, constructorArgs(LegacyVersion.V1_4_7, owner, to + ")V"));
+        assertEquals(want, constructorArgs(LegacyVersion.V1_5_2, owner, to + "Lnet/minecraft/client/renderer/texture/TextureManager;)V"));
+        assertEquals(null, constructorArgs(LegacyVersion.V1_6_4, owner, to + ")V"), "up to 1.5.2 only");
+    }
+
+    /** Vanilla 1.4.7: RenderSnowball(icon index) and WorldGenHellLava(id); 1.5 changed both. */
+    @Test
+    void theSnowballRendererAndTheLavaSpringOf147() {
+        assertEquals(List.of("(Lnet/minecraft/util/IIcon;)V", "args",
+                "0:org/kylebeep/legacyconnector/v1_6_4/bridge/Redirects147#itemsIcon#(I)Lnet/minecraft/util/IIcon;"),
+                constructorArgs(LegacyVersion.V1_4_7, "net/minecraft/client/renderer/entity/RenderSnowball", "(I)V"));
+        assertEquals(List.of("(IZ)V", "args", "0", "-1:legacyconnector/v1_6_4/forward/Forward152#no#()Z"),
+                constructorArgs(LegacyVersion.V1_4_7, "net/minecraft/world/gen/feature/WorldGenHellLava", "(I)V"));
+        assertEquals(null, constructorArgs(LegacyVersion.V1_5_2, "net/minecraft/client/renderer/entity/RenderSnowball", "(I)V"));
+    }
+
     @Test
     void namesOfTheStandInReportResolve() {
         for (LegacyVersion v : List.of(LegacyVersion.V1_5_2, LegacyVersion.V1_4_7)) {
