@@ -9,6 +9,7 @@
     "AttackArrowCheckHookMixin",
     "ArrowEmptyPickupSave1201Mixin",
     "ArrowEarlyPickup1201Mixin",
+    "ArrowNotUsedUp1201Mixin",
     "ChunkMapGeneratorLevelMixin",
     "RandomStateLookupDepthMixin",
     "OldLandHeightMixin",
