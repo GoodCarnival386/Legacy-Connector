@@ -21,6 +21,43 @@ class ModelViewStack1201Test {
         return m.transformPosition(new Vector3f());
     }
 
+    private static void settle(PoseStack stack) throws Exception {
+        var m = stack.getClass().getDeclaredMethod("settle");
+        m.setAccessible(true);
+        m.invoke(stack);
+    }
+
+    /** {@code getModelViewStack().last().pose().translate(..)}: 1.20.1 had one matrix, which the next apply took. */
+    @Test
+    void whatIsDoneToTheMatrixItselfCounts() throws Exception {
+        Matrix4fStack target = new Matrix4fStack(4);
+        target.translation(5, 0, 0); // the game's own part, which the mod's stack does not know
+        PoseStack ps = mirror(target);
+        ps.pushPose();
+        ps.last().pose().translate(1, 0, 0);
+        ps.translate(0.0F, 2.0F, 0.0F);
+        assertEquals(new Vector3f(6, 2, 0), origin(target));
+        ps.last().pose().translate(0, 0, 3);
+        ps.pushPose();
+        assertEquals(new Vector3f(6, 2, 3), origin(target));
+        ps.last().pose().scale(2);
+        ps.popPose();
+        assertEquals(new Vector3f(6, 2, 3), origin(target));
+        ps.popPose();
+        assertEquals(new Vector3f(5, 0, 0), origin(target));
+    }
+
+    @Test
+    void theLastEditIsTakenBeforeTheMatrixIs() throws Exception {
+        Matrix4fStack target = new Matrix4fStack(4);
+        PoseStack ps = mirror(target);
+        ps.last().pose().translate(4, 5, 6);
+        settle(ps);
+        assertEquals(new Vector3f(4, 5, 6), origin(target));
+        settle(ps);
+        assertEquals(new Vector3f(4, 5, 6), origin(target), "once");
+    }
+
     @Test
     void aDoubleTranslationMovesTheModelViewOnce() throws Exception {
         Matrix4fStack target = new Matrix4fStack(4);

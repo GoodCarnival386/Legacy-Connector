@@ -14,7 +14,7 @@ public final class ClientCompat {
      */
     public static void registerItemColor(net.minecraft.client.color.item.ItemColors colors, net.minecraft.client.color.item.ItemColor handler,
                                          net.minecraft.world.level.ItemLike... items) {
-        colors.register(handler == null ? null : (stack, tint) -> handler.getColor(stack, tint) | 0xFF000000, items);
+        colors.register(ClientItemTints1201.opaque(handler), items);
     }
 
     public static void registerItemColor(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Item event,
@@ -59,8 +59,13 @@ public final class ClientCompat {
     }
 
     /** {@code ItemColors.itemColors} as Forge 1.20.1 had it, keyed by the item's delegate (see {@link #blockColorsByHolder}). */
-    @SuppressWarnings("unchecked")
     public static java.util.Map<Object, net.minecraft.client.color.item.ItemColor> itemColorsByHolder(net.minecraft.client.color.item.ItemColors colors) {
+        return new HolderKeyedMap<>(ClientItemTints1201.asWritten(itemColors(colors)), net.minecraft.world.item.Item::builtInRegistryHolder);
+    }
+
+    /** The game's own map. */
+    @SuppressWarnings("unchecked")
+    static java.util.Map<net.minecraft.world.item.Item, net.minecraft.client.color.item.ItemColor> itemColors(net.minecraft.client.color.item.ItemColors colors) {
         try {
             java.lang.reflect.Field f = itemColorsField;
             if (f == null) {
@@ -68,8 +73,7 @@ public final class ClientCompat {
                 f.setAccessible(true);
                 itemColorsField = f;
             }
-            return new HolderKeyedMap<>((java.util.Map<net.minecraft.world.item.Item, net.minecraft.client.color.item.ItemColor>) f.get(colors),
-                    net.minecraft.world.item.Item::builtInRegistryHolder);
+            return (java.util.Map<net.minecraft.world.item.Item, net.minecraft.client.color.item.ItemColor>) f.get(colors);
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("ItemColors.itemColors", e);
         }
@@ -266,27 +270,53 @@ public final class ClientCompat {
         return s;
     }
 
+    /** Before {@code RenderSystem.applyModelViewMatrix()} takes the matrix: what mods changed in {@code getModelViewStack().last().pose()} counts, as it did. */
+    public static void settleModelView() {
+        ModelViewStack s = modelView;
+        if (s != null) s.settle();
+    }
+
     private static final class ModelViewStack extends PoseStack {
         private final org.joml.Matrix4fStack target;
-        private int depth;
+        /** The top as the target knows it, and those of the levels below. */
+        private final Matrix4f seen = new Matrix4f();
+        private final java.util.ArrayDeque<Matrix4f> below = new java.util.ArrayDeque<>();
 
         ModelViewStack(org.joml.Matrix4fStack target) {
             this.target = target;
         }
 
+        /**
+         * Brings what a mod did to {@code last().pose()} itself into the target. The target is changed by the difference: it also holds what the game put there
+         * (the camera of the level, the depth of a screen), which this stack does not know.
+         */
+        void settle() {
+            Matrix4f top = last().pose();
+            if (top.equals(seen)) return;
+            Matrix4f change = new Matrix4f(seen).invert();
+            if (change.isFinite()) target.mul(change.mul(top));
+            else target.set(top);
+            seen.set(top);
+        }
+
+        private void moved() {
+            seen.set(last().pose());
+        }
+
         @Override
         public void pushPose() {
+            settle();
             super.pushPose();
             target.pushMatrix();
-            depth++;
+            below.push(new Matrix4f(seen));
         }
 
         @Override
         public void popPose() {
-            if (depth <= 0) return;
-            depth--;
+            if (below.isEmpty()) return;
             super.popPose();
             target.popMatrix();
+            seen.set(below.pop());
         }
 
         @Override
@@ -298,38 +328,50 @@ public final class ClientCompat {
 
         @Override
         public void translate(float x, float y, float z) {
+            settle();
             super.translate(x, y, z);
             target.translate(x, y, z);
+            moved();
         }
 
         @Override
         public void scale(float x, float y, float z) {
+            settle();
             super.scale(x, y, z);
             target.scale(x, y, z);
+            moved();
         }
 
         @Override
         public void mulPose(org.joml.Quaternionf q) {
+            settle();
             super.mulPose(q);
             target.rotate(q);
+            moved();
         }
 
         @Override
         public void mulPose(Matrix4f m) {
+            settle();
             super.mulPose(m);
             target.mul(m);
+            moved();
         }
 
         @Override
         public void rotateAround(org.joml.Quaternionf q, float x, float y, float z) {
+            settle();
             super.rotateAround(q, x, y, z);
             target.rotateAround(q, x, y, z);
+            moved();
         }
 
         @Override
         public void setIdentity() {
+            settle();
             super.setIdentity();
             target.identity();
+            moved();
         }
     }
 

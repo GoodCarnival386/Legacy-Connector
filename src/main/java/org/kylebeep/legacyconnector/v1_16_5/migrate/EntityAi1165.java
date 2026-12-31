@@ -103,7 +103,7 @@ public final class EntityAi1165 {
 
     /** {@code entity.setSlot(slot, stack)} (1.16; 1.17 answers a slot access: {@code getSlot(slot).set(stack)}): the same slot numbers. */
     public static boolean setSlot(Entity entity, int slot, ItemStack stack) {
-        return entity.getSlot(slot).set(stack);
+        return org.kylebeep.legacyconnector.v1_20_1.migrate.HorseArmorSlot1201.getSlot(entity, slot).set(stack);
     }
 
     /**
