@@ -46,8 +46,11 @@ public final class LegacyItemStackCodec {
         private static final Codec<ItemStack> CODEC = Codec.of(new Encoder<>() {
             @Override
             public <T> DataResult<T> encode(ItemStack stack, DynamicOps<T> ops, T prefix) {
+                // only here: the game saves chunks, memories and villagers by the registries' own codec, where one error would cost all the rest
+                if (!stack.isEmpty() && BuiltInRegistries.ITEM.getResourceKey(stack.getItem()).isEmpty())
+                    return DataResult.error(() -> "Unregistered item " + stack.getItem().getClass().getName());
                 DataResult<T> old = WRITTEN.encode(stack, ops, prefix);
-                if (old.isError() || stack.isEmpty() || ItemStack.isSameItemSameComponents(stack, stack(stack.getItem(), 1, tag(stack)))) return old;
+                if (stack.isEmpty() || ItemStack.isSameItemSameComponents(stack, stack(stack.getItem(), 1, tag(stack)))) return old;
                 DynamicOps<T> today = withRegistries(ops);
                 Optional<T> components = ItemStack.CODEC.encodeStart(today, stack.copyWithCount(1)).result().flatMap(t -> today.get(t, "components").result());
                 return components.isEmpty() ? old : old.flatMap(t -> ops.mergeToMap(t, ops.createString("components"), components.get()));
