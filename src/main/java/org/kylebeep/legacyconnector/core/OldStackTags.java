@@ -41,13 +41,13 @@ public final class OldStackTags {
         for (String key : SINGLE) {
             if (!(tag.get(key) instanceof CompoundTag old) || !SavedLiving.older(old)) continue;
             out = shallow(out, tag);
-            put(out, key, stack.apply(old), registries);
+            put(out, key, OldPlayerTags.present(old, stack, () -> registries));
         }
         if (entity instanceof AbstractHorse && !tag.contains("body_armor_item")) {
             for (String key : new String[] {"ArmorItem", "DecorItem"}) {
                 if (!(tag.get(key) instanceof CompoundTag old) || !SavedLiving.older(old)) continue;
                 out = shallow(out, tag);
-                put(out, "body_armor_item", stack.apply(old), registries);
+                put(out, "body_armor_item", OldPlayerTags.present(old, stack, () -> registries));
                 out.putFloat("body_armor_drop_chance", 2.0F); // always dropped, as the game's own upgrade writes it
             }
         }
@@ -64,6 +64,12 @@ public final class OldStackTags {
         return out;
     }
 
+    /** A player's saved inventory as the present game reads it, for the old versions' own reader of it: the list itself when nothing in it is old. */
+    public static ListTag inventory(ListTag items, Function<CompoundTag, ItemStack> stack, HolderLookup.Provider registries) {
+        ListTag made = list(items, 0, stack, registries);
+        return made == null ? items : made;
+    }
+
     private static ListTag list(Tag value, int first, Function<CompoundTag, ItemStack> stack, HolderLookup.Provider registries) {
         if (!(value instanceof ListTag old)) return null;
         ListTag out = null;
@@ -76,11 +82,13 @@ public final class OldStackTags {
                 out = new ListTag();
                 for (int j = 0; j < i; j++) out.add(old.get(j));
             }
-            var read = stack.apply(entry);
+            var made = OldPlayerTags.present(entry, stack, () -> registries);
             int slot = (entry.getByte("Slot") & 255) - first;
-            if (read.isEmpty() || slot < 0) continue;
-            var made = (CompoundTag) read.save(registries);
-            if (entry.contains("Slot")) made.putByte("Slot", (byte) slot);
+            if (made == null || slot < 0) continue;
+            if (entry.contains("Slot")) {
+                if (made == entry) made = entry.copy(); // the mod's own tag
+                made.putByte("Slot", (byte) slot);
+            }
             out.add(made);
         }
         return out;
@@ -93,8 +101,8 @@ public final class OldStackTags {
         return false;
     }
 
-    private static void put(CompoundTag out, String key, ItemStack stack, HolderLookup.Provider registries) {
-        if (stack.isEmpty()) out.remove(key); else out.put(key, stack.save(registries));
+    private static void put(CompoundTag out, String key, CompoundTag stack) {
+        if (stack == null) out.remove(key); else out.put(key, stack);
     }
 
     private static CompoundTag shallow(CompoundTag out, CompoundTag tag) {

@@ -91,9 +91,12 @@ public class CompressedStreamTools {
         return read((DataInput) in);
     }
 
+    /** The whole tag is made before the file is opened, which empties it: what stops the making leaves the old file as it is. */
     public static void write(NBTTagCompound tag, File file) throws IOException {
-        try (java.io.DataOutputStream out = new java.io.DataOutputStream(new FileOutputStream(file))) {
-            write(tag, (DataOutput) out);
+        ByteArrayOutputStream whole = new ByteArrayOutputStream();
+        write(tag, (DataOutput) new java.io.DataOutputStream(whole));
+        try (OutputStream out = new FileOutputStream(file)) {
+            whole.writeTo(out);
         }
     }
 }

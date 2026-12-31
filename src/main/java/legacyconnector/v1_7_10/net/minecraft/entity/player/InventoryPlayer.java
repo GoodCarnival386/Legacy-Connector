@@ -200,7 +200,9 @@ public class InventoryPlayer implements IInventory {
             }
             return;
         }
-        mcc$inv.load(list.mcc$modern());
+        mcc$inv.load(org.kylebeep.legacyconnector.core.OldStackTags.inventory(list.mcc$modern(),
+                old -> ItemStack.mcc$toModern(ItemStack.loadItemStackFromNBT(new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound(old))),
+                org.kylebeep.legacyconnector.v1_20_1.migrate.MigrateContext.provider()));
     }
 
     public void copyInventory(InventoryPlayer other) {

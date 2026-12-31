@@ -511,10 +511,10 @@ public class InventoryPlayer implements IInventory {
 
     /** A slot entry in the 1.21 format, as {@link Inventory#save} writes it (components kept, see Stacks1122.toModern). */
     private static net.minecraft.nbt.CompoundTag mcc$saveStack(ItemStack stack, byte slot) {
-        var entry = new net.minecraft.nbt.CompoundTag();
-        entry.putByte("Slot", slot);
         var modern = Stacks1122.toModern(stack);
-        return modern.isEmpty() ? entry : (net.minecraft.nbt.CompoundTag) modern.save(Stacks1122.registries(), entry);
+        var entry = modern.isEmpty() ? new net.minecraft.nbt.CompoundTag() : org.kylebeep.legacyconnector.core.OldPlayerTags.save(modern, Stacks1122.registries());
+        entry.putByte("Slot", slot);
+        return entry;
     }
 
     /** The list as {@link Inventory#load} reads it: 1.12 entries (written by a mod or another inventory) become 1.21 ones. */

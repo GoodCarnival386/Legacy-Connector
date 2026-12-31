@@ -19,6 +19,8 @@ import org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122;
 
 /** A mod that reads a player's file finds the items as its game saved them, and the file stays one of the present game. */
 class OldPlayerTagsTest {
+    @org.junit.jupiter.api.io.TempDir
+    java.nio.file.Path dir;
     private CompoundTag saved;
 
     @BeforeEach
@@ -97,5 +99,149 @@ class OldPlayerTagsTest {
         var tag = legacyconnector.v1_12_2.net.minecraft.nbt.CompressedStreamTools.readCompressed(new ByteArrayInputStream(bytes(saved)));
         assertFalse(tag.getTagList("Inventory", 10).getCompoundTagAt(0).hasKey("Count"));
         assertEquals(saved, tag.mcc$modern());
+    }
+
+    @Test
+    void aStackAboveTheGamesMostOf1122() throws Exception {
+        var file = dir.resolve("player.dat").toFile();
+        NbtIo.write(saved, file.toPath());
+        var tag = legacyconnector.v1_12_2.net.minecraft.nbt.CompressedStreamTools.readCompressed(new ByteArrayInputStream(bytes(saved)));
+        tag.getTagList("Inventory", 10).getCompoundTagAt(1).setByte("Count", (byte) 127);
+        legacyconnector.v1_12_2.net.minecraft.nbt.CompressedStreamTools.write(tag, file);
+        var now = NbtIo.read(file.toPath()).getList("Inventory", 10);
+        assertEquals(saved.getList("Inventory", 10).get(0), now.get(0));
+        assertEquals(127, now.getCompound(1).getInt("count"));
+        assertEquals("minecraft:stick", now.getCompound(1).getString("id"));
+        assertEquals(1, now.getCompound(1).getByte("Slot"));
+    }
+
+    @Test
+    void aWriteThatFailsLeavesTheFileOf1122() throws Exception {
+        var file = dir.resolve("player.dat");
+        NbtIo.write(saved, file);
+        byte[] before = java.nio.file.Files.readAllBytes(file);
+        var tag = new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound();
+        tag.setInteger("first", 1);
+        tag.mcc$modern().put("broken", new CompoundTag() {
+            @Override
+            public void write(java.io.DataOutput out) throws java.io.IOException {
+                throw new java.io.IOException("for the test");
+            }
+        });
+        org.junit.jupiter.api.Assertions.assertThrows(java.io.IOException.class, () -> legacyconnector.v1_12_2.net.minecraft.nbt.CompressedStreamTools.write(tag, file.toFile()));
+        org.junit.jupiter.api.Assertions.assertArrayEquals(before, java.nio.file.Files.readAllBytes(file));
+    }
+
+    /** The game brings such a file up to date from the version it names, so what is in it stays of that version. */
+    @Test
+    void aFileOfAnOlderVersionStaysOneFor1122() throws Exception {
+        saved.putInt("DataVersion", 1343);
+        CompoundTag old = new CompoundTag();
+        old.putByte("Slot", (byte) 0);
+        old.putString("id", "minecraft:stick");
+        old.putByte("Count", (byte) 5);
+        old.putShort("Damage", (short) 0);
+        ListTag items = new ListTag();
+        items.add(old);
+        saved.put("Inventory", items);
+        var tag = legacyconnector.v1_12_2.net.minecraft.nbt.CompressedStreamTools.readCompressed(new ByteArrayInputStream(bytes(saved)));
+        tag.getTagList("Inventory", 10).getCompoundTagAt(0).setByte("Count", (byte) 3);
+        var out = new ByteArrayOutputStream();
+        legacyconnector.v1_12_2.net.minecraft.nbt.CompressedStreamTools.writeCompressed(tag, out);
+        old.putByte("Count", (byte) 3);
+        assertEquals(saved, read(out));
+    }
+
+    @Test
+    void whatTheOldFormCannotSayStaysOf1122() throws Exception {
+        var stick = new ItemStack(Items.STICK, 5);
+        stick.set(net.minecraft.core.component.DataComponents.MAX_STACK_SIZE, 16);
+        saved.getList("Inventory", 10).set(1, entry(stick, 1));
+        var tag = legacyconnector.v1_12_2.net.minecraft.nbt.CompressedStreamTools.readCompressed(new ByteArrayInputStream(bytes(saved)));
+        tag.getTagList("Inventory", 10).getCompoundTagAt(1).setByte("Count", (byte) 3);
+        var out = new ByteArrayOutputStream();
+        legacyconnector.v1_12_2.net.minecraft.nbt.CompressedStreamTools.writeCompressed(tag, out);
+        stick.setCount(3);
+        assertEquals(entry(stick, 1), read(out).getList("Inventory", 10).get(1));
+    }
+
+    @Test
+    void aStackAboveTheGamesMostOf1710() throws Exception {
+        var file = dir.resolve("player.dat").toFile();
+        NbtIo.write(saved, file.toPath());
+        var tag = legacyconnector.v1_7_10.net.minecraft.nbt.CompressedStreamTools.readCompressed(new ByteArrayInputStream(bytes(saved)));
+        tag.getTagList("Inventory", 10).getCompoundTagAt(1).setByte("Count", (byte) 127);
+        legacyconnector.v1_7_10.net.minecraft.nbt.CompressedStreamTools.write(tag, file);
+        var now = NbtIo.read(file.toPath()).getList("Inventory", 10);
+        assertEquals(saved.getList("Inventory", 10).get(0), now.get(0));
+        assertEquals(127, now.getCompound(1).getInt("count"));
+        assertEquals("minecraft:stick", now.getCompound(1).getString("id"));
+        assertEquals(1, now.getCompound(1).getByte("Slot"));
+    }
+
+    @Test
+    void aWriteThatFailsLeavesTheFileOf1710() throws Exception {
+        var file = dir.resolve("player.dat");
+        NbtIo.write(saved, file);
+        byte[] before = java.nio.file.Files.readAllBytes(file);
+        var tag = new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound();
+        tag.setInteger("first", 1);
+        tag.mcc$modern().put("broken", new CompoundTag() {
+            @Override
+            public void write(java.io.DataOutput out) throws java.io.IOException {
+                throw new java.io.IOException("for the test");
+            }
+        });
+        org.junit.jupiter.api.Assertions.assertThrows(java.io.IOException.class, () -> legacyconnector.v1_7_10.net.minecraft.nbt.CompressedStreamTools.write(tag, file.toFile()));
+        org.junit.jupiter.api.Assertions.assertArrayEquals(before, java.nio.file.Files.readAllBytes(file));
+    }
+
+    /** The game brings such a file up to date from the version it names, so what is in it stays of that version. */
+    @Test
+    void aFileOfAnOlderVersionStaysOneFor1710() throws Exception {
+        saved.putInt("DataVersion", 1343);
+        CompoundTag old = new CompoundTag();
+        old.putByte("Slot", (byte) 0);
+        old.putString("id", "minecraft:stick");
+        old.putByte("Count", (byte) 5);
+        old.putShort("Damage", (short) 0);
+        ListTag items = new ListTag();
+        items.add(old);
+        saved.put("Inventory", items);
+        var tag = legacyconnector.v1_7_10.net.minecraft.nbt.CompressedStreamTools.readCompressed(new ByteArrayInputStream(bytes(saved)));
+        tag.getTagList("Inventory", 10).getCompoundTagAt(0).setByte("Count", (byte) 3);
+        var out = new ByteArrayOutputStream();
+        legacyconnector.v1_7_10.net.minecraft.nbt.CompressedStreamTools.writeCompressed(tag, out);
+        old.putByte("Count", (byte) 3);
+        assertEquals(saved, read(out));
+    }
+
+    @Test
+    void whatTheOldFormCannotSayStaysOf1710() throws Exception {
+        var stick = new ItemStack(Items.STICK, 5);
+        stick.set(net.minecraft.core.component.DataComponents.MAX_STACK_SIZE, 16);
+        saved.getList("Inventory", 10).set(1, entry(stick, 1));
+        var tag = legacyconnector.v1_7_10.net.minecraft.nbt.CompressedStreamTools.readCompressed(new ByteArrayInputStream(bytes(saved)));
+        tag.getTagList("Inventory", 10).getCompoundTagAt(1).setByte("Count", (byte) 3);
+        var out = new ByteArrayOutputStream();
+        legacyconnector.v1_7_10.net.minecraft.nbt.CompressedStreamTools.writeCompressed(tag, out);
+        stick.setCount(3);
+        assertEquals(entry(stick, 1), read(out).getList("Inventory", 10).get(1));
+    }
+
+    /** A mod opens the file, which empties it, and then hands the tag over: one entry nobody can convert must not cost the player. */
+    @Test
+    void anEntryThatCannotBeConvertedStopsNothing() {
+        var shape = new OldPlayerTags.Shape(entry -> {
+            CompoundTag old = new CompoundTag();
+            old.put("id", entry.get("id"));
+            old.putByte("Count", (byte) entry.getInt("count"));
+            return old;
+        }, old -> {
+            throw new IllegalStateException("for the test");
+        }, Stacks1122::registries);
+        CompoundTag given = OldPlayerTags.give(saved, shape);
+        given.getList("Inventory", 10).getCompound(1).putByte("Count", (byte) 3);
+        assertEquals(saved, OldPlayerTags.take(given, shape));
     }
 }
