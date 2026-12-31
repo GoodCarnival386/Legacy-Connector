@@ -203,6 +203,13 @@ public final class ItemCallbacks {
         }
     }
 
+    /** The advanced tooltip's durability in 1.7.10's numbers: the modern maximum is one higher. */
+    public static void durabilityLine(net.minecraft.world.item.ItemStack stack, java.util.List<net.minecraft.network.chat.Component> lines, boolean advanced) {
+        if (!advanced || stack.isEmpty() || !stack.isDamageableItem()
+                || !(stack.getItem() instanceof LegacyItemHolder)) return;
+        org.kylebeep.legacyconnector.core.LegacyDurability.tooltipLine(lines, stack, true);
+    }
+
     /** The damage a use does: none to a stack the legacy item gives no maximum. */
     static int wear(net.minecraft.world.item.ItemStack stack, int amount) {
         return org.kylebeep.legacyconnector.core.LegacyDurability.wear(stack.getMaxDamage(), amount);

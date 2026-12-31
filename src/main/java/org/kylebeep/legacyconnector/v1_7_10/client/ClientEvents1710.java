@@ -71,6 +71,7 @@ public final class ClientEvents1710 {
         bus.addListener(ClientEvents1710::onFog);
         bus.addListener((net.neoforged.neoforge.event.entity.player.ItemTooltipEvent e) -> org.kylebeep.legacyconnector.compat.nei.NeiBridge.nameTooltip(e.getItemStack(), e.getToolTip()));
         bus.addListener((net.neoforged.neoforge.event.entity.player.ItemTooltipEvent e) -> org.kylebeep.legacyconnector.v1_7_10.bridge.ItemBridge.hideNoCooldownLine(e));
+        bus.addListener(net.neoforged.bus.api.EventPriority.HIGH, (net.neoforged.neoforge.event.entity.player.ItemTooltipEvent e) -> org.kylebeep.legacyconnector.v1_7_10.adapter.ItemCallbacks.durabilityLine(e.getItemStack(), e.getToolTip(), e.getFlags().isAdvanced()));
         bus.addListener(ClientEvents1710::onFov);
         bus.addListener(ClientEvents1710::onCameraAngles);
         bus.addListener(ClientEvents1710::onBlockOverlay);

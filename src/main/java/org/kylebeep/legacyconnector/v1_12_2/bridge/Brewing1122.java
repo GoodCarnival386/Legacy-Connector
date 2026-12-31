@@ -1,6 +1,8 @@
 package org.kylebeep.legacyconnector.v1_12_2.bridge;
 
+import legacyconnector.v1_12_2.net.minecraft.item.Item;
 import legacyconnector.v1_12_2.net.minecraft.item.ItemStack;
+import legacyconnector.v1_12_2.net.minecraft.item.crafting.Ingredient;
 import legacyconnector.v1_12_2.net.minecraft.potion.PotionHelper;
 import legacyconnector.v1_12_2.net.minecraft.potion.PotionType;
 import legacyconnector.v1_12_2.net.minecraft.potion.PotionUtils;
@@ -14,7 +16,7 @@ import org.slf4j.LoggerFactory;
 
 /**
  * Legacy brewing into the modern brewing stand: when the server builds its brewing table, every potion mix of {@link PotionHelper} and every
- * Forge {@link BrewingRecipeRegistry} recipe a 1.12.2 mod added becomes a modern mix or brewing recipe. Mixes between vanilla potion types are
+ * Forge {@link BrewingRecipeRegistry} recipe a 1.12.2 mod added becomes a modern mix or brewing recipe. Mixes between potion types are
  * plain modern mixes; everything else is matched through the legacy objects.
  */
 public final class Brewing1122 {
@@ -50,13 +52,9 @@ public final class Brewing1122 {
             try {
                 var from = mix.mcc$input() == null ? null : mix.mcc$input().mcc$modern();
                 var to = mix.mcc$output() == null ? null : mix.mcc$output().mcc$modern();
-                ItemStack[] reagents = mix.reagent.mcc$listedStacks();
-                if (from != null && to != null && reagents.length > 0) {
-                    java.util.Set<net.minecraft.world.item.Item> done = new java.util.HashSet<>();
-                    for (ItemStack r : reagents) {
-                        var item = Stacks1122.toModern(r).getItem();
-                        if (item != net.minecraft.world.item.Items.AIR && done.add(item)) builder.addMix(from, item, to);
-                    }
+                var reagents = from == null || to == null ? java.util.Set.<net.minecraft.world.item.Item>of() : items(mix.reagent);
+                if (!reagents.isEmpty()) {
+                    for (var item : reagents) builder.addMix(from, item, to);
                 } else {
                     builder.addRecipe(new LegacyMix(mix));
                 }
@@ -64,6 +62,13 @@ public final class Brewing1122 {
             } catch (RuntimeException | LinkageError e) {
                 LOG.warn("Cannot add a legacy potion mix: {}", e.toString());
             }
+        }
+        for (PotionHelper.MixPredicate<Item> mix : java.util.List.copyOf(PotionHelper.POTION_ITEM_CONVERSIONS)) {
+            // the game's own two (gunpowder, dragon's breath) are the modern game's too
+            if (mix.mcc$input() == null || mix.mcc$output() == null || mix.mcc$input().mcc$vanillaModern != null && mix.mcc$output().mcc$vanillaModern != null
+                    && gameChange(mix)) continue;
+            builder.addRecipe(new LegacyChange(mix));
+            mixes++;
         }
         for (IBrewingRecipe recipe : BrewingRecipeRegistry.getRecipes()) {
             if (recipe instanceof VanillaBrewingRecipe) continue;
@@ -89,11 +94,36 @@ public final class Brewing1122 {
         if (mixes + recipes > 0) LOG.info("Added {} legacy potion mixes and {} legacy brewing recipes to the brewing stand", mixes, recipes);
     }
 
-    /** A potion mix involving a type with no modern potion: matched on the legacy stacks. */
-    private record LegacyMix(PotionHelper.MixPredicate<PotionType> mix) implements net.neoforged.neoforge.common.brewing.IBrewingRecipe {
+    /** The modern items that are all of what {@code reagent} takes; none when only its own code knows. */
+    private static java.util.Set<net.minecraft.world.item.Item> items(Ingredient reagent) {
+        java.util.Set<net.minecraft.world.item.Item> out = new java.util.LinkedHashSet<>();
+        if (RecipeBridge1122.ownMatching(reagent)) return out;
+        for (ItemStack[] stacks : new ItemStack[][] {reagent.mcc$listedStacks(), reagent.getMatchingStacks()}) {
+            for (ItemStack s : stacks) {
+                if (s == null || s.isEmpty()) continue;
+                // one damage value of a tool: the modern item alone does not say it
+                if (s.mcc$rawDamage() != 32767 && s.getItem().isDamageable()) return java.util.Set.of();
+                var item = Stacks1122.toModern(s).getItem();
+                if (item != net.minecraft.world.item.Items.AIR) out.add(item);
+            }
+        }
+        return out;
+    }
+
+    /** Whether the change of bottle is one the modern game makes itself. */
+    private static boolean gameChange(PotionHelper.MixPredicate<Item> mix) {
+        var from = mix.mcc$input().mcc$vanillaModern;
+        var to = mix.mcc$output().mcc$vanillaModern;
+        var with = from == net.minecraft.world.item.Items.POTION && to == net.minecraft.world.item.Items.SPLASH_POTION ? net.minecraft.world.item.Items.GUNPOWDER
+                : from == net.minecraft.world.item.Items.SPLASH_POTION && to == net.minecraft.world.item.Items.LINGERING_POTION ? net.minecraft.world.item.Items.DRAGON_BREATH : null;
+        return with != null && items(mix.reagent).equals(java.util.Set.of(with));
+    }
+
+    /** One bottle brewed into another a mod added (as gunpowder makes a splash potion): the potion stays. */
+    private record LegacyChange(PotionHelper.MixPredicate<Item> mix) implements net.neoforged.neoforge.common.brewing.IBrewingRecipe {
         @Override
         public boolean isInput(net.minecraft.world.item.ItemStack input) {
-            return !input.isEmpty() && PotionUtils.getPotionFromItem(Stacks1122.fromModern(input)) == mix.mcc$input();
+            return !input.isEmpty() && Stacks1122.fromModern(input).getItem() == mix.mcc$input();
         }
 
         @Override
@@ -104,7 +134,28 @@ public final class Brewing1122 {
         @Override
         public net.minecraft.world.item.ItemStack getOutput(net.minecraft.world.item.ItemStack input, net.minecraft.world.item.ItemStack ingredient) {
             if (!isInput(input) || !isIngredient(ingredient)) return net.minecraft.world.item.ItemStack.EMPTY;
-            return Stacks1122.toModern(PotionUtils.addPotionToItemStack(Stacks1122.fromModern(input).copy(), mix.mcc$output()));
+            return Stacks1122.toModern(PotionUtils.addPotionToItemStack(new ItemStack(mix.mcc$output()), PotionUtils.getPotionFromItem(Stacks1122.fromModern(input))));
+        }
+    }
+
+    /** A potion mix whose reagent only its own code knows, or of a type with no modern potion: matched on the legacy stacks. */
+    private record LegacyMix(PotionHelper.MixPredicate<PotionType> mix) implements net.neoforged.neoforge.common.brewing.IBrewingRecipe {
+        @Override
+        public boolean isInput(net.minecraft.world.item.ItemStack input) {
+            if (input.isEmpty()) return false;
+            ItemStack legacy = Stacks1122.fromModern(input);
+            return PotionHelper.IS_POTION_ITEM.apply(legacy) && PotionUtils.getPotionFromItem(legacy) == mix.mcc$input();
+        }
+
+        @Override
+        public boolean isIngredient(net.minecraft.world.item.ItemStack ingredient) {
+            return !ingredient.isEmpty() && mix.reagent.apply(Stacks1122.fromModern(ingredient));
+        }
+
+        @Override
+        public net.minecraft.world.item.ItemStack getOutput(net.minecraft.world.item.ItemStack input, net.minecraft.world.item.ItemStack ingredient) {
+            if (!isInput(input) || !isIngredient(ingredient)) return net.minecraft.world.item.ItemStack.EMPTY;
+            return Stacks1122.toModern(PotionUtils.addPotionToItemStack(new ItemStack(Stacks1122.fromModern(input).getItem()), mix.mcc$output()));
         }
     }
 

@@ -1024,6 +1024,12 @@ public final class Vanilla1122 {
             "STRONG_HARMING", "POISON", "LONG_POISON", "STRONG_POISON", "REGENERATION", "LONG_REGENERATION", "STRONG_REGENERATION", "STRENGTH",
             "LONG_STRENGTH", "STRONG_STRENGTH", "WEAKNESS", "LONG_WEAKNESS", "LUCK"};
 
+    /** Whether 1.12.2 itself had a potion type of that name. */
+    public static boolean isPotionType(String path) {
+        for (String name : POTION_TYPE_NAMES) if (name.equalsIgnoreCase(path)) return true;
+        return false;
+    }
+
     /**
      * The vanilla potion types as entries of PotionType.REGISTRY (mods look them up by name, e.g. EnderIO's recipes). They are the same objects
      * {@code PotionTypes.NIGHT_VISION} reads give.
