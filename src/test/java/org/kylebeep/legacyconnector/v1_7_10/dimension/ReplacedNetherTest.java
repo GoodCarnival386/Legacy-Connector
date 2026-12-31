@@ -134,6 +134,22 @@ class ReplacedNetherTest {
                 "its own: the world would ask it back");
     }
 
+    /** Two mods, one of each version, that both make the Nether's land: the 1.12.2 one does, so the world is asked for its biomes, not the other mod. */
+    @Test
+    void ofBothVersionsTheNewerMakesTheLand() throws Exception {
+        swap(Burnt1710.Land.class);
+        swap1122(land1122);
+        assertNull(ReplacedNether.terrainProvider());
+        assertSame(Burnt1710.Land.class, ReplacedNether.provider(), "the old world still has its mod's provider");
+        var generator = ReplacedNether.generator(org.kylebeep.legacyconnector.v1_12_2.dimension.SwitchGenerator1122.forNether(null, registries()), registries());
+        assertInstanceOf(org.kylebeep.legacyconnector.v1_12_2.dimension.LegacyChunkGenerator1122.class, generator);
+        var land = made();
+        land.registerWorld(new Broken1710.Yard());
+        assertNull(land.worldChunkMgr);
+        swap1122(fog1122);
+        assertSame(Burnt1710.Land.class, ReplacedNether.terrainProvider(), "a 1.12.2 provider without a generator makes no land");
+    }
+
     @Test
     void of1122WithoutAGenerator() {
         swap1122(fog1122);

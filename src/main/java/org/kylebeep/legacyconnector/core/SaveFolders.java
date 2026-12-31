@@ -89,12 +89,23 @@ public final class SaveFolders {
 
     /** The storage of the dimension whose mark lies in {@code old}, or null when there is none. */
     private static Path marked(Path old, Path root) {
+        var key = markedKey(old);
+        return key == null ? null : DimensionType.getStorageFolder(key, root).toAbsolutePath().normalize();
+    }
+
+    /** The dimension {@link #storageOfPart} is led to: that of the mark in {@code dir} or in the folder around it. */
+    static ResourceKey<Level> markedPart(File dir) {
+        var key = markedKey(dir.toPath());
+        return key != null || !DimensionFolders.CHUNK_FOLDERS.contains(dir.getName()) ? key : markedKey(dir.getAbsoluteFile().getParentFile().toPath());
+    }
+
+    private static ResourceKey<Level> markedKey(Path old) {
         Path mark = old.resolve(MARK);
         if (!Files.isRegularFile(mark)) return null;
         try {
             var lines = Files.readAllLines(mark, StandardCharsets.UTF_8);
             ResourceLocation id = lines.isEmpty() ? null : ResourceLocation.tryParse(lines.get(0).strip());
-            return id == null ? null : DimensionType.getStorageFolder(ResourceKey.create(Registries.DIMENSION, id), root).toAbsolutePath().normalize();
+            return id == null ? null : ResourceKey.create(Registries.DIMENSION, id);
         } catch (IOException e) {
             LOG.warn("{} cannot be read", mark, e);
             return null;

@@ -158,6 +158,38 @@ class SaveFoldersTest {
         assertEquals(other, SaveFolders.storageOf(other));
     }
 
+    /** A mod unloads its dimension and deletes the folder it knows: the chunks go too, though the server has no such level any more. */
+    @Test
+    void theChunksOfAClosedDimensionGoWithItsFolder() throws Exception {
+        interface Delete {
+            void of(File dir) throws IOException;
+        }
+        Delete[] calls = {DimensionFolders::deleteDirectory, DimensionFolders::cleanDirectory, DimensionFolders::forceDelete, DimensionFolders::deleteQuietly,
+                dir -> DimensionFolders.deleteDirectory(new File(dir, "region"))};
+        for (int i = 0; i < calls.length; i++) {
+            try (var access = net.minecraft.world.level.storage.LevelStorageSource.createDefault(root).createAccess("w" + i);
+                    var events = new org.kylebeep.legacyconnector.GameEvents()) {
+                Path world = root.resolve("w" + i);
+                LiveRegions.world = () -> world;
+                SaveFolders.forget();
+                var server = org.kylebeep.legacyconnector.Allocated.of(net.minecraft.server.dedicated.DedicatedServer.class);
+                org.kylebeep.legacyconnector.Allocated.set(server, net.minecraft.server.MinecraftServer.class, "storageSource", access);
+                org.kylebeep.legacyconnector.Allocated.set(server, net.minecraft.server.MinecraftServer.class, "serverThread", Thread.currentThread());
+                org.kylebeep.legacyconnector.Allocated.set(server, net.minecraft.server.MinecraftServer.class, "levels", new java.util.LinkedHashMap<>());
+                events.running(server);
+                Path chunks = world.resolve("dimensions/somemod/sky"), others = world.resolve("dimensions/somemod/cave");
+                Path old = SaveFolders.of(sky, world, "SKY7", chunks);
+                write(old.resolve("mods.dat"));
+                write(chunks.resolve("region/r.0.0.mca"));
+                write(others.resolve("region/r.0.0.mca"));
+                calls[i].of(old.toFile());
+                assertFalse(Files.exists(chunks.resolve("region/r.0.0.mca")), "the old land would come back, call " + i);
+                assertTrue(Files.exists(others.resolve("region/r.0.0.mca")), "another dimension, call " + i);
+                assertEquals(i == 4, Files.exists(old.resolve("mods.dat")), "the mod's own file, call " + i);
+            }
+        }
+    }
+
     /** The world's folder, by both shims: the same dimension, the mod's folder. */
     @Test
     void theWorldAnswersWithIt() throws Exception {
