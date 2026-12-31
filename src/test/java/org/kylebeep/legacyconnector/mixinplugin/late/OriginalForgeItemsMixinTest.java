@@ -75,7 +75,8 @@ class OriginalForgeItemsMixinTest {
                 "fluid readers: stack 750 tank 750 nested 750 today's 300 none 0",
                 "offers: 3/0 for 5/7 second false",
                 "round trips: 81 right",
-                "changed by a mod: right")));
+                "changed by a mod: right",
+                "not 1.12.2's: today's own 64/7, 1.20.1's own 64/7, 1.7.10's own 64/7, the original's own SHORT")));
         assertEquals(String.join("\n", expected), run(dir, root));
     }
 
@@ -114,7 +115,8 @@ class OriginalForgeItemsMixinTest {
                 "fluid readers: stack 0 tank 0 nested 0 today's 300 none 0",
                 "offers: 3/0 for 5/7 second false",
                 "round trips: wrong",
-                "changed by a mod: wrong")));
+                "changed by a mod: wrong",
+                "not 1.12.2's: today's own 64/7, 1.20.1's own 64/7, 1.7.10's own 64/7, the original's own SHORT")));
         assertEquals(String.join("\n", expected), run(dir, Files.createDirectory(dir.resolve("game"))).replaceAll("(?m)^(round trips|changed by a mod): wrong.*$", "$1: wrong"));
     }
 

@@ -45,6 +45,7 @@ import net.neoforged.neoforge.fluids.capability.templates.FluidHandlerItemStackS
 import net.neoforged.neoforge.registries.DeferredHolder;
 import org.kylebeep.legacyconnector.GameForTests;
 import org.kylebeep.legacyconnector.core.OldForgeStacks;
+import org.kylebeep.legacyconnector.core.OldStackTags;
 import org.kylebeep.legacyconnector.core.data.CompatComponents;
 import org.kylebeep.legacyconnector.util.OpenItemRegistry;
 import org.kylebeep.legacyconnector.v1_20_1.migrate.HolderCompat;
@@ -192,6 +193,7 @@ public final class OriginalForgeItemsRun {
         line("offers", OriginalForgeItemsRun::offers);
         line("round trips", OriginalForgeItemsRun::roundTrips);
         line("changed by a mod", OriginalForgeItemsRun::changed);
+        line("not 1.12.2's", OriginalForgeItemsRun::whose);
         System.exit(0);
     }
 
@@ -688,6 +690,25 @@ public final class OriginalForgeItemsRun {
             if (!got.equals("5/8 true")) wrong.add(w + " read by " + r.getKey() + ": " + got);
         }
         return wrong.isEmpty() ? "right" : "wrong " + wrong.size() + "; " + String.join("; ", wrong);
+    }
+
+    /** The key 1.12.2's form keeps newer components under, as a leftover in the data of an item somebody else wrote: that makes none of them 1.12.2's. */
+    private static String whose() {
+        ItemStack stack = full();
+        CompoundTag tag = ItemStackNbt.getTag(stack).copy();
+        tag.put(org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.COMPONENTS, new CompoundTag());
+        ItemStackNbt.setTag(stack, tag);
+        var provider = MigrateContext.provider();
+        CompoundTag today = (CompoundTag) stack.save(provider), forge = ItemStackNbt.save(stack, new CompoundTag());
+        CompoundTag old = legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(stack.copy()).writeToNBT(new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound()).mcc$modern();
+        CompoundTag number = old.copy(); // as the original wrote it: a number, no name
+        for (String key : List.copyOf(number.getAllKeys())) if (key.startsWith("mcc:")) number.remove(key);
+        return "today's " + whose(today, "1.20.1") + " " + number(ItemStack.parseOptional(provider, today)) + ", 1.20.1's " + whose(forge, "1.20.1") + " " + number(ItemStackNbt.of(forge))
+                + ", 1.7.10's " + whose(old, "1.7.10") + " " + number(OldStackTags.foreign(old, "")) + ", the original's " + whose(number, "1.7.10") + " " + (number.contains("id", Tag.TAG_SHORT) ? "SHORT" : "?");
+    }
+
+    private static String whose(CompoundTag entry, String own) {
+        return OldStackTags.foreign(entry, own) == null ? "own" : "taken for another's";
     }
 
     /** {@code new MerchantOffers(tag)} of a mod with offers it saved itself; the second price was written as none of air. */
