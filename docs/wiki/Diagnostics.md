@@ -130,7 +130,7 @@ To see only the runtime stub and default-return hits that were recorded, not the
 python tools/dev/triage_bundle.py legacyconnector-bundle-<time>.zip --stubs-only
 ```
 
-This lists the members and hit counts under each recorded owner; `--top` limits owners, ranked by their listed hit counts. The same option works with `legacyconnector-degraded.txt` or `legacyconnector-report.txt`. The report summary can omit rows, even the full ledger has limits, and per-mod attribution is sampled. No listed hits does not prove that no stub was called.
+This lists the members and hit counts under each recorded owner; `--top` limits owners, ranked by their listed hit counts. In files that count per stage (see "Loading, opening a world, playing" below) the hits while playing rank first, and each line says how many there were in each stage; bundles of older builds are shown with their one count. The same option works with `legacyconnector-degraded.txt` or `legacyconnector-report.txt`. The report summary can omit rows, even the full ledger has limits, and per-mod attribution is sampled. No listed hits does not prove that no stub was called.
 
 ### The ledgers
 
