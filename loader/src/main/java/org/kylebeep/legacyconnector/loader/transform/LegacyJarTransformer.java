@@ -1058,8 +1058,9 @@ public final class LegacyJarTransformer {
         beforeLocals.removeAll(classes.keySet());
         if (!beforeLocals.isEmpty()) result.notes.add(leftOutNote(beforeLocals, org.kylebeep.legacyconnector.loader.mapping.NotchNames.get(version.id())::mcpClass));
         result.droppedShimDuplicates = relocateBundled(jar, classes, remapper);
-        // another jar's default-package classes (ModLoader mods share a base mod: mod_bspkrsCore) moved into a package of theirs: this jar names them by the old name
-        for (String[] peer : set.defaultPackage()) if (!classes.containsKey(peer[0])) remapper.peerDefaultPackage(peer[0], peer[1]);
+        // another jar's default-package classes (ModLoader mods share a base mod: mod_bspkrsCore) moved into a package of theirs, as did those it has in the
+        // game's or a library's packages: this jar names them by the old name
+        for (String[] peer : set.moved()) if (!classes.containsKey(peer[0])) remapper.peerMoved(peer[0], peer[1]);
         preventCollisions(classes, remapper);
         if (result.droppedShimDuplicates > 0) {
             result.notes.add("Dropped " + result.droppedShimDuplicates + " bundled copies of Minecraft/Forge classes (the shim provides them)");

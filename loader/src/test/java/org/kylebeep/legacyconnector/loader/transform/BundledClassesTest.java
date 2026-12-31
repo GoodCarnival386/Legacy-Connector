@@ -152,6 +152,18 @@ class BundledClassesTest {
         assertArrayEquals(nine, out.get("META-INF/versions/9/mod/Mine.class"), "a file like any other");
     }
 
+    @ParameterizedTest
+    @EnumSource(value = LegacyVersion.class, names = {"V1_7_10", "V1_12_2"})
+    void aClassAnotherJarHasInTheGamesPackagesIsFound(LegacyVersion version) throws Exception {
+        String added = "net/minecraft/world/ThingOfAMod", vanilla = "net/minecraft/world/World";
+        var out = translated(version, Map.of("mod/Mine.class", type("mod/Mine", List.of(added, vanilla), added.replace('/', '.'))),
+                Map.of(added + ".class", type(added, List.of()), vanilla + ".class", type(vanilla, List.of())));
+        var uses = uses(out.get("mod/Mine.class"));
+        assertTrue(uses.get(0).startsWith(EXTRA) && uses.get(0).endsWith("/" + added), uses.toString());
+        assertTrue(uses.get(1).endsWith("/" + vanilla) && !uses.get(1).startsWith(EXTRA), "the game's own came first on the class path: " + uses);
+        assertEquals(uses.get(0).replace('/', '.'), uses.get(2));
+    }
+
     @Test
     void theTextsOfAClassFileAreRead() {
         var texts = ConstantPoolTexts.of(type("mod/Mine", List.of("a/B"), "c.D"));
