@@ -15,6 +15,7 @@ import mezz.jei.api.runtime.IJeiRuntime;
 import net.minecraft.world.item.ItemStack;
 import org.kylebeep.legacyconnector.compat.nei.NeiBridge;
 import org.kylebeep.legacyconnector.compat.nei.NeiViewer;
+import org.kylebeep.legacyconnector.util.Declared;
 
 /** JEI in the place of NEI's overlay. */
 final class JeiViewer implements NeiViewer {
@@ -39,7 +40,7 @@ final class JeiViewer implements NeiViewer {
         this.alwaysHidden = alwaysHidden;
         try {
             // the API only tells of an ingredient under the mouse, NEI's panel counted the gaps between its slots too
-            mouseOver = runtime.getIngredientListOverlay().getClass().getMethod("isMouseOver", double.class, double.class);
+            mouseOver = Declared.publicMethod(runtime.getIngredientListOverlay().getClass(), "isMouseOver", double.class, double.class);
             mouseOver.setAccessible(true);
         } catch (ReflectiveOperationException | RuntimeException e) {
             mouseOver = null;

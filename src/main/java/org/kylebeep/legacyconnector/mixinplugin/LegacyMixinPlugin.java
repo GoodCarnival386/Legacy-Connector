@@ -328,6 +328,8 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
         {"ServerConfigDefaultsDropMixin", "net.neoforged.neoforge.server.ServerLifecycleHooks"},
         {"FakePlayers1201Mixin", "net.neoforged.neoforge.common.util.FakePlayer"},
         {"BonemealEventAsksLater1201Mixin", "net.neoforged.neoforge.event.entity.player.BonemealEvent"},
+        {"FluidHandlerItemTag1201Mixin", "net.neoforged.neoforge.fluids.capability.templates.FluidHandlerItemStack"},
+        {"FluidHandlerItemTagSimple1201Mixin", "net.neoforged.neoforge.fluids.capability.templates.FluidHandlerItemStackSimple"},
     };
 
     static boolean isLoaded(String className) {

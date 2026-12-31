@@ -11,6 +11,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.MenuType;
+import org.kylebeep.legacyconnector.util.Declared;
 import org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge;
 import org.kylebeep.legacyconnector.v1_7_10.bridge.GuiBridge;
 
@@ -230,9 +231,10 @@ public class LegacyMenu extends AbstractContainerMenu {
      */
     private static boolean isPhantom(legacyconnector.v1_7_10.net.minecraft.inventory.Slot slot) {
         try {
-            var method = slot.getClass().getMethod("isPhantom");
+            var method = Declared.publicMethod(slot.getClass(), "isPhantom");
             return method.getReturnType() == boolean.class && (boolean) method.invoke(slot);
-        } catch (ReflectiveOperationException | RuntimeException e) {
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            org.kylebeep.legacyconnector.core.degraded.FailedCalls.reportUnlessMissing(slot.getClass(), "isPhantom() failed, the slot counts as a real one", e);
             return false;
         }
     }

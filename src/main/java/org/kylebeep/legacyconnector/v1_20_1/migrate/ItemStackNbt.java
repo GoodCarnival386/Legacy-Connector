@@ -70,6 +70,7 @@ public final class ItemStackNbt {
             ItemStack kept = emptied(stack);
             return kept != null ? getTag(kept) : EMPTY_TAGS.isEmpty() ? null : EMPTY_TAGS.get(stack);
         }
+        ItemFluidTag1201.adopt(stack);
         CustomData data = WaitingItemData.adopt(stack, stack.get(DataComponents.CUSTOM_DATA));
         // an explicitly empty custom data is an empty tag, as in 1.20.1 (`if (!hasTag()) setTag(new CompoundTag()); getTag().put(...)` is a common pattern)
         if (data != null) return new LiveItemTag(stack, detach(stack, data)); // live: a mod that mutates what hasTag/getTag handed out keeps working
@@ -293,6 +294,7 @@ public final class ItemStackNbt {
             ItemStack kept = emptied(stack);
             return kept != null ? getOrCreateTag(kept) : EMPTY_TAGS.computeIfAbsent(stack, s -> new CompoundTag());
         }
+        ItemFluidTag1201.adopt(stack);
         CustomData data = WaitingItemData.adopt(stack, stack.get(DataComponents.CUSTOM_DATA));
         LiveItemTag tag = new LiveItemTag(stack, detach(stack, data == null ? CustomData.EMPTY : data));
         tag.absorb(); // asking for a tag to write into: number keys left in the custom data move to their components now (getTag only reads)

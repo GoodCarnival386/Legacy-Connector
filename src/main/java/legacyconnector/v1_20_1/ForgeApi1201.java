@@ -1524,6 +1524,9 @@ public final class ForgeApi1201 {
     public static void eventSetCanceled(Object event, boolean canceled) {
         if (event instanceof net.neoforged.bus.api.ICancellableEvent c) c.setCanceled(canceled);
         else if (event instanceof net.neoforged.neoforge.event.entity.item.ItemExpireEvent e) org.kylebeep.legacyconnector.core.ItemExpiry.setCanceled(e, canceled);
+        if (canceled && event instanceof net.neoforged.neoforge.event.level.BlockEvent.NeighborNotifyEvent notify) {
+            org.kylebeep.legacyconnector.core.NeighborRefusals.canceledByMod(notify);
+        }
         if (canceled && event instanceof net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent travel) {
             org.kylebeep.legacyconnector.core.entity.EndPortalAsks.oldModRefused(travel.getEntity());
         }

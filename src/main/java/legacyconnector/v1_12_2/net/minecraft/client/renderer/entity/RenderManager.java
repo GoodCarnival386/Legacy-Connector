@@ -13,6 +13,7 @@ import legacyconnector.v1_12_2.net.minecraft.client.renderer.texture.TextureMana
 import legacyconnector.v1_12_2.net.minecraft.client.settings.GameSettings;
 import legacyconnector.v1_12_2.net.minecraft.entity.Entity;
 import legacyconnector.v1_12_2.net.minecraft.world.World;
+import org.kylebeep.legacyconnector.util.Declared;
 import org.kylebeep.legacyconnector.v1_12_2.bridge.ClientRegistrations1122;
 import org.kylebeep.legacyconnector.v1_12_2.client.LegacyEntityRenderer1122;
 import org.kylebeep.legacyconnector.v1_12_2.client.RenderErrors1122;
@@ -252,7 +253,7 @@ public class RenderManager {
         if (factory instanceof Render<?> r) return r;
         try {
             // the factory's own method: IRenderFactory may be only synthesized, without the method (no renderer was ever created)
-            for (var m : factory.getClass().getMethods()) {
+            for (var m : Declared.publicMethods(factory.getClass())) {
                 if (m.getName().equals("createRenderFor") && m.getParameterCount() == 1 && !m.isBridge()) {
                     m.setAccessible(true);
                     Object r = m.invoke(factory, this);
