@@ -2819,7 +2819,8 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         if (be == null) {
             var chunk = mcc$kept(p.getX(), p.getZ());
             if (chunk == null) return org.kylebeep.legacyconnector.core.LateWrites.known(acc(), p) ? org.kylebeep.legacyconnector.v1_12_2.bridge.TileViews1122.blockView(this, acc(), p) : null;
-            be = chunk.getBlockEntities().get(p);
+            // its data still wait, or it was taken away: made as 1.12.2's Chunk does for this question, and nobody waits
+            be = chunk.getBlockEntity(p, net.minecraft.world.level.chunk.LevelChunk.EntityCreationType.IMMEDIATE);
             if (be == null) return org.kylebeep.legacyconnector.v1_12_2.bridge.TileViews1122.blockView(this, acc(), p); // a note block, a flower pot
             // the game marks a chunk for a change of its block entity only while it hands it out: what a mod puts in now has to reach the disk too
             chunk.setUnsaved(true);

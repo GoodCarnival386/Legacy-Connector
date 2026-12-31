@@ -162,6 +162,43 @@ class LeavingChunk1710Test {
         assertTrue(world.getTileEntity(X, Y + 2, Z) instanceof legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityChest);
     }
 
+    /** The old games made it at this question: a mod had taken it away and left the block. */
+    @Test
+    void aBlockThereWithoutItsTileGetsOne() {
+        var level = (org.kylebeep.legacyconnector.BlocksLevel) world.mcc$level();
+        var at = new BlockPos(X, Y + 2, Z);
+        chunks.put(at, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState());
+        chunks.isOnItsWay();
+        level.asksItsChunks = true;
+        var made = world.getTileEntity(X, Y + 2, Z);
+        assertTrue(made instanceof legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityChest, String.valueOf(made));
+        assertNotNull(chunks.chunk().getBlockEntities().get(at), "the chunk has it and saves it");
+        assertTrue(chunks.chunk().isUnsaved());
+    }
+
+    @Test
+    void aTileThereWhoseDataStillWaitIsRead() {
+        var level = (org.kylebeep.legacyconnector.BlocksLevel) world.mcc$level();
+        var at = new BlockPos(X, Y + 2, Z);
+        var data = new net.minecraft.nbt.CompoundTag();
+        data.putString("id", "minecraft:chest");
+        var stack = new net.minecraft.nbt.CompoundTag();
+        stack.putByte("Slot", (byte) 4);
+        stack.putString("id", "minecraft:diamond");
+        stack.putInt("count", 3);
+        var stacks = new net.minecraft.nbt.ListTag();
+        stacks.add(stack);
+        data.put("Items", stacks);
+        chunks.waits(at, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState(), data);
+        chunks.isOnItsWay();
+        level.asksItsChunks = true;
+        var chest = (legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityChest) world.getTileEntity(X, Y + 2, Z);
+        assertNotNull(chest);
+        var is = ((net.minecraft.world.level.block.entity.ChestBlockEntity) chunks.chunk().getBlockEntities().get(at)).getItem(4);
+        assertTrue(is.is(net.minecraft.world.item.Items.DIAMOND) && is.getCount() == 3, is.toString());
+        assertNotNull(chest.getStackInSlot(4));
+    }
+
     @Test
     void theGamesOwnChestIsSavedOnceMoreToo() {
         var chest = new BlockPos(X, Y + 2, Z);

@@ -279,7 +279,7 @@ public final class TileEntityBridge {
             if (kept != null) {
                 still = kept.getBlockEntities().get(pos);
                 if (still == null && !kept.getBlockState(pos).hasBlockEntity()) return stateView(world, pos);
-                if (still == null) still = kept.getBlockEntity(pos); // not made yet: the chunk makes it as it does in the world, nobody waits
+                if (still == null) still = kept.getBlockEntity(pos, net.minecraft.world.level.chunk.LevelChunk.EntityCreationType.IMMEDIATE); // its data still wait, or it was taken away: made as in the world, nobody waits
                 if (still == null) return null;
                 // the game marks a chunk for a change of its block entity only while it hands it out: what a mod puts in now has to reach the disk too
                 kept.setUnsaved(true);

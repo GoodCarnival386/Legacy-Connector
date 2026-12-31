@@ -45,6 +45,9 @@ public final class LeavingChunk extends ServerChunkCache {
         source.chunk = Allocated.of(Whole.class);
         Allocated.set(source.chunk, ChunkAccess.class, "chunkPos", new ChunkPos(X, Z));
         Allocated.set(source.chunk, ChunkAccess.class, "blockEntities", new HashMap<>());
+        Allocated.set(source.chunk, ChunkAccess.class, "pendingBlockEntities", new HashMap<>());
+        Allocated.set(source.chunk, LevelChunk.class, "tickersInLevel", new HashMap<>());
+        source.chunk.others = new HashMap<>();
         Allocated.set(source.chunk, LevelChunk.class, "level", level);
         Allocated.set(source.chunk, ChunkAccess.class, "levelHeightAccessor", level);
         source.holder = Allocated.of(Holder.class);
@@ -95,6 +98,17 @@ public final class LeavingChunk extends ServerChunkCache {
 
     public void put(BlockEntity tile) {
         chunk.getBlockEntities().put(tile.getBlockPos(), tile);
+    }
+
+    /** A block of the chunk itself, without its block entity. */
+    public void put(BlockPos pos, BlockState state) {
+        chunk.others.put(pos, state);
+    }
+
+    /** The data of a block entity nobody has asked for since the chunk was read. */
+    public void waits(BlockPos pos, BlockState state, net.minecraft.nbt.CompoundTag data) {
+        put(pos, state);
+        chunk.waits(pos, data);
     }
 
     public LevelChunk chunk() {
@@ -156,17 +170,24 @@ public final class LeavingChunk extends ServerChunkCache {
     }
 
     private static final class Whole extends LevelChunk {
+        private HashMap<BlockPos, BlockState> others;
+
         private Whole() {
             super(null, (ChunkPos) null);
         }
 
         @Override
         public BlockState getBlockState(BlockPos pos) {
+            if (others.containsKey(pos)) return others.get(pos);
             if ((pos.getX() & 15) == 9 && (pos.getZ() & 15) == 9) {
                 if (pos.getY() == 41) return LEVER;
                 if (pos.getY() == 42) return Blocks.NOTE_BLOCK.defaultBlockState();
             }
             return (pos.getY() <= 40 ? Blocks.STONE : Blocks.AIR).defaultBlockState();
+        }
+
+        private void waits(BlockPos pos, net.minecraft.nbt.CompoundTag data) {
+            pendingBlockEntities.put(pos, data);
         }
 
         @Override
