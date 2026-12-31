@@ -48,6 +48,7 @@ import net.minecraft.world.level.chunk.PalettedContainer;
 import net.minecraft.world.level.chunk.ProtoChunk;
 import net.minecraft.world.level.chunk.UpgradeData;
 import net.minecraft.world.level.chunk.storage.ChunkSerializer;
+import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.lighting.LevelLightEngine;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import org.kylebeep.legacyconnector.Allocated;
@@ -108,7 +109,9 @@ public final class RegistryLegacyNamesRun {
         var packs = Class.forName("net.minecraft.server.MinecraftServer$ReloadableResources").getDeclaredConstructor(CloseableResourceManager.class, ReloadableServerResources.class);
         packs.setAccessible(true);
         Allocated.set(level.getServer(), MinecraftServer.class, "resources", packs.newInstance(null, null));
-        Allocated.set(level.getServer(), MinecraftServer.class, "registries", RegistryLayer.createRegistryAccess());
+        var structures = new MappedRegistry<Structure>(Registries.STRUCTURE, Lifecycle.stable());
+        Allocated.set(level.getServer(), MinecraftServer.class, "registries", RegistryLayer.createRegistryAccess().replaceFrom(RegistryLayer.WORLDGEN,
+                new RegistryAccess.ImmutableRegistryAccess(List.of(structures.freeze())).freeze()));
 
         var chunk = new ProtoChunk(new ChunkPos(0, 0), UpgradeData.EMPTY, level, biomes, null);
         chunk.getSection(0).setBlockState(0, 0, 0, Blocks.DIRT.defaultBlockState(), false);

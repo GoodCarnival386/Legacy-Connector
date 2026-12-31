@@ -646,7 +646,10 @@ public final class OriginalForgeItemsRun {
         return out;
     }
 
-    /** Whatever version's mod wrote a stack of 64 with a tag and a component of today, whoever reads it gets the same stack. */
+    /**
+     * Whatever version's mod wrote a stack of 64 with a tag and a component of today, whoever reads it gets the same stack. 1.7.10's form has no place for the
+     * component: number and tag are what counts there.
+     */
     private static String roundTrips() {
         List<String> wrong = new java.util.ArrayList<>();
         int cells = 0;
@@ -655,7 +658,9 @@ public final class OriginalForgeItemsRun {
             String got;
             try {
                 ItemStack read = r.getValue().read(w.getValue().copy());
-                if (ItemStack.matches(full(), read)) continue;
+                ItemStack all = full();
+                if (w.getKey().equals("1.7.10")) all.remove(net.minecraft.core.component.DataComponents.FIRE_RESISTANT);
+                if (ItemStack.matches(all, read)) continue;
                 got = number(read) + " " + read.getComponentsPatch();
             } catch (Exception | LinkageError e) {
                 got = e.toString();
