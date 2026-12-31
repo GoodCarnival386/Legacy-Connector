@@ -274,6 +274,7 @@
     "TemptGoalHook1122Mixin",
     "AnvilMenuHook1122Mixin",
     "MobPickupHook1122Mixin",
+    "MobGearMixin",
     "FoodDataRegenHook1122Mixin",
     "PlayerListHook1122Mixin",
     "PlayerListWorldInfoHook1710Mixin",
