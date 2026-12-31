@@ -299,9 +299,9 @@ public class WorldServer extends World implements legacyconnector.v1_12_2.net.mi
         }
     }
 
-    /** The server's advancements (one manager for all worlds). */
+    /** The server's advancements (one manager for all worlds, unless a mod gave this one another). */
     public legacyconnector.v1_12_2.net.minecraft.advancements.AdvancementManager getAdvancementManager() {
-        return legacyconnector.v1_12_2.net.minecraft.advancements.AdvancementManager.INSTANCE;
+        return this.advancementManager;
     }
 
     // ------------------------------------------------------------------ area W: legacy fields

@@ -313,6 +313,11 @@ public class Advancement {
             return mcc$source;
         }
 
+        /** The advancement of the game this builder is a copy of, or null. */
+        public net.minecraft.advancements.AdvancementHolder mcc$holder() {
+            return mcc$holder;
+        }
+
         public com.google.gson.JsonElement mcc$file() {
             return mcc$file;
         }

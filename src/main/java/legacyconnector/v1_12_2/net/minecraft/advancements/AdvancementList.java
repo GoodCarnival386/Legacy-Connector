@@ -6,16 +6,23 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
 import legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation;
+import org.kylebeep.legacyconnector.v1_12_2.advancement.ServerAdvancements1122;
 
 /**
- * A tree of advancements: on the client, a view of the game's client advancement tree ({@code connection.getAdvancementManager()}).
+ * A tree of advancements: the running server's ({@link AdvancementManager}), or on the client a view of the game's client advancement tree ({@code connection.getAdvancementManager()}).
  * (Created by area R2b for the client advancement manager.)
  */
 public class AdvancementList {
+    /** The tree itself, or null for the list of the running server, whose tree is another after each load of the data packs. */
     private final net.minecraft.advancements.AdvancementTree tree;
 
     public AdvancementList() {
         this(new net.minecraft.advancements.AdvancementTree());
+    }
+
+    /** The one list behind 1.12's advancement managers: what is done to it is done to the running server's advancements. */
+    static AdvancementList mcc$ofServer() {
+        return new AdvancementList(null);
     }
 
     public AdvancementList(net.minecraft.advancements.AdvancementTree tree) {
@@ -23,35 +30,53 @@ public class AdvancementList {
     }
 
     public net.minecraft.advancements.AdvancementTree mcc$modern() {
-        return tree;
+        return tree != null ? tree : ServerAdvancements1122.tree();
     }
 
     /** The roots as 1.12 handed them out: the tree's own set, so a mod can empty it and add them back in its own order (the tab order). */
     public Iterable<Advancement> getRoots() {
-        return new Roots(tree);
+        return new Roots(mcc$modern());
     }
 
     public Iterable<Advancement> getAdvancements() {
         List<Advancement> out = new ArrayList<>();
-        for (var node : tree.nodes()) out.add(Advancement.mcc$of(node.holder()));
+        for (var node : mcc$modern().nodes()) out.add(Advancement.mcc$of(node.holder()));
         return out;
     }
 
     public Advancement getAdvancement(ResourceLocation id) {
-        var node = id == null ? null : tree.get(id.mcc$modern());
+        var node = id == null ? null : mcc$modern().get(id.mcc$modern());
         return node == null ? null : Advancement.mcc$of(node.holder());
     }
 
-    /** 1.12's bulk loader of builders: the game's advancements are data-driven, so a list built by hand takes nothing. */
-    public void loadAdvancements(java.util.Map<ResourceLocation, ?> builders) {
+    /** Adds what the builders make, parents first whatever the order; the loaded ones leave the map, one whose parent is unknown stays in it. */
+    public void loadAdvancements(java.util.Map<ResourceLocation, Advancement.Builder> builders) {
+        if (tree == null) {
+            ServerAdvancements1122.add(builders);
+            return;
+        }
+        // the client's list, or one a mod made: the criteria stay on the server
+        List<net.minecraft.advancements.AdvancementHolder> made = new ArrayList<>();
+        builders.forEach((id, builder) -> made.add(builder.mcc$modern(id)));
+        tree.addAll(made);
+        builders.keySet().removeIf(id -> tree.get(id.mcc$modern()) != null);
+    }
+
+    /** Takes the advancements out with everything below them. */
+    public void removeAll(Set<ResourceLocation> ids) {
+        Set<net.minecraft.resources.ResourceLocation> names = new java.util.LinkedHashSet<>();
+        for (ResourceLocation id : ids) names.add(id.mcc$modern());
+        if (tree == null) ServerAdvancements1122.remove(names);
+        else tree.remove(names);
     }
 
     public void clear() {
-        tree.clear();
+        if (tree == null) ServerAdvancements1122.clear();
+        else tree.clear();
     }
 
     public void setListener(Listener listener) {
-        tree.setListener(listener == null ? null : mcc$listener(listener));
+        mcc$modern().setListener(listener == null ? null : mcc$listener(listener));
     }
 
     /** A legacy listener as the game's tree listener (not a 1.12 method). */

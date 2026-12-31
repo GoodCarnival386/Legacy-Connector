@@ -419,7 +419,11 @@ public class MinecraftServer implements legacyconnector.v1_12_2.net.minecraft.co
 
     // ---- area F: advancements and the worlds array
 
+    /** The overworld's. */
     public legacyconnector.v1_12_2.net.minecraft.advancements.AdvancementManager getAdvancementManager() {
+        var server = modern();
+        if (server != null && server.overworld() != null && org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122.wrap(server.overworld())
+                instanceof legacyconnector.v1_12_2.net.minecraft.world.WorldServer world) return world.getAdvancementManager();
         return legacyconnector.v1_12_2.net.minecraft.advancements.AdvancementManager.INSTANCE;
     }
 

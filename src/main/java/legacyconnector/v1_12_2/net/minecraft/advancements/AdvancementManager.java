@@ -1,8 +1,13 @@
 package legacyconnector.v1_12_2.net.minecraft.advancements;
 
+import java.util.HashMap;
+import java.util.Map;
 import legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation;
+import org.kylebeep.legacyconnector.v1_12_2.advancement.ServerAdvancements1122;
 
-/** The server's advancements: a view over the modern server advancement manager. */
+/**
+ * The server's advancements. As in 1.12.2 one static list is behind every manager; it is the running server's own tree ({@link ServerAdvancements1122}).
+ */
 public class AdvancementManager {
     public static final AdvancementManager INSTANCE = new AdvancementManager();
     /** 1.12's Gson of advancement files: builders, text components and their styles, enums by lower-case name. */
@@ -17,50 +22,57 @@ public class AdvancementManager {
             .create();
 
     /**
-     * What mods reach by reflection to reload the advancement list (Animania adds its own in WorldEvent.Load: it empties the list, reads
-     * the built-in ones and its jars', and loads them all again). The reload does not touch the game's data-driven advancements: this list
-     * is a detached stand-in, and the mod's reflective calls below change nothing.
+     * What mods reach by reflection to change the advancements while a world runs (Animania adds its own in WorldEvent.Load: it empties the list, reads
+     * the built-in ones and its jars', and loads them all again).
      */
-    private static final AdvancementList ADVANCEMENT_LIST = new AdvancementList();
+    private static final AdvancementList ADVANCEMENT_LIST = AdvancementList.mcc$ofServer();
     private boolean hasErrored;
 
+    /** The manager the worlds start with: its advancements were loaded by the game. */
     public AdvancementManager() {
     }
 
-    /** {@code loadCustomAdvancements}: the advancement files of the advancements folder (the data packs' ones are the game's own). */
-    private java.util.Map<ResourceLocation, Object> loadCustomAdvancements() {
-        return new java.util.HashMap<>();
-    }
-
-    /** {@code loadBuiltInAdvancements}: the jar's own advancements (the game loads them from the data packs). */
-    private void loadBuiltInAdvancements(java.util.Map<ResourceLocation, Object> into) {
-    }
-
-    /** 1.12's constructor (the advancements folder): the data pack ones of the server are used, not this folder. */
+    /** 1.12's constructor (the world's advancements folder; the game reads the data packs instead). It loads, so a mod's own manager is asked to. */
     public AdvancementManager(java.io.File advancementsFolder) {
+        reload();
     }
 
-    private static net.minecraft.server.ServerAdvancementManager mcc$modern() {
-        var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
-        return server == null ? null : server.getAdvancements();
-    }
-
-    public Advancement getAdvancement(ResourceLocation id) {
-        var modern = mcc$modern();
-        return modern == null || id == null ? null : Advancement.mcc$of(modern.get(id.mcc$modern()));
-    }
-
-    public Iterable<Advancement> getAdvancements() {
-        var modern = mcc$modern();
-        java.util.List<Advancement> out = new java.util.ArrayList<>();
-        if (modern != null) for (var h : modern.getAllAdvancements()) out.add(Advancement.mcc$of(h));
+    /** {@code loadCustomAdvancements}: what the world's data packs add, the ones that are neither the game's nor a mod's. */
+    private Map<ResourceLocation, Advancement.Builder> loadCustomAdvancements() {
+        Map<ResourceLocation, Advancement.Builder> out = new HashMap<>();
+        ServerAdvancements1122.read(out, namespace -> !namespace.equals("minecraft") && !ServerAdvancements1122.ofMod(namespace));
         return out;
     }
 
+    /** {@code loadBuiltInAdvancements}: the game's own, without those in the map already. */
+    private void loadBuiltInAdvancements(Map<ResourceLocation, Advancement.Builder> into) {
+        ServerAdvancements1122.read(into, "minecraft"::equals);
+    }
+
+    public Advancement getAdvancement(ResourceLocation id) {
+        return ADVANCEMENT_LIST.getAdvancement(id);
+    }
+
+    public Iterable<Advancement> getAdvancements() {
+        return ADVANCEMENT_LIST.getAdvancements();
+    }
+
+    /** Empties the list and fills it again with what the data packs gave: the world's, the game's, the mods'. */
     public void reload() {
+        this.hasErrored = false;
+        ADVANCEMENT_LIST.clear();
+        Map<ResourceLocation, Advancement.Builder> all = loadCustomAdvancements();
+        loadBuiltInAdvancements(all);
+        this.hasErrored |= legacyconnector.v1_12_2.net.minecraftforge.common.ForgeHooks.loadAdvancements(all);
+        ADVANCEMENT_LIST.loadAdvancements(all);
+        ServerAdvancements1122.layout();
+    }
+
+    public boolean hasErrored() {
+        return this.hasErrored;
     }
 
     public boolean isLoaded() {
-        return mcc$modern() != null;
+        return net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer() != null;
     }
 }
