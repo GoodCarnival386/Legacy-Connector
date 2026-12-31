@@ -3,6 +3,7 @@ package legacyconnector.v1_12_2.net.minecraftforge.fml.client;
 import java.io.IOException;
 import java.util.List;
 import legacyconnector.v1_12_2.net.minecraft.client.Minecraft;
+import legacyconnector.v1_12_2.net.minecraft.client.gui.Gui;
 import legacyconnector.v1_12_2.net.minecraft.client.gui.GuiButton;
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.GlStateManager;
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.Tessellator;

@@ -49,6 +49,8 @@ public class EffectRenderer {
     public void addEffect(EntityFX fx) {
         // a tile entity or entity renderer that spawns particles while it draws runs a second time in Iris's shadow pass
         if (fx == null || org.kylebeep.legacyconnector.compat.IrisState.compatShadowPass()) return;
+        // coremod hook site (no-op unless listed)
+        if (org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesHeads.Client.PARTICLE.listed() && org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesHeads.Client.PARTICLE.cancels(this, fx)) return;
         int layer = mcc$layerOf(fx.getFXLayer());
         List<EntityFX> list = fxLayers[layer];
         if (list.size() >= MAX_PER_LAYER) list.remove(0);

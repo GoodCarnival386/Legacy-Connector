@@ -83,6 +83,8 @@ public class ParticleManager {
         // a tile entity or entity renderer that spawns particles while it draws runs a second time in Iris's shadow pass
         if (effect == null || org.kylebeep.legacyconnector.compat.IrisState.compatShadowPass()) return;
         if (effect.mcc$putBack() && mcc$holds(effect)) return;
+        // coremod hook site (no-op unless listed)
+        if (org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesHeads.Client.PARTICLE_1122.listed() && org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesHeads.Client.PARTICLE_1122.cancels(this, effect)) return;
         synchronized (queue) {
             queue.add(effect);
         }

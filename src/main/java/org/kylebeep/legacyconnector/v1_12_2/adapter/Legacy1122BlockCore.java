@@ -459,16 +459,6 @@ public final class Legacy1122BlockCore {
         return LegacyOverrideLookup1122.overrides(obj.getClass(), name, params);
     }
 
-    private static final java.util.Map<Class<?>, Boolean> OWN_RAYS = new java.util.concurrent.ConcurrentHashMap<>();
-
-    /** Whether the block's class answers {@code collisionRayTrace} itself (the hit then carries what the mod's ray tracer found: sub-hit indices, cuboids). */
-    public static boolean mcc$tracesOwnRays(Block block) {
-        if (block == null) return false;
-        return OWN_RAYS.computeIfAbsent(block.getClass(), c -> overrides(block, "collisionRayTrace", IBlockState.class, World.class,
-                legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.class, legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d.class,
-                legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d.class));
-    }
-
     private static final java.util.Map<Class<?>, Boolean> OWN_LEAVES_ANSWER = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** Whether a tree may grow into the hosted block at {@code pos}, when its class overrides {@code canBeReplacedByLeaves}; null: the modern tags decide. */
@@ -1372,6 +1362,10 @@ public final class Legacy1122BlockCore {
     @HostOverride
     protected net.minecraft.world.phys.shapes.VoxelShape getShape(BlockState state, net.minecraft.world.level.BlockGetter getter, BlockPos pos,
             net.minecraft.world.phys.shapes.CollisionContext context) {
+        if (context instanceof RayContext1122 trace && (rayTraced || tracedBoxes) && !IN_LEGACY_SHAPE.get()[0]) {
+            var met = askedByTrace(trace, state, pos);
+            if (met != null) return met;
+        }
         Level level = levelOf(getter);
         if (tracedBoxes && level != null && !IN_LEGACY_SHAPE.get()[0] && level.getBlockState(pos).is(block)) {
             // the block is selected through its collision boxes (1.12 stairs: collisionRayTrace over each box), so they are its outline
@@ -1388,6 +1382,47 @@ public final class Legacy1122BlockCore {
         }
         var s = staticShape(state);
         return s != null ? s : host.mcc$super$getShape(state, getter, pos, context);
+    }
+
+    /**
+     * What an arrow, a thrown thing or a fireball of the game meets on its way through a block with a trace of its own: 1.12.2 traced their step with
+     * {@code World.rayTraceBlocks}, which asked the block. Null when the block cannot be asked or its answer names no place in this cell.
+     */
+    private net.minecraft.world.phys.shapes.VoxelShape metInFlight(BlockState state, Level level, BlockPos pos, net.minecraft.world.entity.Entity flying) {
+        var from = org.kylebeep.legacyconnector.core.WorldPositions.toFrame(level, pos, flying.position());
+        var to = org.kylebeep.legacyconnector.core.WorldPositions.toFrame(level, pos, flying.position().add(flying.getDeltaMovement()));
+        var start = org.kylebeep.legacyconnector.core.TraceContext.entry(pos, from, to);
+        boolean[] guard = IN_LEGACY_SHAPE.get();
+        guard[0] = true;
+        try {
+            var hit = legacy.collisionRayTrace(state(state), world(level), pos(pos),
+                    new legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d(start.x, start.y, start.z),
+                    new legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d(to.x, to.y, to.z));
+            if (hit == null) return net.minecraft.world.phys.shapes.Shapes.empty();
+            return hit.hitVec == null || hit.sideHit == null ? null : org.kylebeep.legacyconnector.core.TraceContext.behind(pos, hit.hitVec.mcc$modern(),
+                    net.minecraft.core.Direction.from3DDataValue(hit.sideHit.getIndex()), to.subtract(from));
+        } catch (RuntimeException | LinkageError e) {
+            failure("collisionRayTrace", e);
+            return null;
+        } finally {
+            guard[0] = false;
+        }
+    }
+
+    /** The block's own {@code collisionRayTrace} for a mod's {@code World.rayTraceBlocks}; null when it failed (the block's box then stands). */
+    private net.minecraft.world.phys.shapes.VoxelShape askedByTrace(RayContext1122 trace, BlockState state, BlockPos pos) {
+        boolean[] guard = IN_LEGACY_SHAPE.get();
+        guard[0] = true;
+        try {
+            return trace.ask(pos, (from, to) -> legacy.collisionRayTrace(state(state), trace.world, pos(pos),
+                    new legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d(from.x, from.y, from.z),
+                    new legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d(to.x, to.y, to.z)));
+        } catch (RuntimeException | LinkageError e) {
+            failure("collisionRayTrace", e);
+            return null;
+        } finally {
+            guard[0] = false;
+        }
     }
 
     /**
@@ -1565,6 +1600,21 @@ public final class Legacy1122BlockCore {
     @HostOverride
     protected net.minecraft.world.phys.shapes.VoxelShape getCollisionShape(BlockState state, net.minecraft.world.level.BlockGetter getter, BlockPos pos,
             net.minecraft.world.phys.shapes.CollisionContext context) {
+        if (context instanceof RayContext1122 && (rayTraced || tracedBoxes) && !IN_LEGACY_SHAPE.get()[0]) {
+            // ignoreBlockWithoutBoundingBox: 1.12 asked only whether there is a collision box, then traced the block as always
+            var box = collisionBox ? legacyBox(state, getter, pos, true) : null;
+            return box != null && box.isEmpty() ? box : getShape(state, getter, pos, context);
+        }
+        if (rayTraced && getter instanceof Level flown && org.kylebeep.legacyconnector.core.TraceContext.flies(context) && !IN_LEGACY_SHAPE.get()[0]) {
+            var flying = ((net.minecraft.world.phys.shapes.EntityCollisionContext) context).getEntity();
+            // arrows and fireballs left out blocks without a collision box, EntityThrowable asked for every block
+            if (collisionBox && !(flying instanceof net.minecraft.world.entity.projectile.ThrowableProjectile)) {
+                var box = legacyBox(state, getter, pos, true);
+                if (box != null && box.isEmpty()) return box;
+            }
+            var met = metInFlight(state, flown, pos, flying);
+            if (met != null) return met;
+        }
         if (collisionBox && !collisionList && !IN_LEGACY_SHAPE.get()[0]) {
             var b = legacyBox(state, getter, pos, true);
             if (b != null) return b;

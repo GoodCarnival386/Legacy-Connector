@@ -269,8 +269,10 @@ public class TileEntityFurnace extends TileEntityLockable implements ITickable, 
     }
 
     public static boolean isItemFuel(ItemStack stack) {
-        Boolean said = org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodSites1122.furnaceFuel(stack); // coremod hook site
-        return said != null ? said : getItemBurnTime(stack) > 0;
+        // coremod hook site (no-op unless listed)
+        Boolean hooked = org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesHeads.FUEL_1122.active() ? org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesHeads.FUEL_1122.answers(stack) : null;
+        if (hooked != null) return hooked;
+        return getItemBurnTime(stack) > 0;
     }
 
     @Override

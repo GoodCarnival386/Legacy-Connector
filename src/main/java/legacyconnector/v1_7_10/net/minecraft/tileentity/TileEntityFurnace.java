@@ -123,8 +123,10 @@ public class TileEntityFurnace extends TileEntity implements ISidedInventory, le
     }
 
     public static boolean isItemFuel(ItemStack stack) {
-        Boolean said = org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesWorld.furnaceFuel(stack); // coremod hook site
-        return said != null ? said : getItemBurnTime(stack) > 0;
+        // coremod hook site (no-op unless listed)
+        Boolean hooked = org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesHeads.FUEL.active() ? org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesHeads.FUEL.answers(stack) : null;
+        if (hooked != null) return hooked;
+        return getItemBurnTime(stack) > 0;
     }
 
     @Override

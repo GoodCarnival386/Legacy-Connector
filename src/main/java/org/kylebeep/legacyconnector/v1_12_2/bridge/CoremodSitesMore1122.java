@@ -605,7 +605,9 @@ public final class CoremodSitesMore1122 {
             org.kylebeep.legacyconnector.v1_12_2.client.CoremodSitesR8A1122.touch();
             CoremodSitesModern1122.Client.touch();
             CoremodSitesWeather1122.touch();
+            org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesHeads.Client.touch();
         }
+        org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesHeads.touch(); // shared with 1.7.10
         CoremodSitesModern1122.touch();
         CoremodSitesGame1122.touch();
         CoremodSitesGame1122b.touch();

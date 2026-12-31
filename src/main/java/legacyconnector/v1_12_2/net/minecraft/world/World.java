@@ -4249,9 +4249,10 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             return null;
         }
         var fluid = stopOnLiquid ? net.minecraft.world.level.ClipContext.Fluid.SOURCE_ONLY : net.minecraft.world.level.ClipContext.Fluid.NONE;
-        var none = net.minecraft.world.phys.shapes.CollisionContext.empty();
-        var context = ignoreBlockWithoutBoundingBox ? new org.kylebeep.legacyconnector.core.BodiedClip(start.mcc$modern(), end.mcc$modern(), fluid, none)
-                : new net.minecraft.world.level.ClipContext(start.mcc$modern(), end.mcc$modern(), net.minecraft.world.level.ClipContext.Block.OUTLINE, fluid, none);
+        var trace = new org.kylebeep.legacyconnector.v1_12_2.adapter.RayContext1122(this, acc() instanceof net.minecraft.world.level.Level l ? l : null,
+                start.mcc$modern(), end.mcc$modern());
+        var context = ignoreBlockWithoutBoundingBox ? new org.kylebeep.legacyconnector.core.BodiedClip(start.mcc$modern(), end.mcc$modern(), fluid, trace)
+                : new net.minecraft.world.level.ClipContext(start.mcc$modern(), end.mcc$modern(), net.minecraft.world.level.ClipContext.Block.OUTLINE, fluid, trace);
         net.minecraft.world.phys.BlockHitResult hit;
         try {
             hit = acc().clip(context);
@@ -4267,26 +4268,13 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
                     : null;
         }
         // 1.12 asked each block's collisionRayTrace: a block with a ray tracer of its own (Thermal Dynamics' ducts pick their arms, servos and covers
-        // through it) hands back its own hit with the sub-hit index its code reads afterwards
-        if (!OWN_RAY_TRACE.get()) {
-            try {
-                IBlockState hitState = StatesBridge1122.toLegacy(mcc$state(hit.getBlockPos()));
-                if (hitState != null && org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Block.mcc$tracesOwnRays(hitState.getBlock())) {
-                    OWN_RAY_TRACE.set(Boolean.TRUE);
-                    try {
-                        var own = hitState.getBlock().collisionRayTrace(hitState, this, pos, start, end);
-                        if (own != null) return own;
-                    } finally {
-                        OWN_RAY_TRACE.set(Boolean.FALSE);
-                    }
-                }
-            } catch (RuntimeException | LinkageError e) {
-                // the modern hit stands
-            }
-        }
+        // through it) hands back its own hit with the sub-hit index its code reads afterwards; the ray went on where it answered null
+        var own = trace.at(hit.getBlockPos());
+        if (own != null) return own;
         return new legacyconnector.v1_12_2.net.minecraft.util.math.RayTraceResult(at, side, pos);
     }
 
+    /** Not read any more (RayContext1122 keeps its own state). It stays because the build widens it, so mods can link to it. */
     private static final ThreadLocal<Boolean> OWN_RAY_TRACE = ThreadLocal.withInitial(() -> Boolean.FALSE);
 
     /** The server's loot tables (one manager for all worlds, as in 1.12); null on a client or detached world. */

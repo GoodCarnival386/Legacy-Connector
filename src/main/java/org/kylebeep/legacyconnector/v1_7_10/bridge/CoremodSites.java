@@ -43,20 +43,14 @@ public final class CoremodSites {
     /** A discovered hook call: where, and the static method. */
     /** The loader's op column for a head hook that returns on false (CoremodHookDiscovery.RETURNS_ON_FALSE). */
     static final String RETURNS_ON_FALSE = "ifne_return";
+    /** The op prefix of a hook whose answer the method returned, or returned a constant on (CoremodHookDiscovery.ANSWERS). */
+    static final String ANSWERS = "answers:";
     /** The op of an instance hook (the loader's {@code CoremodHookDiscovery.INSTANCE}): a method called on what a static getter returned. */
     static final String INSTANCE = "instance:";
     /** Operation of a mixin's handler at a method's return: it takes the result first and answers the one to return ({@code VanillaMixinHooks}). */
     static final String RESULT = "result";
 
-    /** Start of the op of a bound hook whose answer makes a boolean method return: the list's ninth column follows (see {@link Site#ends}). */
-    static final String ANSWER = "answer:";
-
-    /** @param answer what the patched method returns because of the hook (the loader's {@code CoremodHookDiscovery.Hook.answer}), or "" */
-    record Listed(String site, String owner, String name, String desc, String op, String answer) {
-        Listed(String site, String owner, String name, String desc, String op) {
-            this(site, owner, name, desc, op, "");
-        }
-    }
+    record Listed(String site, String owner, String name, String desc, String op) {}
 
     /**
      * The key prefix the loader gives a hook whose method a coremod replaced and the shim class swaps in place (the loader's CoremodInPlaceSwaps): the swap
@@ -1764,16 +1758,24 @@ public final class CoremodSites {
             return cancel;
         }
 
+        /** Whether a hook here takes offered value {@code index}: one that is dear to make is made only then. */
+        public boolean wants(int index) {
+            for (Bound b : bound()) if (CoremodSites.takes(b, index)) return true;
+            return false;
+        }
+
         /**
-         * What a method that returns a boolean returns because of a hook here, or null when no hook ends it: the method then goes on. The first hook that does
-         * ends it, as in the patched method; one the loader could not tell the returned value of is called and changes nothing.
+         * For a head hook in a method that answers true or false: what the method returned because of the hook (its own answer, or the constant the transformer
+         * returns on it, see {@link #ANSWERS}), or null when the method went on. The first hook that ends the method is the last one asked.
          */
-        public Boolean ends(Object... values) {
+        public Boolean answers(Object... values) {
             for (Bound b : bound()) {
-                if (b.apart() || !(call(b, values) instanceof Boolean said) || !b.op.startsWith(ANSWER)) continue;
-                String how = b.op.substring(ANSWER.length());
-                if (how.equals("value")) return said;
-                if (how.startsWith(said + "=")) return Boolean.valueOf(how.substring(how.indexOf('=') + 1));
+                if (b.apart()) continue;
+                Object[] answered = attempt(b, values);
+                if (answered == null || !(answered[0] instanceof Boolean said) || !b.op.startsWith(ANSWERS)) continue;
+                String how = b.op.substring(ANSWERS.length());
+                if (how.equals("itself")) return said;
+                if (how.startsWith(said + ":")) return how.endsWith(":1");
             }
             return null;
         }
@@ -1829,7 +1831,7 @@ public final class CoremodSites {
                 Object r = call(b, values);
                 if (r == null) continue;
                 boolean duplicated = b.op.endsWith("_dup");
-                String op = RETURNS_ON_FALSE.equals(b.op) || b.op.startsWith(ANSWER) ? "" : duplicated ? b.op.substring(0, b.op.length() - 4) : b.op;
+                String op = RETURNS_ON_FALSE.equals(b.op) || b.op.startsWith(ANSWERS) ? "" : duplicated ? b.op.substring(0, b.op.length() - 4) : b.op;
                 boolean useOp = !op.isEmpty() && (duplicated || !takes(b, index));
                 Bound combine = takes(b, index) || useOp ? null : combiner(all, b);
                 if (useOp && values[index] instanceof Boolean v && r instanceof Boolean n) {
@@ -2154,6 +2156,7 @@ public final class CoremodSites {
             CoremodSitesClientGui.touch();
             CoremodSitesShader.touch();
             CoremodSitesSprite.touch();
+            CoremodSitesHeads.Client.touch();
             org.kylebeep.legacyconnector.v1_12_2.client.CoremodLightmap1122.touch(); // the lightmap places, shared with 1.12.2
         } // registers the client places too (their classes initialise on first use)
         CoremodSitesWorld.touch(); // the second part of the catalog
@@ -2161,6 +2164,7 @@ public final class CoremodSites {
         CoremodSitesGen.touch(); // generation and block updates
         CoremodSitesPlants.touch(); // the random tick of the vanilla plants
         CoremodSitesFood.touch(); // hunger, eating, the peaceful heal
+        CoremodSitesHeads.touch(); // the heads of short methods, for both versions
         CoremodSitesCollision.touch(); // block ray trace, extra collision boxes, placement and block change vetoes
         CoremodSitesServer.touch(); // biome mutation, zombie data, server loop, crafting table
         CoremodSitesNet.touch(); // the play connection: world info, join, close, block and chunk packets, respawn, model parts
@@ -2312,7 +2316,7 @@ public final class CoremodSites {
             handle = handle.asType(handle.type().generic().changeReturnType(Object.class)).asSpreader(Object[].class, types.length)
                     .asType(MethodType.methodType(Object.class, Object[].class));
             return new Bound(className + "." + l.name + l.desc, handle, from, narrowed, fixed, combiner, owner.getClassLoader(), combiner ? null : guardOf(owner, method.sig(), from, offered),
-                    instance ? "" : l.op.isEmpty() && !l.answer.isEmpty() ? ANSWER + l.answer : l.op);
+                    instance ? "" : l.op);
         } catch (LinkageError | RuntimeException e) {
             LOG.warn("Coremod hook {}.{} is not available: {}", className, l.name, e.toString());
             return null;

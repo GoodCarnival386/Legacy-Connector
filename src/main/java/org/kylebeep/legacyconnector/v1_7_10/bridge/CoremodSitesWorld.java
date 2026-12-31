@@ -110,7 +110,8 @@ public final class CoremodSitesWorld {
 
     /** MobSpawnerBaseLogic.isActivated, the player range check: true activates the spawner. Value: spawner. */
     public static final Site SPAWNER_PLAYER = CoremodSites.site("spawner: a player is near", new Class<?>[] {SPAWNER},
-            "net/minecraft/tileentity/MobSpawnerBaseLogic.func_98279_f()Z#replace:func_98271_a()Lnet/minecraft/world/World;").returns(boolean.class);
+            // also where the coremod replaced the whole method: the game's own spawner never calls the shim's
+            CoremodSites.withSwapped("net/minecraft/tileentity/MobSpawnerBaseLogic.func_98279_f()Z#replace:func_98271_a()Lnet/minecraft/world/World;")).returns(boolean.class);
 
     /** The places that are game events rather than code (tilling and trampling come with NeoForge events of their own). */
     static void register(net.neoforged.bus.api.IEventBus gameBus) {
@@ -809,22 +810,6 @@ public final class CoremodSitesWorld {
     /** MerchantRecipeList.canRecipeBeUsed: the trade the offered items match. Values: trades, item, second item, index; returns the trade (or null). */
     public static final Site TRADE_MATCH = CoremodSites.site("trade matching", new Class<?>[] {legacyconnector.v1_7_10.net.minecraft.village.MerchantRecipeList.class, STACK, STACK, int.class},
             "net/minecraft/village/MerchantRecipeList.func_77203_a(Lnet/minecraft/item/ItemStack;Lnet/minecraft/item/ItemStack;I)Lnet/minecraft/village/MerchantRecipe;#replace:func_77398_c()Z").returns(legacyconnector.v1_7_10.net.minecraft.village.MerchantRecipe.class);
-
-    /** TileEntityFurnace.isItemFuel, first thing: a hook decides what may go into a furnace's fuel slot. Value: the stack. */
-    public static final Site FURNACE_FUEL = CoremodSites.site("furnace fuel", new Class<?>[] {STACK},
-            "net/minecraft/tileentity/TileEntityFurnace.func_145954_b(Lnet/minecraft/item/ItemStack;)Z#head", "net/minecraft/tileentity/TileEntityFurnace.func_145954_b(Lnet/minecraft/item/ItemStack;)Z#after:aload 0").returns(boolean.class);
-
-    /** {@link #FURNACE_FUEL}: the hook's word on the stack, or null to ask the burn time. */
-    public static Boolean furnaceFuel(legacyconnector.v1_7_10.net.minecraft.item.ItemStack stack) {
-        return FURNACE_FUEL.listed() && FURNACE_FUEL.active() ? FURNACE_FUEL.ends(stack) : null;
-    }
-
-    /** The word of a hook of either version on a modern stack for a furnace's fuel slot, or null to ask the game. */
-    public static Boolean furnaceFuel(net.minecraft.world.item.ItemStack stack) {
-        if (stack.isEmpty()) return null;
-        Boolean said = FURNACE_FUEL.listed() && FURNACE_FUEL.active() ? FURNACE_FUEL.ends(legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(stack)) : null;
-        return said != null ? said : org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodSites1122.furnaceFuel(stack);
-    }
 
     /** {@link #SLOT_CLICK}: true when a hook canceled the click. */
     public static boolean slotClickCanceled(legacyconnector.v1_7_10.net.minecraft.inventory.Container container, int slot, int button, int mode, net.minecraft.world.entity.player.Player player) {

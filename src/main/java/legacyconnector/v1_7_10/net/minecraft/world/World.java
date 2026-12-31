@@ -1655,11 +1655,16 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
 
     public boolean setBlock(int x, int y, int z, Block block, int meta, int flags) {
         if (mcc$level == null) return org.kylebeep.legacyconnector.v1_7_10.bridge.OwnWorlds1710.setBlock(this, x, y, z, block, meta, flags);
-        flags = mcc$flags(flags);
-        if (isRemote) org.kylebeep.legacyconnector.v1_6_4.bridge.OneWorld125.wrote(this, x, y, z, block, meta, flags);
         // this thread's level (or generation region) and deep pass, looked up once: every write asked for them again, a thread-local
         // lookup each, in legacy generators' tight loops
         LevelAccessor genLevel = lvl();
+        // coremod hook site (no-op unless listed): a generator writing into chunks being made; a level asks in LevelSetBlockHookMixin
+        if (!(genLevel instanceof Level) && org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesHeads.SET_BLOCK.active()) {
+            Boolean hooked = org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesHeads.setBlock(this, x, y, z, block, meta, flags);
+            if (hooked != null) return hooked;
+        }
+        flags = mcc$flags(flags);
+        if (isRemote) org.kylebeep.legacyconnector.v1_6_4.bridge.OneWorld125.wrote(this, x, y, z, block, meta, flags);
         boolean genDeep = inDeepPass();
         if (mcc$pastTheEdge(genLevel, x, y, z)) return false;
         BlockState asked = BlockBridge.toModern(block, meta);
@@ -3390,7 +3395,8 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
     }
 
     /**
-     * Null on a miss, as in 1.7.10. The modern clip stands in for the block-by-block walk over each block's collisionRayTrace:
+     * Null on a miss, as in 1.7.10. The modern clip stands in for the block-by-block walk; a mod block with a collisionRayTrace of its own is asked for it
+     * and its own hit is the result (LegacyRayContext), and the others are met in the bounds they set for the position:
      * by default every block is hit through its selection box (OUTLINE: nodes, torches, flowers, which items such as
      * Thaumcraft's wand target); {@code ignoreNoBoundingBox} passes blocks without a collision box (projectiles). Of liquids only still ones stop the line.
      */
@@ -3401,15 +3407,17 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         net.minecraft.world.level.BlockGetter view = lvl() instanceof ServerLevel sl ? new org.kylebeep.legacyconnector.v1_7_10.adapter.ReadyChunksView(sl,
                 mcc$mayLoadChunks(sl) && !org.kylebeep.legacyconnector.core.worldgen.LegacySearches.inClick()) : lvl();
         var fluid = liquids ? net.minecraft.world.level.ClipContext.Fluid.SOURCE_ONLY : net.minecraft.world.level.ClipContext.Fluid.NONE;
-        var context = org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyRayContext.INSTANCE;
-        var hit = view.clip(ignoreNoBoundingBox ? new org.kylebeep.legacyconnector.core.BodiedClip(start.mcc$modern(), end.mcc$modern(), fluid, context)
-                : new net.minecraft.world.level.ClipContext(start.mcc$modern(), end.mcc$modern(), net.minecraft.world.level.ClipContext.Block.OUTLINE, fluid, context));
+        var trace = new org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyRayContext(this, lvl() instanceof Level l ? l : null, start.mcc$modern(), end.mcc$modern());
+        var hit = view.clip(ignoreNoBoundingBox ? new org.kylebeep.legacyconnector.core.BodiedClip(start.mcc$modern(), end.mcc$modern(), fluid, trace)
+                : new net.minecraft.world.level.ClipContext(start.mcc$modern(), end.mcc$modern(), net.minecraft.world.level.ClipContext.Block.OUTLINE, fluid, trace));
         if (liquids) {
             var source = mcc$legacyLiquidSource(view, start, end, hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS ? null : hit.getLocation());
             if (source != null) return source;
         }
         if (hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS) return null;
         var pos = hit.getBlockPos();
+        var own = trace.at(pos);
+        if (own != null) return own;
         var at = hit.getLocation();
         return new legacyconnector.v1_7_10.net.minecraft.util.MovingObjectPosition(pos.getX(), pos.getY(), pos.getZ(), hit.getDirection().get3DDataValue(),
                 legacyconnector.v1_7_10.net.minecraft.util.Vec3.createVectorHelper(at.x, at.y, at.z));

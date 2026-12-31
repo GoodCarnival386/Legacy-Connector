@@ -34,6 +34,13 @@ replays what the patch did instead. State: experimental; it is keyed by Minecraf
      is the patched 1.7.10 tick's, per plant (light and chance of crops, stems and saplings; the chance of cocoa, nether wart and mushrooms; none for sugar
      cane and cactus); vanilla plants go through `PlantGrowthHookMixin` (NeoForge's `canCropGrow`), `PlantLightHookMixin` (the light read of crops and stems), `SaplingGrowthHookMixin` and
      `MushroomGrowthHookMixin`, a legacy mod's own plant through the shim's `updateTick` (client scenario `applecore1710-growth`).
+   - Heads of short methods (`CoremodSitesHeads`, for 1.7.10 and 1.12.2): `World.setBlock` (1.7.10),
+     `FoodStats.addStats(food, modifier)` (its end too), `EntityLivingBase.heal` with the amount, `BlockCactus.canBlockStay`, `TileEntityFurnace.isItemFuel` and
+     `addEffect` of the particle engine (particles of the mods only: the game's own have no legacy view). In a method that answers true or false the hook list
+     says what the transformer returned on the hook's answer (`answers:itself`, `answers:true:0`...), and the place answers that. `World.setBlock` is asked for
+     changes in a level, not for what generators write into chunks that are being made.
+     There is no place at the head of `World.computeLightValue`: 1.7.10 asked it for every position the light spread to, one block at a time, while 1.21.1's
+     engine (and those of performance mods) spreads light in queues without asking a block again; a hook there would have to be asked for every step of all lighting.
    - 1.7.10 hunger places (`CoremodSitesFood`): a coremod that reworks hunger (AppleCore) rewrites `FoodStats.onUpdate` around its hooks: ALLOW/DEFAULT/DENY
      in front of the exhaustion, heal and starvation conditions, the deltas read off the objects its hooks answer with, an exhaustion limit from a hook
      (compared with "at least"), and a starvation timer of its own (the field it added, which its API reaches by reflection: `CoremodState`). While such
@@ -48,11 +55,8 @@ replays what the patch did instead. State: experimental; it is keyed by Minecraf
      list's op column names the getter (`instance:<owner>.<name><desc>`, loader `CoremodHookDiscovery.INSTANCE`), and the place calls the getter for
      the receiver at every call (a handler made late is found). The diff can split such an edit where it kept an instruction of the method between
      the getter and the call; the search goes on into the method's next edits.
-   - A hook that ends a method returning a boolean (`if (hook(x)) return true;`): the hook list's ninth column says what the method then returns
-     (`true=true`, `false=false`, ..., or `value` for the hook's own answer; loader `CoremodHookDiscovery.Hook.answer`), and `Site.ends` gives a place that
-     value. First user: `TileEntityFurnace.isItemFuel` -> `FURNACE_FUEL` (1.7.10 and 1.12.2), asked by the shims' furnace and fuel slot and by the
-     modern furnace's `canPlaceItem` / `isFuel` and its window. As in the old games the burn time is not part of it: an item only the hook calls fuel goes into the
-     slot and does not burn. Unit tests only.
+   - The fuel hook (`TileEntityFurnace.isItemFuel`) is asked by the shims' furnace and fuel slot and by the modern furnace's `canPlaceItem` / `isFuel` and
+     its window. As in the old games the burn time is not part of it: an item only the hook calls fuel goes into the slot and does not burn. Unit tests only.
    - 1.7.10 collision places (`CoremodSitesCollision`), for coremods that let a block's box reach into other blocks' space (MalisisCore's chunk
      collision): `World.rayTraceBlocks` (start and returns) -> the end of `BlockGetter.clip` on a level, asked once for the game's hit (a miss
      offered as none); the boxes added after the blocks' own in `getCollidingBoundingBoxes` -> appended to `getBlockCollisions` during an
