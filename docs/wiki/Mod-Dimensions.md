@@ -231,7 +231,7 @@ qualifies; the server test ran with only qualifying dimensions on, Middle-earth 
 | Alfheim | Niflheim | `ChunkProviderNiflheim` | ineligible (bytecode) | no 684.412 scale, no `getBiomesForGeneration`, no biome heights |
 | Alfheim | Domains | `ChunkProviderDomains` | ineligible (bytecode) | own algorithm |
 | Hardcore Ender Expansion | The End (replaced) | `ChunkProviderHardcoreEnd` | not a mod dimension | a [replaced End](#a-replaced-end); the mode applies to mod dimensions only |
-| Natura | Nether (replaced provider) | `NetheriteChunkProvider` | not a mod dimension | replaces the Nether's provider; its bytecode has no biome heights either |
+| Natura | Nether (replaced provider) | `NetheriteChunkProvider` | not a mod dimension | a [replaced Nether](#a-replaced-nether); its bytecode has no biome heights either |
 
 Biome borders on the same chunks and biome layout (8x8 chunks, `MODERN TERRAIN SELF TEST`; height jump between
 neighbouring columns of different biomes, mod's terrain -> modern terrain):
@@ -278,6 +278,19 @@ file calls these mods use: the folder is moved aside in one step and deleted the
 that dimension unloaded in this session and nobody is inside. An End reset that got stuck under an older version of the layer stays stopped when the
 world is opened, and operators are told to hold the ritual again. After the End is gone its dragon fight starts fresh. A mod that only unloads loses nothing.
 With `false` nothing is unloaded or deleted, and the log says so once per dimension.
+
+## A replaced Nether
+
+A mod of 1.7.10 or 1.12.2 that puts its own `WorldProvider` in the Nether's place (`unregisterProviderType(-1)` and `registerProviderType(-1, ...)`, or
+`unregisterDimension(-1)` and `registerDimension(-1, ...)`) has the Nether, as in the original: `world.provider` and
+`DimensionManager.createProviderFor(-1)` are the mod's. When the provider also has a `createChunkGenerator` of its own, that generator makes the
+land, with the biomes of the provider's chunk manager. A provider without one leaves the game's land and its biomes. The dimension keeps the game's
+type (portals, the scale of 8, height 0 to 255), and nothing of the mod is written into the world's settings.
+
+In a world that already has a Nether, chunks that exist stay as they are and new ones come from the mod's generator, so there is a hard border
+between the two (no blending: the old generators know none), also inside a half explored area. The same border appears where the game's generator goes on after the mod was
+removed or `dimensions.replacedNether` was set to `false`. That setting keeps the game's Nether and its provider. Without such a mod nothing changes. Not
+seen in a game client yet.
 
 ## A replaced End
 

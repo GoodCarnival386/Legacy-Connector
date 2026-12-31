@@ -49,6 +49,7 @@ public final class DimensionTime1122 {
     }
 
     private static boolean legacyDimension(Level level) {
+        if (level.dimension() == Level.NETHER) return Dimensions1122.replacedNether() != null; // not remembered: the next world of the session may have the game's
         return LEGACY.computeIfAbsent(level.dimension(), key -> Dimensions1122.idOf(key.location()) != null);
     }
 
