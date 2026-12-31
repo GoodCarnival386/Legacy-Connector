@@ -93,7 +93,11 @@ class TileUpdates1122Test {
     private static Legacy1122BlockEntity host(TileEntity te) {
         var host = new Legacy1122BlockEntity(AT, Blocks.STONE.defaultBlockState());
         host.mcc$setLegacy(te);
-        host.setLevel(org.kylebeep.legacyconnector.BlocksLevel.of(Map.of(AT, Blocks.STONE.defaultBlockState())).withWorldData());
+        try {
+            host.setLevel(org.kylebeep.legacyconnector.BlocksLevel.of(Map.of(AT, Blocks.STONE.defaultBlockState())).withWorldData());
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
         return host;
     }
 
