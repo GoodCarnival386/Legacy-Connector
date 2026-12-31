@@ -2073,6 +2073,10 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             int qx = p.getX() >> 2, qy = p.getY() >> 2, qz = p.getZ() >> 2;
             var chunk = acc() instanceof ServerLevel sl ? sl.getChunkSource().getChunkNow(p.getX() >> 4, p.getZ() >> 4) : null;
             if (chunk == null && acc() instanceof ServerLevel) return null; // not here: the caller asked the provider
+            if (chunk != null && level.getServer().isSameThread()) {
+                var written = org.kylebeep.legacyconnector.v1_12_2.bridge.ChunkBiomes1122.written(chunk, p.getX(), p.getZ());
+                if (written != null) return written;
+            }
             var cell = chunk != null ? chunk.getNoiseBiome(qx, qy, qz) : acc().getNoiseBiome(qx, qy, qz);
             return org.kylebeep.legacyconnector.v1_12_2.dimension.LegacyBiomeSource1122.exact(level, cell, p.getX(), p.getZ());
         } catch (RuntimeException e) {

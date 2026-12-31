@@ -50,7 +50,9 @@ public class SplashProgress {
     }
 
     private static int getHex(String name, int def) {
-        return Integer.decode(getString(name, "0x" + Integer.toString(def, 16).toUpperCase(java.util.Locale.ROOT)));
+        int colour = Integer.decode(getString(name, "0x" + Integer.toString(def, 16).toUpperCase(java.util.Locale.ROOT)));
+        return org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodSites1122.material( // coremod hook site (no-op unless listed)
+                org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodSites1122.SPLASH_COLOUR, name, colour);
     }
 
     /** Reads the settings as FML did when the game started, and writes the file with those it did not have. */

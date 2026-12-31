@@ -55,7 +55,7 @@ public final class OldCommands1122 {
         var source = NativeCommands.source(server, level, at, entity == null ? null : entity.mcc$modern(),
                 NativeCommands.permission(p -> p <= atLeast || sender.canUseCommand(p, name)), sender.getName(), told(sender, server), sender.sendCommandFeedback(),
                 message -> {
-                    var old = answers.old(message);
+                    var old = OldAnswers1122.read(sender) ? Texts1122.legacy(message) : answers.old(message);
                     if (old != null) sender.sendMessage(old);
                 });
         var command = server.getCommands().getDispatcher().getRoot().getChild(name);

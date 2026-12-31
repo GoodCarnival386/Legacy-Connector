@@ -30,6 +30,11 @@ class FullSaveTest {
         }
 
         @Override
+        public long getSeed() { // the real one asks the server
+            return 0;
+        }
+
+        @Override
         public void save(net.minecraft.util.ProgressListener progress, boolean flush, boolean skip) {
             waits = getChunkSource().chunkMap.chunkSaveCooldowns.containsKey(5L);
         }

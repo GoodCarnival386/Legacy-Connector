@@ -43,16 +43,31 @@ class OldAnswers1122Test {
 
     @Test
     void successesHaveTheOldKeysAndArguments() {
-        var given = words(new OldAnswers1122("give A stone 3").old(Component.translatable("commands.give.success.single", 3, Component.literal("[Stone]"), Component.literal("A"))));
+        var given = words(new OldAnswers1122("give A stone 3").old(Component.translatable("commands.give.success.single", 3, Component.translatable("chat.square_brackets", "Stone"), Component.literal("A"))));
         assertEquals("commands.give.success", given.getKey());
-        assertEquals("[Stone]", ((ITextComponent) given.getFormatArgs()[0]).getUnformattedText());
+        assertEquals("chat.square_brackets", words((ITextComponent) given.getFormatArgs()[0]).getKey());
         assertEquals(3, given.getFormatArgs()[1]);
-        assertEquals("A", ((ITextComponent) given.getFormatArgs()[2]).getUnformattedText());
+        assertEquals("A", given.getFormatArgs()[2]);
+        var killed = words(new OldAnswers1122("kill A").old(Component.translatable("commands.kill.success.single", Component.literal("A"))));
+        assertEquals("A", ((ITextComponent) killed.getFormatArgs()[0]).getUnformattedText());
         assertEquals("commands.setblock.success", words(new OldAnswers1122("setblock 1 2 3 stone").old(Component.translatable("commands.setblock.success", 1, 2, 3))).getKey());
         assertArrayEquals(new Object[] {20}, words(new OldAnswers1122("time add 20").old(Component.translatable("commands.time.set", 6020))).getFormatArgs());
         var levels = words(new OldAnswers1122("xp -3L A").old(Component.translatable("commands.experience.add.levels.success.single", -3, "A")));
         assertEquals("commands.xp.success.negative.levels", levels.getKey());
         assertEquals(3, levels.getFormatArgs()[0]);
+    }
+
+    @Test
+    void anEffectAndAPlaceAreToldInNumbers() {
+        var given = words(new OldAnswers1122("effect A speed 30 2").old(Component.translatable("commands.effect.give.success.single", Component.translatable("effect.minecraft.speed"),
+                Component.literal("A"), 30)));
+        assertEquals("commands.effect.success", given.getKey());
+        assertEquals(1, given.getFormatArgs()[1]);
+        assertEquals(2, given.getFormatArgs()[2]);
+        assertEquals(30, given.getFormatArgs()[4]);
+        var moved = words(new OldAnswers1122("tp A 1 64 -2").old(Component.translatable("commands.teleport.success.location.single", Component.literal("A"), "1.500000", "64.000000", "-1.500000")));
+        assertEquals("commands.tp.success.coordinates", moved.getKey());
+        assertEquals(-1.5, moved.getFormatArgs()[3]);
     }
 
     /** The old game told how a command is written and nothing more; today a second message shows the place in the line. */

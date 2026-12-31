@@ -41,7 +41,7 @@ class ExtendedStates1122Test {
         }
 
         @Override
-        protected BlockStateContainer createBlockState() {
+        public BlockStateContainer createBlockState() { // the compiled shim is public throughout
             return new ExtendedBlockState(this, new IProperty<?>[] {LIT, SIZE}, new IUnlistedProperty<?>[] {COUNT, WET});
         }
     }
@@ -97,7 +97,7 @@ class ExtendedStates1122Test {
         Block block = new Own();
         var container = new ExtendedBlockState(block, new IProperty<?>[] {LIT}, new IUnlistedProperty<?>[] {COUNT}) {
             @Override
-            protected StateImplementation createState(Block owner, ImmutableMap<IProperty<?>, Comparable<?>> properties,
+            public StateImplementation createState(Block owner, ImmutableMap<IProperty<?>, Comparable<?>> properties,
                     ImmutableMap<IUnlistedProperty<?>, Optional<?>> unlisted) {
                 if (unlisted != null && Optional.empty().equals(unlisted.get(COUNT))) asked.incrementAndGet();
                 return new Mods(owner, properties, unlisted);

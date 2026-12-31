@@ -46,8 +46,18 @@ public final class OldCommands1710 {
         // a player typed what a command block holds
         String now = atLeast == 0 && sender instanceof CommandBlockLogic ? line : translate("/" + line), name = now.split(" ", 2)[0];
         boolean feedback = !(entity instanceof net.minecraft.world.entity.player.Player) || level.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_SENDCOMMANDFEEDBACK);
-        return NativeCommands.run(NativeCommands.source(server, level, at, entity, NativeCommands.permission(p -> p <= atLeast || sender.canCommandSenderUseCommand(p, name)),
-                sender.getCommandSenderName(), feedback, message -> sender.addChatMessage(IChatComponent.mcc$fromModern(message))), now);
+        var answers = new OldAnswers1710(line);
+        boolean read = OldAnswers1710.read(sender);
+        var source = NativeCommands.source(server, level, at, entity, NativeCommands.permission(p -> p <= atLeast || sender.canCommandSenderUseCommand(p, name)),
+                sender.getCommandSenderName(), feedback, message -> {
+                    var old = read ? IChatComponent.mcc$fromModern(message) : answers.old(message);
+                    if (old != null) sender.addChatMessage(old);
+                });
+        var command = server.getCommands().getDispatcher().getRoot().getChild(name);
+        String refused = read ? null : command == null ? "commands.generic.notFound" : command.canUse(source) ? null : "commands.generic.permission";
+        if (refused == null) return NativeCommands.run(source, now);
+        sender.addChatMessage(answers.text(refused, true));
+        return 0;
     }
 
     public static String translate(String line) {
