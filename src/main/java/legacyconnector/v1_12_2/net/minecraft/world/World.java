@@ -40,8 +40,8 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     private Level level;
 
     public final boolean isRemote;
-    /** 1.12's {@code World.advancementManager} (a mod reads it reflectively): the one manager of the server. */
-    protected final legacyconnector.v1_12_2.net.minecraft.advancements.AdvancementManager advancementManager =
+    /** 1.12's {@code World.advancementManager} (a mod reads it reflectively, or puts its own there): the one manager of the server. */
+    protected legacyconnector.v1_12_2.net.minecraft.advancements.AdvancementManager advancementManager =
             legacyconnector.v1_12_2.net.minecraft.advancements.AdvancementManager.INSTANCE;
     /** True while the world looks for a player's spawn point (1.12 sets it around its own search; mods read it to skip work). */
     public boolean findingSpawnPoint;

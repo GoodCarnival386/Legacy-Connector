@@ -419,7 +419,8 @@ public class MinecraftServer implements legacyconnector.v1_12_2.net.minecraft.co
     // ---- area F: advancements and the worlds array
 
     public legacyconnector.v1_12_2.net.minecraft.advancements.AdvancementManager getAdvancementManager() {
-        return legacyconnector.v1_12_2.net.minecraft.advancements.AdvancementManager.INSTANCE;
+        var first = mcc$get$worlds(this);
+        return first.length > 0 && first[0] != null ? first[0].getAdvancementManager() : legacyconnector.v1_12_2.net.minecraft.advancements.AdvancementManager.INSTANCE;
     }
 
     // ------------------------------------------------------------------ the start of the server
