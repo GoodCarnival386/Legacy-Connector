@@ -1081,6 +1081,19 @@ public class Block {
         return this.blockIcon;
     }
 
+    /** {@link #mcc$before17}'s answer: 0 not asked yet, 1 no, 2 yes. Every thread finds the same one. */
+    private byte mcc$era;
+
+    /**
+     * Whether a mod for 1.6.4 or older made this block. 1.7 gave several of the game's classes kinds, icons and drops of their own (red sand, nine flowers, two
+     * more woods); a block of such a mod inherits what the class had in its time. Asked for every face of a chunk: the answer is kept.
+     */
+    protected final boolean mcc$before17() {
+        byte era = mcc$era;
+        if (era == 0) mcc$era = era = (byte) (mcc$vanilla == null && legacyconnector.v1_6_4.net.minecraft.util.Ids.madeBefore17(this) ? 2 : 1);
+        return era == 2;
+    }
+
     /**
      * Minecraft 1.4.7: the tile {@code offset} past the block's own index on its sprite sheet, for a mod block built with a tile index; null for every
      * other block. The getIcon overrides of the vanilla classes such mods extend answer it first: their 1.7.10 icons (BlockFlower's dandelion) are not

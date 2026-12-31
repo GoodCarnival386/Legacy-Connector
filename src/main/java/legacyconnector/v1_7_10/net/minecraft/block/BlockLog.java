@@ -73,8 +73,17 @@ public abstract class BlockLog extends BlockRotatedPillar {
         }
     }
 
+    /** Up to 1.6.4 there was one log class with four woods; 1.7 moved them to {@link BlockOldLog}. */
+    @Override
+    public void getSubBlocks(legacyconnector.v1_7_10.net.minecraft.item.Item item, legacyconnector.v1_7_10.net.minecraft.creativetab.CreativeTabs tab, java.util.List list) {
+        if (!mcc$before17()) super.getSubBlocks(item, tab, list);
+        else for (int meta = 0; meta < 4; ++meta) list.add(new legacyconnector.v1_7_10.net.minecraft.item.ItemStack(item, 1, meta));
+    }
+
+    /** The block itself; up to 1.6.4 the game's log, whatever log it was. */
     @Override
     public legacyconnector.v1_7_10.net.minecraft.item.Item getItemDropped(int meta, java.util.Random random, int fortune) {
+        if (mcc$before17()) return legacyconnector.v1_7_10.net.minecraft.item.Item.getItemFromBlock(legacyconnector.v1_7_10.net.minecraft.init.Blocks.log);
         return mcc$vanilla != null ? super.getItemDropped(meta, random, fortune) : legacyconnector.v1_7_10.net.minecraft.item.Item.getItemFromBlock(this);
     }
 }

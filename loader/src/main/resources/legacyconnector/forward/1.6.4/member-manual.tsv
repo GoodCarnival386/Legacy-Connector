@@ -152,6 +152,7 @@ M	net/minecraft/potion/Potion	func_111184_a	(Lnet/minecraft/entity/ai/attributes
 M	net/minecraft/scoreboard/Scoreboard	func_96529_a	(Ljava/lang/String;Lnet/minecraft/scoreboard/ScoreObjective;)Lnet/minecraft/scoreboard/Score;	getValueFromObjective
 M	net/minecraft/scoreboard/Scoreboard	func_96539_a	(I)Lnet/minecraft/scoreboard/ScoreObjective;	getObjectiveInDisplaySlot
 F	net/minecraft/block/BlockHalfSlab	isDoubleSlab	isFullBlock
+F	net/minecraft/block/BlockStep	blockStepTypes	field_150006_b
 M	net/minecraft/entity/EntityLivingBase	func_142015_aE	()I	getLastAttackerTime
 R	net/minecraft/util/FoodStats	addStats	(Lnet/minecraft/item/ItemFood;)V	static	legacyconnector/v1_6_4/forward/Forward164	addFoodStats	(Lnet/minecraft/util/FoodStats;Lnet/minecraft/item/ItemFood;)V
 G	net/minecraft/client/Minecraft	statFileWriter	Lnet/minecraft/stats/StatFileWriter;	static	legacyconnector/v1_6_4/forward/Forward164	statFileWriter	(Lnet/minecraft/client/Minecraft;)Lnet/minecraft/stats/StatFileWriter;
