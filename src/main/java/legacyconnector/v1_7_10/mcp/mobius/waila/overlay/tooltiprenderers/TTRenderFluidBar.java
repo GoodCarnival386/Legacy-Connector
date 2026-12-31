@@ -8,7 +8,7 @@ import legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.TextureMap;
 import legacyconnector.v1_7_10.net.minecraft.util.IIcon;
 import legacyconnector.v1_7_10.net.minecraftforge.fluids.Fluid;
 import legacyconnector.v1_7_10.net.minecraftforge.fluids.FluidRegistry;
-import org.lwjgl.opengl.GL11;
+import legacyconnector.v1_7_10.org.lwjgl.opengl.GL11;
 
 /** {@code waila.fluid}: a fluid's name, the name to show, the amount and the capacity. */
 public class TTRenderFluidBar extends WideBar {

@@ -9,7 +9,7 @@ import legacyconnector.v1_7_10.net.minecraft.block.Block;
 import legacyconnector.v1_7_10.net.minecraft.client.renderer.RenderHelper;
 import legacyconnector.v1_7_10.net.minecraft.item.Item;
 import legacyconnector.v1_7_10.net.minecraft.item.ItemStack;
-import org.lwjgl.opengl.GL11;
+import legacyconnector.v1_7_10.org.lwjgl.opengl.GL11;
 
 /** {@code waila.stack}: 0 for a block or 1 for an item, its registry name, amount, metadata and whether it is drawn at half size. */
 public class TTRenderStack implements IWailaTooltipRenderer {

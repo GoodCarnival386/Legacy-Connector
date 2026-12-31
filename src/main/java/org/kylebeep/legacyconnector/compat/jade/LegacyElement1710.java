@@ -4,10 +4,10 @@ import java.awt.Dimension;
 import legacyconnector.v1_7_10.mcp.mobius.waila.api.IWailaCommonAccessor;
 import legacyconnector.v1_7_10.mcp.mobius.waila.api.IWailaTooltipRenderer;
 import legacyconnector.v1_7_10.mcp.mobius.waila.api.IWailaVariableWidthTooltipRenderer;
+import legacyconnector.v1_7_10.org.lwjgl.opengl.GL11;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.phys.Vec2;
 import org.kylebeep.legacyconnector.v1_7_10.client.RenderContext;
-import org.lwjgl.opengl.GL11;
 import snownee.jade.api.ui.Element;
 
 /** A piece of the tooltip that a 1.7.10 mod's renderer measures and draws. */
