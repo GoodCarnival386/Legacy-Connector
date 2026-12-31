@@ -990,7 +990,6 @@ org.kylebeep.legacyconnector.v1_7_10.bridge.RecipeBridge	CUSTOM	List<IRecipe>	re
 org.kylebeep.legacyconnector.v1_7_10.bridge.RecipeBridge	REPLACEMENTS	Map<ResourceLocation, Replacement>	recipe	reviewed-fixed	RecipeBridge:528;RecipeBridge:546 | kept the recipe manager of the closed server until the next one asked; cleared on stop
 org.kylebeep.legacyconnector.v1_7_10.bridge.Shears1710	ASKED	WorldLocal<Broken>	level	world-local	Shears1710:53;Shears1710:59;Shears1710:69;Shears1710:78
 org.kylebeep.legacyconnector.v1_7_10.bridge.Shears1710	BREAKING	ThreadLocal<Broken>	level	reviewed-ok	Shears1710:71;Shears1710:79;Shears1710:80 | taken back in a finally (or a scope's close) on every path
-org.kylebeep.legacyconnector.v1_7_10.bridge.Shears1710	PENDING	WorldLocal<Sheared>	level+itemstack	world-local	Shears1710:103;Shears1710:135
 org.kylebeep.legacyconnector.v1_7_10.bridge.TileEntityBridge	BY_ID	Map<String, Class<? extends TileEntity>>	blockentity	reviewed-ok	 | tile classes and the block entity type mods registered
 org.kylebeep.legacyconnector.v1_7_10.bridge.TileEntityBridge	VIEWS	Map<net.minecraft.world.level.block.entity.BlockEntity, TileEntity>	blockentity	reviewed-ok	 | tile classes and the block entity type mods registered
 org.kylebeep.legacyconnector.v1_7_10.bridge.TileEntityBridge	type	BlockEntityType<LegacyBlockEntity>	blockentity	reviewed-ok	 | tile classes and the block entity type mods registered
