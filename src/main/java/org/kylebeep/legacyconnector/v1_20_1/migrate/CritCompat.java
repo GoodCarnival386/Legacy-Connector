@@ -55,7 +55,8 @@ public final class CritCompat {
         }
         // without a decode in progress a tag may not be known yet (loot tables are read before the tags are bound): it is made, as the game's own loot reader does
         DynamicOps<?> ops = CURRENT.get();
-        return decodeWith(codec, json, ops != null ? ops : RegistryOps.create(JsonOps.INSTANCE, LootTableRegistries.tagAdding(MigrateContext.registries())));
+        if (ops == null) ops = RegistryOps.create(JsonOps.INSTANCE, LootTableRegistries.tagAdding(MigrateContext.registries()));
+        return decodeWith(codec, json, ops);
     }
 
     private static final class Converter {
