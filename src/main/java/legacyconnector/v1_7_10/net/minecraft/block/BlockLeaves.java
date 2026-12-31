@@ -48,6 +48,20 @@ public class BlockLeaves extends legacyconnector.v1_7_10.net.minecraft.block.Blo
     protected BlockLeaves(legacyconnector.v1_7_10.net.minecraft.block.material.Material material) {
         super(material);
         setTickRandomly(true); // 1.7.10's constructor: leaves tick at random so they can decay
+        mcc$inTheMaking = true;
+        mcc$madeFull = isOpaqueCube();
+        mcc$inTheMaking = false;
+    }
+
+    private boolean mcc$inTheMaking, mcc$madeFull;
+
+    /**
+     * 1.7.10 asked {@code isOpaqueCube} once while the block was made and kept the answer as "full block". The fancy flag is not set yet at that moment, so a
+     * mod's leaves are full, unless they answer {@code isOpaqueCube} themselves: no tree grows its leaves over them.
+     */
+    @Override
+    public boolean canBeReplacedByLeaves(legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess world, int x, int y, int z) {
+        return !mcc$madeFull && super.canBeReplacedByLeaves(world, x, y, z);
     }
 
     /** As 1.7.10's constructor: leaves are decorations, break at 0.2, dim light by one and sound like grass. */
@@ -71,7 +85,7 @@ public class BlockLeaves extends legacyconnector.v1_7_10.net.minecraft.block.Blo
      */
     @Override
     public boolean isOpaqueCube() {
-        return mcc$fast;
+        return mcc$fast || mcc$inTheMaking;
     }
 
     public void setGraphicsLevel(boolean fancy) {

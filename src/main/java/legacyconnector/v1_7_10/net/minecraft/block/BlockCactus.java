@@ -111,13 +111,12 @@ public class BlockCactus extends Block implements legacyconnector.v1_7_10.net.mi
 
     @Override
     public boolean canBlockStay(World world, int x, int y, int z) {
-        if (mcc$vanilla != null) return super.canBlockStay(world, x, y, z);
+        // 1.7.10's rule for the game's own cactus too: nothing solid on its four sides, and a block under it that holds it
         if (world.getBlock(x - 1, y, z).getMaterial().isSolid()) return false;
         if (world.getBlock(x + 1, y, z).getMaterial().isSolid()) return false;
         if (world.getBlock(x, y, z - 1).getMaterial().isSolid()) return false;
         if (world.getBlock(x, y, z + 1).getMaterial().isSolid()) return false;
-        Block below = world.getBlock(x, y - 1, z);
-        return below == Blocks.cactus || below == Blocks.sand;
+        return world.getBlock(x, y - 1, z).canSustainPlant(world, x, y - 1, z, legacyconnector.v1_7_10.net.minecraftforge.common.util.ForgeDirection.UP, this);
     }
 
     @Override
