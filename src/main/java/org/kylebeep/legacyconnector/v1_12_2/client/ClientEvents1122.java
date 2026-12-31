@@ -644,7 +644,7 @@ public final class ClientEvents1122 {
         if (!wants(DrawBlockHighlightEvent.class) || mc.player == null) return;
         if (!(EntityBridge1122.wrap(mc.player) instanceof legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player)) return;
         var legacy = new DrawBlockHighlightEvent(legacyconnector.v1_12_2.net.minecraft.client.Minecraft.mcc$get$renderGlobal(legacyMc()), player,
-                legacyconnector.v1_12_2.net.minecraft.util.math.RayTraceResult.mcc$of(e.getTarget()), 0, e.getDeltaTracker().getGameTimeDeltaPartialTick(false));
+                Minecraft1122.hit(e.getTarget()), 0, e.getDeltaTracker().getGameTimeDeltaPartialTick(false));
         // the pose is at the camera; 1.12 handlers draw relative to the player's feet (player.lastTickPosY + ..., drawSelectionBox's own offset) in a
         // frame whose camera sits an eye height above that origin, so the pose moves to the feet (the outline floated one eye height too high)
         float partial = e.getDeltaTracker().getGameTimeDeltaPartialTick(false);
