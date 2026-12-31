@@ -42,4 +42,26 @@ public class RefusedAnimalsTest {
             assertFalse(RefusedAnimals.take(region.getChunk(0, 0)));
         }
     }
+
+    /** The step that puts the animals into a new chunk. */
+    @Test
+    void theGamesStepIsLeftOutOnceForARefusedChunk() throws Exception {
+        var step = Class.forName("org.kylebeep.legacyconnector.mixin.ChunkStatusTasksLegacyGuardMixin").getDeclaredMethod("legacyconnector$spawn",
+                net.minecraft.world.level.chunk.ChunkGenerator.class, net.minecraft.server.level.WorldGenRegion.class,
+                com.llamalad7.mixinextras.injector.wrapoperation.Operation.class);
+        step.setAccessible(true);
+        try (var kept = keep()) {
+            var region = GenRegionForTests.empty();
+            int[] ran = new int[1];
+            com.llamalad7.mixinextras.injector.wrapoperation.Operation<Void> games = args -> {
+                ran[0]++;
+                return null;
+            };
+            RefusedAnimals.refuse(region, 0, 0);
+            step.invoke(null, null, region, games);
+            org.junit.jupiter.api.Assertions.assertEquals(0, ran[0]);
+            step.invoke(null, null, region, games);
+            org.junit.jupiter.api.Assertions.assertEquals(1, ran[0]);
+        }
+    }
 }

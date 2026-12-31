@@ -73,7 +73,7 @@ public final class LegacyConfig {
             # Large buildings make the server wait for that job (long pauses) and take much memory. false: a structure gets its file when it is built.
             structures.previews = false
 
-            # A legacy mod that denies a kind of terrain feature for a chunk (Forge's PopulateChunkEvent.Populate: dungeons, lava lakes, ice;
+            # A legacy mod that denies a kind of terrain feature for a chunk (Forge's PopulateChunkEvent.Populate: dungeons, lava lakes, ice, a new chunk's animals;
             # DecorateBiomeEvent.Decorate: trees, flowers, grass, springs, sand and clay disks, ...) stops the game's features of that kind there;
             # such mods mostly make their own instead. false: the game's are made as well.
             worldgen.deniedKinds = true
@@ -700,7 +700,7 @@ public final class LegacyConfig {
         return bool("legacyEmulation." + name, true);
     }
 
-    /** {@code worldgen.deniedKinds} (on): a legacy mod's denied DUNGEON or ICE population event stops the modern feature (DeniedKinds). */
+    /** {@code worldgen.deniedKinds} (on): a legacy mod's denied population or decoration event stops the modern feature of that kind (DeniedKinds) or the chunk's animals (RefusedAnimals). */
     public static boolean deniedKinds() {
         return bool("worldgen.deniedKinds", true);
     }

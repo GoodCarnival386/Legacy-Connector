@@ -28,7 +28,8 @@ import org.kylebeep.legacyconnector.core.worldgen.DeniedKinds;
  * The terrain events 1.12.2 posted while it populated a chunk, before the mods' world generators ran: populate Pre, the biome
  * decorator's decorate Pre, ore Pre and Post (around vanilla's ores), one Decorate per kind of decoration (terrain bus), decorate Post,
  * populate Post. The modern generator makes the vanilla features, so only the events go out; mods generate from them (ores on ore Post,
- * flowers on Decorate FLOWERS, structures on populate Post). A DENY result takes the modern feature away for dungeons and ice only ({@link #KINDS}). Nothing is built when no
+ * flowers on Decorate FLOWERS, structures on populate Post). A DENY result takes the modern feature of that kind away ({@link DeniedKinds}), and a chunk's animals
+ * ({@link org.kylebeep.legacyconnector.core.worldgen.RefusedAnimals}). Nothing is built when no
  * handler listens.
  */
 public final class TerrainEvents1122 {
