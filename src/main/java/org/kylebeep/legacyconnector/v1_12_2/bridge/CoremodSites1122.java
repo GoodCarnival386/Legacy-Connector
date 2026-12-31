@@ -513,7 +513,7 @@ public final class CoremodSites1122 {
     }
 
     private static legacyconnector.v1_12_2.net.minecraft.util.FoodStats food(net.minecraft.world.food.FoodData data) {
-        return legacyconnector.v1_12_2.net.minecraft.util.FoodStats.mcc$of(data);
+        return org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesHeads.foodStats1122(data);
     }
 
     /** {@link #FOOD_TICK}: whether a hook took the hunger tick over. */
