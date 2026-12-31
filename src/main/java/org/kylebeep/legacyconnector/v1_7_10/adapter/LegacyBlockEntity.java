@@ -142,9 +142,20 @@ public class LegacyBlockEntity extends BlockEntity implements org.kylebeep.legac
     /** Whether the block would make a tile entity of the class {@code now} has for the new metadata, too, and with the same values as for the old. */
     static boolean sameKind(TileEntity now, Block block, World world, int oldMeta, int meta) {
         if (!block.hasTileEntity(meta)) return false;
-        TileEntity next = block.createTileEntity(world, meta);
+        TileEntity next = tried(now, block, world, meta);
         return next != null && next.getClass() == now.getClass() && !(block.hasTileEntity(oldMeta)
-                && org.kylebeep.legacyconnector.util.TileKinds.differ(() -> block.createTileEntity(world, oldMeta), () -> block.createTileEntity(world, meta), TileEntity.class));
+                && org.kylebeep.legacyconnector.util.TileKinds.differ(() -> tried(now, block, world, oldMeta), () -> tried(now, block, world, meta), TileEntity.class));
+    }
+
+    /** A tile entity made only to be compared with {@code now}, with its world and place: a task its constructor gave to a mod's scheduler asks them. */
+    private static TileEntity tried(TileEntity now, Block block, World world, int meta) {
+        TileEntity tile = block.createTileEntity(world, meta);
+        if (tile == null || world == null) return tile;
+        tile.setWorldObj(world);
+        tile.xCoord = now.xCoord;
+        tile.yCoord = now.yCoord;
+        tile.zCoord = now.zCoord;
+        return tile;
     }
 
     /** Client: a metadata change from the server is 1.7.10's client-side setBlock, which refreshes the tile entity as on the server. */
@@ -284,22 +295,6 @@ public class LegacyBlockEntity extends BlockEntity implements org.kylebeep.legac
         }
     }
 
-    private static final java.util.Map<Class<?>, Boolean> UPDATES = new java.util.concurrent.ConcurrentHashMap<>();
-
-    /**
-     * IndustrialCraft 2's tile entities return false from {@code canUpdate()} (final) and still do all their work in an
-     * {@code updateEntity()} that 1.7.10's world called for them: not a single IC2 machine or generator ran. A tile that
-     * overrides {@code updateEntity} outside the shim ticks whatever {@code canUpdate()} says; the default one is empty.
-     */
-    private static boolean overridesUpdate(Class<?> type) {
-        return UPDATES.computeIfAbsent(type, c -> {
-            for (Class<?> k = c; k != null && !k.getName().startsWith("legacyconnector."); k = k.getSuperclass()) {
-                if (org.kylebeep.legacyconnector.util.OwnMethods.declares(k, "updateEntity")) return true;
-            }
-            return false;
-        });
-    }
-
     // ------------------------------------------------------------------ perf.staticTileEntities
 
     /** Whether {@link #tickedTile} ticks; decided once per tile entity, as 1.7.10 decided when it added the tile entity to the world. */
@@ -321,23 +316,14 @@ public class LegacyBlockEntity extends BlockEntity implements org.kylebeep.legac
         }
     };
 
-    /** Whether 1.7.10 would have ticked this tile entity at all (Forge's canUpdate(), or the IC2 rule of {@link #overridesUpdate}). */
-    private static boolean ticks(TileEntity te) {
+    /** Whether 1.7.10 would have ticked this tile entity at all (Forge's canUpdate(), or the mod put it into the world's list itself, as IndustrialCraft 2 does). */
+    static boolean ticks(TileEntity te) {
         if (te.mcc$unlisted || EMPTY_UPDATE.get(te.getClass())) return false;
         try {
-            return te.canUpdate() || te.mcc$modTicked || !clientSide(te) && overridesUpdate(te.getClass());
+            return te.canUpdate() || te.mcc$modTicked;
         } catch (RuntimeException | LinkageError e) {
             return true;
         }
-    }
-
-    /**
-     * A tile entity on the client: the world there ticks only what asked for it ({@code canUpdate()}, or the mod adding it to the
-     * world's list). IC2's tiles only ask on the server; ticking the client copies made them simulate on their own (their GUI energy
-     * and a generator's active flag drifted away from the server's, which only sends changes).
-     */
-    private static boolean clientSide(TileEntity te) {
-        return te.mcc$host != null && te.mcc$host.getLevel() != null && te.mcc$host.getLevel().isClientSide;
     }
 
     /** The mod added the tile entity to the world's ticking list (a ticker dropped for it is restored) or took it out. */
@@ -498,7 +484,14 @@ public class LegacyBlockEntity extends BlockEntity implements org.kylebeep.legac
     public void onChunkUnloaded() {
         chunkUnloading = true;
         HOSTS.remove(level, this);
-        if (legacy != null) org.kylebeep.legacyconnector.v1_7_10.bridge.TileTickReads.without(legacy::onChunkUnload);
+        TileEntity te = legacy;
+        if (te != null) {
+            try {
+                org.kylebeep.legacyconnector.v1_7_10.bridge.TileTickReads.without(() -> org.kylebeep.legacyconnector.core.UnloadingChunk.leaving(te::onChunkUnload));
+            } catch (RuntimeException | LinkageError e) {
+                LoggerFactory.getLogger("LegacyConnector/TileEntity").warn("Legacy tile entity {} failed in onChunkUnload", te.getClass().getName(), e);
+            }
+        }
         super.onChunkUnloaded();
     }
 
