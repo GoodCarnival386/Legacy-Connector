@@ -10,12 +10,15 @@ import legacyconnector.v1_12_2.net.minecraft.entity.ai.attributes.IAttributeInst
 public final class AttributeView1122 extends legacyconnector.v1_12_2.net.minecraft.entity.ai.attributes.ModifiableAttributeInstance {
     private final IAttribute attribute;
     private final net.minecraft.world.entity.ai.attributes.AttributeInstance modern;
+    /** The player's reach, which Forge counted half a block longer. */
+    private final boolean reach;
 
     public AttributeView1122(IAttribute attribute, net.minecraft.world.entity.ai.attributes.AttributeInstance modern) {
         // a ModifiableAttributeInstance (1.12's AttributeMap hands those out) whose state is all the modern instance's
         super(null, attribute);
         this.attribute = attribute;
         this.modern = modern;
+        this.reach = org.kylebeep.legacyconnector.core.host.BlockReach.is(modern);
     }
 
     private static net.minecraft.resources.ResourceLocation id(UUID id) {
@@ -94,26 +97,27 @@ public final class AttributeView1122 extends legacyconnector.v1_12_2.net.minecra
 
     @Override
     public double getBaseValue() {
-        return modern.getBaseValue();
+        return reach ? org.kylebeep.legacyconnector.core.host.BlockReach.base(modern) : modern.getBaseValue();
     }
 
     @Override
     public void setBaseValue(double value) {
-        modern.setBaseValue(value);
+        if (reach) org.kylebeep.legacyconnector.core.host.BlockReach.setBase(modern, value);
+        else modern.setBaseValue(value);
     }
 
     @Override
     public Collection<AttributeModifier> getModifiersByOperation(int operation) {
         var op = net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.values()[operation];
         Collection<AttributeModifier> out = new java.util.LinkedHashSet<>(); // a set as in 1.12.2: mods cast it
-        for (var m : modern.getModifiers()) if (m.operation() == op) out.add(legacy(m));
+        for (var m : modern.getModifiers()) if (m.operation() == op && !(reach && org.kylebeep.legacyconnector.core.host.BlockReach.hidden(m))) out.add(legacy(m));
         return out;
     }
 
     @Override
     public Collection<AttributeModifier> getModifiers() {
         Collection<AttributeModifier> out = new java.util.LinkedHashSet<>();
-        for (var m : modern.getModifiers()) out.add(legacy(m));
+        for (var m : modern.getModifiers()) if (!(reach && org.kylebeep.legacyconnector.core.host.BlockReach.hidden(m))) out.add(legacy(m));
         return out;
     }
 
@@ -173,11 +177,12 @@ public final class AttributeView1122 extends legacyconnector.v1_12_2.net.minecra
 
     @Override
     public void removeAllModifiers() {
-        modern.removeModifiers();
+        if (reach) org.kylebeep.legacyconnector.core.host.BlockReach.removeModifiers(modern);
+        else modern.removeModifiers();
     }
 
     @Override
     public double getAttributeValue() {
-        return modern.getValue();
+        return reach ? org.kylebeep.legacyconnector.core.host.BlockReach.value(modern) : modern.getValue();
     }
 }
