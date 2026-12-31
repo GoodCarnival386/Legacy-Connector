@@ -153,7 +153,9 @@ public abstract class EntityLiving extends EntityLivingBase {
     @Override
     protected void applyEntityAttributes() {
         super.applyEntityAttributes();
-        getAttributeMap().registerAttribute(SharedMonsterAttributes.FOLLOW_RANGE);
+        var range = getAttributeMap().registerAttribute(SharedMonsterAttributes.FOLLOW_RANGE);
+        // 16 for every mob whose class does not say otherwise; a mob of the game's has its own number already
+        if (mcc$entity == null || mcc$hosted()) range.setBaseValue(16.0D);
     }
 
     protected PathNavigate createNavigator(World world) {
