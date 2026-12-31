@@ -30,6 +30,32 @@ import org.slf4j.LoggerFactory;
 
 /** 1.7.10 FML semantics: {@code @Mod} lifecycle handlers, instance/proxy/metadata injection, IMC. */
 public final class Platform1710 implements LegacyPlatform {
+    /** The {@code @Mod.InstanceFactory} method of the class, or null: FML 1.7.10 took a static one without arguments, and the first of several. */
+    static Method factory(Class<?> type) {
+        Method factory = null;
+        for (Method m : Declared.methods(type)) {
+            if (!m.isAnnotationPresent(Mod.InstanceFactory.class)) continue;
+            if (!Modifier.isStatic(m.getModifiers()) || m.getParameterCount() != 0) {
+                LoggerFactory.getLogger("LegacyConnector/Mods").warn("Ignoring @Mod.InstanceFactory {}: it must be static and take no arguments", m);
+            } else if (factory != null) {
+                LoggerFactory.getLogger("LegacyConnector/Mods").warn("Ignoring the second @Mod.InstanceFactory {}", m);
+            } else {
+                factory = m;
+            }
+        }
+        if (factory != null) factory.setAccessible(true);
+        return factory;
+    }
+
+    /** The mod's object as FML's Java adapter made it: the factory method's, else a new one. */
+    static Object create(Class<?> type) throws ReflectiveOperationException {
+        Method factory = factory(type);
+        if (factory != null) return factory.invoke(null);
+        var ctor = Declared.constructor(type);
+        ctor.setAccessible(true);
+        return ctor.newInstance();
+    }
+
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/1.7.10");
     private static final String SIDED_PROXY = Type.getDescriptor(SidedProxy.class);
 
@@ -75,13 +101,11 @@ public final class Platform1710 implements LegacyPlatform {
             // @Mod(modLanguageAdapter): the adapter constructs the mod and sets its proxies (Kotlin objects), as FML's FMLModContainer did
             legacyconnector.v1_7_10.cpw.mods.fml.common.ILanguageAdapter adapter = languageAdapter(mod, loader);
             if (adapter != null) {
-                mod.instance = adapter.getNewInstance(container, mod.mainClass, loader, null);
+                mod.instance = adapter.getNewInstance(container, mod.mainClass, loader, factory(mod.mainClass));
             } else if (scalaModule != null) {
                 mod.instance = scalaModule.getField("MODULE$").get(null);
             } else {
-                var ctor = Declared.constructor(mod.mainClass);
-                ctor.setAccessible(true);
-                mod.instance = ctor.newInstance();
+                mod.instance = create(mod.mainClass);
             }
             injectInstanceAndMetadata(mod, container);
             injectProxies(mod, loader, adapter);

@@ -157,7 +157,7 @@ public final class ClientEvents1710 {
             if (density) {
                 var event = new EntityViewRenderEvent.FogDensity(living, e.getPartialTick(), 0.1F);
                 if (MinecraftForge.EVENT_BUS.post(event)) {
-                    LegacyFog.setExp(e, event.density);
+                    LegacyFog.setExpDensity(e, event.density);
                     e.setCanceled(true);
                     return;
                 }

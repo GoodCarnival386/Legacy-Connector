@@ -188,8 +188,13 @@ public class WorldServer extends World implements legacyconnector.v1_12_2.net.mi
         return mcc$serverChunkProvider().getPossibleCreatures(type, pos);
     }
 
+    /** That list after the mods' {@code WorldEvent.PotentialSpawns} listeners, null when one refused it. */
+    private List<Biome.SpawnListEntry> mcc$potentialSpawns(EnumCreatureType type, BlockPos pos) {
+        return legacyconnector.v1_12_2.net.minecraftforge.event.ForgeEventFactory.getPotentialSpawns(this, type, pos, mcc$possibleCreatures(type, pos));
+    }
+
     public Biome.SpawnListEntry getSpawnListEntryForTypeAt(EnumCreatureType type, BlockPos pos) {
-        List<Biome.SpawnListEntry> list = mcc$possibleCreatures(type, pos);
+        List<Biome.SpawnListEntry> list = mcc$potentialSpawns(type, pos);
         if (list == null || list.isEmpty()) return null;
         int total = 0;
         for (Biome.SpawnListEntry e : list) total += e.itemWeight;
@@ -203,7 +208,7 @@ public class WorldServer extends World implements legacyconnector.v1_12_2.net.mi
     }
 
     public boolean canCreatureTypeSpawnHere(EnumCreatureType type, Biome.SpawnListEntry entry, BlockPos pos) {
-        List<Biome.SpawnListEntry> list = mcc$possibleCreatures(type, pos);
+        List<Biome.SpawnListEntry> list = mcc$potentialSpawns(type, pos);
         return list != null && list.contains(entry);
     }
 

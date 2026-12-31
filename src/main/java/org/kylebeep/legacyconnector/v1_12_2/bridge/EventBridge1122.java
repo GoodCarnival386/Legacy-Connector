@@ -731,10 +731,10 @@ public final class EventBridge1122 {
             bus.addListener((net.neoforged.neoforge.event.entity.player.ItemTooltipEvent e) -> org.kylebeep.legacyconnector.v1_7_10.bridge.ItemBridge.hideNoCooldownLine(e));
             bus.addListener((net.neoforged.neoforge.event.entity.player.ItemTooltipEvent e) -> itemTooltip(e));
             bus.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Pre e) -> {
-                if (wants(TickEvent.ClientTickEvent.class)) post(new TickEvent.ClientTickEvent(TickEvent.Phase.START));
+                if (wants(TickEvent.ClientTickEvent.class)) org.kylebeep.legacyconnector.v1_7_10.client.TickDrawing.during(() -> post(new TickEvent.ClientTickEvent(TickEvent.Phase.START)));
             });
             bus.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Post e) -> {
-                if (wants(TickEvent.ClientTickEvent.class)) post(new TickEvent.ClientTickEvent(TickEvent.Phase.END));
+                if (wants(TickEvent.ClientTickEvent.class)) org.kylebeep.legacyconnector.v1_7_10.client.TickDrawing.during(() -> post(new TickEvent.ClientTickEvent(TickEvent.Phase.END)));
             });
             bus.addListener((net.neoforged.neoforge.client.event.RenderFrameEvent.Pre e) -> {
                 frameEndPosted = false;

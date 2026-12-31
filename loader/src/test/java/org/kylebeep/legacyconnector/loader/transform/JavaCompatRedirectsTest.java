@@ -56,6 +56,17 @@ class JavaCompatRedirectsTest implements Opcodes {
     }
 
     @Test
+    void thisComputersAddressGoesThroughTheLayer() {
+        ClassNode n = node("t/Server");
+        MethodNode m = method(n, "f", "()V");
+        m.visitMethodInsn(INVOKESTATIC, "java/net/InetAddress", "getLoopbackAddress", "()Ljava/net/InetAddress;", false);
+        m.visitMethodInsn(INVOKESTATIC, "java/net/InetAddress", "getLocalHost", "()Ljava/net/InetAddress;", false);
+        m.visitMethodInsn(INVOKESTATIC, "java/net/InetAddress", "getByName", "(Ljava/lang/String;)Ljava/net/InetAddress;", false);
+        m.visitMethodInsn(INVOKESTATIC, "java/net/InetAddress", "getAllByName", "(Ljava/lang/String;)[Ljava/net/InetAddress;", false);
+        assertEquals(3, JavaCompatRedirects.apply(n));
+    }
+
+    @Test
     void theChoiceOfDrawBuffersGoesThroughTheLayer() {
         ClassNode n = node("t/Buffers");
         MethodNode m = method(n, "f", "()V");

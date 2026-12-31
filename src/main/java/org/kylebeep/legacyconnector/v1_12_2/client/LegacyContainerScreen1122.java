@@ -327,6 +327,29 @@ public class LegacyContainerScreen1122 extends AbstractContainerScreen<LegacyMen
         super.slotClicked(slot, slotId, button, type);
     }
 
+    /** Whether the GUI has a say in what the mouse is over; found out at the first question. */
+    private Boolean ownRegion;
+
+    /** The old screen asked itself whether the mouse is over a slot: one that covers slots or moves them answers for them. */
+    @Override
+    protected boolean isHovering(int x, int y, int w, int h, double mouseX, double mouseY) {
+        boolean plain = super.isHovering(x, y, w, h, mouseX, mouseY);
+        if (legacy == null || failed) return plain;
+        if (ownRegion == null) ownRegion = LegacyMenu1122.overrides(legacy, "isPointInRegion", int.class, int.class, int.class, int.class, int.class, int.class);
+        if (!ownRegion) return plain;
+        boolean[] over = {plain};
+        guard(() -> over[0] = legacy.mcc$pointInRegion(x, y, w, h, (int) mouseX, (int) mouseY));
+        return over[0];
+    }
+
+    /** Alone in its world, the game stands still while a screen that says so is open. */
+    @Override
+    public boolean isPauseScreen() {
+        boolean[] pauses = {super.isPauseScreen()};
+        if (legacy != null && !failed) guard(() -> pauses[0] = legacy.doesGuiPauseGame());
+        return pauses[0];
+    }
+
     /** 1.12.2's GuiContainer asked itself: a screen with side panels says a click on them is not outside, so the carried stack is not thrown. */
     @Override
     protected boolean hasClickedOutside(double x, double y, int left, int top, int button) {

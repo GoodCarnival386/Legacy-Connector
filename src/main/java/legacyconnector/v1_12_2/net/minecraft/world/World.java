@@ -1237,7 +1237,12 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
                 : org.kylebeep.legacyconnector.core.worldgen.StoneOres.of(read);
         IBlockState state = org.kylebeep.legacyconnector.v1_12_2.bridge.HandedState1122.any()
                 ? org.kylebeep.legacyconnector.v1_12_2.bridge.HandedState1122.at(acc(), modern(pos), read) : null;
-        if (state == null) state = StatesBridge1122.toLegacy(read);
+        if (state == null) {
+            state = StatesBridge1122.toLegacy(read);
+            if (state != null && read.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock) {
+                state = org.kylebeep.legacyconnector.v1_12_2.bridge.MovingLiquids1122.at(acc(), modern(pos), read, state);
+            }
+        }
         if (state == null) state = org.kylebeep.legacyconnector.v1_12_2.bridge.Vanilla1122.airState();
         return state;
     }
@@ -1332,6 +1337,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         // what stood there, read only for a recorded placement and a spawner
         BlockState stood = acc() instanceof ServerLevel recording && recording.captureBlockSnapshots || modernState.is(net.minecraft.world.level.block.Blocks.SPAWNER) ? acc().getBlockState(p) : null;
         org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockEntity.mcc$placing(state);
+        boolean moving = org.kylebeep.legacyconnector.v1_12_2.bridge.MovingLiquids1122.placing(p, state);
         try {
             boolean placed = mcc$writeLevel(p, modernState, flags);
             if (placed && stood != null) {
@@ -1341,6 +1347,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             mcc$lookForWood(p, state, modernState);
             return placed;
         } finally {
+            if (moving) org.kylebeep.legacyconnector.v1_12_2.bridge.MovingLiquids1122.placed();
             org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockEntity.mcc$placing(null);
         }
     }

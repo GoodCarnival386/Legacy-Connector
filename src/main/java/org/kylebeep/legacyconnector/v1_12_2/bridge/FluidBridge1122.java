@@ -517,19 +517,22 @@ public final class FluidBridge1122 {
      * mod's own bucket item, else Forge's universal bucket with the fluid in its tag (Forge's own format), which turns into the modern bucket
      * when the stack is converted. Empty for a fluid that gets no bucket (no block and no universal bucket).
      */
-    public static legacyconnector.v1_12_2.net.minecraft.item.ItemStack legacyFilledBucket(legacyconnector.v1_12_2.net.minecraftforge.fluids.Fluid fluid) {
+    public static legacyconnector.v1_12_2.net.minecraft.item.ItemStack legacyFilledBucket(legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidStack held) {
+        var fluid = held == null ? null : held.getFluid();
         if (fluid == null) return legacyconnector.v1_12_2.net.minecraft.item.ItemStack.EMPTY;
         var own = ownBucket(fluid);
         if (own != null) return new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(own);
         if (fluid.getBlock() == null && !FluidRegistry.hasBucket(fluid)) return legacyconnector.v1_12_2.net.minecraft.item.ItemStack.EMPTY;
-        return universalStack(fluid, 1);
+        return universalStack(fluid, held.tag, 1);
     }
 
-    private static legacyconnector.v1_12_2.net.minecraft.item.ItemStack universalStack(legacyconnector.v1_12_2.net.minecraftforge.fluids.Fluid fluid, int count) {
+    private static legacyconnector.v1_12_2.net.minecraft.item.ItemStack universalStack(legacyconnector.v1_12_2.net.minecraftforge.fluids.Fluid fluid,
+            legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound data, int count) {
         var universal = legacyconnector.v1_12_2.net.minecraftforge.common.ForgeModContainer.mcc$get$universalBucket(null);
         var stack = new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(universal, count);
         var tag = new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound();
-        new legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidStack(fluid, legacyconnector.v1_12_2.net.minecraftforge.fluids.Fluid.BUCKET_VOLUME).writeToNBT(tag);
+        // the constructor copies the tag
+        new legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidStack(fluid, legacyconnector.v1_12_2.net.minecraftforge.fluids.Fluid.BUCKET_VOLUME, data).writeToNBT(tag);
         stack.setTagCompound(tag);
         return stack;
     }
@@ -538,9 +541,55 @@ public final class FluidBridge1122 {
     public static net.minecraft.world.item.ItemStack modernUniversalBucket(legacyconnector.v1_12_2.net.minecraft.item.ItemStack stack) {
         var contained = legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidStack.loadFluidStackFromNBT(stack.getTagCompound());
         if (contained == null || contained.getFluid() == null) return new net.minecraft.world.item.ItemStack(Items.BUCKET, stack.getCount());
-        var bucket = modernBucket(contained.getFluid());
+        var bucket = modernBucket(contained);
         if (!bucket.isEmpty()) bucket.setCount(stack.getCount());
         return bucket;
+    }
+
+    /** The modern bucket of a fluid stack: a generated one keeps the stack's tag, as Forge's universal bucket did (colour, name, what a potion is). */
+    public static net.minecraft.world.item.ItemStack modernBucket(legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidStack held) {
+        if (held == null) return net.minecraft.world.item.ItemStack.EMPTY;
+        return withData(modernBucket(held.getFluid()), held.tag == null ? null : held.tag.mcc$modern());
+    }
+
+    /** Where a generated bucket keeps its fluid's tag: the name Forge's own format has for it. */
+    private static final String BUCKET_DATA = "Tag";
+
+    private static net.minecraft.world.item.ItemStack withData(net.minecraft.world.item.ItemStack bucket, net.minecraft.nbt.CompoundTag data) {
+        if (data == null || data.isEmpty() || !(bucket.getItem() instanceof Legacy1122BucketItem)) return bucket;
+        var held = new net.minecraft.nbt.CompoundTag();
+        held.put(BUCKET_DATA, data.copy());
+        bucket.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(held));
+        return bucket;
+    }
+
+    /** The tag of the fluid in a generated bucket (a copy), or null when it has none. */
+    private static net.minecraft.nbt.CompoundTag dataOf(net.minecraft.world.item.ItemStack bucket) {
+        var held = bucket.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+        if (held == null || !held.contains(BUCKET_DATA)) return null;
+        var data = held.copyTag().getCompound(BUCKET_DATA);
+        return data.isEmpty() ? null : data;
+    }
+
+    /** The modern fluid in a generated bucket, with its tag. */
+    public static FluidStack fluidIn(net.minecraft.world.item.ItemStack bucket) {
+        if (!(bucket.getItem() instanceof Legacy1122BucketItem item)) return FluidStack.EMPTY;
+        var fluid = new FluidStack(item.content, FluidType.BUCKET_VOLUME);
+        var data = dataOf(bucket);
+        if (data != null) fluid.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(data));
+        return fluid;
+    }
+
+    /** NeoForge's bucket handler for a generated bucket: what it holds has its tag. */
+    private static final class GeneratedBucket extends net.neoforged.neoforge.fluids.capability.wrappers.FluidBucketWrapper {
+        GeneratedBucket(net.minecraft.world.item.ItemStack container) {
+            super(container);
+        }
+
+        @Override
+        public FluidStack getFluid() {
+            return container.getItem() instanceof Legacy1122BucketItem ? fluidIn(container) : super.getFluid();
+        }
     }
 
     /** A generated modern bucket as the legacy universal bucket stack (null for any other item). */
@@ -551,7 +600,9 @@ public final class FluidBridge1122 {
             name = GENERATED.get(bucket);
         }
         var fluid = name == null ? null : FluidRegistry.getFluid(name);
-        return fluid == null ? null : universalStack(fluid, stack.getCount());
+        if (fluid == null) return null;
+        var data = dataOf(stack);
+        return universalStack(fluid, data == null ? null : new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound(data), stack.getCount());
     }
 
     /** The legacy fluid a bucket item holds (a generated bucket or a mod's own mapped one), or null. */
@@ -587,7 +638,7 @@ public final class FluidBridge1122 {
     // ------------------------------------------------------------------ capabilities
 
     /**
-     * Fluid handlers of the buckets: a generated bucket is a {@link net.minecraft.world.item.BucketItem} (NeoForge's own bucket wrapper);
+     * Fluid handlers of the buckets: a generated bucket is a {@link net.minecraft.world.item.BucketItem} (NeoForge's own bucket wrapper, with the fluid's tag);
      * a mod's own bucket answers through its legacy capability when it has one, else holds a bucket of its fluid.
      */
     public static void registerCapabilities(RegisterCapabilitiesEvent event) {
@@ -600,7 +651,7 @@ public final class FluidBridge1122 {
             });
         }
         if (!generated.isEmpty()) {
-            event.registerItem(Capabilities.FluidHandler.ITEM, (stack, ctx) -> new net.neoforged.neoforge.fluids.capability.wrappers.FluidBucketWrapper(stack),
+            event.registerItem(Capabilities.FluidHandler.ITEM, (stack, ctx) -> new GeneratedBucket(stack),
                     generated.toArray(new net.minecraft.world.item.Item[0]));
         }
         own.forEach((item, name) -> event.registerItem(Capabilities.FluidHandler.ITEM, (stack, ctx) -> new OwnBucket(stack, name), item));
@@ -890,8 +941,10 @@ public final class FluidBridge1122 {
             var legacy = legacy();
             if (legacy == null) return net.minecraft.network.chat.Component.literal(name);
             try {
-                return net.minecraft.network.chat.Component.literal(legacy.getLocalizedName(
-                        new legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidStack(legacy, Math.max(1, stack.getAmount()))));
+                // a fluid may be named by its tag
+                var held = fromModern(stack);
+                return net.minecraft.network.chat.Component.literal(legacy.getLocalizedName(held != null ? held
+                        : new legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidStack(legacy, 1)));
             } catch (RuntimeException | LinkageError e) {
                 return net.minecraft.network.chat.Component.literal(name);
             }
@@ -900,6 +953,13 @@ public final class FluidBridge1122 {
         @Override
         public net.minecraft.network.chat.Component getDescription() {
             return getDescription(new FluidStack(MODERN.getOrDefault(name, net.minecraft.world.level.material.Fluids.WATER), 1000));
+        }
+
+        /** What a bucket filled with the stack is (tanks and pipes fill buckets through it): it keeps the tag. */
+        @Override
+        public net.minecraft.world.item.ItemStack getBucket(FluidStack stack) {
+            var data = stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+            return withData(super.getBucket(stack), data == null ? null : data.copyTag());
         }
 
         /** The legacy fluid's fill and empty sounds (vanilla's bucket sounds by default; lava's for hot fluids). */

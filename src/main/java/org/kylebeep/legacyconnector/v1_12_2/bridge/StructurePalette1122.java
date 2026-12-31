@@ -85,7 +85,7 @@ public final class StructurePalette1122 {
 
     /**
      * The block of today that a game block of an old template is with this tile entity (none: null), for a mod that places the template itself; null when the
-     * tile entity does not say. A head without one is a skeleton's, as 1.12.2 made it.
+     * tile entity does not say. A head without one is a skeleton's and a banner black, as 1.12.2 made them.
      */
     public static net.minecraft.world.level.block.state.BlockState told(CompoundTag entry, CompoundTag tile) {
         String name = entry.getString("Name").toLowerCase(java.util.Locale.ROOT);
@@ -94,7 +94,7 @@ public final class StructurePalette1122 {
             String data = entry.getCompound("Properties").getString("legacy_data");
             return org.kylebeep.legacyconnector.core.flatten.VanillaFlattening.state(140, data.matches("[0-9]|1[0-5]") ? Integer.parseInt(data) : 0);
         }
-        if (!name.startsWith("minecraft:") || tile == null && !name.equals("minecraft:skull")) return null;
+        if (!name.startsWith("minecraft:") || tile == null && !name.equals("minecraft:skull") && !name.endsWith("_banner")) return null;
         CompoundTag named = entry.copy(), data = tile == null ? new CompoundTag() : tile;
         named.putString("Name", name);
         CompoundTag state = plain(data);

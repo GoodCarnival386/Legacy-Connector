@@ -51,6 +51,34 @@ public class LegacyContainerScreen extends AbstractContainerScreen<LegacyMenu> {
         return legacy;
     }
 
+    /** Whether the GUI has a say in what the mouse is over; found out at the first question. */
+    private Boolean ownRegion;
+
+    /** The old screen asked itself whether the mouse is over a slot: one that covers slots or moves them answers for them. */
+    @Override
+    protected boolean isHovering(int x, int y, int w, int h, double mouseX, double mouseY) {
+        boolean plain = super.isHovering(x, y, w, h, mouseX, mouseY);
+        if (legacy == null || failed) return plain;
+        if (ownRegion == null) ownRegion = ClientGui.overrides(legacy, "isPointInRegion", int.class, int.class, int.class, int.class, int.class, int.class)
+                || ClientGui.overrides(legacy, "func_146978_c", int.class, int.class, int.class, int.class, int.class, int.class);
+        if (!ownRegion) return plain;
+        boolean[] over = {plain};
+        ask(() -> over[0] = legacy.mcc$pointInRegion(x, y, w, h, (int) mouseX, (int) mouseY));
+        return over[0];
+    }
+
+    /** Alone in its world, the game stands still while a screen that says so is open. */
+    @Override
+    public boolean isPauseScreen() {
+        boolean[] pauses = {super.isPauseScreen()};
+        if (legacy != null && !failed) ask(() -> pauses[0] = legacy.doesGuiPauseGame());
+        return pauses[0];
+    }
+
+    private void ask(Runnable question) {
+        if (!ScreenGuard.run(this, question)) failed = true;
+    }
+
     @Override
     protected void init() {
         if (legacy != null) {

@@ -149,6 +149,10 @@ public abstract class GuiContainer extends GuiScreen {
     }
 
     // Bridge accessors for the hosting modern screen.
+    public final boolean mcc$pointInRegion(int x, int y, int w, int h, int mouseX, int mouseY) {
+        return isPointInRegion(x, y, w, h, mouseX, mouseY);
+    }
+
     public int mcc$guiLeft() {
         return guiLeft;
     }

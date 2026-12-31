@@ -968,6 +968,7 @@ public final class Registries1122 {
                 ensureVanilla();
                 v = named(name);
             }
+            if (v == null) v = defaultValue();
             return v == null ? -1 : getID(v);
         }
 

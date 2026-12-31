@@ -199,7 +199,13 @@ public final class Platform1122 implements LegacyPlatform {
             } catch (ClassNotFoundException | NoSuchFieldException e) {
                 scalaModule = null;
             }
-            if (scalaModule != null) {
+            Class<?> named = Class.forName(mod.mainClassName, false, loader);
+            // @Mod(modLanguageAdapter): the adapter constructs the mod and sets its proxies, as FML's FMLModContainer did
+            var adapter = LegacyModInstances1122.adapter(named, mod.legacyId, loader);
+            if (adapter != null) {
+                mod.instance = adapter.getNewInstance(container, Class.forName(mod.mainClassName, true, loader), loader, LegacyModInstances1122.factory(named));
+                mod.mainClass = scalaModule != null && scalaModule.isInstance(mod.instance) ? scalaModule : named;
+            } else if (scalaModule != null) {
                 mod.mainClass = scalaModule;
                 mod.instance = scalaModule.getField("MODULE$").get(null);
             } else {
@@ -207,7 +213,9 @@ public final class Platform1122 implements LegacyPlatform {
                 mod.instance = LegacyModInstances1122.create(mod.mainClass);
             }
             injectInstanceAndMetadata(mod, container);
-            injectProxies(mod, loader);
+            injectProxies(mod, loader, adapter);
+            if (adapter != null) adapter.setInternalProxies(container, FMLEnvironment.dist.isClient()
+                    ? legacyconnector.v1_12_2.net.minecraftforge.fml.relauncher.Side.CLIENT : legacyconnector.v1_12_2.net.minecraftforge.fml.relauncher.Side.SERVER, loader);
             registerSubscribers(mod, loader);
             registerConfigs(mod, loader);
             injectCapabilities(mod, loader);
@@ -257,7 +265,8 @@ public final class Platform1122 implements LegacyPlatform {
     /** @SidedProxy may sit on any class of the mod; FML found them through its annotation scan, as we do. */
     private static final java.util.Set<String> INJECTED_PROXIES = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
-    private static void injectProxies(LegacyModRecord mod, ClassLoader loader) throws Exception {
+    private static void injectProxies(LegacyModRecord mod, ClassLoader loader,
+            legacyconnector.v1_12_2.net.minecraftforge.fml.common.ILanguageAdapter adapter) throws Exception {
         List<ModFileScanData.AnnotationData> found = new ArrayList<>();
         var scan = mod.container.getModInfo().getOwningFile().getFile().getScanResult();
         if (scan != null) {
@@ -318,6 +327,10 @@ public final class Platform1122 implements LegacyPlatform {
             } catch (ReflectiveOperationException | LinkageError e) {
                 LOG.error("{}: the proxy {} could not be created ({}): {}", mod.legacyId, cls, e.getClass().getSimpleName(),
                         java.lang.reflect.Modifier.isAbstract(Class.forName(cls, false, loader).getModifiers()) ? "it is abstract" : String.valueOf(e.getMessage()));
+                continue;
+            }
+            if (adapter != null) {
+                LegacyModInstances1122.setProxy(adapter, f, owner, proxy);
                 continue;
             }
             f.setAccessible(true);

@@ -347,6 +347,9 @@ public final class ScreenEvents1122 {
     /** Mod subclasses of stand-in screens shown as the modern screen (see {@code ClientGui1122.adoptedStandIn}), by that screen. */
     private static final Map<Screen, GuiScreen> ADOPTED = new WeakHashMap<>();
 
+    /** The object a mod made of one of the game's screens and opened, by the modern screen shown for it. Held by the mod alone: it leads to the screen. */
+    private static final Map<Screen, java.lang.ref.WeakReference<GuiScreen>> TWINS = new WeakHashMap<>();
+
     static {
         // a mod's screen that names the game's as its parent holds it; in a left world both hold its player
         org.kylebeep.legacyconnector.core.WorldStateReset.onClientLogout(() -> {
@@ -354,7 +357,25 @@ public final class ScreenEvents1122 {
             synchronized (ADOPTED) {
                 ADOPTED.keySet().removeIf(s -> s != open);
             }
+            synchronized (TWINS) {
+                TWINS.keySet().removeIf(s -> s != open);
+            }
         });
+    }
+
+    /** {@code modern} is shown for {@code made}: from its init on the object has the state of the screen's view ({@link GuiScreen#mcc$twinOf}). */
+    static Screen twin(Screen modern, GuiScreen made) {
+        synchronized (TWINS) {
+            TWINS.put(modern, new java.lang.ref.WeakReference<>(made));
+        }
+        return modern;
+    }
+
+    private static GuiScreen twinOf(Screen modern) {
+        synchronized (TWINS) {
+            var held = TWINS.get(modern);
+            return held == null ? null : held.get();
+        }
     }
 
     static void adopt(Screen modern, GuiScreen legacy) {
@@ -439,7 +460,8 @@ public final class ScreenEvents1122 {
         if (adopted != null) addAdoptedButtons(e, screen, adopted);
         applyWorldTypeSelection(screen);
         // a listener of Pre or Post does not count as one of the base class
-        if (!wants(GuiScreenEvent.InitGuiEvent.Pre.class) && !wants(GuiScreenEvent.InitGuiEvent.Post.class)) {
+        GuiScreen twin = twinOf(screen);
+        if (twin == null && !wants(GuiScreenEvent.InitGuiEvent.Pre.class) && !wants(GuiScreenEvent.InitGuiEvent.Post.class)) {
             // setWorldAndResolution emptied the list before initGui: what a tick handler added is placed anew for this size
             GuiScreen view = adopted != null ? null : org.kylebeep.legacyconnector.core.client.LegacyScreenView.existing(screen, GuiScreen.class);
             if (view != null) view.mcc$buttons().clear();
@@ -447,6 +469,7 @@ public final class ScreenEvents1122 {
         }
         List<ButtonWidget> widgets = new ArrayList<>();
         Placed placed = placeButtons(screen);
+        if (twin != null) twin.mcc$twinOf(placed.view());
         for (GuiButton b : placed.added()) {
             ButtonWidget widget = new ButtonWidget(placed.view(), b);
             widgets.add(widget);

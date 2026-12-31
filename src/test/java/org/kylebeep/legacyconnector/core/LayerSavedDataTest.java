@@ -109,6 +109,32 @@ class LayerSavedDataTest {
         }
     }
 
+    /** The old games wrote the files before saveAllData returned; mods read or copy them next. */
+    @Test
+    void theFileIsThereWhenSaveAllDataReturns() throws Exception {
+        var s = storage();
+        for (int day = 1; day <= 20; day++) {
+            New n = new New("seasons");
+            n.day = day;
+            n.markDirty();
+            var later = new legacyconnector.v1_12_2.net.minecraft.world.storage.MapStorage(s);
+            later.setData("seasons", n);
+            later.saveAllData();
+            assertEquals(day, NbtIo.readCompressed(dir.resolve("seasons.dat"), net.minecraft.nbt.NbtAccounter.unlimitedHeap()).getCompound("data").getCompound("data")
+                    .getInt("day"));
+        }
+        for (int day = 1; day <= 20; day++) {
+            Old o = new Old("weather");
+            o.day = day;
+            o.markDirty();
+            var old = new legacyconnector.v1_7_10.net.minecraft.world.storage.MapStorage(s);
+            old.setData("weather", o);
+            old.saveAllData();
+            assertEquals(day, NbtIo.readCompressed(dir.resolve("weather.dat"), net.minecraft.nbt.NbtAccounter.unlimitedHeap()).getCompound("data").getCompound("data")
+                    .getInt("day"));
+        }
+    }
+
     @Test
     void bothVersionsKeepTheirOwn() {
         LayerSavedData.installed = v -> true;

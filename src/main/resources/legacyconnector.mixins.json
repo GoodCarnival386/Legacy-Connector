@@ -999,6 +999,7 @@
     "ModelDataManagerAccess",
     "MinecraftAttackMixin",
     "MinecraftFailedClick1122Mixin",
+    "MinecraftLegacyTitleMixin",
     "MinecraftTickLength1122Mixin",
     "GameRendererPickHookMixin",
     "ArmorLayerHiddenHookMixin",

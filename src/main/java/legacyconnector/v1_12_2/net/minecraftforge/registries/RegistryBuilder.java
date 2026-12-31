@@ -11,7 +11,6 @@ public class RegistryBuilder<T extends IForgeRegistryEntry<T>> {
     private final java.util.List<IForgeRegistry.AddCallback<T>> addCallbacks = new java.util.ArrayList<>();
     private final java.util.List<IForgeRegistry.CreateCallback<T>> createCallbacks = new java.util.ArrayList<>();
     private final java.util.List<IForgeRegistry.ValidateCallback<T>> validateCallbacks = new java.util.ArrayList<>();
-    private ResourceLocation defaultKey;
 
     public RegistryBuilder<T> setName(ResourceLocation name) {
         this.registryName = name;
@@ -31,8 +30,11 @@ public class RegistryBuilder<T extends IForgeRegistryEntry<T>> {
         return this;
     }
 
+    private ResourceLocation optionalDefaultKey;
+
+    /** Forge: the entry registered under this name answers for what the registry does not know. */
     public RegistryBuilder<T> setDefaultKey(ResourceLocation key) {
-        this.defaultKey = key;
+        this.optionalDefaultKey = key;
         return this;
     }
 
@@ -105,7 +107,7 @@ public class RegistryBuilder<T extends IForgeRegistryEntry<T>> {
         if (!mcc$overrides) reg.mcc$disableOverrides();
         reg.mcc$saved = mcc$saved;
         reg.mcc$missing = mcc$missing;
-        reg.mcc$defaultKey = defaultKey;
+        reg.mcc$defaultKey = optionalDefaultKey;
         for (var c : validateCallbacks) reg.mcc$addValidate(c);
         for (var c : addCallbacks) reg.mcc$addCallback(c);
         for (var c : createCallbacks) {

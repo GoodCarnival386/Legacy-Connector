@@ -95,6 +95,24 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
         return changed;
     }
 
+    /** What was destroyed and whether it was to drop its items, once {@link #notingBreaks} was asked for. */
+    public Map<BlockPos, Boolean> broken;
+
+    /** Notes a destroyed block and takes it away, without its items: their event asks the running client for its registries, and a unit test has none. */
+    public BlocksLevel notingBreaks() {
+        broken = new HashMap<>();
+        return this;
+    }
+
+    @Override
+    public boolean destroyBlock(BlockPos pos, boolean drop, net.minecraft.world.entity.Entity by, int limit) {
+        if (broken == null) return super.destroyBlock(pos, drop, by, limit);
+        var state = getBlockState(pos);
+        if (state.isAir()) return false;
+        broken.put(pos.immutable(), drop);
+        return setBlock(pos, state.getFluidState().createLegacyBlock(), 3, limit);
+    }
+
     @Override
     public boolean isLoaded(BlockPos pos) {
         return true;
