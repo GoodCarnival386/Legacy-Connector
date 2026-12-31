@@ -395,7 +395,7 @@ public final class RoundCompat {
      * Until 1.20.4 a painting's size was in pixels (a 2x1 painting was 32 x 16); 1.21.1 counts blocks (1 to 16, checked when the variant is written as
      * data, which failed for every mod painting). A size that is no whole number of blocks rounds up.
      */
-    static int paintingBlocks(int pixels) {
+    public static int paintingBlocks(int pixels) {
         return Math.max(1, Math.min(16, (pixels + 15) / 16));
     }
 

@@ -228,6 +228,8 @@ public final class TileEntityBridge {
      */
     static net.minecraft.world.level.block.entity.BlockEntity blockEntityAt(net.minecraft.world.level.LevelAccessor level, BlockPos pos) {
         if (level instanceof net.minecraft.server.level.WorldGenRegion region) {
+            var land = org.kylebeep.legacyconnector.core.worldgen.KeptLand.or(region, pos.getX() >> 4, pos.getZ() >> 4);
+            if (land != region) return land == null ? null : land.getBlockEntity(pos); // a region a mod kept
             var chunk = region.getChunk(pos);
             var be = chunk.getBlockEntity(pos);
             if (be != null) return be;
@@ -298,11 +300,13 @@ public final class TileEntityBridge {
             }
         }
         if (be == null) return stateView(world, pos);
+        // a region a mod kept (see blockEntityAt): the tile is the live world's, read from a thread of the mod's own
+        boolean kept = org.kylebeep.legacyconnector.core.worldgen.RegionChunks.outOfReach(world.mcc$level(), pos.getX(), pos.getZ());
         // another version's block entity hosting a 1.7.10 hybrid tile (a 1.12.2 add-on's block, the tile on a 1.7.10 mod's): its 1.7.10 host
         LegacyBlockEntity foreign = org.kylebeep.legacyconnector.v1_7_10.adapter.ForeignHost1710.hostIn(be);
         if (foreign != null) be = foreign;
         if (be instanceof LegacyBlockEntity l) {
-            TileEntity te = otherThread(world.mcc$level()) ? l.mcc$legacyIfPresent() : l.legacy(world);
+            TileEntity te = kept || otherThread(world.mcc$level()) ? l.mcc$legacyIfPresent() : l.legacy(world);
             // A tile entity placed while a chunk is generated has no level yet: it lives in the world it was asked through.
             if (te != null && te.worldObj == null) {
                 te.worldObj = world;
@@ -321,9 +325,9 @@ public final class TileEntityBridge {
             view.zCoord = pos.getZ();
             if (view instanceof legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityChest chest) {
                 chest.mcc$refresh();
-                chest.numPlayersUsing = net.minecraft.world.level.block.entity.ChestBlockEntity.getOpenCount(world.mcc$level(), pos);
+                if (!kept) chest.numPlayersUsing = net.minecraft.world.level.block.entity.ChestBlockEntity.getOpenCount(world.mcc$level(), pos);
                 chest.mcc$refreshLid();
-                linkDoubleChest(world, pos, chest);
+                if (!kept) linkDoubleChest(world, pos, chest); // both read the blocks around it through the region
             } else if (view instanceof legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntitySign sign) {
                 sign.mcc$refresh();
                 if (world.mcc$level() instanceof net.minecraft.server.level.WorldGenRegion || World.mcc$inRegion()) sign.mcc$generated();

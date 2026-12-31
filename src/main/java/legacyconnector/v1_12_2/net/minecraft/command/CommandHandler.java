@@ -46,7 +46,39 @@ public class CommandHandler implements ICommandManager {
             sender.sendMessage(error("commands.generic.permission"));
             return 0;
         }
-        return tryExecute(sender, args, command, raw) ? 1 : 0;
+        var event = new legacyconnector.v1_12_2.net.minecraftforge.event.CommandEvent(command, sender, args);
+        if (legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event)) {
+            if (event.getException() != null) com.google.common.base.Throwables.throwIfUnchecked(event.getException());
+            return 1;
+        }
+        if (event.getParameters() != null) args = event.getParameters();
+        int target = org.kylebeep.legacyconnector.v1_12_2.bridge.CommandBridge1122.usernameIndex(command, args);
+        int done = 0;
+        if (target < 0) {
+            sender.setCommandStat(CommandResultStats.Type.AFFECTED_ENTITIES, 1);
+            if (tryExecute(sender, args, command, raw)) done++;
+        } else { // a selector where the command takes a name: once for each entity it finds
+            String selector = args[target];
+            List<legacyconnector.v1_12_2.net.minecraft.entity.Entity> found;
+            try {
+                found = EntitySelector.matchEntities(sender, selector, legacyconnector.v1_12_2.net.minecraft.entity.Entity.class);
+                sender.setCommandStat(CommandResultStats.Type.AFFECTED_ENTITIES, found.size());
+                if (found.isEmpty()) throw new PlayerNotFoundException("commands.generic.selector.notFound", selector);
+            } catch (CommandException e) {
+                TextComponentTranslation text = new TextComponentTranslation(e.getMessage(), e.getErrorObjects());
+                text.getStyle().setColor(TextFormatting.RED);
+                sender.sendMessage(text);
+                sender.setCommandStat(CommandResultStats.Type.SUCCESS_COUNT, 0);
+                return 0;
+            }
+            for (var entity : found) {
+                args[target] = entity.getCachedUniqueIdString();
+                if (tryExecute(sender, args, command, raw)) done++;
+            }
+            args[target] = selector;
+        }
+        sender.setCommandStat(CommandResultStats.Type.SUCCESS_COUNT, done);
+        return done;
     }
 
     private static boolean mcc$running() {

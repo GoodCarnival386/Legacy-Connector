@@ -111,6 +111,28 @@ public class RenderItem extends Render {
         if (gui != null && mcc$isItemless(stack)) mcc$drawFlat(gui, stack, x, y);
         else if (gui != null) gui.renderItem(mcc$shown(stack, effect), x, y);
         else drawGuiIconInWorld(stack, x, y, depth);
+        if (mcc$lightOnAfter(stack)) RenderContext.setLighting(true);
+    }
+
+    /**
+     * Whether 1.7.10 left GL_LIGHTING on after the stack in a slot, however the caller had it: after every flat icon (renderItemIntoGUI) and after a
+     * renderer of the mod's own without INVENTORY_BLOCK (Forge's renderInventoryItem). A block in 3D and a renderer with INVENTORY_BLOCK left it alone.
+     */
+    static boolean mcc$lightOnAfter(ItemStack stack) {
+        var item = stack.getItem();
+        if (item == null) return false;
+        var type = legacyconnector.v1_7_10.net.minecraftforge.client.IItemRenderer.ItemRenderType.INVENTORY;
+        // a renderer drawing its own stack's plain icon is not asked again
+        var own = org.kylebeep.legacyconnector.v1_7_10.client.LegacyItemRenderer.isDrawingInventory(item) ? null
+                : legacyconnector.v1_7_10.net.minecraftforge.client.MinecraftForgeClient.getItemRenderer(stack, type);
+        try {
+            if (own != null) return !own.shouldUseRenderHelper(type, stack, legacyconnector.v1_7_10.net.minecraftforge.client.IItemRenderer.ItemRendererHelper.INVENTORY_BLOCK);
+            var block = legacyconnector.v1_7_10.net.minecraft.block.Block.getBlockFromItem(item);
+            return stack.getItemSpriteNumber() != 0 || block == null
+                    || !legacyconnector.v1_7_10.net.minecraft.client.renderer.RenderBlocks.renderItemIn3d(block.getRenderType());
+        } catch (RuntimeException | LinkageError e) {
+            return false; // the drawing itself has reported a renderer or block that fails
+        }
     }
 
     /** A block the game has no item for any more (water, lava, fire, a portal): 1.7.10 had one, with an icon (the Infernal Furnace's lava, #152). */

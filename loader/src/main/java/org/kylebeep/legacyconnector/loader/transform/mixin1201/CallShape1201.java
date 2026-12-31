@@ -52,6 +52,7 @@ import org.objectweb.asm.tree.VarInsnNode;
  * call's value to the old one's meaning, {@code (newType) -> oldType}) and {@code back=Helper.method} (the handler's answer and the new call's value to
  * the value the method goes on with, {@code (oldType, newType) -> newType}) let it modify the new call's value: 1.20.1's Lure level of
  * {@code getFishingSpeedBonus(stack)} is 1.21.1's seconds of {@code getFishingTimeReduction(level, stack, entity)}.
+ * The new "call" may be a field read ({@code :type}): the old field with another type.
  * <p>
  * A {@code @ModifyArg} whose old argument is only a part of a new one (a colour channel of the packed colour) needs the flag {@code argN=Helper.method}
  * (N: the old call's argument index, as {@code index} names it; {@code (newArg, answer) -> newArg}); without it such a hook does not follow the call.
@@ -245,6 +246,8 @@ public final class CallShape1201 {
         Integer ordinal = row.ordinals().isEmpty() ? row.ordinal() : row.ordinals().get(ordinalOf(annotation));
         if (!row.ordinals().isEmpty() && ordinal == null) return false;
         if (!wrapOp && !condition && !redirect && !receiver) return false;
+        // a field read has no operands to rebuild; "-" names one the new call has nothing for
+        if (row.newDesc().startsWith(":") || row.operands().stream().anyMatch(o -> o.trim().equals("-"))) return false;
         List<Type> oldOps = new ArrayList<>();
         if (!row.oldStatic()) oldOps.add(Type.getObjectType(oldOwner));
         oldOps.addAll(List.of(Type.getArgumentTypes(oldDesc)));
@@ -479,7 +482,7 @@ public final class CallShape1201 {
     private static boolean wrapExpression(ClassNode node, MethodNode handler, AnnotationNode annotation, String oldDesc, Row row) {
         if (row.val() == null || row.back() == null) return false;
         Type oldRet = Type.getReturnType(oldDesc);
-        Type newRet = Type.getReturnType(row.newDesc());
+        Type newRet = row.newDesc().startsWith(":") ? Type.getType(row.newDesc().substring(1)) : Type.getReturnType(row.newDesc());
         if (oldRet.getSort() == Type.VOID || newRet.getSort() == Type.VOID) return false;
         Type[] ha = Type.getArgumentTypes(handler.desc);
         if (ha.length < 1 || !ha[0].equals(oldRet) || !Type.getReturnType(handler.desc).equals(oldRet)) return false;
@@ -639,9 +642,20 @@ public final class CallShape1201 {
         return first == 1 || first == 0 && row.oldStatic() ? first : -1;
     }
 
+    /** The place of the only argument of type {@code wanted}, which Mixin takes for a {@code @ModifyArg} without {@code index}; -1 when there is none or more than one. */
+    private static int onlyArgument(Type[] args, Type wanted) {
+        int found = -1;
+        for (int i = 0; i < args.length; i++) {
+            if (!args[i].equals(wanted)) continue;
+            if (found >= 0) return -1;
+            found = i;
+        }
+        return found;
+    }
+
     /**
-     * A {@code @ModifyArg} (explicit {@code index}) of the old call: it modifies the new call's argument that the row's operand map makes the old one
-     * from (a plain new operand, or {@code Helper.method@N} of one). A wrapper takes the new argument (or all new arguments, for a handler that takes all
+     * A {@code @ModifyArg} (its {@code index}, or the only argument of the handler's type) of the old call: it modifies the new call's
+     * argument that the row's operand map makes the old one from (a plain new operand, or {@code Helper.method@N} of one). A wrapper takes the new argument (or all new arguments, for a handler that takes all
      * old ones), makes the old value(s), asks the handler and converts its answer to the new argument's type: the same type, or a primitive number cast
      * (1.19.2 {@code font.drawShadow(poseStack, text, float x, float y, color)}, 1.21.1 {@code graphics.drawString(font, text, int x, int y, color)}).
      * In the all-arguments form an old argument the new arguments cannot make (one made from the new receiver) is passed as null or zero, and only
@@ -650,8 +664,8 @@ public final class CallShape1201 {
     private static boolean wrapModifyArg(ClassNode node, MethodNode handler, AnnotationNode annotation, String oldDesc, Row row) {
         Object idxValue = null;
         for (int i = 0; annotation.values != null && i + 1 < annotation.values.size(); i += 2) if ("index".equals(annotation.values.get(i))) idxValue = annotation.values.get(i + 1);
-        if (!(idxValue instanceof Integer index)) return false;
         Type[] oldArgs = Type.getArgumentTypes(oldDesc);
+        int index = idxValue instanceof Integer i ? i : onlyArgument(oldArgs, Type.getReturnType(handler.desc));
         Type[] newArgs = Type.getArgumentTypes(row.newDesc());
         int recv = row.newStatic() ? 0 : 1;
         int first = firstArgument(row, oldArgs);
@@ -720,7 +734,7 @@ public final class CallShape1201 {
         if (!trailing.isEmpty()) TargetRemap.moveSugar(handler, lead - 1, w, base);
         TargetRemap.retire(handler);
         setTarget(annotation, row);
-        for (int i = 0; i + 1 < annotation.values.size(); i += 2) if ("index".equals(annotation.values.get(i))) annotation.values.set(i + 1, from);
+        set(annotation, "index", from);
         if (w.visibleAnnotations == null) w.visibleAnnotations = new ArrayList<>();
         w.visibleAnnotations.add(annotation);
         node.methods.add(w);
@@ -832,12 +846,14 @@ public final class CallShape1201 {
         if (row.ordinal() != null) for (AnnotationNode at : ats(injector)) set(at, "ordinal", row.ordinal());
     }
 
-    /** Sets {@code target} of the annotation's {@code @At}(s), a call; one that named a field read becomes an {@code INVOKE}. */
+    /** Sets {@code target} of the annotation's {@code @At}(s); one that named a field read becomes an {@code INVOKE} when the target is a call. */
     private static void setTarget(AnnotationNode injector, String target) {
+        boolean call = target.indexOf('(') >= 0;
         for (AnnotationNode at : ats(injector)) {
             if (at.values == null) continue;
             for (int j = at.values.size() - 2; j >= 0; j -= 2) {
                 if ("target".equals(at.values.get(j))) at.values.set(j + 1, target);
+                if (!call) continue;
                 if ("value".equals(at.values.get(j)) && "FIELD".equals(at.values.get(j + 1))) at.values.set(j + 1, "INVOKE");
                 if ("opcode".equals(at.values.get(j))) at.values.subList(j, j + 2).clear();
             }

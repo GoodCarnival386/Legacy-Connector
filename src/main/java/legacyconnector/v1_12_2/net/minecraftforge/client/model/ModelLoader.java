@@ -166,7 +166,9 @@ public class ModelLoader extends legacyconnector.v1_12_2.net.minecraft.client.re
      */
     public static synchronized java.util.Map<String, net.minecraft.resources.ResourceLocation> mcc$allItemVariantModels() {
         java.util.Map<String, net.minecraft.resources.ResourceLocation> out = new java.util.LinkedHashMap<>();
-        for (var set : VARIANTS.values()) {
+        java.util.List<java.util.Collection<? extends ResourceLocation>> all = new java.util.ArrayList<>(VARIANTS.values());
+        for (var delegate : java.util.List.copyOf(LOCATIONS.keySet())) all.add(mcc$modelsBeside(delegate.get()));
+        for (var set : all) {
             for (ResourceLocation v : set) {
                 var written = v instanceof ModelResourceLocation ? org.kylebeep.legacyconnector.v1_12_2.Assets1122.variantModel(v.toString()) : null;
                 if (written != null) {
@@ -197,6 +199,22 @@ public class ModelLoader extends legacyconnector.v1_12_2.net.minecraft.client.re
             if (file || ModelLoaderRegistry.mcc$loaderFor(new ResourceLocation(model.getNamespace(), "models/" + model.getPath())) == null) out.add(model);
         }
         return out;
+    }
+
+    /**
+     * The models an item was given for metadata values it never lists, other than those of the listed values. Forge baked every one as a variant of the item,
+     * and a mod asks for them by name: LittleTiles' chisel draws "chisel_background", registered for metadata 1, from inside its own model.
+     */
+    public static synchronized java.util.List<ModelResourceLocation> mcc$modelsBeside(Item item) {
+        if (item == null) return java.util.List.of();
+        item.mcc$initDelegate();
+        var registered = LOCATIONS.get(item.delegate);
+        if (registered == null || registered.size() < 2) return java.util.List.of();
+        var listed = org.kylebeep.legacyconnector.v1_12_2.bridge.ItemBridge1122.variants(item).keySet();
+        var models = mcc$unlistedModels(registered, listed);
+        java.util.Set<String> own = new java.util.HashSet<>();
+        for (Integer meta : listed) if (registered.get(meta) != null) own.add(registered.get(meta).toString());
+        return models.stream().filter(m -> !own.contains(m.toString())).toList();
     }
 
     /** The models an item may show, in registration order (the order {@link #mcc$mesh} results are numbered in). */
@@ -320,7 +338,10 @@ public class ModelLoader extends legacyconnector.v1_12_2.net.minecraft.client.re
             ModelResourceLocation m = mcc$model(item, meta);
             if (m != null && !names.contains(m.toString())) names.add(m.toString());
         }
+        var registered = item == null ? null : LOCATIONS.get(item.delegate); // also at a metadata that is no subtype
+        if (registered != null) for (var m : registered.values()) if (m != null && !names.contains(m.toString())) names.add(m.toString());
         for (ResourceLocation v : mcc$itemVariants(item)) if (!names.contains(v.toString())) names.add(v.toString());
+        if (names.isEmpty() && item != null) names.add(String.valueOf(Item.REGISTRY.getNameForObject(item)));
         return names;
     }
 

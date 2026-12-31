@@ -993,11 +993,16 @@ public final class EventBridge1710 {
         org.kylebeep.legacyconnector.core.LegacyArrowKnockback.register(gameBus);
 
         // ---- server lifecycle -> @Mod.EventHandler methods
-        gameBus.addListener((ServerAboutToStartEvent e) -> Platform1710.dispatchAll(m -> new FMLServerAboutToStartEvent(MinecraftServer.mcc$wrap(e.getServer()))));
-        gameBus.addListener((ServerStartingEvent e) -> Platform1710.dispatchAll(m -> new FMLServerStartingEvent(MinecraftServer.mcc$wrap(e.getServer()))));
-        gameBus.addListener((ServerStartedEvent e) -> Platform1710.dispatchAll(m -> new FMLServerStartedEvent()));
-        gameBus.addListener((ServerStoppingEvent e) -> Platform1710.dispatchAll(m -> new FMLServerStoppingEvent()));
-        gameBus.addListener((ServerStoppedEvent e) -> Platform1710.dispatchAll(m -> new FMLServerStoppedEvent()));
+        gameBus.addListener((ServerAboutToStartEvent e) -> Platform1710.dispatchServer(legacyconnector.v1_7_10.cpw.mods.fml.common.LoaderState.SERVER_ABOUT_TO_START,
+                () -> new FMLServerAboutToStartEvent(MinecraftServer.mcc$wrap(e.getServer()))));
+        gameBus.addListener((ServerStartingEvent e) -> Platform1710.dispatchServer(legacyconnector.v1_7_10.cpw.mods.fml.common.LoaderState.SERVER_STARTING,
+                () -> new FMLServerStartingEvent(MinecraftServer.mcc$wrap(e.getServer()))));
+        gameBus.addListener((ServerStartedEvent e) -> Platform1710.dispatchServer(legacyconnector.v1_7_10.cpw.mods.fml.common.LoaderState.SERVER_STARTED,
+                () -> new FMLServerStartedEvent()));
+        gameBus.addListener((ServerStoppingEvent e) -> Platform1710.dispatchServer(legacyconnector.v1_7_10.cpw.mods.fml.common.LoaderState.SERVER_STOPPING,
+                () -> new FMLServerStoppingEvent()));
+        gameBus.addListener((ServerStoppedEvent e) -> Platform1710.dispatchServer(legacyconnector.v1_7_10.cpw.mods.fml.common.LoaderState.SERVER_STOPPED,
+                () -> new FMLServerStoppedEvent()));
         // DragonAPI's own events, which its coremod posted from patched vanilla code (mod-specific, removable)
         org.kylebeep.legacyconnector.v1_7_10.compat.dragonapi.DragonApiEvents.register(gameBus);
         PlayerSwaps1710.register(gameBus); // a coremod's subclass of the player class: its overrides are forwarded from the modern player
@@ -1797,6 +1802,7 @@ public final class EventBridge1710 {
     private static void worldTick(net.minecraft.world.level.Level level, TickEvent.Phase phase) {
         if (level instanceof net.minecraft.server.level.ServerLevel sl && org.kylebeep.legacyconnector.v1_7_10.dimension.LegacyDimensions.emptyPlaceholder(sl)) return; // no world of 1.7.10's
         if (phase == TickEvent.Phase.START && level.isClientSide && org.kylebeep.legacyconnector.core.WorldRuns.now(level)) providerWeather(level, false);
+        if (phase == TickEvent.Phase.END) World.mcc$wrap(level).mcc$dropMarked();
         // 1.7.10 posted WorldTickEvent for server worlds only (the client had ClientTickEvent); handlers cast event.world to
         // WorldServer without checking the side (Galacticraft's TickHandlerServer).
         if (level.isClientSide) return;
@@ -2071,14 +2077,11 @@ public final class EventBridge1710 {
         var filled = legacyconnector.v1_7_10.net.minecraftforge.fluids.FluidContainerRegistry.fillFluidContainer(
                 new legacyconnector.v1_7_10.net.minecraftforge.fluids.FluidStack(fluid, 1000),
                 new legacyconnector.v1_7_10.net.minecraft.item.ItemStack(legacyconnector.v1_7_10.net.minecraft.init.Items.bucket));
-        if (filled == null) return;
+        if (filled == null || fluidBlock != null && !mcc$givesABucket(fluidBlock, world, x, y, z)) return;
         var player = e.getEntity();
         var level = e.getLevel();
         if (!level.isClientSide) {
-            if (fluidBlock != null) {
-                if (!fluidBlock.canDrain(world, x, y, z)) return;
-                fluidBlock.drain(world, x, y, z, true);
-            }
+            if (fluidBlock != null) fluidBlock.drain(world, x, y, z, true);
             if (BlockBridge.legacyBlock(level.getBlockState(new net.minecraft.core.BlockPos(x, y, z))) == block) world.setBlockToAir(x, y, z);
             level.playSound(null, player.getX(), player.getY(), player.getZ(), net.minecraft.sounds.SoundEvents.BUCKET_FILL,
                     net.minecraft.sounds.SoundSource.PLAYERS, 1.0F, 1.0F);
@@ -2091,5 +2094,12 @@ public final class EventBridge1710 {
         inHand.shrink(1);
         if (inHand.isEmpty()) player.setItemInHand(e.getHand(), modern);
         else if (!player.getInventory().add(modern)) player.drop(modern, false);
+    }
+
+    /** Whether the block holds a whole bucket: a finite fluid can always be drained, its lowest layer of an eighth too. */
+    static boolean mcc$givesABucket(legacyconnector.v1_7_10.net.minecraftforge.fluids.IFluidBlock block, World world, int x, int y, int z) {
+        if (!block.canDrain(world, x, y, z)) return false;
+        var drained = block.drain(world, x, y, z, false);
+        return drained != null && drained.amount >= 1000;
     }
 }

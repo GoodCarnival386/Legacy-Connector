@@ -2319,13 +2319,37 @@ public abstract class Entity implements ICommandSender {
         }
         if (kept != null) mcc$entity.setBoundingBox(kept);
         // 1.7.10 picked the tracker's position rounding from the width (HBM's TrackerUtil reads it)
+        mcc$set$myEntitySize(this, mcc$rounding(width));
+    }
+
+    private static EnumEntitySize mcc$rounding(float width) {
         float f = width % 2.0F;
-        myEntitySize = f < 0.375D ? EnumEntitySize.SIZE_1 : f < 0.75D ? EnumEntitySize.SIZE_2 : f < 1.0D ? EnumEntitySize.SIZE_3
+        return f < 0.375D ? EnumEntitySize.SIZE_1 : f < 0.75D ? EnumEntitySize.SIZE_2 : f < 1.0D ? EnumEntitySize.SIZE_3
                 : f < 1.375D ? EnumEntitySize.SIZE_4 : f < 1.75D ? EnumEntitySize.SIZE_5 : EnumEntitySize.SIZE_6;
     }
 
-    /** How the entity tracker rounds this entity's position to 1/32 block. */
-    public EnumEntitySize myEntitySize = EnumEntitySize.SIZE_2;
+    /** Phantom: how the entity tracker rounds this entity's position to 1/32 block. */
+    @Deprecated
+    public EnumEntitySize myEntitySize;
+    private EnumEntitySize mcc$local_myEntitySize = EnumEntitySize.SIZE_2;
+    /** The width {@link #mcc$local_myEntitySize} was picked or written for; of a view only. */
+    private float mcc$roundedWidth = Float.NaN;
+
+    /** A view of a game entity follows its width, which 1.7.10's {@code setSize} did whenever the entity grew: a slime, a calf. */
+    public static EnumEntitySize mcc$get$myEntitySize(Entity e) {
+        if (e.mcc$entity == null || e.mcc$entity instanceof org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHost) return e.mcc$local_myEntitySize;
+        float width = mcc$get$width(e);
+        if (e.mcc$roundedWidth != width) {
+            e.mcc$roundedWidth = width;
+            e.mcc$local_myEntitySize = mcc$rounding(width);
+        }
+        return e.mcc$local_myEntitySize;
+    }
+
+    public static void mcc$set$myEntitySize(Entity e, EnumEntitySize size) {
+        e.mcc$local_myEntitySize = size;
+        if (e.mcc$entity != null) e.mcc$roundedWidth = mcc$get$width(e);
+    }
 
     /** 1.7.10's tracker rounding per entity size. */
     public static enum EnumEntitySize {

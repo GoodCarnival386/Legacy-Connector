@@ -41,6 +41,7 @@ public class EntityPlayerMP extends EntityPlayer implements legacyconnector.v1_1
             legacyconnector.v1_12_2.net.minecraft.server.management.PlayerInteractionManager manager) {
         super(world, profile);
         if (manager != null) mcc$set$interactionManager(this, manager);
+        mcc$set$stepHeight(this, 1.0F);
     }
 
     public EntityPlayerMP(net.minecraft.server.level.ServerPlayer modern) {
@@ -256,8 +257,19 @@ public class EntityPlayerMP extends EntityPlayer implements legacyconnector.v1_1
 
     /** The server's fall bookkeeping for a move the client reported (landing hands the fall to the block below). */
     public void handleFalling(double y, boolean onGroundIn) {
-        legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos below = new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(this).down();
-        legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state = mcc$world() == null ? null : mcc$world().getBlockState(below);
+        legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos below = new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(mcc$x(), mcc$y() - 0.20000000298023224D, mcc$z());
+        legacyconnector.v1_12_2.net.minecraft.world.World world = mcc$world();
+        legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state = world == null ? null : world.getBlockState(below);
+        if (state != null && state.getBlock().isAir(state, world, below)) {
+            // a fence, wall or fence gate reaches half a block into the air above it
+            legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState under = world.getBlockState(below.down());
+            var block = under.getBlock();
+            if (block instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockFence || block instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockWall
+                    || block instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockFenceGate) {
+                below = below.down();
+                state = under;
+            }
+        }
         updateFallState(y, onGroundIn, state, below);
     }
 
@@ -592,10 +604,10 @@ public class EntityPlayerMP extends EntityPlayer implements legacyconnector.v1_1
         if (sp != null) sp.setPlayerInput(strafe, forward, jumping, sneaking);
     }
 
-    /** Registers the player's own inventory menu as the listener of the player's crafting inventory. */
+    /** Makes the player a listener of the open container (the own inventory when nothing else is open). */
     public void addSelfToInternalCraftingInventory() {
         var sp = mcc$serverPlayer();
-        if (sp != null) sp.initInventoryMenu();
+        if (sp != null) sp.initMenu(sp.containerMenu);
     }
 
     private static final org.kylebeep.legacyconnector.v1_12_2.entity.ModernField1122 mcc$SEEN_CREDITS =

@@ -580,11 +580,55 @@ public class Minecraft implements legacyconnector.v1_12_2.net.minecraft.util.ITh
     private final legacyconnector.v1_12_2.net.minecraft.client.util.SearchTreeManager searchTreeManager = new legacyconnector.v1_12_2.net.minecraft.client.util.SearchTreeManager();
 
     public legacyconnector.v1_12_2.net.minecraft.client.util.SearchTreeManager getSearchTreeManager() {
+        if (!mcc$searchTreesFilled && client()) {
+            populateSearchTreeManager();
+            if (getResourceManager() instanceof legacyconnector.v1_12_2.net.minecraft.client.resources.IReloadableResourceManager manager) {
+                manager.registerReloadListener(searchTreeManager);
+            }
+        }
         return searchTreeManager;
     }
 
-    /** 1.12 rebuilt the search trees from the item registry; the modern game keeps its own. */
+    private boolean mcc$searchTreesFilled;
+
+    /**
+     * Fills the trees of all items, by the lines of their tooltips and their ids, and of all recipe book entries. The game's own searches have trees of their
+     * own, so this is done when a mod first asks for these.
+     */
     public void populateSearchTreeManager() {
+        mcc$searchTreesFilled = true;
+        var items = new legacyconnector.v1_12_2.net.minecraft.client.util.SearchTree<legacyconnector.v1_12_2.net.minecraft.item.ItemStack>(Minecraft::mcc$searchLines,
+                stack -> java.util.Collections.singleton(mcc$itemName(stack)));
+        legacyconnector.v1_12_2.net.minecraft.util.NonNullList<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> all = legacyconnector.v1_12_2.net.minecraft.util.NonNullList.create();
+        for (legacyconnector.v1_12_2.net.minecraft.item.Item item : legacyconnector.v1_12_2.net.minecraft.item.Item.REGISTRY) {
+            item.getSubItems(legacyconnector.v1_12_2.net.minecraft.creativetab.CreativeTabs.SEARCH, all);
+        }
+        all.forEach(items::add);
+        var recipes = new legacyconnector.v1_12_2.net.minecraft.client.util.SearchTree<legacyconnector.v1_12_2.net.minecraft.client.gui.recipebook.RecipeList>(
+                list -> list.getRecipes().stream().flatMap(recipe -> mcc$searchLines(recipe.getRecipeOutput()).stream()).toList(),
+                list -> list.getRecipes().stream().map(recipe -> mcc$itemName(recipe.getRecipeOutput())).toList());
+        legacyconnector.v1_12_2.net.minecraft.client.util.RecipeBookClient.ALL_RECIPES.forEach(recipes::add);
+        items.recalculate();
+        recipes.recalculate();
+        searchTreeManager.register(legacyconnector.v1_12_2.net.minecraft.client.util.SearchTreeManager.ITEMS, items);
+        searchTreeManager.register(legacyconnector.v1_12_2.net.minecraft.client.util.SearchTreeManager.RECIPES, recipes);
+    }
+
+    private static legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation mcc$itemName(legacyconnector.v1_12_2.net.minecraft.item.ItemStack stack) {
+        return legacyconnector.v1_12_2.net.minecraft.item.Item.REGISTRY.getNameForObject(stack.getItem());
+    }
+
+    /** The tooltip's lines without formatting; the name alone when a mod's tooltip fails without a player. */
+    private static java.util.List<String> mcc$searchLines(legacyconnector.v1_12_2.net.minecraft.item.ItemStack stack) {
+        java.util.List<String> lines;
+        try {
+            lines = stack.getTooltip(null, legacyconnector.v1_12_2.net.minecraft.client.util.ITooltipFlag.TooltipFlags.NORMAL);
+        } catch (RuntimeException | LinkageError e) {
+            org.kylebeep.legacyconnector.core.degraded.Ledgers.swallowed("1.12.2 search tree tooltip", null, e);
+            lines = java.util.List.of(stack.getDisplayName());
+        }
+        return lines.stream().map(legacyconnector.v1_12_2.net.minecraft.util.text.TextFormatting::getTextWithoutFormattingCodes).map(String::trim)
+                .filter(line -> !line.isEmpty()).toList();
     }
 
     /** The connection to the server (null when not in a world). */

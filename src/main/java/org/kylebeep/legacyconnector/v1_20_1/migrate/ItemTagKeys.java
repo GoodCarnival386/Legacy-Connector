@@ -1283,7 +1283,7 @@ final class ItemTagKeys {
 
     private static CompoundTag explosionTag(FireworkExplosion e) {
         CompoundTag c = new CompoundTag();
-        c.putByte("Type", (byte) e.shape().getId());
+        DroppedMembers1201.writeFireworkShape(e.shape(), c);
         c.putIntArray("Colors", e.colors().toIntArray());
         if (!e.fadeColors().isEmpty()) c.putIntArray("FadeColors", e.fadeColors().toIntArray());
         if (e.hasTrail()) c.putBoolean("Trail", true);
@@ -1292,7 +1292,7 @@ final class ItemTagKeys {
     }
 
     private static FireworkExplosion explosion(CompoundTag c) {
-        return new FireworkExplosion(FireworkExplosion.Shape.byId(c.getByte("Type")), new IntArrayList(c.getIntArray("Colors")),
+        return new FireworkExplosion(DroppedMembers1201.fireworkShape(c), new IntArrayList(c.getIntArray("Colors")),
                 new IntArrayList(c.getIntArray("FadeColors")), c.getBoolean("Trail"), c.getBoolean("Flicker"));
     }
 

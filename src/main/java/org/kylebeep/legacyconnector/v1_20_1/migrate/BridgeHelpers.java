@@ -380,4 +380,9 @@ public final class BridgeHelpers {
             return null;
         }
     }
+
+    /** A place on a sprite as 1.20.1's {@code getU(x)} and {@code getV(y)} counted it, 0 to 16; 1.21.1's go from 0 to 1. */
+    public static double spriteUnits(float share) {
+        return share * 16.0D;
+    }
 }

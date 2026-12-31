@@ -54,8 +54,26 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
     }
 
     /** Puts a block into the level, without telling anything about it. */
+    /** Where the world spawn was last put; the game's own method also tells the players and moves a chunk ticket. */
+    public BlockPos spawn;
+
+    @Override
+    public void setDefaultSpawnPos(BlockPos pos, float angle) {
+        spawn = pos;
+    }
+
     public void put(BlockPos pos, BlockState state) {
         blocks.put(pos.immutable(), state);
+    }
+
+    private net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> biome;
+
+    /** Its chunks have this biome everywhere, and no light at all. After {@link #withServer}. */
+    public BlocksLevel dark(net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> biome) throws ReflectiveOperationException {
+        this.biome = biome;
+        Allocated.set(this, net.minecraft.world.level.Level.class, "biomeManager", new net.minecraft.world.level.biome.BiomeManager(this, 0L));
+        Allocated.set(chunks, net.minecraft.server.level.ServerChunkCache.class, "lightEngine", Allocated.of(net.minecraft.server.level.ThreadedLevelLightEngine.class));
+        return this;
     }
 
     private boolean writable;
@@ -148,6 +166,12 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
             if (changed != null) changed.add(pos.immutable());
         }
 
+        /** No generator: the land is what the test put there. */
+        @Override
+        public net.minecraft.world.level.chunk.ChunkGenerator getGenerator() {
+            return null;
+        }
+
         @Override
         public net.minecraft.server.level.ChunkHolder getVisibleChunkIfPresent(long pos) {
             return chunk.in.holder;
@@ -189,6 +213,21 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
         @Override
         public net.minecraft.world.level.Level getLevel() {
             return in;
+        }
+
+        /** No height maps are kept: the column is read, as the game does to fill one. */
+        @Override
+        public int getHeight(net.minecraft.world.level.levelgen.Heightmap.Types type, int x, int z) {
+            BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos(x, 0, z);
+            for (int y = in.getMaxBuildHeight() - 1; y >= in.getMinBuildHeight(); y--) {
+                if (type.isOpaque().test(getBlockState(at.setY(y)))) return y;
+            }
+            return in.getMinBuildHeight() - 1;
+        }
+
+        @Override
+        public net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> getNoiseBiome(int x, int y, int z) {
+            return in.biome != null ? in.biome : super.getNoiseBiome(x, y, z);
         }
 
         @Override
@@ -326,6 +365,11 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
     @SuppressWarnings("deprecation")
     public boolean hasChunksAt(int fromX, int fromY, int fromZ, int toX, int toY, int toZ) {
         return true;
+    }
+
+    @Override
+    public Iterable<net.minecraft.world.entity.Entity> getAllEntities() {
+        return entities.stream().filter(e -> !e.isRemoved()).toList();
     }
 
     @Override

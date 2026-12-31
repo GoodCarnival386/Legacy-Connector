@@ -771,14 +771,6 @@ public final class LinkGaps1192 {
         }, dir.toPath(), title);
     }
 
-    /** 1.19.2 {@code PlaceRecipe.placeRecipe(..., recipe, ...)}: 1.21.1 takes the recipe's holder and only reads the recipe from it. */
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    public static void placeRecipe(net.minecraft.recipebook.PlaceRecipe place, int width, int height, int output,
-            net.minecraft.world.item.crafting.Recipe recipe, java.util.Iterator ingredients, int max) {
-        place.placeRecipe(width, height, output, new net.minecraft.world.item.crafting.RecipeHolder<>(
-                ResourceLocation.fromNamespaceAndPath("legacyconnector", "placed_recipe"), recipe), ingredients, max);
-    }
-
     /**
      * 1.19.2 {@code RecipeHolder.awardUsedRecipes(player)} (the interface is RecipeCraftingHolder now): 1.21.1 also passes the items crafted from, for the
      * crafting trigger; a holder that is a container gives its own items.

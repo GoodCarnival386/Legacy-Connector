@@ -145,6 +145,7 @@ public final class ClientEvents1122 {
         bus.addListener(ClientEvents1122::onStreamingSource);
         bus.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Post e) -> tickMusic());
         bus.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Post e) -> postPushOut());
+        bus.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Post e) -> legacyconnector.v1_12_2.net.minecraft.client.renderer.RenderGlobal.mcc$countClouds());
         bus.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Post e) -> ClientGui1122.tickManual());
         bus.addListener((net.neoforged.neoforge.client.event.ScreenEvent.Opening e) -> ClientGui1122.leaveAssigned(e.getNewScreen()));
         bus.addListener((net.neoforged.neoforge.client.event.SelectMusicEvent e) -> {
@@ -564,7 +565,11 @@ public final class ClientEvents1122 {
             // 1.12 cached the view here for the whole frame: a RenderLivingEvent handler on a vanilla entity turns its name tag by it
             LegacyEntityRenderer1122.updateView(legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.RenderManager.mcc$instance(),
                     e.getPartialTick().getGameTimeDeltaPartialTick(false));
-            setOrigin(WorldFrame1122.origin(e.getCamera(), e.getPartialTick().getGameTimeDeltaPartialTick(false)));
+            var origin = WorldFrame1122.origin(e.getCamera(), e.getPartialTick().getGameTimeDeltaPartialTick(false));
+            setOrigin(origin);
+            var view = org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.stagePose(e.getModelViewMatrix());
+            WorldFrame1122.toOrigin(view, origin, e.getCamera().getPosition());
+            legacyconnector.v1_12_2.net.minecraft.client.renderer.ActiveRenderInfo.mcc$matrices(view.last().pose(), e.getProjectionMatrix());
             LegacyDimensionEffects1122.lowerSky(e);
             return;
         }

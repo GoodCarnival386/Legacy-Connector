@@ -222,9 +222,10 @@ public class FMLCommonHandler {
         brandingsNoMC = java.util.List.copyOf(getBrandings(false));
     }
 
-    /** Strips the section-sign colour codes from a string (FML used it for the server's message of the day). */
+    /** A chat or log line for this side: a client drops the formatting codes and the characters its font does not have, a server keeps the text. */
     public String stripSpecialChars(String message) {
-        return message == null ? null : message.replaceAll("\u00a7.", "");
+        IFMLSidedHandler side = getSidedDelegate();
+        return side == null ? message : side.stripSpecialChars(message);
     }
 
     /** The client tick edges FML fired itself: ticks reach mods through the modern tick events. */

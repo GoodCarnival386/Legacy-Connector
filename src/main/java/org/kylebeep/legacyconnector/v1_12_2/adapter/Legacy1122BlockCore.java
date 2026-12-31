@@ -1,6 +1,7 @@
 package org.kylebeep.legacyconnector.v1_12_2.adapter;
 
 import org.kylebeep.legacyconnector.core.degraded.LegacyCall;
+import org.kylebeep.legacyconnector.util.MergedHandlers;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
@@ -509,15 +510,23 @@ public final class Legacy1122BlockCore {
 
     @HostOverride
     public String getDescriptionId() {
-        String key = legacy.getUnlocalizedName() + ".name";
+        String named = legacy.getUnlocalizedName() + ".name", key = named;
+        String readable = legacy.getUnlocalizedName();
+        if (org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyLang.placeholder(named)) {
+            // blocks without a name all have one key: each goes by its id
+            var id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getResourceKey(block).map(k -> k.location()).orElse(null);
+            if (id == null) return named; // not registered yet
+            key = net.minecraft.Util.makeDescriptionId("block", id);
+            readable = id.getPath().replace('/', '_');
+        }
         if (!aliased) {
             aliased = true;
             // 1.12 named a block in the world through its item stack (the item's key: an ItemBlock that adds the mod's namespace); a key no lang
             // file has falls back to that, the way the stack of the block is named
-            org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyLang.alias(key, () -> nameCandidates(key));
+            org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyLang.alias(key, () -> nameCandidates(named));
             // a block nothing names (no lang key, no item: a technical block) shows a readable name, never the raw key
             org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyLang.fallbackText(key,
-                    org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyLang.readable(legacy.getUnlocalizedName()));
+                    org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyLang.readable(readable));
         }
         return key;
     }
@@ -1587,7 +1596,8 @@ public final class Legacy1122BlockCore {
             try {
                 float hardness = legacy.getBlockHardness(state(state), world(level), pos(pos));
                 if (hardness < 0.0F) return 0.0F;
-                boolean harvests = toolAsked ? canHarvestBlock(state, level, pos, player)
+                Boolean hooked = hookedHarvest(state, level, pos, player);
+                boolean harvests = hooked != null ? hooked : toolAsked ? canHarvestBlock(state, level, pos, player)
                         : net.neoforged.neoforge.event.EventHooks.doPlayerHarvestCheck(player, state, level, pos);
                 return player.getDigSpeed(state, pos) / hardness / (harvests ? 30.0F : 100.0F);
             } catch (RuntimeException | LinkageError e) {
@@ -1595,7 +1605,26 @@ public final class Legacy1122BlockCore {
                 failure("getBlockHardness", e);
             }
         }
-        return host.mcc$super$getDestroyProgress(state, player, getter, pos);
+        float progress = host.mcc$super$getDestroyProgress(state, player, getter, pos);
+        // 1.12 chose the speed by ForgeHooks' rule; the game's progress was made with its own answer
+        Boolean hooked = progress > 0.0F ? hookedHarvest(state, getter, pos, player) : null;
+        return hooked == null ? progress : HarvestSpeed.of(progress, hooked, net.neoforged.neoforge.event.EventHooks.doPlayerHarvestCheck(player, state, getter, pos));
+    }
+
+    /**
+     * Forge's {@code ForgeHooks.canHarvestBlock}, asked only when a mod's mixin added a handler to that class (without one it answers what the
+     * game answers); null otherwise, or away from the block's own place in a level.
+     */
+    private Boolean hookedHarvest(BlockState state, net.minecraft.world.level.BlockGetter getter, BlockPos pos, Player player) {
+        if (player == null || !(getter instanceof Level level) || !MergedHandlers.in(legacyconnector.v1_12_2.net.minecraftforge.common.ForgeHooks.class)
+                || level.getBlockState(pos) != state) return null;
+        try {
+            return legacyconnector.v1_12_2.net.minecraftforge.common.ForgeHooks.canHarvestBlock(legacy, player(player), world(level), pos(pos));
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("canHarvestBlock", legacy, e, null);
+            failure("ForgeHooks.canHarvestBlock", e);
+            return null;
+        }
     }
 
     /** Forge's per-block rule of who gets the drops: IC2's cables are metal that any hand harvests. */
@@ -1619,7 +1648,8 @@ public final class Legacy1122BlockCore {
                 failure("getHarvestTool", e);
             }
         }
-        return host.mcc$super$canHarvestBlock(state, getter, pos, player);
+        Boolean hooked = hookedHarvest(state, getter, pos, player);
+        return hooked != null ? hooked : host.mcc$super$canHarvestBlock(state, getter, pos, player);
     }
 
     /** Forge's {@code isFireSource}: fire on top of the block (peat, netherrack-likes) burns on without fuel. */

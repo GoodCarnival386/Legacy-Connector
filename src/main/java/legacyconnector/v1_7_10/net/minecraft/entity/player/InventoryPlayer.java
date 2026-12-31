@@ -11,7 +11,8 @@ import net.minecraft.world.entity.player.Inventory;
  * View over the modern player {@link Inventory}. Slot layout is identical (36 main + 4 armor in 1.7.10; modern
  * adds the offhand as slot 40, which legacy code never addresses). {@code mainInventory}/{@code armorInventory}
  * are snapshot arrays of live stack views: element reads and stack mutations work; an element a mod assigns in the method that read
- * the array reaches the slot too (the loader's SlotArrayWrites, {@link #mcc$storeSlot}).
+ * the array reaches the slot too, as do {@code System.arraycopy} into it and {@code Arrays.fill} (the loader's SlotArrayWrites,
+ * {@link #mcc$storeSlot}, {@link #mcc$arraycopy}, {@link #mcc$fill}).
  */
 public class InventoryPlayer implements IInventory {
     @Deprecated
@@ -62,6 +63,26 @@ public class InventoryPlayer implements IInventory {
             var slots = array.length == 4 ? inv.mcc$inv.armor : inv.mcc$inv.items;
             slots.set(index, ItemStack.mcc$toModern(stack));
         }
+    }
+
+    /** {@code System.arraycopy} into a slot array: the slots copied over take their stacks. */
+    public static void mcc$arraycopy(Object source, int from, Object target, int to, int length) {
+        System.arraycopy(source, from, target, to, length);
+        if (target instanceof ItemStack[] array) mcc$stored(array, to, to + length);
+    }
+
+    public static void mcc$fill(Object[] array, Object stack) {
+        mcc$fill(array, 0, array.length, stack);
+    }
+
+    public static void mcc$fill(Object[] array, int from, int to, Object stack) {
+        java.util.Arrays.fill(array, from, to, stack);
+        if (array instanceof ItemStack[] slots) mcc$stored(slots, from, to);
+    }
+
+    private static void mcc$stored(ItemStack[] array, int from, int to) {
+        if (org.kylebeep.legacyconnector.core.SnapshotArrays.owner(array) == null) return;
+        for (int i = from; i < to; i++) mcc$storeSlot(array, i, array[i]);
     }
 
     public static ItemStack mcc$get$itemStack(InventoryPlayer inv) {

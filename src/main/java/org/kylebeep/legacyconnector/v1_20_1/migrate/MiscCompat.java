@@ -1716,7 +1716,7 @@ public final class MiscCompat {
         if (kept != null) name = kept.toString();
         else try {
             name = String.valueOf(Declared.publicMethod(trigger.getClass(), "getId").invoke(trigger));
-        } catch (ReflectiveOperationException | RuntimeException e) {
+        } catch (ReflectiveOperationException | RuntimeException | NoClassDefFoundError e) {
             name = trigger.getClass().getName().toLowerCase(java.util.Locale.ROOT).replace('.', '_').replace('$', '_');
         }
         net.minecraft.core.Registry registry = BuiltInRegistries.TRIGGER_TYPES;
@@ -2111,13 +2111,13 @@ public final class MiscCompat {
         return names;
     }
 
-    /** 1.20.1's {@code AnimalPanic(float, Predicate)}: the predicate decides when panic starts, where 1.21.1 only takes a damage tag. */
+    /** 1.20.1's {@code AnimalPanic(float, Predicate)}: starts for a hurt mob the predicate names (HURT_BY had to be present), where 1.21.1 only takes a damage tag. */
     public static <E extends net.minecraft.world.entity.PathfinderMob> net.minecraft.world.entity.ai.behavior.AnimalPanic<E> animalPanic(float speed,
             java.util.function.Predicate<E> shouldPanic) {
         return new net.minecraft.world.entity.ai.behavior.AnimalPanic<E>(speed) {
             @Override
             protected boolean checkExtraStartConditions(ServerLevel level, E owner) {
-                return shouldPanic.test(owner) || owner.getBrain().hasMemoryValue(net.minecraft.world.entity.ai.memory.MemoryModuleType.IS_PANICKING);
+                return owner.getBrain().hasMemoryValue(net.minecraft.world.entity.ai.memory.MemoryModuleType.HURT_BY) && shouldPanic.test(owner);
             }
         };
     }

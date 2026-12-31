@@ -1222,7 +1222,10 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             }
             // the other blockstate variants the item registered (ModelBakery.registerItemVariants), which no mesh definition of it names: a mod's
             // baked model asks for them by name
-            for (var registered : legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$itemVariants(item)) {
+            var others = new ArrayList<legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation>(
+                    legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$itemVariants(item));
+            others.addAll(legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$modelsBeside(item));
+            for (var registered : others) {
                 if (registered instanceof legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelResourceLocation variant
                         && variantModel(variant.toString()) == null) registeredVariantModel(variant, out);
             }
@@ -4213,6 +4216,15 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             // a vanilla model of 1.12 that 1.13 renamed (the loader renames the same ones in the mod's own model files)
             modelPath = VANILLA_MODEL_RENAMES.get(modelPath);
             model = "minecraft:" + modelPath;
+        }
+        // a variant with a "type" of the mod's own: its reader of that type could name a model at the root of models/, where the game's own
+        // variants only ever mean block/. Taken only when there is no file under block/ and there is one at the root
+        if (source.has("type") && !modelNs.equals("minecraft") && modelPath.startsWith("block/")) {
+            String bare = modelPath.substring(6);
+            if (!modelExists(modelNs, modelPath) && modelExists(modelNs, bare)) {
+                modelPath = bare;
+                model = modelNs + ":" + bare;
+            }
         }
         if (ObjAssets1122.isObj(model)) {
             // a Forge OBJ model: NeoForge's OBJ loader draws it (with the variant's texture overrides and flip-v)

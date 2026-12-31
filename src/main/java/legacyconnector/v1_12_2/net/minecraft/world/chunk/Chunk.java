@@ -498,6 +498,9 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
             var be = access.getBlockEntity(p);
             if (be instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockEntity l && l.legacy() != null) {
                 out.put(BlockPos.mcc$of(p), l.legacy());
+            } else if (be != null) { // the game's own: a chest, a furnace
+                var view = org.kylebeep.legacyconnector.v1_12_2.bridge.TileViews1122.view(getWorld(), be);
+                if (view != null) out.put(BlockPos.mcc$of(p), view);
             }
         }
         return out;

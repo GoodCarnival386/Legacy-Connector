@@ -11,7 +11,7 @@ import org.kylebeep.legacyconnector.v1_7_10.client.ScreenGuard;
 /** Hosts a 1.12.2 {@link GuiScreen} that has no container (config screens, manuals, client-only GUIs). */
 public class LegacyScreen1122 extends Screen implements ScreenGuard.Host {
     private final GuiScreen legacy;
-    private final KeyRouter1122 keys = new KeyRouter1122();
+    private final KeyRouter1122 keys = new KeyRouter1122(true);
     private boolean failed;
 
     public LegacyScreen1122(GuiScreen legacy) {

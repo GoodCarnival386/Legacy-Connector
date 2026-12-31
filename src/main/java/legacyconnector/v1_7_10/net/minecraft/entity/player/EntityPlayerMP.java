@@ -56,6 +56,10 @@ public class EntityPlayerMP extends EntityPlayer implements legacyconnector.v1_7
     public EntityPlayerMP(MinecraftServer server, WorldServer world, com.mojang.authlib.GameProfile profile,
             legacyconnector.v1_7_10.net.minecraft.server.management.ItemInWorldManager manager) {
         this(mcc$boundOrFake(world, profile));
+        if (manager != null) {
+            mcc$manager = manager;
+            legacyconnector.v1_7_10.net.minecraft.server.management.ItemInWorldManager.mcc$set$thisPlayerMP(manager, this);
+        }
         mcc$madeByMod();
     }
 

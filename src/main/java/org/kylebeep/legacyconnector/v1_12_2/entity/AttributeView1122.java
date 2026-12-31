@@ -102,12 +102,54 @@ public final class AttributeView1122 extends legacyconnector.v1_12_2.net.minecra
         modern.setBaseValue(value);
     }
 
+    /** A live set, as 1.12's stored one: clearing it takes those modifiers off (mods set a base value that way). */
     @Override
     public Collection<AttributeModifier> getModifiersByOperation(int operation) {
+        if (operation < 0 || operation > 2) return null;
         var op = net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.values()[operation];
-        Collection<AttributeModifier> out = new java.util.LinkedHashSet<>(); // a set as in 1.12.2: mods cast it
-        for (var m : modern.getModifiers()) if (m.operation() == op) out.add(legacy(m));
-        return out;
+        return new java.util.AbstractSet<>() {
+            private java.util.List<net.minecraft.world.entity.ai.attributes.AttributeModifier> now() {
+                return modern.getModifiers().stream().filter(m -> m.operation() == op).toList();
+            }
+
+            @Override
+            public java.util.Iterator<AttributeModifier> iterator() {
+                var walk = now().iterator();
+                return new java.util.Iterator<>() {
+                    private net.minecraft.world.entity.ai.attributes.AttributeModifier last;
+
+                    @Override
+                    public boolean hasNext() {
+                        return walk.hasNext();
+                    }
+
+                    @Override
+                    public AttributeModifier next() {
+                        last = walk.next();
+                        return legacy(last);
+                    }
+
+                    @Override
+                    public void remove() {
+                        if (last == null) throw new IllegalStateException();
+                        take(uuidOf(last.id()), last);
+                        last = null;
+                    }
+                };
+            }
+
+            @Override
+            public int size() {
+                return now().size();
+            }
+
+            @Override
+            public boolean add(AttributeModifier modifier) {
+                if (modifier == null || modifier.getOperation() != operation || hasModifier(modifier)) return false;
+                applyModifier(modifier);
+                return true;
+            }
+        };
     }
 
     @Override
@@ -151,7 +193,10 @@ public final class AttributeView1122 extends legacyconnector.v1_12_2.net.minecra
     @Override
     public void removeModifier(UUID id) {
         var m = find(id);
-        if (m == null) return;
+        if (m != null) take(id, m);
+    }
+
+    private void take(UUID id, net.minecraft.world.entity.ai.attributes.AttributeModifier m) {
         modern.removeModifier(m.id());
         if (!m.id().getNamespace().equals("legacyconnector") && !m.id().getPath().startsWith("modifier/")) {
             synchronized (TAKEN) {

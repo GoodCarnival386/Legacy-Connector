@@ -324,11 +324,11 @@ public class EntityPlayerSP extends AbstractClientPlayer {
     /** The player's operator level (what commands the client may suggest). */
     /** The level the client shows commands for; the server keeps its own. */
     public void setPermissionLevel(int level) {
-        mcc$local().setPermissionLevel(level);
+        mcc$set$permissionLevel(this, level);
     }
 
     public int getPermissionLevel() {
-        return mcc$local().getPermissionLevel();
+        return mcc$get$permissionLevel(this);
     }
 
     /** What the server told this client the player may use. */

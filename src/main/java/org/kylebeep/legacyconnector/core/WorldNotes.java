@@ -222,6 +222,11 @@ public final class WorldNotes {
 
     // ------------------------------------------------------------------ dimension data
 
+    /** A copy of every dimension's tag, under its id. */
+    public static synchronized CompoundTag dimensions() {
+        return notes.getCompound(DIMENSIONS).copy();
+    }
+
     /** The live tag of a dimension, or null. */
     public static synchronized CompoundTag dimension(int id) {
         CompoundTag all = notes.getCompound(DIMENSIONS);

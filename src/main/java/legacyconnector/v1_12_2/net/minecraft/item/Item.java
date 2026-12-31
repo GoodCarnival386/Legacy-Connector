@@ -774,7 +774,7 @@ public class Item extends IForgeRegistryEntry.Impl<Item> {
     }
 
     public boolean canContinueUsing(ItemStack oldStack, ItemStack newStack) {
-        return ItemStack.areItemsEqualIgnoreDurability(oldStack, newStack);
+        return oldStack.equals(newStack); // the same stack object: a view stays the same for one stack of the game
     }
 
     public String getCreatorModId(ItemStack stack) {

@@ -267,7 +267,7 @@ public final class CommandBridge1122 {
     }
 
     /** 1.12's CommandHandler.getUsernameIndex: the first argument the command takes a name at that holds a selector for several entities, or -1. */
-    static int usernameIndex(ICommand command, String[] args) {
+    public static int usernameIndex(ICommand command, String[] args) {
         for (int i = 0; i < args.length; i++) {
             boolean name;
             try {

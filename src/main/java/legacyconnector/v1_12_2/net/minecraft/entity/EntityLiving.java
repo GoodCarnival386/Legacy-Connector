@@ -632,19 +632,46 @@ public abstract class EntityLiving extends EntityLivingBase {
 
     /**
      * A picked-up item lying on the ground replaces the held or worn item when it is better (1.12 protected hook of the pick-up loop):
-     * the modern mob decides which slot and whether the item is an upgrade, the replaced item is dropped, the pick-up is animated.
+     * by 1.12.2's rules a sword beats anything else in the hand and a weaker sword, a named or enchanted bow a plain one, armor weaker armor; no other
+     * item takes the place of a held one. The replaced item drops by its chance, the new one always does, and the mob stays in the world.
      */
     protected void updateEquipmentIfNeeded(legacyconnector.v1_12_2.net.minecraft.entity.item.EntityItem itemEntity) {
         Mob m = mcc$mob();
         if (m == null || itemEntity == null || !(itemEntity.mcc$entity instanceof net.minecraft.world.entity.item.ItemEntity ie)) return;
         var stack = ie.getItem();
         if (stack.isEmpty() || !canEquipItem(org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.view(stack))) return;
-        var equipped = m.equipItemIfPossible(stack.copy());
-        if (equipped.isEmpty()) return;
+        ItemStack found = itemEntity.getItem();
+        EntityEquipmentSlot slot = getSlotForItemStack(found);
+        ItemStack worn = getItemStackFromSlot(slot);
+        if (!worn.isEmpty() && !mcc$beats(slot, found, worn)) return;
+        boolean hand = slot.getSlotType() == EntityEquipmentSlot.Type.HAND;
+        boolean own = m instanceof org.kylebeep.legacyconnector.v1_12_2.entity.LivingHost1122 h && h.mcc$legacy() == this;
+        float[] chances = hand ? own ? inventoryHandsDropChances : m.handDropChances : own ? inventoryArmorDropChances : m.armorDropChances;
+        if (!worn.isEmpty() && rand.nextFloat() - 0.1F < chances[slot.getIndex()]) entityDropItem(worn, 0.0F);
+        int count = found.getCount();
+        setItemStackToSlot(slot, found.copy());
+        chances[slot.getIndex()] = 2.0F;
+        if (!org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodSitesMore1122.pickupKeepsDespawn(stack)) mcc$set$persistenceRequired(this, true);
         m.onItemPickup(ie);
-        m.take(ie, equipped.getCount());
-        stack.shrink(equipped.getCount());
-        if (stack.isEmpty()) ie.discard();
+        onItemPickup(itemEntity, count);
+        itemEntity.mcc$taken();
+    }
+
+    /** Whether the item on the ground takes the place of the one in the slot. */
+    private static boolean mcc$beats(EntityEquipmentSlot slot, ItemStack found, ItemStack worn) {
+        boolean newer = found.getMetadata() > worn.getMetadata() || found.hasTagCompound() && !worn.hasTagCompound();
+        if (slot.getSlotType() == EntityEquipmentSlot.Type.HAND) {
+            if (found.getItem() instanceof legacyconnector.v1_12_2.net.minecraft.item.ItemSword a) {
+                if (!(worn.getItem() instanceof legacyconnector.v1_12_2.net.minecraft.item.ItemSword b)) return true;
+                return a.getAttackDamage() == b.getAttackDamage() ? newer : a.getAttackDamage() > b.getAttackDamage();
+            }
+            return found.getItem() instanceof legacyconnector.v1_12_2.net.minecraft.item.ItemBow && worn.getItem() instanceof legacyconnector.v1_12_2.net.minecraft.item.ItemBow
+                    && found.hasTagCompound() && !worn.hasTagCompound();
+        }
+        if (!(found.getItem() instanceof legacyconnector.v1_12_2.net.minecraft.item.ItemArmor a)) return false;
+        if (!(worn.getItem() instanceof legacyconnector.v1_12_2.net.minecraft.item.ItemArmor b)) return true;
+        if (legacyconnector.v1_12_2.net.minecraft.enchantment.EnchantmentHelper.hasBindingCurse(worn)) return false;
+        return a.damageReduceAmount == b.damageReduceAmount ? newer : a.damageReduceAmount > b.damageReduceAmount;
     }
 
     /** Right-clicking the mob (after the leash and name tag handling); true when it used the click. */
@@ -684,6 +711,7 @@ public abstract class EntityLiving extends EntityLivingBase {
 
     /** The host's call of the protected {@link #updateEquipmentIfNeeded}. */
     public void mcc$pickUp(legacyconnector.v1_12_2.net.minecraft.entity.item.EntityItem item) {
+        if (Entity.mcc$get$isDead(item)) return; // onLivingUpdate passed over dead items; a mod's own one is still in the world until the tick ends
         updateEquipmentIfNeeded(item);
     }
 

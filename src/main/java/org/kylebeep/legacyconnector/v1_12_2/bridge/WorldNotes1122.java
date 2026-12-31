@@ -59,7 +59,7 @@ public final class WorldNotes1122 implements WorldNotes.Lane {
     public void read(CompoundTag file, Path world) {
         java.io.File folder = world.toFile();
         SaveHandler handler = new SaveHandler(folder.getAbsoluteFile().getParentFile(), folder.getName(), false, null);
-        WorldInfo info = new WorldInfo(new NBTTagCompound(file.getCompound("Data")));
+        WorldInfo info = WorldInfo.mcc$ofHostSave(new NBTTagCompound(file.getCompound("Data")));
         Map<String, NBTBase> properties = new HashMap<>();
         info.setAdditionalProperties(properties);
         WorldInfo.mcc$properties = properties;
@@ -100,5 +100,16 @@ public final class WorldNotes1122 implements WorldNotes.Lane {
     public void clear() {
         last.clear();
         WorldInfo.mcc$properties = null;
+    }
+
+    /** {@code handleWorldDataSave}: what the coremods write into the level data of a world a mod saves itself. */
+    public static void save(SaveHandler handler, WorldInfo info, NBTTagCompound tag) {
+        save(legacyconnector.v1_12_2.net.minecraftforge.fml.common.Loader.mcc$coreContainers(), handler, info, tag);
+    }
+
+    static void save(List<ModContainer> containers, SaveHandler handler, WorldInfo info, NBTTagCompound tag) {
+        for (ModContainer mod : containers) {
+            if (mod instanceof WorldAccessContainer access) tag.setTag(mod.getModId(), access.getDataForWriting(handler, info));
+        }
     }
 }

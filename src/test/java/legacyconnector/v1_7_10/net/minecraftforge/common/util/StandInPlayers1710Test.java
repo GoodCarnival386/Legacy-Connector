@@ -37,12 +37,13 @@ class StandInPlayers1710Test {
     private final Listener listener = new Listener();
     private final GameProfile profile = new GameProfile(new UUID(7, 7), "Digger");
     private BlocksLevel level;
+    private net.neoforged.neoforge.common.util.FakePlayer modern;
 
     @BeforeEach
     void levelWithItsStandIn() throws Exception {
         GameForTests.boot();
         level = BlocksLevel.of(Map.of()).withWorldData().withServer();
-        var modern = Allocated.of(net.neoforged.neoforge.common.util.FakePlayer.class);
+        modern = Allocated.of(net.neoforged.neoforge.common.util.FakePlayer.class);
         Allocated.set(modern, net.minecraft.world.entity.Entity.class, "level", level);
         Allocated.set(modern, net.minecraft.world.entity.player.Player.class, "inventory", new net.minecraft.world.entity.player.Inventory(modern));
         Allocated.set(modern, net.minecraft.world.entity.player.Player.class, "foodData", new net.minecraft.world.food.FoodData());
@@ -102,5 +103,37 @@ class StandInPlayers1710Test {
         public legacyconnector.v1_7_10.net.minecraft.util.ChunkCoordinates getPlayerCoordinates() {
             return null;
         }
+    }
+
+    /** Notes what the player breaks. */
+    private static final class Digging extends net.minecraft.server.level.ServerPlayerGameMode {
+        List<net.minecraft.core.BlockPos> broken;
+
+        private Digging() {
+            super(null);
+        }
+
+        @Override
+        public boolean destroyBlock(net.minecraft.core.BlockPos pos) {
+            broken.add(pos);
+            return true;
+        }
+    }
+
+    /** {@code new EntityPlayerMP(server, world, profile, new ItemInWorldManager(world))}: the constructor makes the player the manager's own. */
+    @Test
+    void theManagerAModHandsInWorksForThePlayer() throws Exception {
+        var digging = Allocated.of(Digging.class);
+        digging.broken = new ArrayList<>();
+        Allocated.set(digging, net.minecraft.server.level.ServerPlayerGameMode.class, "gameModeForPlayer", net.minecraft.world.level.GameType.ADVENTURE);
+        Allocated.set(modern, net.minecraft.server.level.ServerPlayer.class, "gameMode", digging);
+        var world = (WorldServer) legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(level);
+        var manager = new legacyconnector.v1_7_10.net.minecraft.server.management.ItemInWorldManager(world);
+        assertEquals(false, manager.tryHarvestBlock(1, 64, 3), "nobody's yet");
+        var made = new EntityPlayerMP(null, world, profile, manager);
+        assertSame(manager, EntityPlayerMP.mcc$get$theItemInWorldManager(made));
+        assertEquals(true, manager.tryHarvestBlock(1, 64, 3));
+        assertEquals(List.of(new net.minecraft.core.BlockPos(1, 64, 3)), digging.broken);
+        assertEquals(2, manager.getGameType().getID());
     }
 }

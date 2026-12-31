@@ -123,7 +123,7 @@ public final class FluidBridge1122 {
     public static synchronized void register() {
         int flowing = 0, buckets = 0, holders = 0;
         java.util.List<legacyconnector.v1_12_2.net.minecraft.block.Block> blocks = null;
-        for (var e : FluidRegistry.getRegisteredFluids().entrySet()) {
+        for (var e : new java.util.ArrayList<>(FluidRegistry.getRegisteredFluids().entrySet())) {
             String name = e.getKey();
             if (MODERN.containsKey(name)) continue;
             var legacy = e.getValue();
