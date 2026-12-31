@@ -55,9 +55,44 @@ class ThrownMobs1122Test {
         return built;
     }
 
+    /** Built as mods build them: by the constructor, with a host the layer makes for them. */
+    @SuppressWarnings("unchecked")
+    private static List<WeakReference<Entity>> buildAsAMod(int count) throws ReflectiveOperationException {
+        var f = Hosts1122.class.getDeclaredField("FALLBACK");
+        f.setAccessible(true);
+        var types = (Map<Hosts1122.Kind, net.minecraft.world.entity.EntityType<?>>) f.get(null);
+        var kind = Hosts1122.kindOf(Plain.class);
+        var level = BlocksLevel.of(Map.of()).withWorldData();
+        World world = Entity.mcc$get$world(HostedMob1122.in(Plain.class, level)); // also sizes the type
+        level.entities.clear();
+        var before = types.put(kind, net.minecraft.world.entity.EntityType.ZOMBIE);
+        try {
+            var built = new ArrayList<WeakReference<Entity>>();
+            for (int i = 0; i < count; i++) {
+                var mob = new Plain(world);
+                assertTrue(mob.mcc$hosted());
+                assertSame(mob, EntityBridge1122.wrap(mob.mcc$entity));
+                assertFalse(record().containsKey(mob.mcc$entity));
+                built.add(new WeakReference<>(mob));
+            }
+            return built;
+        } finally {
+            if (before == null) types.remove(kind);
+            else types.put(kind, before);
+        }
+    }
+
     @Test
     void thrownAwayMobsAreFreedWithoutASweep() throws Exception {
-        var built = build(50);
+        areFreed(build(50));
+    }
+
+    @Test
+    void mobsAModBuiltItselfAreFreedToo() throws Exception {
+        areFreed(buildAsAMod(50));
+    }
+
+    private static void areFreed(List<WeakReference<Entity>> built) throws InterruptedException {
         long end = System.nanoTime() + 10_000_000_000L;
         while (built.stream().anyMatch(b -> b.get() != null) && System.nanoTime() < end) {
             System.gc();
