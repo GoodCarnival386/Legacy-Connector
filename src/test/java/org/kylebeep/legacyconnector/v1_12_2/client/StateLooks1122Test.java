@@ -183,6 +183,13 @@ class StateLooks1122Test {
             return block;
         }
 
+        /** The default state with these off, as a wall's own constructor set it. */
+        void off(PropertyBool... sides) {
+            IBlockState state = getDefaultState();
+            for (PropertyBool side : sides) state = state.withProperty(side, false);
+            setDefaultState(state);
+        }
+
         @Override
         public BlockStateContainer createBlockState() {
             return new BlockStateContainer(this, making);
@@ -664,7 +671,8 @@ class StateLooks1122Test {
     /** A wall whose post and arms are submodels, and no model of its own: the bare state of the metadata is drawn as one that shows something. */
     @Test
     void aBareStateOfSubmodelsIsNoCube() throws Exception {
-        Fixture.of("wall", PropertyBool.create("up"), PropertyBool.create("north"));
+        PropertyBool up = PropertyBool.create("up"), north = PropertyBool.create("north");
+        Fixture.of("wall", up, north).off(up, north);
         file("blockstates/wall", "{'forge_marker':1,'defaults':{'textures':{'side':'@blocks/arm'}},'variants':{'kind':{'0':{},'1':{},'2':{}},"
                 + "'up':{'true':{'submodel':{'post':{'model':'@core'}}},'false':{}},'north':{'true':{'submodel':{'north':{'model':'@arm','uvlock':true}}},'false':{}}}}");
         // nothing in this one is a model: the cube says that something is missing
