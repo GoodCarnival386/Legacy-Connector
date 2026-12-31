@@ -153,8 +153,9 @@ public final class ClientEvents1122 {
         bus.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Post e) -> ClientGui1122.tickManual());
         bus.addListener((net.neoforged.neoforge.client.event.ScreenEvent.Opening e) -> ClientGui1122.leaveAssigned(e.getNewScreen()));
         bus.addListener((net.neoforged.neoforge.client.event.SelectMusicEvent e) -> {
-            if (replacedMusic() != null) {
-                e.setMusic(null);
+            var ticker = replacedMusic();
+            if (ticker != null) {
+                if (!ticker.mcc$leavesToGame() || !Minecraft1122.inGamesDimension()) e.setMusic(null);
                 return;
             }
             try {
@@ -1201,8 +1202,9 @@ public final class ClientEvents1122 {
         var mc = net.minecraft.client.Minecraft.getInstance();
         if (!Client1122.present() || mc.level == null || mc.isPaused() || mc.getCameraEntity() == null) return;
         var eyes = net.minecraft.core.BlockPos.containing(mc.getCameraEntity().getEyePosition());
-        legacyconnector.v1_12_2.net.minecraft.client.renderer.EntityRenderer.mcc$instance()
-                .mcc$tick(mc.level.getLightLevelDependentMagicValue(eyes), mc.options.renderDistance().get(), mc.gameRenderer);
+        var renderer = legacyconnector.v1_12_2.net.minecraft.client.renderer.EntityRenderer.mcc$instance();
+        renderer.mcc$tick(mc.level.getLightLevelDependentMagicValue(eyes), mc.options.renderDistance().get(), mc.gameRenderer);
+        renderer.mcc$smooth(mc.options.smoothCamera, mc.options.sensitivity().get().floatValue());
     }
 
     private static void onCamera(net.neoforged.neoforge.client.event.ViewportEvent.ComputeCameraAngles e) {
@@ -1323,9 +1325,25 @@ public final class ClientEvents1122 {
     }
 
     private static void onInput(net.neoforged.neoforge.client.event.MovementInputUpdateEvent e) {
-        if (!wants(InputUpdateEvent.class)) return;
         if (!(EntityBridge1122.wrap(e.getEntity()) instanceof legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player)) return;
-        post(new InputUpdateEvent(player, legacyconnector.v1_12_2.net.minecraft.util.MovementInput.mcc$of(e.getInput())), "input update");
+        var own = player instanceof legacyconnector.v1_12_2.net.minecraft.client.entity.EntityPlayerSP self ? self.mcc$steered() : null;
+        if (own != null) {
+            try {
+                own.updatePlayerMoveState();
+            } catch (RuntimeException | LinkageError ex) {
+                RenderErrors1122.report("a legacy movement input", ex);
+                own = null;
+            }
+        }
+        if (wants(InputUpdateEvent.class)) {
+            var games = player instanceof legacyconnector.v1_12_2.net.minecraft.client.entity.EntityPlayerSP self ? self.mcc$gamesInput(e.getInput())
+                    : legacyconnector.v1_12_2.net.minecraft.util.MovementInput.mcc$of(e.getInput());
+            post(new InputUpdateEvent(player, own != null ? own : games), "input update");
+        }
+        if (own != null) {
+            boolean slow = e.getEntity() instanceof net.minecraft.client.player.LocalPlayer local && local.isMovingSlowly();
+            own.mcc$steer(e.getInput(), slow, (float) e.getEntity().getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.SNEAKING_SPEED));
+        }
     }
 
     private static void onScreenshot(net.neoforged.neoforge.client.event.ScreenshotEvent e) {

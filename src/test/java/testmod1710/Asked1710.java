@@ -144,6 +144,13 @@ public final class Asked1710 {
         }
     }
 
+    /** A block of nothing but its material. */
+    public static class Of extends legacyconnector.v1_7_10.net.minecraft.block.Block {
+        public Of(legacyconnector.v1_7_10.net.minecraft.block.material.Material material) {
+            super(material);
+        }
+    }
+
     public static class Forgets extends Idle {
         public int calls;
         public boolean fails;

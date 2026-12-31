@@ -444,7 +444,7 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
     public void displayGUIWorkbench(int x, int y, int z) {
         if (!(mcc$player() instanceof net.minecraft.server.level.ServerPlayer sp)) return;
         net.minecraft.core.BlockPos pos = new net.minecraft.core.BlockPos(x, y, z);
-        sp.openMenu(new net.minecraft.world.SimpleMenuProvider((id, inventory, p) -> new net.minecraft.world.inventory.CraftingMenu(id, inventory,
+        org.kylebeep.legacyconnector.core.PlayerCalls.Asked.open(sp, new net.minecraft.world.SimpleMenuProvider((id, inventory, p) -> new net.minecraft.world.inventory.CraftingMenu(id, inventory,
                 net.minecraft.world.inventory.ContainerLevelAccess.create(sp.level(), pos)), net.minecraft.network.chat.Component.translatable("container.crafting")));
     }
 
@@ -452,7 +452,7 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
     public void displayGUIAnvil(int x, int y, int z) {
         if (!(mcc$player() instanceof net.minecraft.server.level.ServerPlayer sp)) return;
         net.minecraft.core.BlockPos pos = new net.minecraft.core.BlockPos(x, y, z);
-        sp.openMenu(new net.minecraft.world.SimpleMenuProvider((id, inventory, p) -> new net.minecraft.world.inventory.AnvilMenu(id, inventory,
+        org.kylebeep.legacyconnector.core.PlayerCalls.Asked.open(sp, new net.minecraft.world.SimpleMenuProvider((id, inventory, p) -> new net.minecraft.world.inventory.AnvilMenu(id, inventory,
                 net.minecraft.world.inventory.ContainerLevelAccess.create(sp.level(), pos)) {
             @Override
             public boolean stillValid(net.minecraft.world.entity.player.Player player) {
@@ -519,7 +519,7 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
     }
 
     public ItemStack getItemInUse() {
-        return mcc$player().isUsingItem() ? ItemStack.mcc$wrap(mcc$player().getUseItem()) : null;
+        return org.kylebeep.legacyconnector.client.ItemUseFrame.using(mcc$player()) ? ItemStack.mcc$wrap(mcc$player().getUseItem()) : null;
     }
 
     /** Phantom: the ticks left of the item use. */
@@ -554,7 +554,7 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
     }
 
     public boolean isUsingItem() {
-        return mcc$player().isUsingItem();
+        return org.kylebeep.legacyconnector.client.ItemUseFrame.using(mcc$player());
     }
 
     public int getItemInUseDuration() {
@@ -625,6 +625,7 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
 
     /** Throws one item of the held stack, or all of it, and returns the item entity (null with an empty hand, when the item refuses or when a mod cancels it). */
     public EntityItem dropOneItem(boolean wholeStack) {
+        if (org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesWorld.dropRefused(this, wholeStack)) return null;
         var inventory = mcc$player().getInventory();
         var held = inventory.getSelected();
         if (held.isEmpty() || !held.onDroppedByPlayer(mcc$player())) return null;
@@ -659,7 +660,7 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
         String name = inventory.getInventoryName();
         net.minecraft.network.chat.Component title = name == null ? net.minecraft.network.chat.Component.empty()
                 : net.minecraft.network.chat.Component.translatableWithFallback(name, name);
-        sp.openMenu(new net.minecraft.world.SimpleMenuProvider(
+        org.kylebeep.legacyconnector.core.PlayerCalls.Asked.open(sp, new net.minecraft.world.SimpleMenuProvider(
                 (windowId, inv, p) -> new net.minecraft.world.inventory.ChestMenu(type, windowId, inv, view, rows), title));
     }
 
@@ -677,7 +678,7 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
         String name = tile.getInventoryName();
         net.minecraft.network.chat.Component title = name == null ? net.minecraft.network.chat.Component.empty()
                 : net.minecraft.network.chat.Component.translatableWithFallback(name, name);
-        sp.openMenu(new net.minecraft.world.SimpleMenuProvider(
+        org.kylebeep.legacyconnector.core.PlayerCalls.Asked.open(sp, new net.minecraft.world.SimpleMenuProvider(
                 (windowId, inv, p) -> new net.minecraft.world.inventory.DispenserMenu(windowId, inv, view), title));
     }
 
@@ -726,27 +727,27 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
     public void displayGUIHopperMinecart(legacyconnector.v1_7_10.net.minecraft.entity.item.EntityMinecartHopper cart) {
         if (!(mcc$player() instanceof net.minecraft.server.level.ServerPlayer sp) || cart == null) return;
         if (cart.mcc$entity instanceof net.minecraft.world.entity.vehicle.MinecartHopper modern) {
-            sp.openMenu(modern);
+            org.kylebeep.legacyconnector.core.PlayerCalls.Asked.open(sp, modern);
             return;
         }
         var view = org.kylebeep.legacyconnector.v1_7_10.gui.LegacyInventoryContainer.of(cart);
         String name = cart.getInventoryName();
         net.minecraft.network.chat.Component title = net.minecraft.network.chat.Component.translatableWithFallback(name, name);
-        sp.openMenu(new net.minecraft.world.SimpleMenuProvider((windowId, inv, p) -> new net.minecraft.world.inventory.HopperMenu(windowId, inv, view), title));
+        org.kylebeep.legacyconnector.core.PlayerCalls.Asked.open(sp, new net.minecraft.world.SimpleMenuProvider((windowId, inv, p) -> new net.minecraft.world.inventory.HopperMenu(windowId, inv, view), title));
     }
 
     /** {@code func_146093_a}: shows a hopper's window (a vanilla one opens its own menu). */
     public void func_146093_a(legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityHopper hopper) {
         if (!(mcc$player() instanceof net.minecraft.server.level.ServerPlayer sp) || hopper == null) return;
         if (hopper.mcc$modernHopper() != null) {
-            sp.openMenu(hopper.mcc$modernHopper());
+            org.kylebeep.legacyconnector.core.PlayerCalls.Asked.open(sp, hopper.mcc$modernHopper());
             return;
         }
         var view = org.kylebeep.legacyconnector.v1_7_10.gui.LegacyInventoryContainer.of(hopper);
         String name = hopper.getInventoryName();
         net.minecraft.network.chat.Component title = hopper.hasCustomInventoryName() ? net.minecraft.network.chat.Component.literal(name)
                 : net.minecraft.network.chat.Component.translatable(name);
-        sp.openMenu(new net.minecraft.world.SimpleMenuProvider((windowId, inv, p) -> new net.minecraft.world.inventory.HopperMenu(windowId, inv, view), title));
+        org.kylebeep.legacyconnector.core.PlayerCalls.Asked.open(sp, new net.minecraft.world.SimpleMenuProvider((windowId, inv, p) -> new net.minecraft.world.inventory.HopperMenu(windowId, inv, view), title));
     }
 
     /** Spawns an item entity in this player's world (Forge: captured drops are joined to the world, as plain spawns). */
@@ -766,7 +767,10 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
         var level = sign.worldObj.mcc$liveLevel();
         if (level == null) return;
         if (level.getBlockEntity(new net.minecraft.core.BlockPos(sign.xCoord, sign.yCoord, sign.zCoord)) instanceof net.minecraft.world.level.block.entity.SignBlockEntity modern) {
-            sp.openTextEdit(modern, true);
+            org.kylebeep.legacyconnector.core.PlayerCalls.Asked.own(sp, org.kylebeep.legacyconnector.core.PlayerCalls.Asked.SIGN, () -> {
+                sp.openTextEdit(modern, true);
+                return null;
+            });
         }
     }
 
@@ -1048,7 +1052,8 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
     /** Right-clicks an entity with the held item (the entity's own interaction first, then the item's). */
     public boolean interactWith(legacyconnector.v1_7_10.net.minecraft.entity.Entity entity) {
         if (entity == null || entity.mcc$target() == null) return false;
-        return mcc$player().interactOn(entity.mcc$target(), net.minecraft.world.InteractionHand.MAIN_HAND).consumesAction();
+        return org.kylebeep.legacyconnector.core.PlayerCalls.Asked.clicking(entity.mcc$target(),
+                () -> mcc$player().interactOn(entity.mcc$target(), net.minecraft.world.InteractionHand.MAIN_HAND).consumesAction());
     }
 
     /** Attacks an entity with the held item (criticals, sweeping, knockback and enchantments included); a fake player's hit always has its full strength. */
@@ -1058,7 +1063,10 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
 
     /** Opens the trading screen of a merchant (a villager or a mod's trader). */
     public void displayGUIMerchant(legacyconnector.v1_7_10.net.minecraft.entity.IMerchant merchant, String name) {
-        org.kylebeep.legacyconnector.v1_7_10.bridge.MerchantBridge.open(this, merchant, name);
+        org.kylebeep.legacyconnector.core.PlayerCalls.Asked.own(mcc$player(), org.kylebeep.legacyconnector.core.PlayerCalls.Asked.WINDOW, () -> {
+            org.kylebeep.legacyconnector.v1_7_10.bridge.MerchantBridge.open(this, merchant, name);
+            return null;
+        });
     }
 
     /** Client: the command block editor; the base player has no screen to show (the client player's own class opens it). */
@@ -1519,6 +1527,6 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
 
     public static ItemStack mcc$get$itemInUse(EntityPlayer e) {
         var m = e.mcc$player();
-        return m != null && m.isUsingItem() ? ItemStack.mcc$wrap(m.getUseItem()) : null;
+        return m != null && org.kylebeep.legacyconnector.client.ItemUseFrame.using(m) ? ItemStack.mcc$wrap(m.getUseItem()) : null;
     }
 }

@@ -190,6 +190,8 @@
     "ItemEntityHook1122r8CMixin",
     "BoatHookModern1122bMixin",
     "HopperBlockEntityInventoryToo1122Mixin",
+    "MenuClickCoremodHookMixin",
+    "DropHeldCoremodHookMixin",
     "BoatLegacyWater1710Mixin",
     "BrewingFuelSlotHookModern1122bMixin",
     "BrewingIngredientsSlotHookModern1122bMixin",
