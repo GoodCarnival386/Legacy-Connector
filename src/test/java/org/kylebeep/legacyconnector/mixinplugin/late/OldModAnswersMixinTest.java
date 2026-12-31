@@ -18,6 +18,11 @@ class OldModAnswersMixinTest {
     @TempDir
     Path dir;
 
+    /** The name the mixin's handler has in the class. */
+    private static String handler(ClassNode node, String name) {
+        return node.methods.stream().map(m -> m.name).filter(n -> n.contains(name)).findFirst().orElseThrow();
+    }
+
     private static List<String> calls(ClassNode node, String name, String start) {
         MethodNode m = node.methods.stream().filter(x -> x.name.equals(name) && x.desc.startsWith(start)).findFirst().orElseThrow();
         List<String> out = new ArrayList<>();
@@ -75,5 +80,34 @@ class OldModAnswersMixinTest {
     void aButtonsPicture() throws Exception {
         ClassNode node = PutBackHooks1165MixinTest.applied(dir, "ButtonRenderBg1165Mixin", "net.minecraft.client.gui.components.AbstractButton");
         inOrder(calls(node, "renderWidget", "("), "ownRow", "blitSprite", "renderBg", "renderString");
+    }
+
+    @Test
+    void theLevelIsACapabilityProvider() throws Exception {
+        ClassNode node = PutBackHooks1165MixinTest.applied(dir, "LevelForgeCapsMixin", "net.minecraft.world.level.Level");
+        assertTrue(node.interfaces.contains("legacyconnector/v1_20_1/net/minecraftforge/common/capabilities/ICapabilityProvider"));
+        inOrder(calls(node, "getCapability", "(Llegacyconnector/"), "objectGetCapability");
+    }
+
+    /** The question is asked before 1.21.1 answers, for a block that inherits the answer and for a super call alike. */
+    @Test
+    void aWetBlockIsAsked() throws Exception {
+        ClassNode node = PutBackHooks1165MixinTest.applied(dir, "SimpleWaterloggedBlockMixin", "net.minecraft.world.level.block.SimpleWaterloggedBlock");
+        inOrder(calls(node, "canPlaceLiquid", "("), "oldWetBlock");
+        inOrder(calls(node, handler(node, "oldWetBlock"), "("), "oldWetBlock", "setReturnValue");
+    }
+
+    @Test
+    void aSignIsOpened() throws Exception {
+        ClassNode node = PutBackHooks1165MixinTest.applied(dir, "SignBlockEditorMixin", "net.minecraft.world.level.block.SignBlock");
+        inOrder(calls(node, "openTextEdit", "("), "rememberEditor", "setAllowedPlayerEditor");
+        inOrder(calls(node, handler(node, "rememberEditor"), "("), "rememberEditor");
+    }
+
+    @Test
+    void theWorldsServerConfigs() throws Exception {
+        ClassNode node = PutBackHooks1165MixinTest.applied(dir, "ServerConfigDefaultsDropMixin", "net.neoforged.neoforge.server.ServerLifecycleHooks");
+        inOrder(calls(node, "handleServerAboutToStart", "("), "dropDefaults", "loadConfigs");
+        inOrder(calls(node, handler(node, "dropDefaults"), "("), "beforeWorldConfigs", "intoWorld");
     }
 }

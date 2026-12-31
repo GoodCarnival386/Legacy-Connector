@@ -1287,6 +1287,7 @@ public final class MiscCompat {
     @SuppressWarnings("unchecked")
     public static net.minecraft.world.level.block.state.BlockBehaviour.Properties copyProperties(net.minecraft.world.level.block.state.BlockBehaviour source) {
         net.minecraft.world.level.block.state.BlockBehaviour.Properties props = net.minecraft.world.level.block.state.BlockBehaviour.Properties.ofLegacyCopy(source);
+        org.kylebeep.legacyconnector.v1_16_5.migrate.Harvest1165.copied(source.properties(), props);
         java.util.function.Function<net.minecraft.world.level.block.state.BlockState, net.minecraft.world.level.material.MapColor> copied;
         try {
             java.lang.reflect.Field field = propertiesMapColor;
