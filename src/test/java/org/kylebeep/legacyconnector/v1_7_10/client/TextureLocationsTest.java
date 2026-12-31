@@ -38,7 +38,7 @@ class TextureLocationsTest {
     /** The file of 1.20.1 under the same name has sixteen icons in a row; a mod's own map item (1.7.10) drew four by four of them for one marker. */
     @Test
     void mapMarkersAreTheSheetWithFourInARow() {
-        assertEquals("minecraft:textures/map/legacy/map_icons_4x4.png", TextureLocations.modern("minecraft", "textures/map/map_icons.png").toString());
+        assertEquals("minecraft:" + LegacyMapIconSheet.PATH, TextureLocations.modern("minecraft", "textures/map/map_icons.png").toString());
         assertEquals("examplemod:textures/map/map_icons.png", TextureLocations.modern("examplemod", "textures/map/map_icons.png").toString());
     }
 }
