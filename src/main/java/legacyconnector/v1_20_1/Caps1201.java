@@ -61,6 +61,18 @@ public final class Caps1201 {
         Object legacyconnector$caps();
 
         void legacyconnector$caps(Object caps);
+
+        /**
+         * Whether the object's base constructor is done. Forge gathered the capabilities in its last line, so until then every question was answered
+         * with nothing; only entities ask before it (their constructor calls {@code defineSynchedData} and other methods a mod overrides).
+         */
+        default boolean legacyconnector$built() {
+            return true;
+        }
+    }
+
+    private static boolean unbuilt(Object object) {
+        return object instanceof Holder1201 h && !h.legacyconnector$built();
     }
 
     /**
@@ -166,6 +178,7 @@ public final class Caps1201 {
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static <T> LazyOptional<T> nativeGet(Object recv, Capability<T> cap, Direction side, boolean askNeoForge, boolean containerDefault) {
+        if (unbuilt(recv)) return LazyOptional.empty();
         LazyOptional<T> container = containerDefault ? defaultContainerHandler(recv, cap, side) : null;
         if (container != null) return container;
         List<ICapabilityProvider> attached = attached(recv);
@@ -266,7 +279,7 @@ public final class Caps1201 {
 
     /** The record, made on the first query. The caller must hold it: for a mod's own object the map does not ({@link #ATTACHED}). */
     private static Attached record(Object recv) {
-        if (recv == null || recv instanceof ItemStack stack && stack.isEmpty()) return null;
+        if (recv == null || recv instanceof ItemStack stack && stack.isEmpty() || unbuilt(recv)) return null;
         Attached a = state(recv);
         return a == null ? attachNow(recv) : a;
     }
@@ -277,7 +290,7 @@ public final class Caps1201 {
      * translator puts an {@code instanceof} guard at the head of such handlers, {@code ForgeApi1201.busAddGenericListener} filters the rest.
      */
     public static <T> void attach(T object) {
-        if (state(object) == null) attachNow(object);
+        if (state(object) == null && !unbuilt(object)) attachNow(object);
     }
 
     private static <T> Attached attachNow(T object) {

@@ -1328,3 +1328,16 @@ layer's deferred register, so one failing entry ended that registrar's `Register
   "not a missing API". `FailureAttribution1201.unwrapLoading` looks inside.
 - A start that failed no longer holds the loading screen for the 120 s of the legacy stitch event (`SetupWait1182`).
 - Library rows: Moonlight's `FuelItem`, `Utils.rayTrace` and `ClientHelper.getModel(ModelManager, ResourceLocation)` (all gone in its 1.21.1 build).
+
+## 58. The armour texture hook, capabilities during construction, absorption hearts (issue #905)
+
+- **`HumanoidArmorLayer.getArmorResource(entity, stack, slot, type)`**, Forge's own method up to 1.20.1, is back in the game's armor layer
+  (`HumanoidArmorResourceLegacy1201Mixin`, an `E` row in `mixin-targets.tsv`), so a mod's injection into it lands. The layer asks it for each piece it draws
+  (type null, "overlay" for the untinted second texture); without a mod it answers with the texture the game chose, and for any other stack by Forge's rule
+  (`ArmorTexture1201`). Before, such an injection was dropped and the worn piece looked for a texture named after its material.
+- **Capabilities of an entity that is still being made.** Forge 1.16.5 to 1.20.1 gathered them last in `Entity`'s constructor. The layer attaches them at the
+  first question, so a mob that asked for its own in `defineSynchedData` got an answer too early and used fields its class had not set yet ("Mob.armorItems is
+  null"); it could not be made at all. Until that constructor has ended, `getCapability` answers empty and nothing is attached (`Caps1201`, `EntityForgeCapsMixin`).
+- **`LivingEntity.setAbsorptionAmount`** goes through `LegacyAbsorption`: 1.21.1 clamps the hearts to the attribute `max_absorption`, which is 0 without an
+  effect, so golden hearts that a mod gives directly were lost. Not covered: a call through a mod's own entity class that itself declares the method.
+- The rows and mixins serve 1.16.5 to 1.19.2 mods as well (same methods, same order in the constructor). Not tested in a game client.
