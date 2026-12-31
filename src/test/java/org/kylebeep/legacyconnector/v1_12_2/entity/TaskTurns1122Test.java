@@ -213,6 +213,53 @@ class TaskTurns1122Test {
         assertEquals(java.util.EnumSet.of(Goal.Flag.LOOK), targetGoals.getAvailableGoals().iterator().next().getFlags());
     }
 
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(booleans = {false, true})
+    void aGoalOfTheGameThatIsAddedAgainIsUpdatedAsOftenAsBefore(boolean everyTick) {
+        int[] updates = {0};
+        Goal own = new Goal() {
+            @Override
+            public boolean canUse() {
+                return true;
+            }
+
+            @Override
+            public boolean requiresUpdateEveryTick() {
+                return everyTick;
+            }
+
+            @Override
+            public void tick() {
+                updates[0]++;
+            }
+        };
+        selector.addGoal(5, own);
+        ticks(selector, 2); // it runs from here on
+        updates[0] = 0;
+        ticks(selector, 60);
+        int before = updates[0];
+        assertEquals(everyTick ? 60 : 30, before);
+        var task = EntityAITasks.mcc$get$taskEntries(tasks).iterator().next().action;
+        tasks.removeTask(task);
+        tasks.addTask(1, task);
+        ticks(selector, 2);
+        updates[0] = 0;
+        ticks(selector, 60);
+        assertEquals(before, updates[0]);
+    }
+
+    /** Mods read the chance, and the old task draws with it once a mod changes its class. */
+    @Test
+    void theOldTaskOfATargetGoalHasTheChanceTheGoalWasGiven() throws ReflectiveOperationException {
+        targetGoals.addGoal(1, new net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal<>(mob, net.minecraft.world.entity.player.Player.class, false));
+        var task = EntityAITasks.mcc$get$taskEntries(targets).iterator().next().action;
+        var type = legacyconnector.v1_12_2.net.minecraft.entity.ai.EntityAINearestAttackableTarget.class;
+        assertInstanceOf(type, task);
+        var chance = type.getDeclaredField("targetChance");
+        chance.setAccessible(true);
+        assertEquals(10, chance.getInt(task));
+    }
+
     @Test
     void aFlagThatIsOffHoldsATaskBackOnlyWhileAnotherRuns() {
         var hosted = new EntityAITasks(); // the list of a mod's own mob

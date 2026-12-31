@@ -94,7 +94,9 @@ public final class NativeGoals1122 {
         if (goal instanceof NearestAttackableTargetGoal<?> target && TARGET_TYPE != null && TARGET_INTERVAL != null && MUST_SEE != null && MUST_REACH != null) {
             Class<?> legacy = legacyOf((Class<?>) TARGET_TYPE.get(target));
             if (legacy == null) return null;
-            EntityAINearestAttackableTarget view = new EntityAINearestAttackableTarget(creature, (Class) legacy, TARGET_INTERVAL.getInt(target),
+            int chance = TARGET_INTERVAL.getInt(target) * 2; // the goal keeps half of what it was given, for being asked in every second tick
+            EntityAINearestAttackableTarget view = new EntityAINearestAttackableTarget(creature, (Class) legacy, chance,
+                    
                     MUST_SEE.getBoolean(target), MUST_REACH.getBoolean(target), null);
             return new Switch(goal, view, legacy, view::mcc$targetClass, targets, mob);
         }

@@ -54,6 +54,12 @@ public final class LegacyGoal1122 extends OldTaskGoal {
         }
     }
 
+    /** A goal of the game is updated as often as before a mod took it out and added it again. */
+    @Override
+    public boolean requiresUpdateEveryTick() {
+        return !(task instanceof NativeGoals1122.NativeTask n) || n.goal().requiresUpdateEveryTick();
+    }
+
     @Override
     public boolean isInterruptable() {
         return task.isInterruptible();

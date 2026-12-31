@@ -71,7 +71,7 @@ public abstract class OldTaskGoal extends Goal {
     }
 
     @Override
-    public final boolean requiresUpdateEveryTick() {
+    public boolean requiresUpdateEveryTick() {
         return true;
     }
 
