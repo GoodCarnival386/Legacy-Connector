@@ -53,10 +53,7 @@ public class TileEntityBanner extends TileEntity implements legacyconnector.v1_1
         NBTTagList list = new NBTTagList();
         if (layers == null) return list;
         for (var layer : layers.layers()) {
-            var key = layer.pattern().unwrapKey();
-            if (key.isEmpty()) continue;
-            BannerPattern pattern = null;
-            for (BannerPattern p : BannerPattern.values()) if (p.getFileName().equals(key.get().location().getPath())) pattern = p;
+            BannerPattern pattern = BannerPattern.mcc$of(layer.pattern());
             if (pattern == null) continue;
             NBTTagCompound c = new NBTTagCompound();
             c.setString("Pattern", pattern.getHashname());
@@ -156,7 +153,7 @@ public class TileEntityBanner extends TileEntity implements legacyconnector.v1_1
                     if (p == null) continue;
                     var color = net.minecraft.world.item.DyeColor.byId(EnumDyeColor.byDyeDamage(c.getInteger("Color")).getMetadata());
                     registry.get(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BANNER_PATTERN,
-                            net.minecraft.resources.ResourceLocation.withDefaultNamespace(p.getFileName()))).ifPresent(h -> builder.add(h, color));
+                            p.mcc$id())).ifPresent(h -> builder.add(h, color));
                 }
             }
             var base = net.minecraft.world.item.DyeColor.byId(baseColor.getMetadata());

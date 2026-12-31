@@ -66,8 +66,9 @@ public final class LegacyEntityTextures {
     public static ResourceLocation paintings() {
         if (donePaintings || !RenderSystem.isOnRenderThread()) return PAINTINGS_LEGACY;
         donePaintings = true;
+        var rm = Minecraft.getInstance().getResourceManager();
         try {
-            Minecraft.getInstance().getTextureManager().register(PAINTINGS_LEGACY, new DynamicTexture(paintingSheet(Minecraft.getInstance().getResourceManager())));
+            Minecraft.getInstance().getTextureManager().register(PAINTINGS_LEGACY, new DynamicTexture(paintingSheet(rm, broughtSheet(rm, null))));
         } catch (java.io.IOException | RuntimeException | LinkageError e) {
             LoggerFactory.getLogger("LegacyConnector/Textures").warn("Could not compose the legacy painting sheet: {}", e.toString());
         }
@@ -76,7 +77,11 @@ public final class LegacyEntityTextures {
 
     /** The painting sheet as a PNG file, for legacy code that reads the file; null when it cannot be composed. */
     public static byte[] paintingsPng(net.minecraft.server.packs.resources.ResourceManager rm) {
-        try (NativeImage sheet = paintingSheet(rm)) {
+        return paintingsPng(rm, broughtSheet(rm, null));
+    }
+
+    private static byte[] paintingsPng(net.minecraft.server.packs.resources.ResourceManager rm, net.minecraft.server.packs.resources.Resource own) {
+        try (NativeImage sheet = paintingSheet(rm, own)) {
             return sheet.asByteArray();
         } catch (java.io.IOException | RuntimeException | LinkageError e) {
             LoggerFactory.getLogger("LegacyConnector/Textures").warn("Could not compose the legacy painting sheet: {}", e.toString());
@@ -84,7 +89,26 @@ public final class LegacyEntityTextures {
         }
     }
 
-    private static NativeImage paintingSheet(net.minecraft.server.packs.resources.ResourceManager rm) throws java.io.IOException {
+    /** The sheet mods of {@code version} drew their added paintings on: the one a mod brought in the place of the game's, else the game's. */
+    public static byte[] paintingsFor(String version) {
+        var rm = Minecraft.getInstance().getResourceManager();
+        return paintingsPng(rm, broughtSheet(rm, version));
+    }
+
+    /** The topmost sheet that a mod or a resource pack brought, not counting mods of another version than {@code version} (null: any); null when there is none. */
+    static net.minecraft.server.packs.resources.Resource broughtSheet(net.minecraft.server.packs.resources.ResourceManager rm, String version) {
+        var all = rm.getResourceStack(ResourceLocation.withDefaultNamespace("textures/painting/paintings_kristoffer_zetterstrand.png"));
+        java.util.Set<String> others = new java.util.HashSet<>();
+        if (version != null) for (var mod : org.kylebeep.legacyconnector.core.LegacyMods.all()) if (!mod.version.equals(version)) others.add("mod/" + mod.modernId);
+        for (int i = all.size() - 1; i >= 0; i--) if (!others.contains(all.get(i).sourcePackId())) return all.get(i);
+        return null;
+    }
+
+    /** {@code own}: the sheet a mod brought, which took the place of the game's with the paintings the mod added on it; null for the game's. */
+    private static NativeImage paintingSheet(net.minecraft.server.packs.resources.ResourceManager rm, net.minecraft.server.packs.resources.Resource own) throws java.io.IOException {
+        if (own != null) try (InputStream in = own.open()) {
+            return NativeImage.read(in);
+        }
         int s = 1;
         {
             var back = rm.getResource(ResourceLocation.withDefaultNamespace("textures/painting/back.png"));
@@ -94,6 +118,7 @@ public final class LegacyEntityTextures {
             NativeImage sheet = new NativeImage(NativeImage.Format.RGBA, 256 * s, 256 * s, true);
             place(rm, "back", sheet, 192, 0, 16, 16, s);
             for (var art : legacyconnector.v1_7_10.net.minecraft.entity.item.EntityPainting.EnumArt.values()) {
+                if (art.mcc$added()) continue; // cut out of this sheet itself
                 place(rm, art.mcc$id().getPath(), sheet, art.offsetX, art.offsetY, art.sizeX, art.sizeY, s);
             }
             return sheet;
