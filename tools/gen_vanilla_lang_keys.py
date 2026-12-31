@@ -119,6 +119,7 @@ OWN.update({"commands." + key: text for key, text in {  # what the game's comman
     "weather.clear": "The sky clears up",
     "weather.rain": "It begins to rain",
     "weather.thunder": "A thunderstorm begins",
+    "gamerule.norule": "No such game rule: %s",
     "gamerule.success": "The game rule %s is now %s",
     "effect.success": "%s (id %s, level %s) given to %s for %s seconds",
     "effect.success.removed": "%s taken from %s",

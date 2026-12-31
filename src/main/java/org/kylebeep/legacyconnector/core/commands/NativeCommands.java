@@ -69,12 +69,26 @@ public final class NativeCommands {
             return 0;
         }
         int[] done = {0};
-        server.getCommands().performPrefixedCommand(source.withCallback((success, result) -> {
-            if (!success) return;
-            done[0]++;
-            results.accept(result);
-        }), "/" + line);
-        return done[0];
+        boolean[] outer = STOPPED.get(), stopped = {false};
+        STOPPED.set(stopped);
+        try {
+            server.getCommands().performPrefixedCommand(source.withCallback((success, result) -> {
+                if (!success) return;
+                done[0]++;
+                results.accept(result);
+            }), "/" + line);
+        } finally {
+            STOPPED.set(outer);
+        }
+        return stopped[0] ? 1 : done[0];
+    }
+
+    private static final ThreadLocal<boolean[]> STOPPED = new ThreadLocal<>();
+
+    /** A mod's listener has stopped the command that is about to run. Forge's executeCommand answered 1 for it, as if it had run. */
+    public static void stopped() {
+        boolean[] line = STOPPED.get();
+        if (line != null) line[0] = true;
     }
 
     /** {@code /toggledownfall} is gone: the game's {@code /weather} with the other weather. Any other line as it is. */

@@ -76,6 +76,7 @@ commands.fill.outOfWorld	=Not all of that area is loaded and inside of the world
 commands.fill.tooManyBlocks	=%s blocks are too many, the most is %s
 commands.fill.usage	=/fill <from x y z> <to x y z> <block> [data or state] [replace|keep|destroy|hollow|outline] [data tag]
 commands.gamemode.usage	=/gamemode <mode> [player]
+commands.gamerule.norule	=No such game rule: %s
 commands.gamerule.success	=The game rule %s is now %s
 commands.gamerule.usage	=/gamerule <rule> [value]
 commands.generic.boolean.invalid	=Neither true nor false: %s
