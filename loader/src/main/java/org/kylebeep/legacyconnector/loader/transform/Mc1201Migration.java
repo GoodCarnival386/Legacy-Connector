@@ -1656,7 +1656,8 @@ public final class Mc1201Migration {
                 // a class of the jar itself keeps its own field (Farmer's Delight translated as a mod reads its ModBiomeFeatures.WILD_CROP RegistryObject;
                 // the rows exist for other mods that use it as a library)
                 Field rule = h.isMod(f.owner) ? null : t.fields.get(f.owner + "." + f.name + ":" + f.desc);
-                if (rule == null) {
+                boolean own = rule == null && h.ownStatic(f.owner, f.name, f.desc);
+                if (rule == null && !own) {
                     // a static field inherited from a Minecraft class (a mod item reading Item.BASE_ATTACK_DAMAGE_UUID through its own class)
                     for (String owner : h.minecraftAncestors(f.owner)) {
                         rule = t.fields.get(owner + "." + f.name + ":" + f.desc);
@@ -1666,14 +1667,14 @@ public final class Mc1201Migration {
                 if (rule != null) {
                     rewriteField(m, f, rule);
                     c.fields++;
-                } else if (codecBecameMapCodec(m, f, h) || LibraryRegistryFields1201.apply(m, f, h)) {
+                } else if (!own && codecBecameMapCodec(m, f, h) || LibraryRegistryFields1201.apply(m, f, h)) {
                     c.fields++;
                 }
             } else if (in instanceof FieldInsnNode f && f.getOpcode() == Opcodes.PUTSTATIC && !h.isMod(f.owner)) {
                 // a static field of Minecraft that mods WRITE and that no longer exists (Chicken.FOOD_ITEMS = ...): mc-calls.tsv rows named $put$field
                 // (descriptor "(T)V") with a static helper taking the value
                 Call rule = null;
-                for (String owner : h.minecraftAncestors(f.owner)) {
+                if (!h.ownStatic(f.owner, f.name, f.desc)) for (String owner : h.minecraftAncestors(f.owner)) {
                     rule = t.calls.get(owner + ".$put$" + f.name + "(" + f.desc + ")V");
                     if (rule != null) break;
                 }

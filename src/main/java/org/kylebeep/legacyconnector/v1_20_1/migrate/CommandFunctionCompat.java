@@ -132,24 +132,6 @@ public final class CommandFunctionCompat {
         return (ThreadLocal<Object>) f.get(null);
     }
 
-    /** Runs a command to its end now, also from inside another one (which goes on after it), as 1.20.1 did. */
-    static void apart(Runnable command) {
-        ThreadLocal<Object> context;
-        try {
-            context = context();
-        } catch (ReflectiveOperationException e) {
-            command.run();
-            return;
-        }
-        Object outer = context.get();
-        context.remove();
-        try {
-            command.run();
-        } finally {
-            if (outer != null) context.set(outer);
-        }
-    }
-
     /**
      * 1.20.1 executed functions synchronously and returned a command count.
      * 1.21.1 queues the work and returns void. Legacy callers that use the old

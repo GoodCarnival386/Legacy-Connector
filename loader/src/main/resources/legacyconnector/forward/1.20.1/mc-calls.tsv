@@ -217,7 +217,8 @@ net/minecraft/core/dispenser/BlockSource	x	()D	MiscCompat	sourceX	-
 net/minecraft/core/dispenser/BlockSource	y	()D	MiscCompat	sourceY	-
 net/minecraft/core/dispenser/BlockSource	z	()D	MiscCompat	sourceZ	-
 net/minecraft/world/item/crafting/Recipe	getId	()Lnet/minecraft/resources/ResourceLocation;	RecipeCompat	getId	-
-net/minecraft/commands/Commands	performPrefixedCommand	(Lnet/minecraft/commands/CommandSourceStack;Ljava/lang/String;)I	MiscCompat	performPrefixedCommand	-
+net/minecraft/commands/Commands	performPrefixedCommand	(Lnet/minecraft/commands/CommandSourceStack;Ljava/lang/String;)I	CommandResults1201	performPrefixedCommand	-
+net/minecraft/commands/Commands	performCommand	(Lcom/mojang/brigadier/ParseResults;Ljava/lang/String;)I	CommandResults1201	performCommand	-
 net/minecraft/world/item/ItemStack	getAttributeModifiers	(Lnet/minecraft/world/entity/EquipmentSlot;)Lcom/google/common/collect/Multimap;	MiscCompat	getAttributeModifiers	-
 net/minecraft/world/item/EnchantedBookItem	getEnchantments	(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/nbt/ListTag;	MiscCompat	getBookEnchantments	-
 net/minecraft/world/entity/Entity	getTeam	()Lnet/minecraft/world/scores/Team;	MiscCompat	getTeam	-
@@ -267,7 +268,7 @@ net/minecraft/world/item/Item	getDefaultAttributeModifiers	(Lnet/minecraft/world
 net/minecraft/world/item/Item	readShareTag	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/nbt/CompoundTag;)V	EntityCompat	readShareTag
 net/minecraft/world/level/block/StairBlock	<init>	(Ljava/util/function/Supplier;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V	=args	EntityCompat.stairBase@0,1	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V
 net/minecraft/world/level/block/ButtonBlock	<init>	(Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;Lnet/minecraft/world/level/block/state/properties/BlockSetType;IZ)V	=args	1,2,0	(Lnet/minecraft/world/level/block/state/properties/BlockSetType;ILnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V
-net/minecraft/world/level/block/PressurePlateBlock	<init>	(Lorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacySensitivity;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;Lnet/minecraft/world/level/block/state/properties/BlockSetType;)V	=args	2,1	(Lnet/minecraft/world/level/block/state/properties/BlockSetType;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V
+net/minecraft/world/level/block/PressurePlateBlock	<init>	(Lorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacySensitivity;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;Lnet/minecraft/world/level/block/state/properties/BlockSetType;)V	=args	org/kylebeep/legacyconnector/v1_20_1/migrate/Plates1201.setOf@0+2,1	(Lnet/minecraft/world/level/block/state/properties/BlockSetType;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V
 net/minecraft/world/level/block/LiquidBlock	<init>	(Ljava/util/function/Supplier;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V	=args	EntityCompat.fluidOf@0,1	(Lnet/minecraft/world/level/material/FlowingFluid;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V
 net/minecraft/world/item/BucketItem	<init>	(Ljava/util/function/Supplier;Lnet/minecraft/world/item/Item$Properties;)V	=args	EntityCompat.bucketFluid@0,1	(Lnet/minecraft/world/level/material/Fluid;Lnet/minecraft/world/item/Item$Properties;)V
 net/minecraft/world/level/block/FlowerBlock	<init>	(Ljava/util/function/Supplier;ILnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V	=args	EntityCompat.effectHolder@0,MiscCompat.intToFloat@1,2	(Lnet/minecraft/core/Holder;FLnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V
@@ -437,6 +438,7 @@ net/minecraft/client/color/item/ItemColors	$get$itemColors	()Ljava/util/Map;	Cli
 # Screen.width/height of a tooltip hook that moved to GuiGraphics: the window's scaled size, which the game gave the screen up to 1.19.2 (shadows only)
 net/minecraft/client/gui/GuiGraphics	$get$width	()I	ClientCompat	guiWidth	-
 net/minecraft/client/gui/GuiGraphics	$get$height	()I	ClientCompat	guiHeight	-
+net/minecraft/client/color/item/ItemColors	getColor	(Lnet/minecraft/world/item/ItemStack;I)I	ClientItemTints1201	getColor	-
 net/minecraft/client/color/item/ItemColors	register	(Lnet/minecraft/client/color/item/ItemColor;[Lnet/minecraft/world/level/ItemLike;)V	ClientCompat	registerItemColor
 net/neoforged/neoforge/client/event/RegisterColorHandlersEvent$Item	register	(Lnet/minecraft/client/color/item/ItemColor;[Lnet/minecraft/world/level/ItemLike;)V	ClientCompat	registerItemColor
 net/minecraft/world/item/enchantment/EnchantmentHelper	hasAquaAffinity	(Lnet/minecraft/world/entity/LivingEntity;)Z	MiddleCompat	hasAquaAffinity

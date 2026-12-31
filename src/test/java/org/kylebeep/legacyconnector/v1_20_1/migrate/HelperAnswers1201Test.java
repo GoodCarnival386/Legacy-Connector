@@ -269,38 +269,4 @@ class HelperAnswers1201Test {
         assertEquals(List.of(cow, Items.IRON_SWORD), seen);
         assertTrue(sword.isEmpty());
     }
-
-    // ------------------------------------------------------------------ commands
-
-    @Test
-    void aCommandAnswersItsResult() {
-        var none = new MiscCompat.CommandResult();
-        assertEquals(0, none.value());
-        none.onFailure();
-        assertEquals(0, none.value());
-        var one = new MiscCompat.CommandResult();
-        one.onSuccess(7);
-        assertEquals(7, one.value());
-        one.onSuccess(7);
-        one.onFailure();
-        assertEquals(2, one.value());
-    }
-
-    @Test
-    @SuppressWarnings("unchecked")
-    void aCommandInsideAnotherRunsAtOnce() throws Exception {
-        var field = net.minecraft.commands.Commands.class.getDeclaredField("CURRENT_EXECUTION_CONTEXT");
-        field.setAccessible(true);
-        ThreadLocal<Object> context = (ThreadLocal<Object>) field.get(null);
-        Object outer = Allocated.of(net.minecraft.commands.execution.ExecutionContext.class);
-        context.set(outer);
-        try {
-            boolean[] inside = {true};
-            CommandFunctionCompat.apart(() -> inside[0] = CommandFunctionCompat.running());
-            assertFalse(inside[0]);
-            assertEquals(outer, context.get());
-        } finally {
-            context.remove();
-        }
-    }
 }

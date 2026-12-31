@@ -1646,35 +1646,6 @@ public final class MiscCompat {
     // ------------------------------------------------------------------ other signature changes
 
     /**
-     * {@code Commands.performPrefixedCommand(source, command)} returned the command's result (0 for one that failed); it returns nothing now, and inside another
-     * command it only queues. Here it runs at once, as it did, and its result comes from the source's callback.
-     */
-    public static int performPrefixedCommand(net.minecraft.commands.Commands commands, net.minecraft.commands.CommandSourceStack source, String command) {
-        CommandResult result = new CommandResult();
-        CommandFunctionCompat.apart(() -> commands.performPrefixedCommand(source.withCallback(result, net.minecraft.commands.CommandResultCallback::chain), command));
-        return result.value();
-    }
-
-    /** One run answers its own result; a command run for several targets answers for how many it succeeded. */
-    static final class CommandResult implements net.minecraft.commands.CommandResultCallback {
-        private int runs;
-        private int succeeded;
-        private int last;
-
-        @Override
-        public void onResult(boolean success, int result) {
-            runs++;
-            if (!success) return;
-            succeeded++;
-            last = result;
-        }
-
-        int value() {
-            return runs > 1 ? succeeded : last;
-        }
-    }
-
-    /**
      * {@code ItemStack.getAttributeModifiers(slot)}: the layer's put-back of the method ({@link LegacyAttributeSlots}), so legacy mods' injections into it
      * apply to their own calls as on Forge: the stack's modifiers in that slot, {@code ItemAttributeModifierEvent} included.
      */

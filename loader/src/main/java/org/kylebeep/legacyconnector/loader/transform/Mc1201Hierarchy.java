@@ -322,6 +322,25 @@ public final class Mc1201Hierarchy {
         return false;
     }
 
+    /**
+     * Whether a static field named through {@code owner} is one a class of the mod or of a peer jar declares: the JVM looks in the class, then in its
+     * interfaces, then in its parent, and takes the first of that name and type. A mod's own constant hides the game's of the same name.
+     */
+    boolean ownStatic(String owner, String name, String desc) {
+        return ownStatic(owner, name, desc, 0);
+    }
+
+    private boolean ownStatic(String owner, String name, String desc, int depth) {
+        if (owner == null || depth > 64) return false; // bounded: see declaredByModOrPeer
+        ClassNode local = mod.get(owner);
+        var peer = local == null ? peers.get(owner) : null;
+        if (local == null && peer == null) return false;
+        if (local != null ? local.fields.stream().anyMatch(f -> f.name.equals(name) && f.desc.equals(desc)) : peer.hasField(name, desc)) return true;
+        List<String> interfaces = local != null ? local.interfaces : peer.interfaces;
+        if (interfaces != null) for (String i : interfaces) if (ownStatic(i, name, desc, depth + 1)) return true;
+        return ownStatic(local != null ? superOf(local) : peer.superName, name, desc, depth + 1);
+    }
+
     /** True when a class of the mod (or a peer jar) on the way up from {@code owner} declares the field itself: it is not Minecraft's. */
     boolean declaredByModOrPeer(String owner, String name, String desc) {
         // bounded like the other walks: a peer whose super class is itself (a class renamed onto a JDK class) spun this loop forever (gap1182 over ATM 7 hung)
