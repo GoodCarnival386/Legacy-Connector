@@ -10,6 +10,7 @@ import legacyconnector.v1_7_10.cpw.mods.fml.common.LoaderState;
  * Baubles Expanded's slot registry: mods name kinds of slots and ask for slots of them while they pre-initialize. The Baubles view begins with
  * the same eight places in every pack (0 amulet, 1-2 ring, 3 belt, 4 head, 5 body, 6 charm, 7 trinket), what mods ask for follows. In the
  * original only the first four are there from the start: a head, body, charm or trinket slot a mod asks for is first the one that is there anyway.
+ * A pack that lists its slots itself ({@code manualSlotSelection} in {@code Baubles.cfg}) has exactly these.
  */
 public class BaubleExpandedSlots {
     public static final int slotLimit = 20;
@@ -40,6 +41,7 @@ public class BaubleExpandedSlots {
 
     /** The kind of each slot. Never written to: a change puts a new list here. */
     private static volatile List<String> assigned = FIXED;
+    private static volatile boolean listed;
     /** Fixed places after the original's that a mod has asked for. */
     private static final java.util.Set<Integer> CLAIMED = new java.util.HashSet<>();
     private static final List<String> STANDARD = List.of(unknownType, ringType, amuletType, beltType, universalType, headType, bodyType, charmType, capeType,
@@ -55,9 +57,24 @@ public class BaubleExpandedSlots {
         return assigned;
     }
 
+    /** Whether the slots are the pack's own list: a kind that is not in it has no slot. */
+    public static boolean mcc$listed() {
+        return listed;
+    }
+
+    /** The pack's own list in place of everything the mods asked for. A name no mod registered leaves a place of the unknown kind, so that the ones after it keep theirs. */
+    public static synchronized void overrideSlots(String[] types) {
+        if (Loader.instance().getLoaderState() != LoaderState.INITIALIZATION) return;
+        List<String> now = new ArrayList<>();
+        for (String type : types) now.add(type != null && isTypeRegistered(type) ? type : unknownType);
+        listed = true;
+        assigned = List.copyOf(now);
+    }
+
     /** Back to the start, for tests. */
     static synchronized void mcc$reset() {
         assigned = FIXED;
+        listed = false;
         CLAIMED.clear();
         registeredTypes.retainAll(STANDARD);
     }

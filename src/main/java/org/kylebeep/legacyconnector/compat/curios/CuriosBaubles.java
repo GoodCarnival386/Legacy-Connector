@@ -79,7 +79,7 @@ public final class CuriosBaubles {
             tag.add("values", values);
             put(out, "data/curios/tags/item/" + e.getKey() + ".json", tag);
         }
-        Set<String> ids = new LinkedHashSet<>(BaubleSlotLayout.BASE);
+        Set<String> ids = new LinkedHashSet<>(BaubleSlotLayout.always());
         BaubleSlotLayout.now().sizes().forEach((id, size) -> {
             // Curios gives its own slots one place; Baubles had two ring slots, and mods ask for more and for kinds of their own
             boolean known = !ids.add(id) || CURIOS_OWN.contains(id);

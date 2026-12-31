@@ -13,6 +13,7 @@ import legacyconnector.v1_7_10.baubles.api.IBauble;
 import legacyconnector.v1_7_10.baubles.api.expanded.BaubleExpandedSlots;
 import legacyconnector.v1_7_10.baubles.api.expanded.BaubleItemHelper;
 import legacyconnector.v1_7_10.baubles.api.expanded.IBaubleExpanded;
+import legacyconnector.v1_7_10.baubles.common.BaublesConfig;
 import legacyconnector.v1_7_10.net.minecraft.item.ItemStack;
 
 /** Which Curios slot stands for which place of the Baubles inventory: the fixed ones and those mods asked for while they started. Uses no class of Curios. */
@@ -33,6 +34,10 @@ public final class BaubleSlotLayout {
         for (String kind : kinds) {
             String id = curiosId(kind);
             ids.add(id);
+            if (id.isEmpty()) {
+                indexes.add(0);
+                continue;
+            }
             indexes.add(sizes.merge(id, 1, Integer::sum) - 1);
             kindOf.putIfAbsent(id, kind);
         }
@@ -48,6 +53,7 @@ public final class BaubleSlotLayout {
     /** Curios' own slot for a kind where it has one, else one named like the kind (a slot id is a file name, too). */
     static String curiosId(String kind) {
         return switch (kind) {
+            case "unknown" -> ""; // a place nothing can be put into; no player has a Curios slot for it
             case "amulet" -> "necklace";
             case "trinket" -> "curio";
             case "cape" -> "back";
@@ -63,6 +69,7 @@ public final class BaubleSlotLayout {
         return ids.size();
     }
 
+    /** Empty for a place without a Curios slot. */
     public String id(int slot) {
         return ids.get(slot);
     }
@@ -70,6 +77,11 @@ public final class BaubleSlotLayout {
     /** The place within the Curios slots of the same id. */
     public int index(int slot) {
         return indexes.get(slot);
+    }
+
+    /** The Curios slots the players get in any case: none where the pack lists its slots itself. */
+    static List<String> always() {
+        return BaubleExpandedSlots.mcc$listed() ? List.of() : BASE;
     }
 
     /** How many slots of each Curios id the players need. */
@@ -85,16 +97,20 @@ public final class BaubleSlotLayout {
             if (names != null) {
                 for (String name : names) {
                     if (name == null) continue;
-                    if (name.equals(BaubleExpandedSlots.universalType)) out.addAll(sizes.keySet());
-                    else if (sizes.containsKey(curiosId(name))) out.add(curiosId(name)); // a kind no mod asked a slot for has none
+                    add(out, name); // a kind no mod asked a slot for has none
                 }
                 return out;
             }
         }
         BaubleType type = bauble.getBaubleType(stack);
-        if (type == BaubleType.UNIVERSAL) out.addAll(sizes.keySet());
-        else if (type != null && type.ordinal() < BASE.size()) out.add(BASE.get(type.ordinal()));
+        if (type == null) return out;
+        if (!BaubleExpandedSlots.mcc$listed() && type != BaubleType.UNIVERSAL && type.ordinal() < BASE.size()) out.add(BASE.get(type.ordinal()));
+        add(out, BaubleExpandedSlots.getTypeFromBaubleType(type));
         return out;
+    }
+
+    private void add(Set<String> out, String kind) {
+        for (int i = 0; i < ids.size(); i++) if (!ids.get(i).isEmpty() && BaublesConfig.canTypeFitSlot(kind, kinds.get(i))) out.add(ids.get(i));
     }
 
     /** The name of a slot Curios has no text for, from the text the mod has for the kind; null for a slot that is none of these. */
