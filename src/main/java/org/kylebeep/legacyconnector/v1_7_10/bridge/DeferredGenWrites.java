@@ -680,10 +680,16 @@ public final class DeferredGenWrites {
     private static void snapshot(ServerLevel level, net.minecraft.world.entity.Entity entity) {
         try {
             if (entity.isRemoved() || entity.isPassenger()) return; // a rider is saved inside its vehicle
-            if (!entity.getType().canSerialize()) {
-                // of a class its mod never registered: it is never saved, so nothing of it could wait. The level takes it as it is, wherever its chunk is
+            if (entity.getSelfAndPassengers().anyMatch(e -> !e.getType().canSerialize())) {
+                // it or a rider is of a class its mod never registered, which is never saved: nothing of that one could wait. The level takes them as they
+                // are, wherever their chunk is
                 level.getServer().execute(() -> {
-                    if (!entity.isRemoved() && level.getEntity(entity.getUUID()) == null) level.addFreshEntityWithPassengers(entity);
+                    if (entity.isRemoved() || level.getEntity(entity.getUUID()) != null) return;
+                    entity.getSelfAndPassengers().forEach(e -> {
+                        var legacy = org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.existing(e);
+                        if (legacy != null) legacy.mcc$leavesRegion();
+                    });
+                    level.addFreshEntityWithPassengers(entity);
                 });
                 return;
             }

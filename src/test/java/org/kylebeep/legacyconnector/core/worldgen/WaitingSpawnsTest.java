@@ -2,6 +2,7 @@ package org.kylebeep.legacyconnector.core.worldgen;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -153,7 +154,26 @@ class WaitingSpawnsTest {
         var entity = new Unregistered1122(world);
         entity.setPosition(40.5, 70, 5.5);
         assertTrue(world.spawnEntity(entity));
+        assertSame(region, entity.mcc$region());
         joinsTheLevel(new BlockPos(40, 70, 5), entity.mcc$modern());
+        assertNull(entity.mcc$region(), "it is in the level now, not in the step it was made in");
+    }
+
+    /** What it rides can be saved, the rider cannot. */
+    @Test
+    void aRiderOfAnUnregisteredClassKeepsItsPlace() throws Exception {
+        var world = new legacyconnector.v1_12_2.net.minecraft.world.World(region) {};
+        var rider = new Unregistered1122(world);
+        rider.setPosition(40.5, 70, 5.5);
+        var cart = EntityType.MINECART.create(level);
+        cart.setPos(40.5, 70, 5.5);
+        assertTrue(rider.mcc$modern().startRiding(cart, true));
+        assertTrue(DeferredGenWrites.entity(region, cart));
+        assertFalse(DeferredGenWrites.entityWaits(level, new BlockPos(40, 70, 5)), "saved, it would come back without its rider");
+        serverWorks();
+        assertSame(cart, level.added.getFirst());
+        assertSame(cart, rider.mcc$modern().getVehicle());
+        assertNull(rider.mcc$region());
     }
 
     @Test
