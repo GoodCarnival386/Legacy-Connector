@@ -46,6 +46,22 @@ class CommandAndPacketRows1201Test implements Opcodes {
         return out;
     }
 
+    /** A mod's {@code super.spawnAfterBreak(..)} tells the layer that the game's experience is wanted; the call itself stays. */
+    @Test
+    void theExperienceAskedOfTheGamesBlockIsNoted() {
+        String desc = "(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/item/ItemStack;Z)V";
+        MethodNode m = new MethodNode(ACC_PUBLIC, "spawnAfterBreak", desc, null, null);
+        for (int i = 0; i < 5; i++) m.instructions.add(new VarInsnNode(ALOAD, i));
+        m.instructions.add(new VarInsnNode(org.objectweb.asm.Opcodes.ILOAD, 5));
+        m.instructions.add(new MethodInsnNode(INVOKESPECIAL, "net/minecraft/world/level/block/DropExperienceBlock", "spawnAfterBreak", desc, false));
+        m.instructions.add(new InsnNode(org.objectweb.asm.Opcodes.RETURN));
+        m.maxStack = 6;
+        m.maxLocals = 6;
+        List<String> calls = apply(cls("test/Ore", "net/minecraft/world/level/block/DropExperienceBlock"), m).stream()
+                .filter(i -> i instanceof MethodInsnNode).map(i -> ((MethodInsnNode) i).name).toList();
+        assertEquals(List.of("above", "spawnAfterBreak"), calls);
+    }
+
     @Test
     void aDirectCallLinksToTheResultForm() {
         MethodNode m = new MethodNode(ACC_PUBLIC | ACC_STATIC, "pred", "(Lcom/mojang/brigadier/context/CommandContext;)Ljava/util/function/Predicate;", null, null);
