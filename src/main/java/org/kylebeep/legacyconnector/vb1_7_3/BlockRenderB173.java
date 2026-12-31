@@ -23,7 +23,7 @@ public final class BlockRenderB173 {
     /** The mod that draws blocks of this render type as items, when it implements {@code RenderInvBlock}. */
     public static BaseMod inventoryRenderer(Block block){
         BaseMod mod=RENDERERS.get(block.getRenderType());if(mod==null||!FULL_3D.getOrDefault(block.getRenderType(),true))return null;
-        try{return mod.getClass().getMethod("RenderInvBlock",BlockRenderManager.class,Block.class,int.class,int.class).getDeclaringClass()!=BaseMod.class?mod:null;}
+        try{return org.kylebeep.legacyconnector.util.Declared.publicOwner(mod.getClass(), "RenderInvBlock",BlockRenderManager.class,Block.class,int.class,int.class)!=BaseMod.class?mod:null;}
         catch(ReflectiveOperationException e){return null;}
     }
     /** ModLoader's {@code RenderBlockIsItemFull3D} for a mod's render id: drawn as a block in the inventory, not as a flat icon. */
@@ -36,7 +36,7 @@ public final class BlockRenderB173 {
         int type=block.getRenderType();
         if(hasRenderer(type))return true;
         return type==0&&!BlockTintB173.hasColor(block)&&POSITIONED.computeIfAbsent(block.getClass(),c->{
-            try{return c.getMethod("updateBoundingBox",BlockView.class,int.class,int.class,int.class).getDeclaringClass()!=Block.class;}
+            try{return org.kylebeep.legacyconnector.util.Declared.publicOwner(c, "updateBoundingBox",BlockView.class,int.class,int.class,int.class)!=Block.class;}
             catch(ReflectiveOperationException e){return false;}
         });
     }

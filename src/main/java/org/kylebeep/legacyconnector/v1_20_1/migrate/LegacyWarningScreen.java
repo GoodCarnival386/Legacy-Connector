@@ -65,6 +65,12 @@ public abstract class LegacyWarningScreen extends Screen {
         }
     }
 
+    /** 1.20.1's render called {@code renderBackground(graphics)}: a subclass's own one is what draws the background. */
+    @Override
+    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        if (!ClientCompat.ownOldBackground(this, graphics)) super.renderBackground(graphics, mouseX, mouseY, partialTick);
+    }
+
     protected void renderTitle(GuiGraphics graphics) {
         graphics.drawString(font, title, 25, 30, 0xFFFFFF);
     }

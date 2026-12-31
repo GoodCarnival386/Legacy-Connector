@@ -64,8 +64,10 @@ public abstract class AbstractClientPlayer extends legacyconnector.v1_12_2.net.m
         return mcc$player().isCreative();
     }
 
+    /** Whether the player's skin is known: 1.12.2 answered true for everyone in the tab list (also with a default skin), false without an entry. */
     public boolean hasSkin() {
-        return true;
+        var info = getPlayerInfo();
+        return info != null && info.hasLocationSkin();
     }
 
     /** "slim" for the thin-armed skin model, "default" otherwise (the key of RenderManager.getSkinMap()). */

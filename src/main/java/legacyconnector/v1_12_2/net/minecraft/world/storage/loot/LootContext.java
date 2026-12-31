@@ -84,7 +84,7 @@ public class LootContext {
 
     /** The modern loot parameters of this context (no required parameters: any modern table can roll with them). */
     public net.minecraft.world.level.storage.loot.LootParams mcc$params() {
-        var level = world == null ? null : world.mcc$serverLevel();
+        var level = world == null ? null : (net.minecraft.server.level.ServerLevel) world.mcc$levelObject(); // the parameters read no block of it
         if (level == null) {
             var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
             level = server == null ? null : server.overworld();

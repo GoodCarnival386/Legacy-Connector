@@ -287,6 +287,7 @@ public final class VanillaFlattening {
         if (head >= 0) return head;
         int door = doorKey(state);
         if (door >= 0) return door;
+        state = tallPlant(state);
         Integer exact = reverseStates.get(OldLeaves.plain(state));
         if (exact != null) return exact;
         if (state.getBlock() instanceof net.minecraft.world.level.block.VineBlock) {
@@ -312,6 +313,17 @@ public final class VanillaFlattening {
     }
 
     /**
+     * The state an old tall plant's upper half is looked up by. It held only that it was one (metadata 8) and took its kind from the block below; the upgrade table
+     * makes that a peony, so the upper half of a sunflower, lilac, rose bush, tall grass or large fern had no entry and read as a lower half.
+     */
+    private static BlockState tallPlant(BlockState state) {
+        if (!(state.getBlock() instanceof net.minecraft.world.level.block.DoublePlantBlock) || !reverseBlocks.containsKey(state.getBlock())) return state;
+        var half = net.minecraft.world.level.block.DoublePlantBlock.HALF;
+        var upper = net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER;
+        return state.getValue(half) == upper ? Blocks.PEONY.defaultBlockState().setValue(half, upper) : state;
+    }
+
+    /**
      * {@code id << 4 | meta} for a modern state: the exact legacy state, else the legacy state of the same block that shares the most
      * property values (a waterlogged or powered state 1.12 never had), else -1.
      */
@@ -321,6 +333,7 @@ public final class VanillaFlattening {
         if (head >= 0) return head;
         int door = doorKey(state);
         if (door >= 0) return door;
+        state = tallPlant(state);
         Integer exact = reverseStates.get(state);
         if (exact != null) return exact;
         Integer known = nearest.get(state);

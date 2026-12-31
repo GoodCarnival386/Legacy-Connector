@@ -66,8 +66,7 @@ public final class ModernTerrain1710 {
         @Override
         protected Boolean computeValue(Class<?> type) {
             try {
-                return Declared.publicMethod(type, "genTerrainBlocks", World.class, Random.class, Block[].class, byte[].class, int.class, int.class, double.class)
-                        .getDeclaringClass() != BiomeGenBase.class;
+                return Declared.publicOwner(type, "genTerrainBlocks", World.class, Random.class, Block[].class, byte[].class, int.class, int.class, double.class) != BiomeGenBase.class;
             } catch (NoSuchMethodException | LinkageError e) {
                 return false;
             }

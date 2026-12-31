@@ -191,7 +191,7 @@ public final class Dimensions1122 {
             DimensionType type = DimensionManager.getProviderType(1);
             Class<?> cls = type == null ? null : type.mcc$providerClass();
             if (cls == null || cls.getName().startsWith("legacyconnector.")) return null;
-            return Declared.publicMethod(cls, "createChunkGenerator").getDeclaringClass().getName().startsWith("legacyconnector.") ? null : cls;
+            return Declared.publicOwner(cls, "createChunkGenerator").getName().startsWith("legacyconnector.") ? null : cls;
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             return null;
         }
@@ -505,7 +505,7 @@ public final class Dimensions1122 {
     private static void selfTest(net.minecraft.server.MinecraftServer server) {
         var summary = new org.kylebeep.legacyconnector.core.DimensionTestSummary();
         for (int id : modDimensions().keySet()) {
-            var level = server.getLevel(levelKey(id));
+            var level = RuntimeDimensions1122.getOrCreate(server, id); // one registered late gets its level on the first visit
             if (level == null) {
                 summary.tested(id(id), 0, "no level");
                 LOG.info("1.12.2 dimension {}: no level", id);

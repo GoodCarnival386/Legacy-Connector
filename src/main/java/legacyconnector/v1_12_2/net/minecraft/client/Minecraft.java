@@ -63,10 +63,22 @@ public class Minecraft implements legacyconnector.v1_12_2.net.minecraft.util.ITh
     @Deprecated
     public legacyconnector.v1_12_2.net.minecraft.entity.Entity pointedEntity;
 
-    public FontRenderer fontRenderer = CLIENT ? FontRenderer.mcc$INSTANCE : null;
+    /** Null while the mods are constructed and in preInit, as in 1.12: see {@link #mcc$makeFonts}. */
+    public FontRenderer fontRenderer;
     /** 1.12's enchanting-table alphabet: a renderer on the game's own Standard Galactic sheet (mods write hidden names with it). */
-    public FontRenderer standardGalacticFontRenderer = CLIENT
-            ? new FontRenderer(null, new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation("textures/font/ascii_sga.png"), null, false) : null;
+    public FontRenderer standardGalacticFontRenderer;
+
+    /**
+     * Makes the font renderers where 1.12's {@code init} did: after {@code beginMinecraftLoading} (the mods' construction and preInit, and the registry
+     * events). A mod's code in the renderer's constructor asks for the game: made with the fields of this class it found none, and then no mod could load
+     * this class any more.
+     */
+    public synchronized void mcc$makeFonts() {
+        if (!CLIENT) return;
+        if (fontRenderer == null) fontRenderer = FontRenderer.mcc$INSTANCE;
+        if (standardGalacticFontRenderer == null) standardGalacticFontRenderer = new FontRenderer(mcc$get$gameSettings(this),
+                new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation("textures/font/ascii_sga.png"), renderEngine, false);
+    }
     /** The mods' particles (ticked and drawn by the layer). */
     public final legacyconnector.v1_12_2.net.minecraft.client.particle.ParticleManager effectRenderer = CLIENT ? new legacyconnector.v1_12_2.net.minecraft.client.particle.ParticleManager() : null;
     public legacyconnector.v1_12_2.net.minecraft.client.multiplayer.PlayerControllerMP playerController =
@@ -884,6 +896,16 @@ public class Minecraft implements legacyconnector.v1_12_2.net.minecraft.util.ITh
     public final legacyconnector.v1_12_2.net.minecraft.util.Timer timer = legacyconnector.v1_12_2.net.minecraft.util.Timer.mcc$client();
     /** The last 240 frame times (fed every frame by the layer). */
     public final legacyconnector.v1_12_2.net.minecraft.util.FrameTimer frameTimer = new legacyconnector.v1_12_2.net.minecraft.util.FrameTimer();
+
+    /** Loads the resources again on the client thread; done once the returned task has run. */
+    public com.google.common.util.concurrent.ListenableFuture<Object> scheduleResourcesRefresh() {
+        return addScheduledTask(this::refreshResources);
+    }
+
+    public legacyconnector.v1_12_2.net.minecraft.util.FrameTimer getFrameTimer() {
+        return frameTimer;
+    }
+
     /** Grabs and releases the cursor; a mod's own one is asked for the player's turning every frame. */
     public legacyconnector.v1_12_2.net.minecraft.util.MouseHelper mouseHelper = CLIENT ? new legacyconnector.v1_12_2.net.minecraft.util.MouseHelper() : null;
 

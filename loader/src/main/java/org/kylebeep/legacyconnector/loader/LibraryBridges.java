@@ -458,7 +458,7 @@ public final class LibraryBridges {
             }
             // CodeChickenLib's API is the layer's own stand-in whenever no real library is there (the check above), with or without JEI: legacy
             // mods that used it went looking for it through ChickenBones' DepLoader, which no longer downloads it, and died on a missing class
-            if (b.modernModId == null || modern.contains(b.modernModId) || "codechicken/lib/".equals(b.apiRoot)
+            if (b.modernModId == null || standsIn(b.modernModId, modern) || "codechicken/lib/".equals(b.apiRoot)
                     || b.legacyModId != null && forced.contains(b.legacyModId.toLowerCase(Locale.ROOT))) out.add(b);
         }
         return out;
@@ -552,6 +552,14 @@ public final class LibraryBridges {
             for (LegacyModDecl m : jar.mods) if (b.legacyModId.equalsIgnoreCase(m.legacyId)) return true;
         }
         return false;
+    }
+
+    /**
+     * Whether the mod a bridge needs is there. EMI alone does for JEI as well: the layer shows NEI's and JEI 4's recipes on either viewer
+     * (runtime {@code compat/emi}).
+     */
+    static boolean standsIn(String modernModId, Set<String> installed) {
+        return installed.contains(modernModId) || "jei".equals(modernModId) && installed.contains("emi");
     }
 
     private static boolean enabled(Properties config, Bridge b) {

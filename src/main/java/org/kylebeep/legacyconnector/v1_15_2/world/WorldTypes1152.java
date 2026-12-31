@@ -84,7 +84,7 @@ public final class WorldTypes1152 implements CodeDimensions.LevelSource {
 
     static boolean ownGenerator(Class<?> type) {
         try {
-            return type.getMethod("createChunkGenerator", Level.class).getDeclaringClass() != LegacyLevelType1152.class;
+            return org.kylebeep.legacyconnector.util.Declared.publicOwner(type, "createChunkGenerator", Level.class) != LegacyLevelType1152.class;
         } catch (ReflectiveOperationException | LinkageError e) {
             return false;
         }

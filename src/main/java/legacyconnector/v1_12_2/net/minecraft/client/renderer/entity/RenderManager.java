@@ -235,7 +235,46 @@ public class RenderManager {
                 && net.minecraft.client.Minecraft.getInstance().level != null) {
             return (Render<T>) mcc$modern;
         }
+        // 1.12 never sent a class no mod registered: its client got the game's own entity for it, or nothing
+        if (vanilla == null && entityIn.mcc$entity != null
+                && org.kylebeep.legacyconnector.v1_12_2.entity.Hosts1122.isFallback(entityIn.mcc$entity.getType())) {
+            if (entityIn instanceof legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntityFireball) {
+                vanilla = mcc$vanilla(legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntityLargeFireball.class);
+            } else if (entityIn instanceof legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntityThrowable) {
+                return (Render<T>) mcc$unsent();
+            }
+        }
         return (Render<T>) (vanilla != null ? vanilla : mcc$placeholder);
+    }
+
+    private Render<Entity> mcc$unsent;
+
+    /** Draws nothing at all. Not null: a mod may call {@code doRender} on what it is given. */
+    private Render<Entity> mcc$unsent() {
+        if (mcc$unsent == null) mcc$unsent = new Unsent(this);
+        return mcc$unsent;
+    }
+
+    private static final class Unsent extends Render<Entity> {
+        Unsent(RenderManager manager) {
+            super(manager);
+        }
+
+        @Override
+        public boolean shouldRender(Entity entity, ICamera camera, double camX, double camY, double camZ) {
+            return false;
+        }
+
+        @Override
+        public void doRender(Entity entity, double x, double y, double z, float entityYaw, float partialTicks) {}
+
+        @Override
+        public void doRenderShadowAndFire(Entity entity, double x, double y, double z, float yaw, float partialTicks) {}
+
+        @Override
+        public legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation getEntityTexture(Entity entity) {
+            return null;
+        }
     }
 
     private Map<Class<?>, Render<? extends Entity>> mcc$vanillaRenderers;

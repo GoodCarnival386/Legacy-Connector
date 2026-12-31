@@ -150,6 +150,10 @@ public final class Client1122 {
             if (present()) Fluids1122.setRenderLayers();
         }));
         modBus.addListener(Client1122::onModifyBaking);
+        if (net.neoforged.fml.ModList.get().isLoaded("emi")) { // before EMI's own listener, whose reload asks for what the plugins gave
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGH,
+                    (net.neoforged.neoforge.client.event.RecipesUpdatedEvent e) -> org.kylebeep.legacyconnector.compat.emi.Emi1122Plugin.recipesArrived());
+        }
         // the models of states beyond the metadata are blockstate variants baked on their own (rotation with uvlock, weighted alternatives)
         modBus.addListener((net.neoforged.neoforge.client.event.ModelEvent.RegisterGeometryLoaders e) -> {
             e.register(VariantModel1122.ID, VariantModel1122.Loader.INSTANCE);
@@ -202,6 +206,7 @@ public final class Client1122 {
                 (net.minecraft.server.packs.resources.ResourceManagerReloadListener) manager -> {
                     PostShaders1122.clear();
                     // 1.12's startGame registered the game's font renderer: its width tables are read again with the resources
+                    legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft().mcc$makeFonts();
                     legacyconnector.v1_12_2.net.minecraft.client.gui.FontRenderer.mcc$INSTANCE.onResourceManagerReload(null);
                     if (legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft().getResourceManager()
                             instanceof legacyconnector.v1_12_2.net.minecraft.client.resources.SimpleReloadableResourceManager m) m.mcc$reloaded();

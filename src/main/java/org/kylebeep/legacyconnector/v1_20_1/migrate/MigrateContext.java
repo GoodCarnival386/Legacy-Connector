@@ -62,7 +62,7 @@ public final class MigrateContext {
     private MigrateContext() {}
 
     /** Forgets the registry access of the world that was just left, on every thread (the next world remembers its own). */
-    public static void reset() {
+    public static synchronized void reset() {
         PROVIDER.dropAll();
         RANDOM_STATE.dropAll();
         TRANSITION.dropAll();
@@ -90,21 +90,25 @@ public final class MigrateContext {
     /** Called first thing by a generated bridge method with the new parameter that carries context. */
     public static void remember(Object o) {
         if (o instanceof HolderLookup.Provider p) {
+            long started = PROVIDER.generation();
             // the empty access of a call before any registries existed must not hide the real one remembered earlier
             if (p instanceof RegistryAccess empty && empty.registries().findAny().isEmpty()) return;
             // nor may an access of no world (the built-in registries only: this class's own fallback before any world, which translated code then hands
             // back to a bridged method): remembered on the render thread before the first world, it hid the client's registries in that world, and a
             // mod's data-driven enchantment then had "no registry yet" (a client recipe-sync handler that builds an entry per enchantment)
             if (p instanceof RegistryAccess ra && worldless(ra)) return;
-            PROVIDER.set(p);
-            last = p;
-            if (p instanceof RegistryAccess ra) lastAccess = ra;
+            synchronized (MigrateContext.class) {
+                if (started != PROVIDER.generation()) return;
+                PROVIDER.setIfCurrent(started, p);
+                last = p;
+                if (p instanceof RegistryAccess ra) lastAccess = ra;
+            }
         } else if (o instanceof net.minecraft.world.level.portal.DimensionTransition transition) {
             TRANSITION.set(transition);
         } else if (o instanceof net.minecraft.world.level.levelgen.RandomState state) {
             RANDOM_STATE.set(state);
         } else if (o instanceof net.minecraft.world.level.chunk.ChunkGeneratorStructureState state) {
-            RANDOM_STATE.set(state.randomState());
+            RANDOM_STATE.setIfCurrent(RANDOM_STATE.generation(), state.randomState());
         } else if (o instanceof net.minecraft.server.level.ServerEntity serverEntity) {
             SERVER_ENTITY.set(serverEntity);
         } else if (o instanceof SynchedEntityData.Builder builder) {
@@ -231,7 +235,7 @@ public final class MigrateContext {
         HolderLookup.RegistryLookup<Object> lookup = net.minecraft.data.registries.VanillaRegistries.createLookup().lookup(k)
                 .orElseThrow(() -> new IllegalStateException("Missing registry: " + key));
         net.minecraft.core.MappedRegistry<Object> copy = new net.minecraft.core.MappedRegistry<>(k, com.mojang.serialization.Lifecycle.stable());
-        lookup.listElements().forEach(ref -> copy.register(ref.key(), ref.value(), net.minecraft.core.RegistrationInfo.BUILT_IN));
+        lookup.listElements().forEach(ref -> copy.register(ref.key(), OneObjectPerEntry1201.of(ref.key().location(), ref.value()), net.minecraft.core.RegistrationInfo.BUILT_IN));
         copy.freeze();
         return copy;
     }

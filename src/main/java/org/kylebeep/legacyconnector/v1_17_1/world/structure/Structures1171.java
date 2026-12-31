@@ -58,6 +58,14 @@ public final class Structures1171 {
     private static final Set<StructureFeature1171<?>> ADAPTS = ConcurrentHashMap.newKeySet();
     private static final Map<Object, HolderSet<Biome>> RESOLVED = new ConcurrentHashMap<>();
     private static volatile Object resolvedFor;
+    static {
+        org.kylebeep.legacyconnector.core.WorldStateReset.onServerStopped(() -> {
+            synchronized (RESOLVED) {
+                resolvedFor = null;
+                RESOLVED.clear();
+            }
+        });
+    }
     private static volatile boolean warnedNoContext;
     private static volatile StructureSettings1171 shared;
     private static volatile boolean installed;
@@ -108,7 +116,7 @@ public final class Structures1171 {
                 continue;
             }
             JsonObject set = asked ? everyChunkSet(e.getKey().toString())
-                    : structureSet(e.getKey().toString(), grid, FeatureGridPlacement1171.picksOwnChunk(feature));
+                    : structureSet(e.getKey().toString(), grid, feature);
             byte[] bytes = set.toString().getBytes(StandardCharsets.UTF_8);
             out.put("data/" + e.getKey().getNamespace() + "/worldgen/structure_set/" + e.getKey().getPath() + ".json", () -> bytes);
         }
@@ -119,11 +127,15 @@ public final class Structures1171 {
      * separation below the spacing, as 1.21.1's codec requires; 1.17 clamped the same way when it drew the offset).
      */
     static JsonObject structureSet(String structure, StructureFeatureConfiguration1171 grid) {
-        return structureSet(structure, grid, false);
+        return structureSet(structure, grid, null);
     }
 
-    /** As above; a feature that picks its own chunk in a cell (it overrides {@code getPotentialFeatureChunk}) gets the layer's feature grid placement. */
-    static JsonObject structureSet(String structure, StructureFeatureConfiguration1171 grid, boolean ownChunk) {
+    /**
+     * As above, for a feature: one that picks its own chunk in a cell (it overrides {@code getPotentialFeatureChunk}) gets the layer's feature grid
+     * placement, one whose {@code linearSeparation} is false the spread of end cities and mansions (the mean of two offsets).
+     */
+    static JsonObject structureSet(String structure, StructureFeatureConfiguration1171 grid, StructureFeature1171<?> feature) {
+        boolean ownChunk = feature != null && FeatureGridPlacement1171.picksOwnChunk(feature);
         JsonObject set = new JsonObject();
         JsonArray structures = new JsonArray();
         JsonObject entry = new JsonObject();
@@ -138,6 +150,7 @@ public final class Structures1171 {
         placement.addProperty("spacing", spacing);
         placement.addProperty("separation", Math.max(0, Math.min(grid.separation(), spacing - 1)));
         placement.addProperty("salt", grid.salt());
+        if (!ownChunk && feature != null && !feature.linearSeparation()) placement.addProperty("spread_type", "triangular");
         set.add("placement", placement);
         return set;
     }
@@ -246,16 +259,41 @@ public final class Structures1171 {
 
     // ------------------------------------------------------------------ biomes
 
-    /** {@code generation.getStructures()}: a list whose additions put the structure into the biome being loaded. */
+    /** {@code generation.getStructures()}: the structures of the biome being loaded; what a mod adds or takes out changes the biome. */
     public static List<Supplier<?>> structures(BiomeGenerationSettings.PlainBuilder builder) {
         ResourceLocation biome = BiomeLoading1182.biomeOf(builder);
-        return new ArrayList<>() {
-            @Override
-            public boolean add(Supplier<?> s) {
-                record(biome, s == null ? null : s.get());
-                return super.add(s);
-            }
-        };
+        return biome == null ? new ArrayList<>()
+                : org.kylebeep.legacyconnector.v1_16_5.world.BiomeStarts1165.of(org.kylebeep.legacyconnector.v1_18_2.world.GenerationSettingsBuilder1182.unwrap(builder), biome);
+    }
+
+    /** What mods took a structure of their own (or another mod's) out of while biomes loaded, and the features they added then. */
+    private static final Map<Object, Set<ResourceLocation>> TAKEN_OUT = new ConcurrentHashMap<>();
+    private static final Map<ResourceLocation, Set<StructureFeature1171<?>>> LOADED = new ConcurrentHashMap<>();
+
+    /** The biome loads for another world: what mods did to it for the last one is asked again. */
+    public static void loadsAgain(ResourceLocation biome) {
+        for (Set<ResourceLocation> s : TAKEN_OUT.values()) s.remove(biome);
+        Set<StructureFeature1171<?>> added = LOADED.remove(biome);
+        if (added != null) for (StructureFeature1171<?> f : added) if (BIOMES.get(f) != null) BIOMES.get(f).remove(biome);
+        RESOLVED.clear();
+    }
+
+    /** A mod put a structure into the loading biome's list ({@code in}), or took it out. */
+    public static void inLoadingBiome(ResourceLocation biome, Object structure, boolean in) {
+        if (!(structure instanceof ConfiguredStructureFeature1182<?> c) || !(c.feature instanceof StructureFeature1171<?> f)) return;
+        ResourceLocation vanilla = org.kylebeep.legacyconnector.v1_16_5.world.StructureFeatures1165.structureOf(c);
+        if (vanilla != null) {
+            org.kylebeep.legacyconnector.v1_16_5.world.BiomeStarts1165.change(vanilla, biome, in);
+            return;
+        }
+        if (in) {
+            if (BIOMES.computeIfAbsent(f, k -> ConcurrentHashMap.newKeySet()).add(biome)) LOADED.computeIfAbsent(biome, k -> ConcurrentHashMap.newKeySet()).add(f);
+            Set<ResourceLocation> out = TAKEN_OUT.get(c);
+            if (out != null) out.remove(biome);
+        } else {
+            TAKEN_OUT.computeIfAbsent(c, k -> ConcurrentHashMap.newKeySet()).add(biome);
+        }
+        RESOLVED.clear();
     }
 
     /** {@code generation.addStructureStart(configuredStructure)}. */
@@ -264,7 +302,7 @@ public final class Structures1171 {
         ResourceLocation vanilla = org.kylebeep.legacyconnector.v1_16_5.world.StructureFeatures1165.structureOf(structure);
         // a biome built in code (not loading): the structure joins its biome tag once the biome is registered
         if (biome == null && vanilla != null) org.kylebeep.legacyconnector.v1_16_5.world.BiomeTerrain1165.structureStart(builder, vanilla);
-        record(biome, structure);
+        if (biome != null) structures(builder).add(() -> structure);
         return builder instanceof BiomeGenerationSettings.Builder b ? b : null;
     }
 
@@ -297,8 +335,13 @@ public final class Structures1171 {
         RegistryAccess access = server.registryAccess();
         Registry<Biome> registry = access.registryOrThrow(Registries.BIOME);
         if (resolvedFor != registry) {
-            RESOLVED.clear();
-            resolvedFor = registry;
+            synchronized (RESOLVED) {
+                if (org.kylebeep.legacyconnector.core.LevelReleases.isDead(server)) return null;
+                if (resolvedFor != registry) {
+                    RESOLVED.clear();
+                    resolvedFor = registry;
+                }
+            }
         }
         HolderSet<Biome> known = RESOLVED.get(structure);
         if (known != null) return known;
@@ -309,8 +352,12 @@ public final class Structures1171 {
         java.util.LinkedHashSet<Holder<Biome>> holders = new java.util.LinkedHashSet<>();
         started.ifPresent(t -> t.forEach(holders::add));
         if (ids != null) for (ResourceLocation id : ids) registry.getHolder(ResourceKey.create(Registries.BIOME, id)).ifPresent(holders::add);
+        Set<ResourceLocation> out = TAKEN_OUT.get(structure);
+        if (out != null) holders.removeIf(h -> h.unwrapKey().map(k -> out.contains(k.location())).orElse(false));
         HolderSet<Biome> set = HolderSet.direct(new ArrayList<>(holders));
-        RESOLVED.put(structure, set);
+        synchronized (RESOLVED) {
+            if (resolvedFor == registry) RESOLVED.put(structure, set);
+        }
         return set;
     }
 

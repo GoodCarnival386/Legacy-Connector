@@ -79,6 +79,7 @@ public class GuiTextField extends Gui {
             l = filtered.length();
         }
         if (!text.isEmpty() && j < text.length()) out = out + text.substring(j);
+        if (!mcc$accepts(out)) return;
         text = out;
         moveCursorBy(i - selectionEnd + l);
     }
@@ -257,6 +258,21 @@ public class GuiTextField extends Gui {
         }
     }
 
+    /** Whether a text typed or pasted may become the box's: for a kind of box that checks it. */
+    protected boolean mcc$accepts(String text) {
+        return true;
+    }
+
+    /** What is shown in the empty box while the player does not type in it. */
+    protected String mcc$hint() {
+        return "";
+    }
+
+    /** The part of the text as it is drawn: for a kind of box that shows it in colours. */
+    protected String mcc$shown(int from, int to) {
+        return text.substring(from, to);
+    }
+
     public void drawTextBox() {
         if (!getVisible()) return;
         if (getEnableBackgroundDrawing()) {
@@ -272,9 +288,14 @@ public class GuiTextField extends Gui {
         int l = enableBackgroundDrawing ? xPosition + 4 : xPosition;
         int i1 = enableBackgroundDrawing ? yPosition + (height - 8) / 2 : yPosition;
         int j1 = l;
+        int first = Math.min(lineScrollOffset, text.length());
+        if (text.isEmpty() && !isFocused && !mcc$hint().isEmpty()) {
+            fontRenderer.drawStringWithShadow(fontRenderer.trimStringToWidth(mcc$hint(), getWidth()), l, i1, disabledColor);
+            return;
+        }
         if (k > s.length()) k = s.length();
         if (!s.isEmpty()) {
-            String before = caretInside ? s.substring(0, j) : s;
+            String before = mcc$shown(first, first + (caretInside ? j : s.length()));
             j1 = fontRenderer.drawStringWithShadow(before, l, i1, color);
         }
         boolean caretAtEnd = cursorPosition < text.length() || text.length() >= maxStringLength;
@@ -284,7 +305,7 @@ public class GuiTextField extends Gui {
             k1 = j1 - 1;
             --j1;
         }
-        if (!s.isEmpty() && caretInside && j < s.length()) fontRenderer.drawStringWithShadow(s.substring(j), j1, i1, color);
+        if (!s.isEmpty() && caretInside && j < s.length()) fontRenderer.drawStringWithShadow(mcc$shown(first + j, first + s.length()), j1, i1, color);
         if (blink) {
             if (caretAtEnd) drawRect(k1, i1 - 1, k1 + 1, i1 + 1 + 9, -3092272);
             else fontRenderer.drawStringWithShadow("_", k1, i1, color);

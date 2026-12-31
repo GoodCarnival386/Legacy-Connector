@@ -495,13 +495,16 @@ public final class LegacyJarInspector {
             if (jar.version == LegacyVersion.V1_12_2) {
                 // a Minecraft 1.9.x jar says so (mods/1.9.4/ or a declared 1.9 version, Mc194Jars); the folder beats a declared newer version
                 String evidence194 = Mc194Jars.evidence(zip, jar, infoById);
+                // the versions a jar accepts span several: the one its mcmod.info or its folder names is the one it was built for
+                var builtFor = evidence194 != null ? null : BuiltFor1122.find(zip, jar, infoById);
+                if (builtFor != null && builtFor.version() == LegacyVersion.V1_9_4) evidence194 = builtFor.evidence();
                 // a jar that declares nothing: the SRG ids it uses tell 1.9.4 and 1.10.2 apart from the later versions
-                var byIds = evidence194 != null ? null : SrgIdVersion1122.find(zip, jar, infoById);
+                var byIds = evidence194 != null || builtFor != null ? null : SrgIdVersion1122.find(zip, jar, infoById);
                 if (byIds != null && byIds.version() == LegacyVersion.V1_9_4) evidence194 = byIds.evidence();
                 // a Minecraft 1.10.2 jar: hosted as 1.12.2, with the 1.11.2 and 1.10.2 tables on top (Mc1102Jars; asked before 1.11.2, whose class evidence matches 1.10.2 jars too)
-                String evidence1102 = evidence194 != null ? null : byIds != null ? byIds.evidence() : Mc1102Jars.evidence(zip, jar, infoById);
+                String evidence1102 = evidence194 != null ? null : builtFor != null ? builtFor.version() == LegacyVersion.V1_10_2 ? builtFor.evidence() : null : byIds != null ? byIds.evidence() : Mc1102Jars.evidence(zip, jar, infoById);
                 // a Minecraft 1.11.2 jar: hosted as 1.12.2, with the 1.11.2 tables on top (Mc1112Jars)
-                String evidence1112 = evidence194 != null || evidence1102 != null ? null : Mc1112Jars.evidence(zip, jar, infoById);
+                String evidence1112 = evidence194 != null || evidence1102 != null ? null : builtFor != null ? builtFor.version() == LegacyVersion.V1_11_2 ? builtFor.evidence() : null : Mc1112Jars.evidence(zip, jar, infoById);
                 if (evidence194 != null) {
                     jar.sourceVersion = LegacyVersion.V1_9_4;
                     jar.versionEvidence = "Minecraft 1.9.4, " + evidence194 + " (hosted as 1.12.2 with the 1.9.4 to 1.12.2 name and signature tables)";
@@ -511,6 +514,9 @@ public final class LegacyJarInspector {
                 } else if (evidence1112 != null) {
                     jar.sourceVersion = LegacyVersion.V1_11_2;
                     jar.versionEvidence = "Minecraft 1.11.2, " + evidence1112 + " (hosted as 1.12.2 with the 1.11.2 name and signature tables)";
+                } else if (builtFor != null) {
+                    jar.sourceVersion = LegacyVersion.V1_8_9;
+                    jar.versionEvidence = "Minecraft 1.8.9, " + builtFor.evidence() + " (hosted as 1.12.2 through the 1.8.9 to 1.12.2 forward tables)";
                 }
             }
             if (jar.version == LegacyVersion.V1_12_2 && jar.sourceVersion == null) {
@@ -873,6 +879,8 @@ public final class LegacyJarInspector {
         // 1.19.3 and 1.19.4 (Forge 44 and 45): stages of their own in front of 1.20.1 (ForwardStage.E_1193, E_1194), with 1.19.2's handling
         String release = evidence1132 != null || evidence1144 != null || evidence1152 != null || evidence1161 != null || evidence1165 != null || evidence1171 != null || evidence1182 != null
                 ? null : Mc1192Jars.laterRelease(dependencyRange(text, "minecraft"), forgeMajor(text));
+        // a Forge bound without a minecraft range is only a lower bound: many 1.20.1 jars still ask for [44,) or [45,), left over from their template
+        if (release != null && SrgIdVersion.namesNoRange(dependencyRange(text, "minecraft")) && SrgIdVersion.builtFor120(zip, path, release)) release = null;
         String evidence1192 = release != null || evidence1132 != null || evidence1144 != null || evidence1152 != null || evidence1161 != null || evidence1165 != null || evidence1171 != null || evidence1182 != null ? null : Mc1192Jars.evidence(zip, path, dependencyRange(text, "minecraft"), forgeMajor(text));
         // last word: the SRG ids in the classes, which the version the jar was compiled against has all of (SrgIdVersion)
         String evidence1201 = null;
@@ -1901,7 +1909,7 @@ public final class LegacyJarInspector {
         return out;
     }
 
-    private static void applyMcModInfo(LegacyModDecl decl, JsonObject info) {
+    static void applyMcModInfo(LegacyModDecl decl, JsonObject info) {
         decl.name = str(info, "name", decl.name);
         if (decl.version == null || decl.version.isBlank() || decl.version.contains("${")) decl.version = str(info, "version", decl.version);
         decl.description = str(info, "description", decl.description);
@@ -1914,7 +1922,8 @@ public final class LegacyJarInspector {
         }
         if (decl.acceptedMinecraftVersions == null) decl.acceptedMinecraftVersions = str(info, "mcversion", null);
         // FML orders by the mcmod.info lists when the mod asks for it (useDependencyInformation).
-        if (info.has("useDependencyInformation") && info.get("useDependencyInformation").isJsonPrimitive()
+        // FMLModContainer.bindMetadata: they replace the annotation's then, unless that says useMetadata = false.
+        if (!decl.overridesMetadata && info.has("useDependencyInformation") && info.get("useDependencyInformation").isJsonPrimitive()
                 && info.get("useDependencyInformation").getAsBoolean()) {
             StringBuilder extra = new StringBuilder();
             for (String key : new String[] {"requiredMods", "dependencies", "dependants"}) {
@@ -1925,7 +1934,7 @@ public final class LegacyJarInspector {
                     extra.append(key.equals("dependants") ? ";before:" : key.equals("requiredMods") ? ";required-after:" : ";after:").append(id.getAsString());
                 }
             }
-            if (!extra.isEmpty()) decl.dependencies = (decl.dependencies == null ? "" : decl.dependencies) + extra;
+            decl.dependencies = extra.toString();
         }
     }
 
@@ -2034,6 +2043,7 @@ public final class LegacyJarInspector {
                             case "version" -> decl.version = s;
                             case "dependencies" -> decl.dependencies = s;
                             case "acceptedMinecraftVersions" -> decl.acceptedMinecraftVersions = s;
+                            case "useMetadata" -> decl.overridesMetadata = !Boolean.TRUE.equals(value);
                             case "clientSideOnly" -> decl.clientSideOnly = Boolean.TRUE.equals(value);
                             case "serverSideOnly" -> decl.serverSideOnly = Boolean.TRUE.equals(value);
                             default -> { }

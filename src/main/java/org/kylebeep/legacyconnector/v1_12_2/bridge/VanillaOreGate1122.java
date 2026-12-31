@@ -35,12 +35,9 @@ public final class VanillaOreGate1122 {
                 .map(id -> typeOf(id.getPath())));
         if (type.isEmpty()) return true;
         try {
-            var world = WorldBridge1122.wrap(level);
-            try {
-                return TerrainGen.generateOre(world, new java.util.Random(origin.asLong()), null,
+            try (var step = WorldBridge1122.generation(level)) {
+                return TerrainGen.generateOre(step.world(), new java.util.Random(origin.asLong()), null,
                         new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(origin.getX() & ~15, 0, origin.getZ() & ~15), type.get());
-            } finally {
-                WorldBridge1122.mcc$releaseRegion();
             }
         } catch (RuntimeException | LinkageError e) {
             return true;

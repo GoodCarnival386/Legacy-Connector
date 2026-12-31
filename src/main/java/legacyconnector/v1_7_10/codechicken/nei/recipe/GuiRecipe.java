@@ -39,6 +39,10 @@ public abstract class GuiRecipe extends GuiContainer implements IContainerClient
         return currenthandlers;
     }
 
+    public IRecipeHandler getHandler() {
+        return currenthandlers.isEmpty() ? null : currenthandlers.get(0);
+    }
+
     public void refreshPage() {
     }
 
@@ -50,5 +54,21 @@ public abstract class GuiRecipe extends GuiContainer implements IContainerClient
     /** True when the mouse is over the given recipe slot (never: there is no NEI recipe screen under JEI). */
     public boolean isMouseOver(legacyconnector.v1_7_10.codechicken.nei.PositionedStack stack, int recipe) {
         return false;
+    }
+
+    /** The mouse from the origin of the given recipe. */
+    public java.awt.Point getRecipeMousePosition(int recipe) {
+        java.awt.Point mouse = legacyconnector.v1_7_10.codechicken.lib.gui.GuiDraw.getMousePosition(), origin = getRecipePosition(recipe);
+        return new java.awt.Point(mouse.x - guiLeft - origin.x, mouse.y - guiTop - origin.y);
+    }
+
+    /** The recipes of the handler that are shown now. */
+    public java.util.List<Integer> getRecipeIndices() {
+        return java.util.List.of();
+    }
+
+    /** The screen it all started from, also one without slots. */
+    public legacyconnector.v1_7_10.net.minecraft.client.gui.GuiScreen getFirstScreenGeneral() {
+        return firstGui;
     }
 }

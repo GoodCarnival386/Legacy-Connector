@@ -24,6 +24,8 @@ public final class ClassSwaps {
 
     private static final Map<String, Swap> BY_VANILLA = new HashMap<>();
     private static final List<Swap> ALL = new ArrayList<>();
+    /** The game's items a coremod had made as a mod's class, by version and registry name ({@code mc|name}). */
+    private static final Map<String, Swap> ITEMS = new java.util.concurrent.ConcurrentHashMap<>();
     /** The versions ({@link #host}) with a swap the run time can replay. */
     private static final java.util.Set<String> LISTED = java.util.concurrent.ConcurrentHashMap.newKeySet();
     /**
@@ -82,6 +84,7 @@ public final class ClassSwaps {
             if (p.length < 5) continue;
             Swap swap = new Swap(mc, p[0], p[1], p[2], p[3], p[4]);
             ALL.add(swap);
+            if (swap.kind().equals("item")) ITEMS.putIfAbsent(host + "|" + swap.site(), swap);
             if (swap.kind().equals("new") && (host.equals("1.7.10") || host.equals("1.12.2"))) {
                 BY_VANILLA.putIfAbsent(host + "|" + swap.vanilla(), swap);
                 LISTED.add(host);
@@ -104,6 +107,11 @@ public final class ClassSwaps {
     /** The swap of a Minecraft class (internal name, SRG) in a version's list, or null. */
     public static Swap find(String mc, String vanilla) {
         return BY_VANILLA.get(mc + "|" + vanilla);
+    }
+
+    /** The swap of one of the game's items (its registry name without the namespace), or null; its constructor descriptor is followed by the constant arguments. */
+    public static Swap item(String mc, String name) {
+        return ITEMS.get(mc + "|" + name);
     }
 
     /** The methods ({@code name/arity}) a coremod of the version changed or added in place on the Minecraft class (internal name, SRG); empty if none. */
