@@ -15,7 +15,13 @@ import net.minecraft.world.level.block.state.properties.IntegerProperty;
 public interface LegacyBlockAdapter extends LegacyBlockHostBase, net.minecraft.world.level.block.Fallable,
         org.kylebeep.legacyconnector.core.HostedBeds.Host, org.kylebeep.legacyconnector.core.BeyondCell, org.kylebeep.legacyconnector.core.SolidFaces,
         org.kylebeep.legacyconnector.core.CodeNames.Named, org.kylebeep.legacyconnector.core.RayPassed,
-        org.kylebeep.legacyconnector.core.FluidProof, org.kylebeep.legacyconnector.core.DrawnWhole {
+        org.kylebeep.legacyconnector.core.FluidProof, org.kylebeep.legacyconnector.core.DrawnWhole, org.kylebeep.legacyconnector.core.PlacedOpacity {
+    @Override
+    default boolean mcc$opacityByPlace(BlockState state) {
+        LegacyBlockCore core = mcc$core();
+        return core != null && core.opacityByPlace(state);
+    }
+
     /** A modern falling block entity landed: the legacy BlockFalling hook (landing sound). */
     @Override
     default void onLand(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos, BlockState state, BlockState replaced,

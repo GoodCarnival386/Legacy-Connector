@@ -261,6 +261,7 @@ public final class EventBridge1710 {
         });
         gameBus.addListener((PlayerTickEvent.Post e) -> specialArmorDisplay(e.getEntity()));
         gameBus.addListener((PlayerTickEvent.Post e) -> {
+            if (EntityBridge.existing(e.getEntity()) instanceof EntityPlayer swinging) swinging.mcc$armSwingTick();
             if (wants(fml(), TickEvent.PlayerTickEvent.class)) fml().post(new TickEvent.PlayerTickEvent(TickEvent.Phase.END, player(e.getEntity())));
             if (e.getEntity().level().isClientSide() && EntityBridge.existing(e.getEntity()) instanceof EntityPlayer p) p.mcc$endTick();
         });
