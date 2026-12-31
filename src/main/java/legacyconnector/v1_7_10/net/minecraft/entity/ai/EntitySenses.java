@@ -9,14 +9,17 @@ public class EntitySenses {
     /** What was looked at since the last clearing, and the answers. */
     private final java.util.Map<net.minecraft.world.entity.Entity, Boolean> looked = new java.util.IdentityHashMap<>();
     private int lookedAt = -1;
+    private final EntityLiving entity;
     private final EntityLivingBase looker;
 
     public EntitySenses(EntityLiving entity) {
+        this.entity = entity;
         this.looker = entity;
     }
 
     /** Until 1.5.2 every living entity had one. */
     public EntitySenses(EntityLivingBase looker) {
+        this.entity = looker instanceof EntityLiving mob ? mob : null;
         this.looker = looker;
     }
 
