@@ -194,6 +194,7 @@ public final class LegacyBlockCore {
         final boolean rayRule;
         final boolean customRemoval;
         final boolean sustainsPlants;
+        /** The block hears of an explosion that takes it: {@code onBlockExploded} or {@code onBlockDestroyedByExplosion}, its own or the TNT's or stairs' it is built on. */
         final boolean customExplosion;
         /** The mod overrides {@code isReplaceable}, {@code isBeaconBase}, {@code getBlocksMovement} (see {@link PlacedAnswers1710}). */
         final boolean ownReplaceable, ownBeaconBase, ownWalkable;
@@ -205,7 +206,7 @@ public final class LegacyBlockCore {
         final boolean checkWeakPower;
         /** The mod overrides {@code getExplosionResistance(entity, world, x, y, z, ex, ey, ez)} or the game's {@code getExplosionResistance(entity)}. */
         final boolean explosionResistance;
-        /** The mod overrides {@code canDropFromExplosion(explosion)}. */
+        /** The mod's class or the vanilla one it is built on (TNT: never) has {@code canDropFromExplosion(explosion)}. */
         final boolean explosionDrops;
         /** The mod's class or the vanilla one it is built on has Forge's {@code getExpDrop(world, meta, fortune)}. */
         final boolean expDrop;
@@ -288,14 +289,16 @@ public final class LegacyBlockCore {
             this.ownBeaconBase = overrides(legacy, "isBeaconBase", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class, int.class,
                     int.class, int.class, int.class);
             this.ownWalkable = overrides(legacy, "getBlocksMovement", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class, int.class);
-            this.customExplosion = overrides(legacy, "onBlockExploded", World.class, int.class, int.class, int.class,
-                    legacyconnector.v1_7_10.net.minecraft.world.Explosion.class);
+            Class<?> X = legacyconnector.v1_7_10.net.minecraft.world.Explosion.class;
+            this.customExplosion = overrides(legacy, "onBlockExploded", World.class, int.class, int.class, int.class, X)
+                    // Forge's onBlockExploded removes the block and tells it: TNT that lights, a bomb that goes off with it, stairs that ask their model block
+                    || hearsExplosion(legacy);
             this.redstoneConnect = overrides(legacy, "canConnectRedstone", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class,
                     int.class, int.class);
             this.checkWeakPower = overrides(legacy, "shouldCheckWeakPower", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class,
                     int.class, int.class);
             this.explosionResistance = ownResistance(legacy);
-            this.explosionDrops = overrides(legacy, "canDropFromExplosion", legacyconnector.v1_7_10.net.minecraft.world.Explosion.class);
+            this.explosionDrops = declaresBelowBlock(legacy, "canDropFromExplosion", X); // the TNT's no counts too: a mod's TNT lights instead of dropping
             // an ore or a spawner built on the vanilla ones inherits their experience
             this.expDrop = declaresBelowBlock(legacy, "getExpDrop", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class);
             this.customRotate = overrides(legacy, "rotateBlock", World.class, int.class, int.class, int.class,
@@ -515,6 +518,13 @@ public final class LegacyBlockCore {
         return te ? new LegacyEntityBlockAdapter(legacy, p) : new LegacyPlainBlockAdapter(legacy, p);
     }
 
+    /** Whether the block's {@code onBlockDestroyedByExplosion} does something: a mod's own, TNT's, or that of the block its stairs are made of. */
+    private static boolean hearsExplosion(Block legacy) {
+        return legacy != null && (overrides(legacy, "onBlockDestroyedByExplosion", World.class, int.class, int.class, int.class,
+                legacyconnector.v1_7_10.net.minecraft.world.Explosion.class) || legacy instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockTNT
+                || legacy instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockStairs stairs && hearsExplosion(stairs.mcc$modModel()));
+    }
+
     public static boolean overrides(Object obj, String name, Class<?>... params) {
         return declares(obj, true, name, params);
     }
@@ -545,9 +555,15 @@ public final class LegacyBlockCore {
         return false;
     }
 
+    /** A mod's own liquid as a block: Forge's fluid block, or the {@code ILiquid} of Forge up to 1.5.2, which had no block class for one. */
+    public static boolean ownLiquid(Block legacy) {
+        return legacy instanceof legacyconnector.v1_7_10.net.minecraftforge.fluids.IFluidBlock
+                || legacy instanceof legacyconnector.v1_6_4.net.minecraftforge.liquids.ILiquid;
+    }
+
     /** A block of the water material that is no fluid block: a legacy in-water plant (seaweed, coral). */
     static boolean isWaterPlant(Block legacy) {
-        return legacy.getMaterial() == Material.water && !(legacy instanceof legacyconnector.v1_7_10.net.minecraftforge.fluids.IFluidBlock)
+        return legacy.getMaterial() == Material.water && !ownLiquid(legacy)
                 && !(legacy instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockLiquid);
     }
 
@@ -1466,12 +1482,20 @@ public final class LegacyBlockCore {
     @HostOverride
     public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
         org.kylebeep.legacyconnector.v1_7_10.bridge.BreakingTool.record(player);
+        return host.mcc$super$playerWillDestroy(level, pos, state, player);
+    }
+
+    /**
+     * {@code onBlockHarvested}: 1.7.10's server (ItemInWorldManager.tryHarvestBlock, removeBlock) called it right before {@code removedByPlayer}, after the
+     * tool was told ({@code Item.onBlockDestroyed}) and the block asked whether it can be harvested; the modern game calls playerWillDestroy before both.
+     * The old client (PlayerControllerMP.onPlayerDestroyBlock) never called it.
+     */
+    private void harvested(Level level, BlockPos pos, BlockState state, Player player) {
         try {
             legacy.onBlockHarvested(world(level), pos.getX(), pos.getY(), pos.getZ(), meta(state), player(player));
         } catch (RuntimeException | LinkageError e) {
             LegacyCall.failed("onBlockHarvested", legacy, e, null);
         }
-        return host.mcc$super$playerWillDestroy(level, pos, state, player);
     }
 
     @HostOverride
@@ -1668,26 +1692,10 @@ public final class LegacyBlockCore {
             // 1.7.10 called onEntityWalking once per step (when distanceWalkedModified passed nextStepDistance, with the step sound); the
             // modern stepOn runs on every move on the block, gravity's nudge of an entity standing still included, so a block that dings
             // or acts per step (ChromatiCraft's crystal blocks) did it every tick
-            if (!mcc$stepped(entity)) return;
+            if (!org.kylebeep.legacyconnector.core.entity.Footsteps.stepped(entity)) return;
             legacy.onEntityWalking(world(level), pos.getX(), pos.getY(), pos.getZ(), EntityBridge.wrap(entity));
         } catch (RuntimeException | LinkageError e) {
             LegacyCall.failed("onEntityWalking", legacy, e, null);
-        }
-    }
-
-    /** The walked distance at which each entity takes its next step (1.7.10's nextStepDistance, on the modern moveDist). */
-    // identity keys: Entity.equals compares ids, so in singleplayer the client player and the server player shared one entry, each side's
-    // distance reset the other's, and a block acting per step (ChromatiCraft's crystal altar dings) acted many times per step
-    private static final java.util.Map<Entity, float[]> NEXT_STEP = new com.google.common.collect.MapMaker().weakKeys().makeMap();
-
-    public static boolean mcc$stepped(Entity entity) {
-        float walked = entity.moveDist;
-        float[] next = NEXT_STEP.computeIfAbsent(entity, e -> new float[] {walked});
-        synchronized (next) {
-            if (walked < next[0] - 1.0F) next[0] = walked; // a reset distance (respawn, dimension change)
-            if (walked < next[0]) return false;
-            next[0] = (int) walked + 1;
-            return true;
         }
     }
 
@@ -2347,6 +2355,7 @@ public final class LegacyBlockCore {
     @HostOverride
     public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, Player player, boolean willHarvest,
             net.minecraft.world.level.material.FluidState fluid) {
+        if (!level.isClientSide) harvested(level, pos, state, player);
         if (!bound.customRemoval) return host.mcc$super$onDestroyedByPlayer(state, level, pos, player, willHarvest, fluid);
         try {
             return legacy.removedByPlayer(World.mcc$wrap(level), (EntityPlayer) EntityBridge.wrap(player), pos.getX(), pos.getY(), pos.getZ(), willHarvest);
@@ -2710,6 +2719,13 @@ public final class LegacyBlockCore {
         return left;
     }
 
+    /** The chance of each stack of a block an explosion of this size breaks ({@code Explosion.doExplosionB}; null: not by one that loses drops): up to 1.4.7 the same for every size. */
+    static float explosionChance(Block legacy, Float size) {
+        if (size == null) return 1.0F;
+        if (legacyconnector.v1_6_4.net.minecraft.util.Ids.madeBefore15(legacy)) return 0.3F;
+        return size <= 1.0F ? 1.0F : 1.0F / size;
+    }
+
     /** What the legacy block drops for the loot call: itself under silk touch where it says so, else its {@code getDrops} with the tool's fortune. */
     public static List<ItemStack> legacyDrops(Block legacy, LootParams.Builder params, int meta) {
         ServerLevel level = params.getLevel();
@@ -2736,7 +2752,7 @@ public final class LegacyBlockCore {
             try {
                 legacy.mcc$harvester(breaker instanceof Player p ? player(p) : null);
                 Float blast = params.getOptionalParameter(LootContextParams.EXPLOSION_RADIUS); // only where the game's own blocks lose drops too
-                legacyDrops = brokenDrops(legacy, w, pos.getX(), pos.getY(), pos.getZ(), meta, blast == null || blast <= 1.0F ? 1.0F : 1.0F / blast, fortune);
+                legacyDrops = brokenDrops(legacy, w, pos.getX(), pos.getY(), pos.getZ(), meta, explosionChance(legacy, blast), fortune);
             } catch (RuntimeException | LinkageError e) {
                 LegacyCall.failed("getDrops", legacy, e, null);
                 // drops asked for a block whose position holds something else (a Create contraption putting a RotaryCraft engine

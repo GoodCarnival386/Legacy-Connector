@@ -650,7 +650,7 @@ public class EntityHost1122 extends net.minecraft.world.entity.Entity implements
     /** 1.12 {@code canTriggerWalking}: false means no step sounds, trampling or step events. */
     @Override
     protected net.minecraft.world.entity.Entity.MovementEmission getMovementEmission() {
-        if (legacy != null && HookState1122.customWalking(legacy) && !legacy.mcc$canTriggerWalking()) return net.minecraft.world.entity.Entity.MovementEmission.NONE;
+        if (legacy != null && !legacy.mcc$canTriggerWalking()) return net.minecraft.world.entity.Entity.MovementEmission.NONE;
         return super.getMovementEmission();
     }
 
