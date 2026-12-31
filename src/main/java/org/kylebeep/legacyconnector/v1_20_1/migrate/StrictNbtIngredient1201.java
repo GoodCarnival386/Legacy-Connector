@@ -11,6 +11,7 @@ import com.mojang.serialization.RecordBuilder;
 import java.util.stream.Stream;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
@@ -35,18 +36,28 @@ public final class StrictNbtIngredient1201 implements ICustomIngredient {
     /** {@code StrictNBTIngredient.test}: no input is no match, and the count does not matter. */
     public static boolean matches(ItemStack stack, ItemStack input) {
         return input != null && stack.getItem() == input.getItem() && stack.getDamageValue() == input.getDamageValue()
-                && MiddleCompat.areShareTagsEqual(stack, input) && modern(stack).equals(modern(input));
+                && MiddleCompat.areShareTagsEqual(stack, input);
     }
 
-    /** What 1.20.1's tag has no key for: the components of modern mods, which would have been in the tag then. */
-    private static DataComponentPatch modern(ItemStack stack) {
+    /**
+     * What 1.20.1 had in the tag and the tag view does not show: the components of modern mods, the fluid of an item tank, the number of an old item's
+     * subtype and some of the game's own.
+     */
+    static DataComponentPatch modern(ItemStack stack) {
         DataComponentPatch all = stack.getComponentsPatch();
         return all.isEmpty() ? all : all.forget(StrictNbtIngredient1201::inTag);
     }
 
     private static boolean inTag(DataComponentType<?> type) {
         ResourceLocation id = BuiltInRegistries.DATA_COMPONENT_TYPE.getKey(type);
-        return id == null || id.getNamespace().equals("minecraft") || id.getNamespace().equals("legacyconnector");
+        if (id == null) return true;
+        return switch (id.getNamespace()) {
+            // a caught fish's or axolotl's data, a chest's loot table and a note block head's sound were in the tag; the view has no key for them
+            case "minecraft" -> type != DataComponents.BUCKET_ENTITY_DATA && type != DataComponents.CONTAINER_LOOT && type != DataComponents.NOTE_BLOCK_SOUND;
+            // ForgeCaps stood beside the tag, and the share tag never held it
+            case "legacyconnector" -> id.getPath().startsWith("forge_caps");
+            default -> false;
+        };
     }
 
     @Override
