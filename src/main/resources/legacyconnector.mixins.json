@@ -261,7 +261,7 @@
     "ShovelItemHook1122Mixin",
     "BlockStateHardnessHook1122Mixin",
     "ServerLevelRandomTickHook1122Mixin",
-    "LivingEntityHook1122Mixin",
+    "LivingEntityHook1122Mixin", "LivingEntityJumpHook1122Mixin",
     "LivingEntityResultsHook1122Mixin",
     "PlayerHook1122Mixin",
     "PlayerLivingUpdateMixin",

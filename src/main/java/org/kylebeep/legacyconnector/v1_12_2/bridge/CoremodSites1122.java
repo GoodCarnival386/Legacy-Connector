@@ -883,6 +883,7 @@ public final class CoremodSites1122 {
 
     /** Wiring of the places that are an event of the modern game. */
     public static void register(net.neoforged.bus.api.IEventBus gameBus) {
+        CoremodGetters1122.register(gameBus); // a changed getter needs no hook call to be listed
         if (!CoremodSites.any()) return;
         CoremodSites.reportOnStart(gameBus);
         CoremodSitesMore1122.register(gameBus); // round 6 (also initialises its sites before the start report)
