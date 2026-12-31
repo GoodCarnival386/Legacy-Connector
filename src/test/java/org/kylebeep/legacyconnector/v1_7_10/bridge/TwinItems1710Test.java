@@ -77,8 +77,7 @@ class TwinItems1710Test {
             assertSame(item, Item.getItemById(number), "world " + world);
             assertSame(item, Item.getItemById((short) number), "world " + world);
             assertSame(ofBlock, Item.getItemById(blocks), "world " + world);
-            // what a mod kept under the block's number while the item had it
-            assertSame(modern, modern(Item.getItemById(blocks)), "world " + world);
+            assertSame(net.minecraft.world.item.Items.AIR, modern(Item.getItemById(blocks)), "the block has no item today, world " + world);
 
             NBTTagCompound saved = new NBTTagCompound();
             new ItemStack(item, 3).writeToNBT(saved);
