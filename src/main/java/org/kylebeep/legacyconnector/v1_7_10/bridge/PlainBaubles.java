@@ -1,7 +1,7 @@
 package org.kylebeep.legacyconnector.v1_7_10.bridge;
 
+import com.google.common.collect.MapMaker;
 import java.util.Map;
-import java.util.WeakHashMap;
 import legacyconnector.v1_7_10.baubles.api.IBauble;
 import legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer;
 import legacyconnector.v1_7_10.net.minecraft.inventory.IInventory;
@@ -13,12 +13,13 @@ import legacyconnector.v1_7_10.net.minecraft.item.ItemStack;
  * Thaumcraft's runic shielding crashed every tick. Not persisted; with Curios installed the Curios-backed inventory is used.
  */
 public final class PlainBaubles implements IInventory {
-    private static final Map<EntityPlayer, PlainBaubles> BY_PLAYER = new WeakHashMap<>();
+    /** By the player object itself: the client's and the server's object of one player count as equal (same entity id). */
+    private static final Map<EntityPlayer, PlainBaubles> BY_PLAYER = new MapMaker().weakKeys().makeMap();
     private final ItemStack[] slots = new ItemStack[8];
 
     private PlainBaubles() {}
 
-    public static synchronized IInventory of(EntityPlayer player) {
+    public static IInventory of(EntityPlayer player) {
         return BY_PLAYER.computeIfAbsent(player, p -> new PlainBaubles());
     }
 
@@ -38,7 +39,12 @@ public final class PlainBaubles implements IInventory {
         return out;
     }
 
-    @Override public ItemStack getStackInSlotOnClosing(int slot) { return null; }
+    @Override
+    public ItemStack getStackInSlotOnClosing(int slot) {
+        ItemStack s = getStackInSlot(slot);
+        if (s != null) slots[slot] = null;
+        return s;
+    }
 
     @Override
     public void setInventorySlotContents(int slot, ItemStack stack) {
@@ -52,7 +58,12 @@ public final class PlainBaubles implements IInventory {
     @Override public boolean isUseableByPlayer(EntityPlayer p) { return true; }
     @Override public void openInventory() {}
     @Override public void closeInventory() {}
-    @Override public boolean isItemValidForSlot(int slot, ItemStack stack) { if (slot < 0 || slot >= slots.length || stack == null || !(stack.getItem() instanceof IBauble b)) return false;
+    @Override public boolean isItemValidForSlot(int slot, ItemStack stack) { return takes(slot, stack); }
+
+    /** Whether the stack is a bauble of the slot's kind. */
+    public static boolean takes(int slot, ItemStack stack) {
+        if (slot < 0 || slot >= legacyconnector.v1_7_10.baubles.api.expanded.BaubleExpandedSlots.getSlotsCurrentlyUsed()
+                || stack == null || !(stack.getItem() instanceof IBauble b)) return false;
         if (b instanceof legacyconnector.v1_7_10.baubles.api.expanded.IBaubleExpanded ex) {
             String[] names = ex.getBaubleTypes(stack);
             if (names != null && names.length > 0) {

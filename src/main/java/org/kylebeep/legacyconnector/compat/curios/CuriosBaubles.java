@@ -68,6 +68,9 @@ public final class CuriosBaubles {
         }
     }
 
+    /** Server side: whom Curios' calls still have to reach. */
+    private static final WornTold TOLD = new WornTold();
+
     private CuriosBaubles() {}
 
     /** After legacy postInit: every IBauble item (all metadata variants) becomes a curio. */
@@ -125,6 +128,7 @@ public final class CuriosBaubles {
         out.put(path, () -> bytes);
     }
 
+    /** The player's slots themselves: reading gives the worn stack, writing calls no bauble ({@code InventoryBaubles} does that, as in Baubles). */
     public static IInventory inventory(EntityPlayer player) {
         return new BaublesInventory(player);
     }
@@ -142,23 +146,32 @@ public final class CuriosBaubles {
         return EntityBridge.wrap(entity) instanceof EntityLivingBase l ? l : null;
     }
 
-    private record BaubleCurio(IBauble bauble) implements ICurioItem {
+    /** What {@link #TOLD} calls a Curios slot. */
+    private static String key(String id, int index) {
+        return id + ':' + index;
+    }
+
+    record BaubleCurio(IBauble bauble) implements ICurioItem {
         @Override
         public void curioTick(SlotContext ctx, net.minecraft.world.item.ItemStack stack) {
             EntityLivingBase e = legacy(ctx.entity());
-            if (e != null) bauble.onWornTick(ItemStack.mcc$wrap(stack), e);
+            if (e == null) return;
+            bauble.onWornTick(ItemStack.mcc$wrap(stack), e);
+            // a mod may have written into the slot array without calling anything
+            if (e instanceof EntityPlayer player) legacyconnector.v1_7_10.baubles.common.lib.PlayerHandler.mcc$writeBack(player);
         }
 
         @Override
         public void onEquip(SlotContext ctx, net.minecraft.world.item.ItemStack prev, net.minecraft.world.item.ItemStack stack) {
             EntityLivingBase e = legacy(ctx.entity());
-            if (e != null) bauble.onEquipped(ItemStack.mcc$wrap(stack), e);
+            if (e != null && TOLD.putOn(ctx.entity(), key(ctx.identifier(), ctx.index()), stack)) bauble.onEquipped(ItemStack.mcc$wrap(stack), e);
         }
 
         @Override
         public void onUnequip(SlotContext ctx, net.minecraft.world.item.ItemStack next, net.minecraft.world.item.ItemStack stack) {
             EntityLivingBase e = legacy(ctx.entity());
-            if (e != null) bauble.onUnequipped(ItemStack.mcc$wrap(stack), e);
+            var worn = e == null ? null : TOLD.takenOff(ctx.entity(), key(ctx.identifier(), ctx.index()), next, stack);
+            if (worn != null) bauble.onUnequipped(ItemStack.mcc$wrap(worn), e);
         }
 
         @Override
@@ -175,16 +188,23 @@ public final class CuriosBaubles {
         }
     }
 
-    /** Baubles' 4-slot player inventory as a view over the Curios slots. */
+    /** Baubles' player inventory as a view over the Curios slots. */
     private static final class BaublesInventory implements IInventory {
-        private final EntityPlayer player;
+        /** Weak: this is kept for the player ({@code PlayerHandler}). */
+        private final java.lang.ref.WeakReference<EntityPlayer> player;
 
         BaublesInventory(EntityPlayer player) {
-            this.player = player;
+            this.player = new java.lang.ref.WeakReference<>(player);
+        }
+
+        private LivingEntity wearer() {
+            EntityPlayer p = player.get();
+            return p != null && p.mcc$entity() instanceof LivingEntity living ? living : null;
         }
 
         private Optional<ICurioStacksHandler> handler(int slot) {
-            if (slot < 0 || slot >= INV_ID.length || !(player.mcc$entity() instanceof LivingEntity living)) return Optional.empty();
+            LivingEntity living = slot < 0 || slot >= INV_ID.length ? null : wearer();
+            if (living == null) return Optional.empty();
             return CuriosApi.getCuriosInventory(living).flatMap(h -> h.getStacksHandler(INV_ID[slot]))
                     .filter(h -> INV_INDEX[slot] < h.getSlots());
         }
@@ -201,20 +221,26 @@ public final class CuriosBaubles {
 
         @Override
         public ItemStack decrStackSize(int slot, int amount) {
-            var h = handler(slot);
-            if (h.isEmpty()) return null;
-            net.minecraft.world.item.ItemStack taken = h.get().getStacks().extractItem(INV_INDEX[slot], amount, false);
-            return ItemStack.mcc$wrap(taken);
+            ItemStack held = getStackInSlot(slot);
+            if (held == null) return null;
+            if (ItemStack.mcc$get$stackSize(held) > amount) return held.splitStack(amount);
+            setInventorySlotContents(slot, null);
+            return held;
         }
 
         @Override
         public ItemStack getStackInSlotOnClosing(int slot) {
-            return null;
+            ItemStack held = getStackInSlot(slot);
+            if (held != null) setInventorySlotContents(slot, null);
+            return held;
         }
 
         @Override
         public void setInventorySlotContents(int slot, ItemStack stack) {
-            handler(slot).ifPresent(h -> h.getStacks().setStackInSlot(INV_INDEX[slot], ItemStack.mcc$toModern(stack)));
+            handler(slot).ifPresent(h -> {
+                h.getStacks().setStackInSlot(INV_INDEX[slot], ItemStack.mcc$toModern(stack));
+                TOLD.settle(wearer(), key(INV_ID[slot], INV_INDEX[slot]), h.getStacks().getStackInSlot(INV_INDEX[slot]));
+            });
         }
 
         @Override

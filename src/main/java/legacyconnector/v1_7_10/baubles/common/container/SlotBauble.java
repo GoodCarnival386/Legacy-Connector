@@ -44,7 +44,9 @@ public class SlotBauble extends Slot {
         // the kind first: a bauble of another kind is not asked whether it may be put on
         if (!isOfKind(bauble, stack)) return false;
         // Baubles cast the inventory to its own class for the player; a mod's other inventory knows none, so there only the kind decides
-        return !(inventory instanceof InventoryBaubles own) || own.player == null || bauble.canEquip(stack, own.player);
+        if (!(inventory instanceof InventoryBaubles own)) return true;
+        var player = own.player == null ? null : own.player.get();
+        return player == null || bauble.canEquip(stack, player);
     }
 
     private boolean isOfKind(IBauble bauble, ItemStack stack) {
