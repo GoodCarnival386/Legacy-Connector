@@ -69,9 +69,7 @@ class TemplateTileStates1122Test {
         file.put("palette", palette);
         file.put("blocks", blocks);
         file.putInt("DataVersion", 1343);
-        var level = BlocksLevel.of(before).withWorldData().writable();
-        if (dropping == null) level.withServer();
-        else level.withDrops(dropping, net.minecraft.world.item.Items.STICK);
+        var level = BlocksLevel.of(before).withWorldData().writable().withServer().notingBreaks();
         var nobody = java.lang.reflect.Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[] {net.minecraft.world.level.redstone.NeighborUpdater.class}, (p, m, a) -> null);
         org.kylebeep.legacyconnector.Allocated.set(level, net.minecraft.world.level.Level.class, "neighborUpdater", nobody);
         var template = new Template();
@@ -154,11 +152,10 @@ class TemplateTileStates1122Test {
         at(1, "minecraft:air", null);
         var before = new HashMap<net.minecraft.core.BlockPos, BlockState>();
         before.put(new net.minecraft.core.BlockPos(0, 63, 0), Blocks.STONE.defaultBlockState());
-        dropping = Blocks.OAK_DOOR;
-        is(Blocks.AIR, placed(before, new PlacementSettings()), 0);
+        var level = placed(before, new PlacementSettings());
+        is(Blocks.AIR, level, 0);
+        assertEquals(Map.of(new net.minecraft.core.BlockPos(0, 64, 0), true), level.broken, "1.12.2's door dropped itself");
     }
-
-    private Block dropping;
 
     @Test
     void theOwnerOfAPlayersHeadIsKept() {

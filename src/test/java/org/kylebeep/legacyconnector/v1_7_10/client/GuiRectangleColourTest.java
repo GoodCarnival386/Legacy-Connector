@@ -203,7 +203,8 @@ class GuiRectangleColourTest {
 
     /** drawString switched the alpha test on before it looked at the text, through a method a mod's font may have changed. */
     @Test
-    void aTextLeavesTheAlphaTestOn() {
+    void aTextLeavesTheAlphaTestOn() throws ReflectiveOperationException {
+        withoutAScreen();
         int[] asked = {0, 0};
         RenderContext.setAlphaTest(false);
         new legacyconnector.v1_12_2.net.minecraft.client.gui.FontRenderer() {
