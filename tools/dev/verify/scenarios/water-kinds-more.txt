@@ -1,6 +1,6 @@
 # Water let loose beside old mods' blocks: one of a kind today's game has does as today's does, every other goes by its material as in the original,
 # and what is washed away gives itself and what it held, once. Each block stands in a stall of its own, with a source of water put in front of it.
-# Also a 1.12.2 mod's fluid that is lighter than water beside water, and what a teleport takes for ground. The other kinds: water-kinds.
+# Also what a mob's path takes for solid and a teleport for ground, and (another repair's) a 1.12.2 mod's fluid that is lighter than water beside water. The other kinds: water-kinds.
 mods: 1.7.10 Thaumcraft-1.7.10-4.2.3.5
 mods: 1.7.10 Baubles-1.7.10-1.0.1.10
 mods: 1.7.10 OpenBlocks-1.7.10-1.6
@@ -28,10 +28,12 @@ expect ^DRY candle1710 candle1122 button items=0$ :: lcOn(function(l){var there=
 shot wk-dry
 js lcOn(function(l){for(var n=0;n<lcNames.length;n++)l.setBlock(new lcP(2*n,101,0),lcMB.WATER.defaultBlockState(),3);return "water";})
 wait 100
-js lcSee=function(n){return lcOn(function(l){var st=l.getBlockState(new lcP(2*n,101,1)),d={};l.getEntitiesOfClass(lcItem.class,new lcArea(2*n-0.9,99,-1,2*n+1.9,104,3)).forEach(function(e){var k=(""+lcR.ITEM.getKey(e.getItem().getItem())).replace(/^.*:/,"");d[k]=(d[k]||0)+e.getItem().getCount();});return "SEE "+lcNames[n]+" "+(st.getBlock()==lcWas[n]?"stays":st.getFluidState().isEmpty()?"is "+st:"water")+" drops="+(Object.keys(d).sort().map(function(k){return k+"*"+d[k];}).join(",")||"none");});}; "see"
-expect ^SEE candle1710 stays drops=none$ :: lcSee(0)
-expect ^SEE candle1122 stays drops=none$ :: lcSee(1)
-expect ^SEE button water drops=[a-z0-9_.]*button[a-z0-9_.]*\*1,diamond\*3$ :: lcSee(2)
+js lcSee=function(n){return lcOn(function(l){var st=l.getBlockState(new lcP(2*n,101,1));return "SEE "+lcNames[n]+" "+(st.getBlock()==lcWas[n]?"stays":st.getFluidState().isEmpty()?"is "+st:"water");});}; lcDrops=function(){return lcOn(function(l){var d={};l.getEntitiesOfClass(lcItem.class,new lcArea(-2,99,-2,20,104,4)).forEach(function(e){var k=(""+lcR.ITEM.getKey(e.getItem().getItem())).replace(/^.*:/,"");d[k]=(d[k]||0)+e.getItem().getCount();});return "DROPS "+(Object.keys(d).sort().map(function(k){return k+"*"+d[k];}).join(",")||"none");});}; "see"
+expect ^SEE candle1710 stays$ :: lcSee(0)
+expect ^SEE candle1122 stays$ :: lcSee(1)
+expect ^SEE button water$ :: lcSee(2)
+# everything that lies there, whichever stall it hopped out of: each block and its contents once
+expect ^DROPS bigbutton\*1,diamond\*3$ :: lcDrops()
 shot wk-wet
 cmd /tp @s 2 103 -2 0 40
 wait 20
@@ -49,6 +51,12 @@ shot wk-oil
 # a rope ladder does not block movement, so no teleport lands on it
 js lcOn(function(l){var w=lcOW.mcc$wrap(l);w.setBlock(4,101,9,lcOB.stone,0,2);w.setBlock(4,101,8,lcO.ropeLadder,0,2);return "low";})
 expect ^LADDER ground=false$ :: lcOn(function(l){return "LADDER ground="+l.getBlockState(new lcP(4,101,8)).blocksMotion();})
+# what a mob's path takes for solid goes by the material: over a candle's cell a mob walks, under a chandelier (iron) it does not. The game's own rule goes by the
+# collision box without a place: it took the candle for a whole cube and the chandelier for open
+js lcOn(function(l){for(var x=0;x<3;x++)l.setBlock(new lcP(x,100,8),lcMB.STONE.defaultBlockState(),2);lcOW.mcc$wrap(l).setBlock(0,101,8,lcPut[0][0],0,2);l.setBlock(new lcP(2,101,8),lcR.BLOCK.get(Java.type("net.minecraft.resources.ResourceLocation").parse("rustic:chandelier")).defaultBlockState(),2);return "way";})
+js lcWay=function(x){return ""+Java.type("net.minecraft.world.level.pathfinder.WalkNodeEvaluator").getPathTypeFromState(server.overworld(),new lcP(x,101,8));}; "way"
+expect ^PATH candle=OPEN$ :: lcOn(function(l){return "PATH candle="+lcWay(0);})
+expect ^PATH chandelier=BLOCKED$ :: lcOn(function(l){return "PATH chandelier="+lcWay(2);})
 # what a search costs among old blocks (no expectation: read the number). 60 searches across 32x32 cells with a candle in every third, the kept cell types thrown away each time
 js lcOn(function(l){var w=lcOW.mcc$wrap(l);for(var x=0;x<32;x++)for(var z=16;z<48;z++){w.setBlock(x,100,z,lcOB.stone,0,2);if((x+2*z)%3==0)w.setBlock(x,101,z,lcPut[0][0],0,2);}return "field";})
 wait 20
