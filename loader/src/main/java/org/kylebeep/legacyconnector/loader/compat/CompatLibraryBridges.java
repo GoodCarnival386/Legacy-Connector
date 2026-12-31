@@ -36,7 +36,9 @@ public final class CompatLibraryBridges {
             // Forestry 4 internals that add-ons extend or call (Magic Bees' magic apiary and effect ring): exact classes, re-implemented in
             // the shim (legacyconnector/v1_7_10/forestry); the rest of Forestry's internals is not bridged.
             java.util.stream.Stream.of("apiculture/IApiary", "apiculture/inventory/IApiaryInventory", "apiculture/ApiaryBeeListener",
-                    "apiculture/genetics/BeeGenome", "core/inventory/ItemInventory", "core/gui/ContainerItemInventory", "core/gui/GuiForestry")
+                    "apiculture/genetics/BeeGenome", "core/inventory/ItemInventory", "core/gui/ContainerItemInventory", "core/gui/GuiForestry",
+                    "apiculture/genetics/alleles/AlleleEffect", "core/genetics/alleles/AlleleHelper", "core/genetics/alleles/IAlleleHelper",
+                    "core/genetics/alleles/IAlleleValue", "core/genetics/alleles/EnumAllele", "core/fluids/Fluids")
                     .map(c -> new Bridge("Forestry", "forestry/" + c, "forestry", "forestry", LegacyVersion.V1_7_10))),
             // MineTweaker 3 (1.7.10, mod id MineTweaker3): the add-on API (actions, ingredients, stacks, commands) runs on native
             // CraftTweaker; the MineTweaker3 jar itself is not loaded while CraftTweaker is installed. Exact classes only: every
