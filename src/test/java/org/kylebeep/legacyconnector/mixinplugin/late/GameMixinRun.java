@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.MixinEnvironment;
 import org.spongepowered.asm.mixin.Mixins;
 
 /**
- * Applies one of the layer's own mixins to a class of the game in a JVM of its own. Arguments: the file for the result, the config, the target
+ * Applies one of the layer's own mixins to a class of the game in a JVM of its own. Arguments: the file for the result, the configs (by commas), the target
  * class. More target classes are written beside it, named by their simple names; a last argument that is a folder gets the classes MixinExtras makes.
  */
 public final class GameMixinRun {
@@ -21,7 +21,7 @@ public final class GameMixinRun {
         go.setAccessible(true);
         go.invoke(null, MixinEnvironment.Phase.INIT);
         go.invoke(null, MixinEnvironment.Phase.DEFAULT);
-        Mixins.addConfiguration(args[1]);
+        for (String config : args[1].split(",")) Mixins.addConfiguration(config);
         var transformer = FixtureMixinService.factory().createTransformer();
         if (MixinEnvironment.getDefaultEnvironment().getActiveTransformer() == null) MixinEnvironment.getDefaultEnvironment().setActiveTransformer(transformer);
         com.llamalad7.mixinextras.MixinExtrasBootstrap.init();
