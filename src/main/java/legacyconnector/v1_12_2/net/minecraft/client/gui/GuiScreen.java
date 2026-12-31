@@ -409,6 +409,7 @@ public class GuiScreen extends Gui implements GuiYesNoCallback {
             InputEvent1122.eventX = x;
             InputEvent1122.eventY = y;
         }
+        legacyconnector.v1_7_10.org.lwjgl.input.Mouse.mcc$beginMotion();
         try {
             if (!mcc$post(new legacyconnector.v1_12_2.net.minecraftforge.client.event.GuiScreenEvent.MouseInputEvent.Pre(this))) {
                 handleMouseInput();
@@ -423,6 +424,7 @@ public class GuiScreen extends Gui implements GuiYesNoCallback {
             legacyconnector.v1_12_2.org.lwjgl.input.Mouse.mcc$setEventWheel(ow);
             InputEvent1122.guiX = ox;
             InputEvent1122.guiY = oy;
+            legacyconnector.v1_7_10.org.lwjgl.input.Mouse.mcc$endMotion();
         }
     }
 
@@ -434,12 +436,8 @@ public class GuiScreen extends Gui implements GuiYesNoCallback {
         mcc$dispatchMouse(x, y, button, false, 0);
     }
 
-    /** A movement with no button held: 1.7.10 to 1.12 sent it through handleMouseInput too (CoFH GUIs take their tooltip position from it). */
+    /** A movement, with a button held or without: 1.7.10 to 1.12 sent it through handleMouseInput too (CoFH GUIs take their tooltip position from it). */
     public void mcc$mouseMoved(int x, int y) {
-        mcc$dispatchMouse(x, y, -1, false, 0);
-    }
-
-    public void mcc$mouseDragged(int x, int y) {
         mcc$dispatchMouse(x, y, -1, false, 0);
     }
 

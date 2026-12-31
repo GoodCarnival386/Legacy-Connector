@@ -787,7 +787,11 @@ do not see it. `LegacyBlockCore.entityInside` gives entities in it the motion 1.
 whatever mod made it: drag 0.8 in water and 0.5 in lava, a fall of 0.02 per tick instead of the normal one, a lift of 0.04 while jumping,
 the block's own flow (`velocityToAddToEntity`, scaled 0.014 as `handleMaterialAcceleration` did), no fall damage, fire put out in water,
 fire and damage in lava. It runs once per entity per tick, skips flying players and water-material plants (those hold vanilla water already),
-and other liquid materials get no motion, as in 1.7.10. Swimming poses, the underwater fog and drowning are not emulated.
+and other liquid materials get no motion, as in 1.7.10. Swimming poses and drowning are not emulated.
+
+With the eyes in a mod's own fluid the fog is the old game's: exponential, thick in the water material (thinner with Respiration or water breathing) and
+nearly opaque in the lava material, in the colour of `updateFogColor` (1.7.10: the material's, 1.12.2: the block's `getFogColor`), darkened by the light at
+the viewer, the depth and a boss (`FluidFog1710`, `Fluids1122`, `OldFogColor`). The game's own water and lava keep the fog of 1.21.1.
 
 ## Waterlogging of legacy blocks
 

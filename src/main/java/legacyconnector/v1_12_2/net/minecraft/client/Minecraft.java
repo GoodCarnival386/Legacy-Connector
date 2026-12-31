@@ -339,6 +339,7 @@ public class Minecraft implements legacyconnector.v1_12_2.net.minecraft.util.ITh
 
     public void setRenderViewEntity(legacyconnector.v1_12_2.net.minecraft.entity.Entity entity) {
         var modern = entity == null ? null : entity.mcc$entity;
+        org.kylebeep.legacyconnector.client.OldMobView.from1122(modern);
         mc().setCameraEntity(modern != null ? modern : ClientAccess.player());
     }
 
@@ -351,6 +352,7 @@ public class Minecraft implements legacyconnector.v1_12_2.net.minecraft.util.ITh
     }
 
     public static void mcc$set$renderViewEntity(Minecraft m, legacyconnector.v1_12_2.net.minecraft.entity.Entity value) {
+        org.kylebeep.legacyconnector.client.OldMobView.from1122(value == null ? null : value.mcc$entity);
         mc().cameraEntity = value == null ? null : value.mcc$entity;
     }
 

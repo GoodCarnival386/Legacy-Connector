@@ -1070,6 +1070,11 @@ public final class ClientEvents1122 {
         if (level == null) return null;
         try {
             var modern = level.getBlockState(camera.getBlockPosition());
+            var fluid = modern.getFluidState();
+            // above the surface 1.12.2 took the block over it (getBlockStateAtEntityViewpoint)
+            if (!fluid.isEmpty() && camera.getPosition().y >= camera.getBlockPosition().getY() + fluid.getHeight(level, camera.getBlockPosition())) {
+                modern = level.getBlockState(camera.getBlockPosition().above());
+            }
             var legacy = StatesBridge1122.toLegacy(modern);
             if (legacy != null) return legacy;
             // the block at the camera is a vanilla one the legacy states do not cover: handlers read getState().getBlock() (EnderCore's fluid fog)
@@ -1090,7 +1095,10 @@ public final class ClientEvents1122 {
             var at = camera.getBlockPosition();
             var color = state.getBlock().getFogColor(entity.getEntityWorld(), new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(at.getX(), at.getY(), at.getZ()),
                     state, entity, new legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d(red, green, blue), partialTick);
-            return color == null ? null : new float[] {(float) color.x, (float) color.y, (float) color.z};
+            if (color == null) return null;
+            float[] own = {(float) color.x, (float) color.y, (float) color.z};
+            if (own[0] == red && own[1] == green && own[2] == blue) return own; // the game's own, which has been through all that
+            return org.kylebeep.legacyconnector.client.OldFogColor.of(own, camera, partialTick, 32, legacyconnector.v1_12_2.net.minecraft.world.World.mcc$get$provider(entity.getEntityWorld()).getVoidFogYFactor(), false);
         } catch (RuntimeException | LinkageError e) {
             return null;
         }

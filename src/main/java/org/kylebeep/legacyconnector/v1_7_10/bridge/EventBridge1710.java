@@ -1513,6 +1513,7 @@ public final class EventBridge1710 {
         org.kylebeep.legacyconnector.v1_7_10.client.ClientEvents1710.register(gameBus);
         org.kylebeep.legacyconnector.core.client.LegacyVillagerHat.register(gameBus);
         gameBus.addListener((net.neoforged.neoforge.client.event.ViewportEvent.ComputeFogColor e) -> {
+            org.kylebeep.legacyconnector.v1_7_10.client.ClientEvents1710.fluidFogColor(e);
             if (!wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.client.event.EntityViewRenderEvent.FogColors.class)) return;
             if (!(EntityBridge.wrap(e.getCamera().getEntity()) instanceof EntityLivingBase living)) return;
             var legacy = new legacyconnector.v1_7_10.net.minecraftforge.client.event.EntityViewRenderEvent.FogColors(living, e.getPartialTick(),

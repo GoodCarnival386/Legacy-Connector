@@ -241,6 +241,19 @@ public class LegacyB173Screen extends AbstractContainerScreen<LegacyB173Menu> {
         }
     }
 
+    /** Beta's handleMouseInput sent every movement to mouseMovedOrUp with button -1 (a server's own screen has no movements). */
+    @Override
+    public void mouseMoved(double mouseX, double mouseY) {
+        if (remote == null && live()) {
+            try (var serverReads = legacyconnector.vb1_7_3.net.minecraft.world.World.mcc$serverReads()) {
+                gui.mcc$mouseReleased((int) mouseX, (int) mouseY, -1);
+            } catch (RuntimeException | LinkageError e) {
+                fail("mouseMovedOrUp", e);
+            }
+        }
+        super.mouseMoved(mouseX, mouseY);
+    }
+
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
         try(var serverReads=legacyconnector.vb1_7_3.net.minecraft.world.World.mcc$serverReads()){

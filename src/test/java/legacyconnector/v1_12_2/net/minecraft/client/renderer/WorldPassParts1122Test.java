@@ -69,6 +69,30 @@ class WorldPassParts1122Test {
         assertArrayEquals(new float[] {100.0F, 128.0F}, new float[] {RenderSystem.getShaderFogStart(), RenderSystem.getShaderFogEnd()});
     }
 
+    private static float get(int name) {
+        return legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glGetFloat(name);
+    }
+
+    @Test
+    void aModReadsTheFogOfTheFluidItIsInAndPutsItBack() {
+        for (boolean exp2 : new boolean[] {false, true}) {
+            float[] range = ExpFogSource.range(exp2, 0.1F);
+            RenderSystem.setShaderFogStart(range[0]);
+            RenderSystem.setShaderFogEnd(range[1]);
+            float density = get(LegacyFog.GL_FOG_DENSITY), mode = get(LegacyFog.GL_FOG_MODE);
+            assertEquals(0.1F, density, 1.0E-5F);
+            assertEquals(exp2 ? LegacyFog.GL_EXP2 : LegacyFog.GL_EXP, mode);
+            LegacyFog.fog(LegacyFog.GL_FOG_DENSITY, 0.5F);
+            assertEquals(0.5F, LegacyFog.worldFog().density(), 1.0E-4F);
+            assertEquals(exp2 ? 5 : 4, LegacyFog.worldFog().mode(), "the mode it left as it was");
+            LegacyFog.fog(LegacyFog.GL_FOG_DENSITY, density);
+            LegacyFog.fog(LegacyFog.GL_FOG_MODE, mode);
+            assertNull(LegacyFog.worldFog(), "the frame's fog again");
+        }
+        RenderSystem.setShaderFogStart(100.0F);
+        assertEquals(1.0F, get(LegacyFog.GL_FOG_DENSITY), "the plain fog has GL's own");
+    }
+
     @Test
     void theFogOfAFluidIsExponential() {
         float[] range = ExpFogSource.range(false, 0.1F);
