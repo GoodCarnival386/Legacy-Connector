@@ -569,7 +569,8 @@ public final class LegacySprites {
                 String path = colon < 0 ? name : name.substring(colon + 1);
                 // Forge hands custom loaders the plain name; they build the texture path themselves.
                 ResourceLocation location = new ResourceLocation(domain, path);
-                if (org.kylebeep.legacyconnector.v1_6_4.bridge.Sprites152.loadsItself(sprite)) {
+                boolean own152 = org.kylebeep.legacyconnector.v1_6_4.bridge.Sprites152.loadsItself(sprite);
+                if (own152) {
                     if (!org.kylebeep.legacyconnector.v1_6_4.bridge.Sprites152.load(sprite, name, folder)) continue;
                 } else if (!sprite.hasCustomLoader(resources, location)) {
                     if (OWN_PICTURE.get(sprite.getClass())) ownPicture(sprite, domain, path, "textures/" + folder, resources, out);
