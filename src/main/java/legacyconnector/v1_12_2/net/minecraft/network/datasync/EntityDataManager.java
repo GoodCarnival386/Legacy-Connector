@@ -231,6 +231,12 @@ public class EntityDataManager {
         target.setValue((T) source.getValue());
     }
 
+    /** The key the entity registered under the number of a received one: mods compare it with {@code ==}, which held while both sides ran in one game. */
+    public synchronized DataParameter<?> mcc$registered(DataParameter<?> received) {
+        DataEntry<?> entry = entries.get(received.getId());
+        return entry == null ? received : entry.getKey();
+    }
+
     public boolean isEmpty() {
         return empty;
     }
