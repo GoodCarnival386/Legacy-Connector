@@ -77,22 +77,23 @@ public final class BaubleSlotLayout {
         return sizes;
     }
 
-    /** The Curios slot ids an item may be worn in: its Baubles Expanded type names when it has them, else its {@link BaubleType}; {@code UNIVERSAL} takes any. */
+    /** The Curios slot ids an item may be worn in: its Baubles Expanded type names when it has them (Baubles Expanded then never asks for the other), else its {@link BaubleType}; {@code UNIVERSAL} takes any. */
     public Set<String> slotsOf(IBauble bauble, ItemStack stack) {
         Set<String> out = new LinkedHashSet<>();
         if (bauble instanceof IBaubleExpanded expanded) {
             String[] names = expanded.getBaubleTypes(stack);
-            if (names != null) for (String name : names) {
-                if (name == null) continue;
-                if (name.equals(BaubleExpandedSlots.universalType)) out.addAll(sizes.keySet());
-                else if (sizes.containsKey(curiosId(name))) out.add(curiosId(name)); // a kind no mod asked a slot for has none
+            if (names != null) {
+                for (String name : names) {
+                    if (name == null) continue;
+                    if (name.equals(BaubleExpandedSlots.universalType)) out.addAll(sizes.keySet());
+                    else if (sizes.containsKey(curiosId(name))) out.add(curiosId(name)); // a kind no mod asked a slot for has none
+                }
+                return out;
             }
         }
-        if (out.isEmpty()) {
-            BaubleType type = bauble.getBaubleType(stack);
-            if (type == BaubleType.UNIVERSAL) out.addAll(sizes.keySet());
-            else if (type != null && type.ordinal() < BASE.size()) out.add(BASE.get(type.ordinal()));
-        }
+        BaubleType type = bauble.getBaubleType(stack);
+        if (type == BaubleType.UNIVERSAL) out.addAll(sizes.keySet());
+        else if (type != null && type.ordinal() < BASE.size()) out.add(BASE.get(type.ordinal()));
         return out;
     }
 

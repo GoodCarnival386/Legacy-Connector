@@ -84,14 +84,7 @@ public final class CuriosBaubles {
             // Curios gives its own slots one place; Baubles had two ring slots, and mods ask for more and for kinds of their own
             boolean known = !ids.add(id) || CURIOS_OWN.contains(id);
             if (known && size == 1) return;
-            JsonObject slot = new JsonObject();
-            slot.addProperty("size", size);
-            if (!known) {
-                JsonArray validators = new JsonArray();
-                validators.add("curios:tag");
-                slot.add("validators", validators);
-            }
-            put(out, "data/legacyconnector/curios/slots/" + id + ".json", slot);
+            SlotFiles.put(out, id, size, !known);
         });
         JsonObject entities = new JsonObject();
         JsonArray ents = new JsonArray();

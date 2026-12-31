@@ -73,6 +73,13 @@ class AskedSlotsTest {
     }
 
     @Test
+    void anItemWithNamesIsNotAskedForItsOldKind() {
+        ItemStack none = null;
+        assertEquals(Set.of(), BaubleSlotLayout.now().slotsOf(new Worn(BaubleType.RING, "wings"), none));
+        assertEquals(Set.of("ring"), BaubleSlotLayout.now().slotsOf(new Worn(BaubleType.RING, (String[]) null), none));
+    }
+
+    @Test
     void standardKindsHaveTheirCuriosSlot() {
         assertEquals(Set.of(), slotsOf("cape", "wings")); // nobody asked for a slot
         for (String kind : List.of("cape", "gauntlet", "wings", "shield", "ring")) assertTrue(BaubleExpandedSlots.tryAssignSlotOfType(kind), kind);

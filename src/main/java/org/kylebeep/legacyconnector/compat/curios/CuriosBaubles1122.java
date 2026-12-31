@@ -134,9 +134,7 @@ public final class CuriosBaubles1122 {
             tag.add("values", values);
             put(out, "data/curios/tags/item/" + e.getKey() + ".json", tag);
         }
-        JsonObject ring = new JsonObject();
-        ring.addProperty("size", 2); // Baubles had two ring slots
-        put(out, "data/legacyconnector/curios/slots/ring.json", ring);
+        SlotFiles.put(out, "ring", 2, false); // Baubles had two ring slots
         JsonObject entities = new JsonObject();
         JsonArray ents = new JsonArray();
         ents.add("player");
