@@ -32,13 +32,26 @@ public abstract class MobSpawnerBaseLogic {
     private final boolean mcc$view;
 
     public MobSpawnerBaseLogic() {
-        this.mcc$spawner = new BaseSpawner() {
-            @Override
-            public void broadcastEvent(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos, int eventId) {
-                MobSpawnerBaseLogic.this.broadcastEvent(eventId);
-            }
-        };
+        this.mcc$spawner = new Own(this);
         this.mcc$view = false;
+    }
+
+    /** The spawner of a mod's own logic. */
+    public static final class Own extends BaseSpawner {
+        private final MobSpawnerBaseLogic logic;
+
+        private Own(MobSpawnerBaseLogic logic) {
+            this.logic = logic;
+        }
+
+        public MobSpawnerBaseLogic logic() {
+            return logic;
+        }
+
+        @Override
+        public void broadcastEvent(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos, int eventId) {
+            logic.broadcastEvent(eventId);
+        }
     }
 
     /** The logic of a game spawner (its settings are the modern spawner's). */
