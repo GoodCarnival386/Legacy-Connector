@@ -2175,12 +2175,22 @@ public final class Mc1201Migration {
         InsnList enter = new InsnList();
         enter.add(new VarInsnNode(Opcodes.ALOAD, 0));
         enter.add(new org.objectweb.asm.tree.LdcInsnNode(key));
-        enter.add(new org.objectweb.asm.tree.LdcInsnNode(caller.name));
-        enter.add(new MethodInsnNode(Opcodes.INVOKESTATIC, SUPER_CALLS, "enter", "(Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;)V", false));
+        superCallsWithClass(enter, "enter", caller, "V");
         m.instructions.insertBefore(helper, enter);
         exitAfter(m, helper);
         m.maxStack += 3;
         return true;
+    }
+
+    /**
+     * {@code SuperCalls.<name>(self, key, the class this code runs in)}. A mixin's code runs in its target, which only Mixin knows: it turns the mixin's
+     * own class constant into the target's, and leaves a string alone.
+     */
+    private static void superCallsWithClass(InsnList il, String name, ClassNode in, String returns) {
+        boolean mixin = isMixinClass(in);
+        il.add(new org.objectweb.asm.tree.LdcInsnNode(mixin ? Type.getObjectType(in.name) : in.name));
+        il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, SUPER_CALLS, name, "(Ljava/lang/Object;Ljava/lang/String;" + (mixin ? "Ljava/lang/Class;)" : "Ljava/lang/String;)")
+                + returns, false));
     }
 
     /**
@@ -2223,8 +2233,7 @@ public final class Mc1201Migration {
         LabelNode run = new LabelNode();
         g.add(new VarInsnNode(Opcodes.ALOAD, 0));
         g.add(new org.objectweb.asm.tree.LdcInsnNode(key));
-        g.add(new org.objectweb.asm.tree.LdcInsnNode(caller.name));
-        g.add(new MethodInsnNode(Opcodes.INVOKESTATIC, SUPER_CALLS, "reentered", "(Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;)Z", false));
+        superCallsWithClass(g, "reentered", caller, "Z");
         g.add(new JumpInsnNode(Opcodes.IFEQ, run));
         g.add(new VarInsnNode(Opcodes.ALOAD, 0));
         g.add(new org.objectweb.asm.tree.LdcInsnNode(Type.getObjectType(caller.name)));
@@ -3141,8 +3150,7 @@ public final class Mc1201Migration {
         org.objectweb.asm.tree.LabelNode run = new org.objectweb.asm.tree.LabelNode();
         il.add(new VarInsnNode(Opcodes.ALOAD, 0));
         il.add(new org.objectweb.asm.tree.LdcInsnNode(b.oldName() + b.oldDesc()));
-        il.add(new org.objectweb.asm.tree.LdcInsnNode(node.name));
-        il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, SUPER_CALLS, "forward", "(Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;)Z", false));
+        superCallsWithClass(il, "forward", node, "Z");
         il.add(new org.objectweb.asm.tree.JumpInsnNode(Opcodes.IFEQ, run));
         int slot = 1;
         for (Type a : Type.getArgumentTypes(b.newDesc())) slot += a.getSize();

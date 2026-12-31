@@ -68,6 +68,8 @@ public final class BridgeHelpers {
 
     /** 1.20.1 {@code BlockState.use(Level, Player, InteractionHand, BlockHitResult)}: the held stack first, then the bare interaction, whichever hand it is. */
     public static InteractionResult use(net.minecraft.world.level.block.state.BlockBehaviour.BlockStateBase state, Level level, Player player, InteractionHand hand, BlockHitResult hit) {
+        // NeoForge's event in front of the block's answer asks the player for the stack; 1.20.1 went to the block at once
+        if (player == null) return blockUse(state.getBlock(), (BlockState) state, level, hit.getBlockPos(), null, hand, hit);
         InteractionResult first = result(state.useItemOn(player.getItemInHand(hand), level, player, hand, hit));
         return first != null ? first : state.useWithoutItem(level, player, hit);
     }
@@ -76,14 +78,28 @@ public final class BridgeHelpers {
     private static final class Use {
         static final MethodType ITEM = MethodType.methodType(ItemInteractionResult.class, ItemStack.class, BlockState.class, Level.class, BlockPos.class, Player.class,
                 InteractionHand.class, BlockHitResult.class);
+        static final MethodType OLD = MethodType.methodType(InteractionResult.class, BlockState.class, Level.class, BlockPos.class, Player.class, InteractionHand.class,
+                BlockHitResult.class);
         static final MethodType BARE = MethodType.methodType(InteractionResult.class, BlockState.class, Level.class, BlockPos.class, Player.class, BlockHitResult.class);
     }
 
-    /** {@code super.use(...)} of a block whose parent is Minecraft's: both halves of what that parent does with a click in 1.21.1. */
+    /**
+     * {@code super.use(...)} of a block whose parent is Minecraft's: both halves of what that parent does with a click in 1.21.1. A parent the translator
+     * could not read (a library's class) that has the old method itself is asked with it.
+     */
     public static InteractionResult superUse(Object block, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        return superUse(block, "use(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;"
+        String caller = SuperCalls.superCaller(block, "use(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;"
                 + "Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/phys/BlockHitResult;)"
-                + "Lnet/minecraft/world/InteractionResult;", state, level, pos, player, hand, hit);
+                + "Lnet/minecraft/world/InteractionResult;");
+        try {
+            MethodHandle own = SuperCalls.superMethod(block, caller, "use", Use.OLD);
+            if (own != null) return (InteractionResult) own.invokeExact(state, level, pos, player, hand, hit);
+        } catch (RuntimeException | Error e) {
+            throw e;
+        } catch (Throwable t) {
+            throw new IllegalStateException(t);
+        }
+        return superUseFrom(block, caller, state, level, pos, player, hand, hit);
     }
 
     /**
@@ -92,11 +108,15 @@ public final class BridgeHelpers {
      * was, except the respawn anchor's, whose 1.21.1 item half decides that.
      */
     public static InteractionResult superUse(Object block, String key, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        String caller = SuperCalls.superCaller(block, key);
+        return superUseFrom(block, SuperCalls.superCaller(block, key), state, level, pos, player, hand, hit);
+    }
+
+    private static InteractionResult superUseFrom(Object block, String caller, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand,
+            BlockHitResult hit) {
         try {
             MethodHandle item = SuperCalls.superMethod(block, caller, "useItemOn", Use.ITEM);
             if (item != null) {
-                InteractionResult first = result((ItemInteractionResult) item.invokeExact(player.getItemInHand(hand), state, level, pos, player, hand, hit));
+                InteractionResult first = result((ItemInteractionResult) item.invokeExact(held(player, hand), state, level, pos, player, hand, hit));
                 if (first != null) return first;
             }
             MethodHandle bare = SuperCalls.superMethod(block, caller, "useWithoutItem", Use.BARE);
@@ -111,8 +131,13 @@ public final class BridgeHelpers {
     /** {@code block.use(...)} called on a block, which need not be the state's: that block's answer, as {@link #superUse} puts it together. */
     public static InteractionResult blockUse(net.minecraft.world.level.block.state.BlockBehaviour block, BlockState state, Level level, BlockPos pos, Player player,
             InteractionHand hand, BlockHitResult hit) {
-        InteractionResult first = result(BlockCalls1201.useItemOn(block, player.getItemInHand(hand), state, level, pos, player, hand, hit));
+        InteractionResult first = result(BlockCalls1201.useItemOn(block, held(player, hand), state, level, pos, player, hand, hit));
         return first != null ? first : BlockCalls1201.useWithoutItem(block, state, level, pos, player, hit);
+    }
+
+    /** What the click is made with: a machine may click without a player, whom 1.20.1's {@code use} only handed on. */
+    private static ItemStack held(Player player, InteractionHand hand) {
+        return player == null ? ItemStack.EMPTY : player.getItemInHand(hand);
     }
 
     /** What {@code useItemOn} answered in 1.20.1's terms, or null when the bare half is still to come. */

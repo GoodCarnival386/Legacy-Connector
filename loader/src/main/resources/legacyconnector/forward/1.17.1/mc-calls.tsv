@@ -658,3 +658,5 @@ net/minecraft/world/level/biome/MobSpawnSettings$Builder	build	()Lnet/minecraft/
 # a category a mod writes into the biome itself is kept for its id too (the 1.18.2 row keeps it for that object only)
 net/minecraft/world/level/biome/Biome	$get$biomeCategory	()Lorg/kylebeep/legacyconnector/v1_18_2/world/BiomeCategory1182;	org/kylebeep/legacyconnector/v1_16_5/world/BiomeMembers1165	biomeCategory	(Lnet/minecraft/world/level/biome/Biome;)Lorg/kylebeep/legacyconnector/v1_18_2/world/BiomeCategory1182;
 net/minecraft/world/level/biome/Biome	$set$biomeCategory	(Lorg/kylebeep/legacyconnector/v1_18_2/world/BiomeCategory1182;)V	org/kylebeep/legacyconnector/v1_16_5/world/BiomeMembers1165	setBiomeCategory	(Lnet/minecraft/world/level/biome/Biome;Lorg/kylebeep/legacyconnector/v1_18_2/world/BiomeCategory1182;)V
+# super.getUpdateTag(): up to 1.17.1 it held the kind and the place
+net/minecraft/world/level/block/entity/BlockEntity	getUpdateTag	()Lnet/minecraft/nbt/CompoundTag;@special	org/kylebeep/legacyconnector/v1_17_1/migrate/BlockEntityTag1171	superUpdateTag	(Lnet/minecraft/world/level/block/entity/BlockEntity;)Lnet/minecraft/nbt/CompoundTag;
