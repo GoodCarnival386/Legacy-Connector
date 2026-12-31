@@ -2159,12 +2159,12 @@ public abstract class Entity implements ICommandSender {
 
     /**
      * Pushes the entity along flowing water and returns whether it is in water; in water it stops burning and its fall resets.
-     * Legacy entities whose onUpdate does not chain to the base tick (TNT, projectiles) call this themselves.
+     * Legacy entities whose onUpdate does not chain to the base tick (TNT, projectiles) call this themselves. A mod's water counts for a mod's entity.
      */
     public boolean handleWaterMovement() {
         if (mcc$entity == null) return false;
         var call = mcc$waterCall;
-        if (!mcc$entity.updateFluidHeightAndDoFluidPushing(net.minecraft.tags.FluidTags.WATER, 0.014D)) {
+        if (!mcc$inWaterBlocks()) {
             if (call != null) call.inWater = false;
             return false;
         }
@@ -2172,6 +2172,12 @@ public abstract class Entity implements ICommandSender {
         mcc$entity.resetFallDistance();
         mcc$entity.clearFire();
         return true;
+    }
+
+    /** Whether the entity touches water, the game's or a mod's; the water carries it along by its flow. */
+    protected final boolean mcc$inWaterBlocks() {
+        boolean game = mcc$entity.updateFluidHeightAndDoFluidPushing(net.minecraft.tags.FluidTags.WATER, 0.014D);
+        return mcc$hosted() && org.kylebeep.legacyconnector.v1_7_10.entity.ModWater1710.carries(this) || game;
     }
 
     public boolean isWet() {
