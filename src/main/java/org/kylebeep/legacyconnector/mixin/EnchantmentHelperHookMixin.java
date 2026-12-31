@@ -21,4 +21,12 @@ public abstract class EnchantmentHelperHookMixin {
     private static int legacyconnector$coremodEnchantability(int value, RandomSource random, int slot, int power, ItemStack stack) {
         return CoremodSites.ENCHANTABILITY.listed() ? CoremodSites.enchantability(stack, value) : value;
     }
+
+    /** {@code CoremodGetters1122.ENCHANTABILITY}: 1.12.2 coremods change {@code getItemEnchantability} of the game's items; both rolls ask the changed getter. */
+    @ModifyExpressionValue(method = {"getEnchantmentCost", "selectEnchantment"},
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;getEnchantmentValue()I"), require = 0)
+    private static int legacyconnector$changedEnchantability(int value, @com.llamalad7.mixinextras.sugar.Local(argsOnly = true) ItemStack stack) {
+        return org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodGetters1122.enchantabilityChanged()
+                ? org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodGetters1122.enchantability(stack, value) : value;
+    }
 }

@@ -61,6 +61,13 @@ public final class JavaCompatRedirects {
         virtualToStatic("javax/script/ScriptEngineManager", "getEngineByExtension", "(Ljava/lang/String;)Ljavax/script/ScriptEngine;", COMPAT + "ScriptEngineCompat");
         virtualToStatic("javax/script/ScriptEngineManager", "getEngineByMimeType", "(Ljava/lang/String;)Ljavax/script/ScriptEngine;", COMPAT + "ScriptEngineCompat");
         virtualToStatic("javax/script/ScriptEngineManager", "getEngineFactories", "()Ljava/util/List;", COMPAT + "ScriptEngineCompat");
+        // a script names the game's members by the SRG ids the running game had; the engine is held as any of these types
+        for (String engine : new String[] {"javax/script/ScriptEngine", "javax/script/AbstractScriptEngine"}) {
+            for (String text : new String[] {"Ljava/lang/String;", "Ljava/io/Reader;"}) {
+                for (String with : new String[] {"", "Ljavax/script/ScriptContext;", "Ljavax/script/Bindings;"}) script(engine, "eval", "(" + text + with + ")Ljava/lang/Object;", "javax/script/ScriptEngine");
+            }
+        }
+        for (String text : new String[] {"Ljava/lang/String;", "Ljava/io/Reader;"}) script("javax/script/Compilable", "compile", "(" + text + ")Ljavax/script/CompiledScript;", "javax/script/Compilable");
         // Java 12+: Field.modifiers is filtered from reflection, breaking the classic "remove final" hack.
         // Java 18+: static final fields can no longer be written through reflection at all.
         virtualToStatic("java/lang/Class", "getDeclaredField", "(Ljava/lang/String;)Ljava/lang/reflect/Field;", COMPAT + "ReflectionCompat");
@@ -540,6 +547,11 @@ public final class JavaCompatRedirects {
     private static void virtualToStatic(String owner, String name, String desc, String target) {
         String staticDesc = "(L" + owner + ";" + desc.substring(1);
         INVOKES.put(owner + "." + name + desc, new MethodInsnNode(Opcodes.INVOKESTATIC, target, name, staticDesc, false));
+    }
+
+    /** A call on a script engine: {@code type} is the interface the static replacement takes, whatever type the caller holds. */
+    private static void script(String owner, String name, String desc, String type) {
+        INVOKES.put(owner + "." + name + desc, new MethodInsnNode(Opcodes.INVOKESTATIC, COMPAT + "ScriptEngineCompat", name, "(L" + type + ";" + desc.substring(1), false));
     }
 
     /** Same call shape, new name (virtual stays virtual). */

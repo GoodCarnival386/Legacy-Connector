@@ -216,12 +216,13 @@ public final class CoremodHookScan {
 
     /**
      * A hook as a line of the list, without the empty columns at its end: key, owner, name, descriptor, op, stored field, the key the instruction diff gave
-     * before the insertion was moved to its real place (the run time's fallback), the mixin's listing ({@link VanillaMixinHooks} writes those lines).
+     * before the insertion was moved to its real place (the run time's fallback), the mixin's listing ({@link VanillaMixinHooks} writes those lines), the
+     * constants the transformer passes for the hook's last parameters ({@link CoremodHookDiscovery.Hook#pushed}).
      */
     static String line(CoremodHookDiscovery.Hook h, String store, String mc) {
         // pre-1.7 lists name 1.7.10's classes: the run time's places (CoremodSites) are keyed by those (PreSeventeenKeys)
         List<String> columns = new java.util.ArrayList<>(List.of(PreSeventeenKeys.toSeventeen(mc, h.site()), h.owner(), h.name(), PreSeventeenKeys.toSeventeen(mc, h.desc()),
-                h.combineOp(), store, h.raw().isEmpty() ? "" : PreSeventeenKeys.toSeventeen(mc, h.raw())));
+                h.combineOp(), store, h.raw().isEmpty() ? "" : PreSeventeenKeys.toSeventeen(mc, h.raw()), "", h.pushed()));
         while (columns.size() > 5 && columns.getLast().isEmpty()) columns.removeLast();
         return String.join("\t", columns);
     }

@@ -73,12 +73,14 @@ public final class CoremodSites1122 {
 
     /**
      * The gravity constants themselves, where a hook stands in for the number (0.08 in the living travel, 0.04 item, 0.05 arrow): the modern gravity is scaled by
-     * the hook's answer over that number (the same places as {@code CoremodSites.GRAVITY_*}, with 1.12.2 views). Value: the entity.
+     * the hook's answer over that number (the same places as {@code CoremodSites.GRAVITY_*}, with 1.12.2 views). A hook put right after the number is loaded
+     * gets it and returns the one to use. Values: the entity, the number.
      */
-    public static final Site GRAVITY_LIVING = CoremodSites.site("living entity gravity constant (1.12.2)", new Class<?>[] {ENTITY},
-            "net/minecraft/entity/EntityLivingBase.func_191986_a(FFF)V#const:0.08");
-    public static final Site GRAVITY_ITEM = CoremodSites.site("item gravity constant (1.12.2)", new Class<?>[] {ENTITY},
-            "net/minecraft/entity/item/EntityItem.func_70071_h_()V#const:0.03999999910593033").returns(double.class);
+    public static final Site GRAVITY_LIVING = CoremodSites.site("living entity gravity constant (1.12.2)", new Class<?>[] {ENTITY, double.class},
+            "net/minecraft/entity/EntityLivingBase.func_191986_a(FFF)V#const:0.08", "net/minecraft/entity/EntityLivingBase.func_191986_a(FFF)V#after:ldc 0.08");
+    public static final Site GRAVITY_ITEM = CoremodSites.site("item gravity constant (1.12.2)", new Class<?>[] {ENTITY, double.class},
+            "net/minecraft/entity/item/EntityItem.func_70071_h_()V#const:0.03999999910593033",
+            "net/minecraft/entity/item/EntityItem.func_70071_h_()V#after:ldc 0.03999999910593033").returns(double.class);
     public static final Site GRAVITY_ARROW = CoremodSites.site("arrow gravity constant (1.12.2)", new Class<?>[] {ENTITY},
             "net/minecraft/entity/projectile/EntityArrow.func_70071_h_()V#const:0.05");
 
@@ -107,7 +109,7 @@ public final class CoremodSites1122 {
                 : entity instanceof net.minecraft.world.entity.projectile.AbstractArrow ? GRAVITY_ARROW : null;
         if (site == null || !site.active()) return gravity;
         double constant = site == GRAVITY_LIVING ? 0.08 : site == GRAVITY_ITEM ? 0.03999999910593033 : 0.05;
-        return CoremodSites.scaleGravity(site, constant, gravity, EntityBridge1122.wrap(entity));
+        return CoremodSites.scaleGravity(site, constant, gravity, EntityBridge1122.wrap(entity), constant);
     }
 
     /** Whether one of the gravity constant sites has a hook (known from the start). */
@@ -881,6 +883,7 @@ public final class CoremodSites1122 {
 
     /** Wiring of the places that are an event of the modern game. */
     public static void register(net.neoforged.bus.api.IEventBus gameBus) {
+        CoremodGetters1122.register(gameBus); // a changed getter needs no hook call to be listed
         if (!CoremodSites.any()) return;
         CoremodSites.reportOnStart(gameBus);
         CoremodSitesMore1122.register(gameBus); // round 6 (also initialises its sites before the start report)

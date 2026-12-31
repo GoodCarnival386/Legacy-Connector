@@ -191,6 +191,22 @@ class JavaCompatRedirectsTest implements Opcodes {
     }
 
     @Test
+    void aScriptsTextPassesTheLayer() {
+        ClassNode n = node("t/Script");
+        MethodNode m = method(n, "f", "(Ljavax/script/ScriptEngine;Ljavax/script/Compilable;Ljava/lang/String;Ljava/io/Reader;)V");
+        m.visitVarInsn(ALOAD, 0);
+        m.visitVarInsn(ALOAD, 2);
+        m.visitMethodInsn(INVOKEINTERFACE, "javax/script/ScriptEngine", "eval", "(Ljava/lang/String;)Ljava/lang/Object;", true);
+        m.visitVarInsn(ALOAD, 1);
+        m.visitVarInsn(ALOAD, 3);
+        m.visitMethodInsn(INVOKEINTERFACE, "javax/script/Compilable", "compile", "(Ljava/io/Reader;)Ljavax/script/CompiledScript;", true);
+        m.visitInsn(RETURN);
+        assertEquals(2, JavaCompatRedirects.apply(n));
+        assertTrue(insns(m).contains(op(INVOKESTATIC, COMPAT + "ScriptEngineCompat.eval(Ljavax/script/ScriptEngine;Ljava/lang/String;)Ljava/lang/Object;")));
+        assertTrue(insns(m).contains(op(INVOKESTATIC, COMPAT + "ScriptEngineCompat.compile(Ljavax/script/Compilable;Ljava/io/Reader;)Ljavax/script/CompiledScript;")));
+    }
+
+    @Test
     void classGetDeclaredFieldBecomesStaticWithReceiverFirst() {
         ClassNode n = node("t/A");
         MethodNode m = method(n, "f", "(Ljava/lang/Class;)Ljava/lang/reflect/Field;");
