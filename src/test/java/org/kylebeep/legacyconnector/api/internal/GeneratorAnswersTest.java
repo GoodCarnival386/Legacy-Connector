@@ -34,7 +34,7 @@ class GeneratorAnswersTest {
     private static TagsForTests tags;
 
     /** What the old generators left behind before an addon could be asked: recorded with {@link OldGenerators#run} on the commit before;
-     * 1.7.10's dead bushes once more when they followed the original's ground again (until then c5f46ed3f7fe6739). */
+     * the dead bushes once more when they followed the original's ground again (until then c5f46ed3f7fe6739 in 1.7.10 and b97916c223f68cdc in 1.12.2). */
     private static final Map<String, String> BEFORE = new HashMap<>();
 
     static {
@@ -55,7 +55,7 @@ class GeneratorAnswersTest {
         BEFORE.put("1.12.2 ore 20 in dirt", "7b042a21047684b0 c32f96fe437089e1 1");
         BEFORE.put("1.12.2 flowers", "e8a9962a853399f7 4f43eae031631ad9 1");
         BEFORE.put("1.12.2 mushrooms", "e8a9962a853399f7 b17ba867c9399373 1");
-        BEFORE.put("1.12.2 dead bushes", "51b5cb8222e9fbc0 b97916c223f68cdc 1");
+        BEFORE.put("1.12.2 dead bushes", "d049ab75e44e67e3 ed225d0682918009 1");
         BEFORE.put("1.12.2 grass", "617078f78699867 9cec58b030d90db6 1");
         BEFORE.put("1.12.2 ferns", "617078f78699867 e563e819ee5af248 1");
         BEFORE.put("1.12.2 lake of water", "2a7a7de8fd59045e 216b6a0ac0e6c3ce 32727555");
@@ -89,8 +89,7 @@ class GeneratorAnswersTest {
             var made = OldGenerators.run(generator);
             System.out.println("NOWGEN " + name + " = " + made.digest() + " | changed " + made.changed() + " failed " + made.failed());
             if (!made.digest().equals(BEFORE.get(name))) other.add(name);
-            // 1.12.2's dead bushes are a feature of the game's registry, which no unit test has: only its answer and its numbers are compared
-            if (made.changed() == 0 && !name.equals("1.12.2 dead bushes") || made.failed() > 0) other.add(name + " did nothing");
+            if (made.changed() == 0 || made.failed() > 0) other.add(name + " did nothing");
         });
         assertEquals(List.of(), other);
     }
