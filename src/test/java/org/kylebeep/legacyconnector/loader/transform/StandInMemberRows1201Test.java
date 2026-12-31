@@ -23,6 +23,12 @@ class StandInMemberRows1201Test {
     private static final Pattern CLASS = Pattern.compile("L([^;]+);");
     private static final String BOX = ":Lnet/minecraft/world/level/levelgen/structure/BoundingBox;";
     private static final String START = "net/minecraft/world/level/levelgen/structure/StructureStart";
+    /**
+     * Rows for members the class got after the versions whose class ours stands for, so no jar of those versions names them: Forge's getter of 1.19.3 (up to
+     * 1.19.2 it is getBackgroundImage, which our tab has) and 1.17's constant of the largest download (1.16 has the bare number in its method).
+     */
+    private static final Set<String> YOUNGER = Set.of("net/minecraft/world/item/CreativeModeTab.getBackgroundLocation",
+            "net/minecraft/client/resources/ClientPackSource.MAX_WEB_FILESIZE");
     private final Map<String, ClassNode> read = new HashMap<>();
 
     @Test
@@ -41,6 +47,7 @@ class StandInMemberRows1201Test {
                 while (end < key.length() && "(:*".indexOf(key.charAt(end)) < 0) end++;
                 String desc = CLASS.matcher(key.substring(end)).replaceAll(m -> java.util.regex.Matcher.quoteReplacement(
                         "L" + t.classes.getOrDefault(m.group(1), m.group(1)) + ";"));
+                if (YOUNGER.contains(key.substring(0, end))) continue;
                 looked++;
                 String member = owner + "." + row.getValue() + desc;
                 if (!answered.contains(member) && !has(owner, row.getValue(), desc)) lacking.add(stage.source() + ": " + key + " -> " + member);
@@ -58,6 +65,18 @@ class StandInMemberRows1201Test {
             assertEquals("boundingBox", Mc1201Tables.forSource(version).renamedMember(START, "boundingBox", BOX), version);
         }
         assertEquals("boundingBox", Mc1201Tables.forSource("1.17.1").renamedMember(START, "cachedBoundingBox", BOX));
+    }
+
+    /** A mod's accessor of a tab's background finds our tab's field. */
+    @Test
+    void theBackgroundOfATabKeepsItsName() {
+        String picture = ":Lnet/minecraft/resources/ResourceLocation;";
+        for (String version : List.of("1.16.5", "1.18.2", "1.19.2")) {
+            assertEquals("backgroundLocation",
+                    Mc1201Tables.forSource(version).renamedMember("net/minecraft/world/item/CreativeModeTab", "backgroundLocation", picture), version);
+        }
+        assertEquals("backgroundTexture",
+                Mc1201Tables.forSource("1.20.1").renamedMember("net/minecraft/world/item/CreativeModeTab", "backgroundLocation", picture));
     }
 
     /** What a rule of the chain takes before the class is asked. */
