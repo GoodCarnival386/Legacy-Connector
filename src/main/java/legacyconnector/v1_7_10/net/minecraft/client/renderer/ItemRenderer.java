@@ -166,6 +166,7 @@ public class ItemRenderer {
     public void renderItem(EntityLivingBase entity, ItemStack stack, int pass, legacyconnector.v1_7_10.net.minecraftforge.client.IItemRenderer.ItemRenderType type) {
         var pose = RenderContext.pose();
         if (pose == null || stack == null || stack.getItem() == null) return;
+        type = legacyconnector.v1_7_10.net.minecraftforge.client.MinecraftForgeClient.mcc$form(stack, type);
         var custom = legacyconnector.v1_7_10.net.minecraftforge.client.MinecraftForgeClient.getItemRenderer(stack, type);
         if (custom != null) {
             RenderContext.push();

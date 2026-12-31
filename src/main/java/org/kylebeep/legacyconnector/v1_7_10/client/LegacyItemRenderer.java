@@ -96,6 +96,7 @@ public class LegacyItemRenderer extends BlockEntityWithoutLevelRenderer {
             case THIRD_PERSON_LEFT_HAND, THIRD_PERSON_RIGHT_HAND, HEAD -> ItemRenderType.EQUIPPED;
             default -> ItemRenderType.ENTITY;
         };
+        type = MinecraftForgeClient.mcc$form(view, type);
         IItemRenderer renderer = MinecraftForgeClient.getItemRenderer(view, type);
         // 1.7.10 asked the item's IItemRenderer first and the block's rendering handler only without one (Thaumcraft's banner
         // handler draws the plain crimson banner, its item renderer the stack's colour and aspect)
@@ -103,11 +104,10 @@ public class LegacyItemRenderer extends BlockEntityWithoutLevelRenderer {
                 && renderIsbrhItem(ib, view, context, pose, buffers, light, overlay)) return;
         // in a slot an item whose renderer has no INVENTORY form shows its icon (Crafting Dead's guns have a held-model renderer
         // only: the 3D model of the ENTITY form overflowed the slot)
-        if (renderer == null && type != ItemRenderType.ENTITY && context != ItemDisplayContext.GUI) {
-            type = ItemRenderType.ENTITY; // e.g. renderers that only draw dropped/held forms
-            renderer = MinecraftForgeClient.getItemRenderer(view, type);
-        }
+        // (a hand asks for its own form alone too: ItemRenderer drew the block or the icon where the renderer declined it, not the dropped form)
         if (renderer == null) {
+            if (type != ItemRenderType.INVENTORY && type != ItemRenderType.ENTITY && view.getItem() instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemBlock ib
+                    && view.getItemSpriteNumber() == 0 && holdBlock(ib.mcc$block(), view, context, pose, buffers, light, overlay)) return;
             if (context != ItemDisplayContext.GUI) {
                 renderIcon(view, pose, buffers, light, overlay, true);
                 return;
@@ -184,6 +184,10 @@ public class LegacyItemRenderer extends BlockEntityWithoutLevelRenderer {
                     data = new Object[] {renderBlocks, entityItem(view)};
                 }
                 default -> {
+                    if (context == ItemDisplayContext.HEAD) {
+                        ThirdPersonPose.head(pose, stack, view.getItem(), helper(renderer, type, view, ItemRendererHelper.BLOCK_3D));
+                        inHand = true;
+                    }
                     if (context == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND) {
                         ThirdPersonPose.apply(pose, stack, view.getItem(), helper(renderer, type, view, ItemRendererHelper.BLOCK_3D));
                         inHand = true;
@@ -432,6 +436,52 @@ public class LegacyItemRenderer extends BlockEntityWithoutLevelRenderer {
             logOnce(view.getItem().getClass().getName() + "#pass", e);
         }
         return 0;
+    }
+
+    /** ItemRenderer.renderItem's block: {@code renderBlockAsItem} at the hand, for one of the game's own shapes whose item renderer declined the hand. */
+    private boolean holdBlock(legacyconnector.v1_7_10.net.minecraft.block.Block block, ItemStack view, ItemDisplayContext context, PoseStack pose,
+            MultiBufferSource buffers, int light, int overlay) {
+        try {
+            if (block == null || !RenderBlocks.renderItemIn3d(block.getRenderType())) return false;
+        } catch (RuntimeException | LinkageError e) {
+            return false;
+        }
+        boolean itemLock = RenderContext.holdItemLock();
+        pose.pushPose();
+        int outer = RenderContext.saveCull();
+        RenderContext.beginItem(pose, buffers, light, overlay);
+        try {
+            RenderContext.setCull(culls(context, view, (outer & 1) != 0));
+            RenderContext.bindTexture(net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS);
+            RenderContext.setSheet(ownSheet(view));
+            pose.translate(0.5, 0.5, 0.5);
+            // 1.2.5 drew its cubes without the quarter turn renderBlockAsItem makes
+            if (context != ItemDisplayContext.HEAD && ItemBlockShapes.cube(block.getRenderType()) && legacyconnector.v1_6_4.net.minecraft.util.Ids.madeFor125(block)) {
+                pose.mulPose(Axis.YP.rotationDegrees(-90));
+            }
+            boolean blend = block.getRenderBlockPass() != 0;
+            if (blend) {
+                RenderContext.pushAttrib(0x4100); // GL_COLOR_BUFFER_BIT and GL_DEPTH_BUFFER_BIT: blending, depth mask
+                // 1.7's hand left the depth alone for a see-through block, the ones before wrote it
+                if (!legacyconnector.v1_6_4.net.minecraft.util.Ids.madeBefore17(block)) legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glDepthMask(false);
+                legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glEnable(3042);
+                legacyconnector.v1_7_10.net.minecraft.client.renderer.OpenGlHelper.glBlendFunc(770, 771, 1, 0);
+            }
+            try {
+                renderBlocks.renderBlockAsItem(block, view.getItemDamage(), 1.0F);
+            } finally {
+                if (blend) RenderContext.popAttrib();
+            }
+        } catch (RuntimeException | LinkageError e) {
+            logOnce(block.getClass().getName() + "#held", e);
+        } finally {
+            RenderContext.setSheet(null);
+            RenderContext.restoreCull(outer);
+            RenderContext.endItem();
+            pose.popPose();
+            RenderContext.releaseItemLock(itemLock);
+        }
+        return true;
     }
 
     /** A block drawn by an ISimpleBlockRenderingHandler, in inventories/hands/drops (3D handlers only). */
