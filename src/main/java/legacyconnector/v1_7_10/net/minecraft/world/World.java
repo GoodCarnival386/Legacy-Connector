@@ -648,6 +648,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
     public static void mcc$enterDeepPass(int shift) {
         mcc$passChanged();
         DEEP_PASSES.incrementAndGet();
+        org.kylebeep.legacyconnector.core.worldgen.OreSpread.reset();
         DEEP_SHIFT.set(new int[] {shift, DEEP_CROSS});
     }
 
@@ -909,7 +910,9 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         // The deep pass above modern 0 (the crossing band) shares the cells of the normal pass there, keyed by modern height.
         int ky = deep && p.getY() >= 0 ? p.getY() : y;
         boolean toDeep = (cellHash(x >> 3, ky >> 3, z >> 3) & 1) == 0;
-        return deep ? !ore || !toDeep : ore && toDeep;
+        if (!ore) return deep;
+        return org.kylebeep.legacyconnector.core.worldgen.OreSpread.refuseSplit(deep, y, p.getY(), deep ? org.kylebeep.legacyconnector.core.worldgen.OreSpread.startY(x, y, z) : y,
+                -deepShift(), toDeep);
     }
 
     /** What a vein leaves behind in the running pass: its blocks as they are written, only the note that an untagged block was written, nothing. */
