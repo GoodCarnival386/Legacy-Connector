@@ -576,16 +576,21 @@ Suite `mc1161` (server: 8 mods load, blocks placed), client scenario `mc1161-con
   grid, the rest of 1.21's placement kept (frequency, exclusion zone, spread type; `StructureSpacing1165`, mixin
   `ChunkMapStructureSpacing1165Mixin`). Grids equal to 1.16's own keep 1.21's, as the overworld does. Mods' structures go the same way: a mod
   structure has one set (its grid registered in code, or the first dimension's), and each dimension whose settings space it otherwise gets its own
-  copy of that set (loss row 100). Settings that only code registers are not covered. Unit and loader tests; the vanilla grids are covered by
+  copy of that set (loss row 100). Noise settings that only code registers are not covered. Unit and loader tests; the vanilla grids are covered by
   the client scenario `pixelmon1165-worldgen` (passes); mod grids are not seen in a client.
   Settings a mod gives one generator at world load (an `@Accessor @Mutable` setter of the generator's `settings` field: YUNG's API, Repurposed
   Structures and IDAS copy a TerraForged generator's settings per dimension) stay with that generator: `getSettings()` answers them
   (`Structures1171.setSettings`, `$get$`/`$set$settings` rows in forward/1.17.1 mc-calls.tsv), and as in 1.16's `createStructures` a 1.16/1.17
   structure does not start in a dimension whose generator's own settings leave its feature out (`ConfiguredStructureFeature1171.findGenerationPoint`).
   Their grids do not change that dimension's structure sets. Unit test (`GeneratorSettings1171Test`); not seen in a world.
+  A vanilla feature's grid that a mod's code changes before a world exists goes the same way (`Structures1171.vanillaGrids`, asked as 1.16.5's
+  `createStructures` asked: `settings.getConfig(feature)`): written into the built-in overworld settings at setup (Vampirism: villages every 26
+  chunks, at least 6 apart) it holds in the dimensions with the game's own noise settings (not in an amplified world, as in 1.16.5), answered by a
+  mixin of `getConfig` (Better Village: 45 and 20) in every dimension. Pillager outposts keep away from the villages of the same grid, as 1.16.5's
+  did. Unit tests; not seen in a world.
   A noise generator's `getSettings()` is one object for each noise settings object, as in 1.16 (before, all generators shared one): a mod that writes
   a map without its structure into one dimension's settings at world load takes the structure out of the dimensions with these noise settings only
-  (`Structures1171.settings`). A spacing written there for one dimension, and vanilla structures taken out there, are not covered. Unit test; not
+  (`Structures1171.settings`). A spacing written there for one dimension, and vanilla structures taken out there, are not covered (no 1.16.5 or 1.17.1 mod of the test sets does either). Unit test; not
   seen in a world.
 - A superflat world's 1.16 structures. 1.16 built the flat biome with the configured structure (`FlatLevelGeneratorSettings.STRUCTURE_FEATURES`) of
   each feature the world's settings listed, and mods added theirs at world load (Structure Gel replaces the map with a copy holding its structure,
