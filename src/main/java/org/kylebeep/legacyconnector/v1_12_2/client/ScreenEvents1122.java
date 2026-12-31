@@ -66,6 +66,7 @@ public final class ScreenEvents1122 {
         NeoForge.EVENT_BUS.addListener(ScreenEvents1122::onButtonForPolling);
         NeoForge.EVENT_BUS.addListener(ScreenEvents1122::onFrameEnd);
         NeoForge.EVENT_BUS.addListener(ScreenEvents1122::onCharTypedPost);
+        NeoForge.EVENT_BUS.addListener(ScreenEvents1122::onForeground);
         InputEvents1122.register();
     }
 
@@ -141,6 +142,19 @@ public final class ScreenEvents1122 {
 
     /** Whether {@link #onButtonForPolling} left a button event that the end of the frame clears. */
     private static boolean polledButton;
+
+    /** Forge posted it for every container, the game's own too, right after the texts of its foreground (a mod's screen posts its own). */
+    private static void onForeground(net.neoforged.neoforge.client.event.ContainerScreenEvent.Render.Foreground e) {
+        var type = legacyconnector.v1_12_2.net.minecraftforge.client.event.GuiContainerEvent.DrawForeground.class;
+        if (legacyHost(e.getContainerScreen()) || !wants(type)) return;
+        if (!(legacyOf(e.getContainerScreen()) instanceof legacyconnector.v1_12_2.net.minecraft.client.gui.inventory.GuiContainer container)) return;
+        RenderContext.beginGui(e.getGuiGraphics());
+        try {
+            post(new legacyconnector.v1_12_2.net.minecraftforge.client.event.GuiContainerEvent.DrawForeground(container, e.getMouseX(), e.getMouseY()));
+        } finally {
+            RenderContext.end();
+        }
+    }
 
     /*
      * LWJGL 2's getEventButton() kept answering the last event after the game's input loop: code drawing its own button asks it from the render tick

@@ -117,6 +117,7 @@ public final class ForgeEvents1122 {
     }
 
     public static void register(net.neoforged.bus.api.IEventBus game) {
+        Looting1122.register(game);
         org.kylebeep.legacyconnector.core.HostedBeds.install(game);
         org.kylebeep.legacyconnector.core.HostedBeds.askMobs((mob, sleeper) -> mob instanceof Host1122 host && HostForwards1122.keepsAwake(host.mcc$legacy(), player(sleeper)));
         org.kylebeep.legacyconnector.core.HostedBeds.askTime((player, pos, bed) -> {
@@ -543,6 +544,14 @@ public final class ForgeEvents1122 {
                 post(new legacyconnector.v1_12_2.net.minecraftforge.event.entity.minecart.MinecartUpdateEvent(cart, BlockPos.mcc$of(modern.blockPosition())));
             }
         });
+    }
+
+    /** The same for a mob of the game, asked while its loot table rolls (LootContext.getLootingModifier): what it drops more needs a living killer. */
+    static int lootingLevel(net.minecraft.world.entity.LivingEntity victim, net.minecraft.world.damagesource.DamageSource cause, int level) {
+        if (cause == null || !(cause.getEntity() instanceof net.minecraft.world.entity.LivingEntity)) return level;
+        if (!wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.LootingLevelEvent.class)) return level;
+        if (!(entity(victim) instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase target)) return level;
+        return Math.max(0, lootingLevel(target, legacyconnector.v1_12_2.net.minecraft.util.DamageSource.mcc$of(cause), level));
     }
 
     /** ForgeHooks.getLootingLevel: the looting level of a kill after the 1.12 handlers changed it. */

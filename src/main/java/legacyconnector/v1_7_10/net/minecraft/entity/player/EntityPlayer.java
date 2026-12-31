@@ -502,7 +502,7 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
         // the hand that holds this stack (1.7.10 had only one); the main hand when it is in neither
         var modern = stack == null ? null : stack.mcc$modern();
         boolean off = modern != null && !modern.isEmpty() && p.getMainHandItem() != modern && p.getOffhandItem() == modern;
-        p.startUsingItem(off ? net.minecraft.world.InteractionHand.OFF_HAND : net.minecraft.world.InteractionHand.MAIN_HAND);
+        org.kylebeep.legacyconnector.core.ItemUse.start(p, off ? net.minecraft.world.InteractionHand.OFF_HAND : net.minecraft.world.InteractionHand.MAIN_HAND, duration);
     }
 
     public ItemStack getItemInUse() {

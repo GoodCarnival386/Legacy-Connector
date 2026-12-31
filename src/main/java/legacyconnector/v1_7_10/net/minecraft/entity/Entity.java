@@ -2253,13 +2253,15 @@ public abstract class Entity implements ICommandSender {
     }
 
     public EntityItem entityDropItem(ItemStack stack, float offsetY) {
-        if (stack == null || stack.mcc$count() == 0 || mcc$world().isRemote) return null;
-        EntityItem item = new EntityItem(mcc$world(), mcc$x(), mcc$y() + offsetY, mcc$z(), stack);
+        if (stack == null || stack.mcc$count() == 0) return null;
+        var world = mcc$world();
+        EntityItem item = new EntityItem(world, mcc$x(), mcc$y() + offsetY, mcc$z(), stack);
         EntityItem.mcc$set$delayBeforeCanPickup(item, 10); // 1.7.10: a dropped item waits, a player or hopper beside it did not take it at once
         if (captureDrops) capturedDrops.add(item);
         // the game is collecting what this entity drops at its death (one of its own mobs, dropping through its legacy view)
         else if (mcc$entity != null && mcc$entity.captureDrops() != null && item.mcc$entity instanceof net.minecraft.world.entity.item.ItemEntity drop) mcc$entity.captureDrops().add(drop);
-        else mcc$get$worldObj(this).spawnEntityInWorld(item);
+        else if (world != null && !world.isRemote) world.spawnEntityInWorld(item);
+        // a client gets the item too (mods push what they dropped), it only stays out of the world: the server's item is the one that is seen
         return item;
     }
 
