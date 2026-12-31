@@ -39,7 +39,11 @@ public final class FmlChannelBridge {
         @Override
         public Object packet(io.netty.channel.Channel channel, boolean toClient, String name, byte[] data) {
             if (!has(name) && !NetworkBridge.has(name)) {
-                return toClient ? new legacyconnector.v1_7_10.net.minecraft.network.play.server.S3FPacketCustomPayload(name, data.clone()) : new legacyconnector.v1_7_10.net.minecraft.network.play.client.C17PacketCustomPayload(name, data.clone());
+                try {
+                    return toClient ? new legacyconnector.v1_7_10.net.minecraft.network.play.server.S3FPacketCustomPayload(name, data.clone()) : new legacyconnector.v1_7_10.net.minecraft.network.play.client.C17PacketCustomPayload(name, data.clone());
+                } catch (IllegalArgumentException tooLong) {
+                    return null;
+                }
             }
             FMLProxyPacket packet = new FMLProxyPacket(org.kylebeep.legacyconnector.core.network.LegacyBuffers.wrap(data), name);
             packet.setTarget(toClient ? Side.CLIENT : Side.SERVER);
@@ -158,7 +162,8 @@ public final class FmlChannelBridge {
     }
 
     private static LegacyPayload payload(FMLProxyPacket packet) {
-        return new LegacyPayload(FAMILY, packet.channel(), 0, packet.mcc$bytes());
+        LegacyPayload simple = has(packet.channel()) ? null : NetworkBridge.simple(packet.channel(), packet.mcc$bytes());
+        return simple != null ? simple : new LegacyPayload(FAMILY, packet.channel(), 0, packet.mcc$bytes());
     }
 
     public static void send(FMLProxyPacket packet, FMLOutboundHandler.OutboundTarget target, Object args) {
