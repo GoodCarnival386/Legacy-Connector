@@ -525,6 +525,7 @@ public final class Forge1201Runtime {
                 LOG.warn("Curios item capabilities are not bridged: the installed Curios is not the NeoForge 1.21.1 build ({}); install Curios for 1.21.1", e.toString());
             }
         }
+        org.kylebeep.legacyconnector.compat.LibraryCompat.registerCapabilities(event);
         LOG.info("Capabilities of {} legacy block entity type(s) and {} item(s) are visible to NeoForge", types, items);
     }
 

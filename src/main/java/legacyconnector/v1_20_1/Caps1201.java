@@ -190,6 +190,7 @@ public final class Caps1201 {
             ItemCapability c = cap.mcc$item;
             instance = c.getCapability(stack, context(c, side));
         }
+        if (instance != null && cap.mcc$view != null) instance = cap.mcc$view.apply(instance);
         return LazyOptional.ofNullable((T) instance);
     }
 

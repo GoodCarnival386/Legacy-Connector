@@ -939,3 +939,24 @@ mezz/jei/api/gui/builder/IRecipeSlotBuilder	addFluidStack	(Lnet/minecraft/world/
 mezz/jei/api/gui/builder/IIngredientAcceptor	addFluidStack	(Lnet/minecraft/world/level/material/Fluid;JLnet/minecraft/nbt/CompoundTag;)Lmezz/jei/api/gui/builder/IIngredientAcceptor;	JeiCompat	acceptFluidStack	(Lmezz/jei/api/gui/builder/IIngredientAcceptor;Lnet/minecraft/world/level/material/Fluid;JLnet/minecraft/nbt/CompoundTag;)Lmezz/jei/api/gui/builder/IIngredientAcceptor;
 # Jade 11 to 15: a fluid with its tag takes the components
 snownee/jade/api/fluid/JadeFluidObject	of	(Lnet/minecraft/world/level/material/Fluid;JLnet/minecraft/nbt/CompoundTag;)Lsnownee/jade/api/fluid/JadeFluidObject;	JadeCompat	fluidWithTag	-
+# Mekanism 10.4 to 10.7: members of the four stacks and handlers (their owners are already the merged classes, lib-classes.tsv)
+mekanism/api/chemical/ChemicalStack	getType	()Lmekanism/api/chemical/Chemical;	=	getChemical
+mekanism/api/chemical/ChemicalStack	getRaw	()Lmekanism/api/chemical/Chemical;	=	getChemical
+mekanism/api/chemical/ChemicalStack	<init>	(Lmekanism/api/providers/IChemicalProvider;J)V	=args	org/kylebeep/legacyconnector/compat/mekanism/ChemicalCompat.chemical@0,1	(Lmekanism/api/chemical/Chemical;J)V
+mekanism/api/chemical/ChemicalStack	<init>	(Lmekanism/api/chemical/ChemicalStack;J)V	=args	org/kylebeep/legacyconnector/compat/mekanism/ChemicalCompat.chemical@0,1	(Lmekanism/api/chemical/Chemical;J)V
+mekanism/api/chemical/ChemicalStack	isTypeEqual	(Lmekanism/api/chemical/ChemicalStack;)Z	org/kylebeep/legacyconnector/compat/mekanism/ChemicalCompat	isTypeEqual	-
+mekanism/api/chemical/ChemicalStack	isTypeEqual	(Lmekanism/api/chemical/Chemical;)Z	org/kylebeep/legacyconnector/compat/mekanism/ChemicalCompat	isTypeEqual	-
+mekanism/api/chemical/ChemicalStack	readFromNBT	(Lnet/minecraft/nbt/CompoundTag;)Lmekanism/api/chemical/ChemicalStack;	org/kylebeep/legacyconnector/compat/mekanism/ChemicalCompat	readFromNBT	-
+mekanism/api/chemical/ChemicalStack	write	(Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/nbt/CompoundTag;	org/kylebeep/legacyconnector/compat/mekanism/ChemicalCompat	write	-
+mekanism/api/chemical/ChemicalStack	readFromPacket	(Lnet/minecraft/network/FriendlyByteBuf;)Lmekanism/api/chemical/ChemicalStack;	org/kylebeep/legacyconnector/compat/mekanism/ChemicalCompat	readFromPacket	-
+mekanism/api/chemical/ChemicalStack	writeToPacket	(Lnet/minecraft/network/FriendlyByteBuf;)V	org/kylebeep/legacyconnector/compat/mekanism/ChemicalCompat	writeToPacket	-
+mekanism/api/chemical/IChemicalHandler	getTanks	()I	=	getChemicalTanks
+mekanism/api/chemical/IChemicalHandler	getTankCapacity	(I)J	=	getChemicalTankCapacity
+mekanism/api/chemical/IChemicalHandler	getEmptyStack	()Lmekanism/api/chemical/ChemicalStack;	org/kylebeep/legacyconnector/compat/mekanism/ChemicalCompat	emptyStack	-
+mekanism/common/registration/impl/DeferredChemical	getStack	(J)Lmekanism/api/chemical/ChemicalStack;	=	asStack
+mekanism/common/registration/impl/DeferredChemical	getChemical	()Lmekanism/api/chemical/Chemical;	org/kylebeep/legacyconnector/compat/mekanism/ChemicalCompat	chemicalOf	(Ljava/lang/Object;)Lmekanism/api/chemical/Chemical;
+# also right when the pack carries the 1.20.1 build (the owner sits above the fallback roots): the helper asks that build
+mekanism/api/MekanismAPI	gasRegistry	()Llegacyconnector/v1_20_1/net/minecraftforge/registries/IForgeRegistry;	org/kylebeep/legacyconnector/compat/mekanism/MekanismCompat	gasRegistry	-
+mekanism/api/MekanismAPI	infuseTypeRegistry	()Llegacyconnector/v1_20_1/net/minecraftforge/registries/IForgeRegistry;	org/kylebeep/legacyconnector/compat/mekanism/MekanismCompat	infuseTypeRegistry	-
+mekanism/api/MekanismAPI	pigmentRegistry	()Llegacyconnector/v1_20_1/net/minecraftforge/registries/IForgeRegistry;	org/kylebeep/legacyconnector/compat/mekanism/MekanismCompat	pigmentRegistry	-
+mekanism/api/MekanismAPI	slurryRegistry	()Llegacyconnector/v1_20_1/net/minecraftforge/registries/IForgeRegistry;	org/kylebeep/legacyconnector/compat/mekanism/MekanismCompat	slurryRegistry	-

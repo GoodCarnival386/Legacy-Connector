@@ -107,4 +107,120 @@ class MekanismBridge1201Test implements Opcodes {
         assertNull(NativeLibraries1201.replacing(jar, Set.of()));
         assertEquals("mekanism", NativeLibraries1201.replacing(jar, Set.of("mekanism")).modernModId());
     }
+
+    private static final String STACK = "mekanism/api/chemical/ChemicalStack";
+    private static final String CHEMICAL = "mekanism/api/chemical/Chemical";
+    private static final String HANDLER = "mekanism/api/chemical/IChemicalHandler";
+    private static final String LAYER = "org/kylebeep/legacyconnector/compat/mekanism/";
+
+    private static ClassNode modClass(String name, String... interfaces) {
+        ClassNode n = new ClassNode();
+        n.version = V17;
+        n.access = ACC_PUBLIC;
+        n.name = name;
+        n.superName = "java/lang/Object";
+        n.interfaces.addAll(java.util.List.of(interfaces));
+        return n;
+    }
+
+    private static MethodNode body(ClassNode n, String desc, org.objectweb.asm.tree.AbstractInsnNode... code) {
+        MethodNode m = new MethodNode(ACC_PUBLIC | ACC_STATIC, "go", desc, null, null);
+        for (var in : code) m.instructions.add(in);
+        m.maxStack = 6;
+        m.maxLocals = 6;
+        n.methods.add(m);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(n);
+        Mc1201Migration.apply(n, h);
+        return m;
+    }
+
+    private static java.util.List<String> calls(MethodNode m) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        for (var in : m.instructions) if (in instanceof MethodInsnNode c) out.add(c.owner.substring(c.owner.lastIndexOf('/') + 1) + "." + c.name + c.desc);
+        return out;
+    }
+
+    /** The four stacks and handlers: the stacks are the merged one, a handler of one kind stays a type of its own. */
+    @Test
+    void stacksAndHandlersOfTheFourKindsHaveTheirClasses() {
+        Mc1201Tables t = Mc1201Tables.load();
+        for (String[] k : new String[][] {{"gas/GasStack", "gas/IGasHandler"}, {"infuse/InfusionStack", "infuse/IInfusionHandler"},
+                {"pigment/PigmentStack", "pigment/IPigmentHandler"}, {"slurry/SlurryStack", "slurry/ISlurryHandler"}}) {
+            assertEquals(STACK, t.classes.get("mekanism/api/chemical/" + k[0]));
+            assertEquals(LAYER + k[1].substring(k[1].indexOf('/') + 1), t.classes.get("mekanism/api/chemical/" + k[1]));
+        }
+    }
+
+    @Test
+    void theStacksOldMembersAreTheMergedOnes() {
+        String s = "L" + STACK + ";", c = "L" + CHEMICAL + ";";
+        assertEquals(java.util.List.of("ChemicalStack.getChemical()" + c), calls(body(modClass("mod/A"), "()V", new InsnNode(ACONST_NULL),
+                new MethodInsnNode(INVOKEVIRTUAL, STACK, "getType", "()" + c, false), new InsnNode(POP), new InsnNode(RETURN))));
+        assertEquals(java.util.List.of("ChemicalCompat.chemical(Lmekanism/api/providers/IChemicalProvider;)" + c, "ChemicalStack.<init>(" + c + "J)V"),
+                calls(body(modClass("mod/B"), "()V", new org.objectweb.asm.tree.TypeInsnNode(NEW, STACK), new InsnNode(DUP), new InsnNode(ACONST_NULL), new InsnNode(LCONST_1),
+                        new MethodInsnNode(INVOKESPECIAL, STACK, "<init>", "(Lmekanism/api/providers/IChemicalProvider;J)V", false), new InsnNode(POP), new InsnNode(RETURN))));
+        assertEquals(java.util.List.of("ChemicalCompat.readFromNBT(Lnet/minecraft/nbt/CompoundTag;)" + s, "ChemicalCompat.isTypeEqual(" + s + c + ")Z"),
+                calls(body(modClass("mod/C"), "()V", new InsnNode(ACONST_NULL), new MethodInsnNode(INVOKESTATIC, STACK, "readFromNBT", "(Lnet/minecraft/nbt/CompoundTag;)" + s, false),
+                        new InsnNode(ACONST_NULL), new MethodInsnNode(INVOKEVIRTUAL, STACK, "isTypeEqual", "(" + c + ")Z", false), new InsnNode(POP), new InsnNode(RETURN))));
+        assertEquals(java.util.List.of("IChemicalHandler.getChemicalTanks()I", "MekanismCompat.gasRegistry()Llegacyconnector/v1_20_1/net/minecraftforge/registries/IForgeRegistry;"),
+                calls(body(modClass("mod/D"), "()V", new InsnNode(ACONST_NULL), new MethodInsnNode(INVOKEINTERFACE, HANDLER, "getTanks", "()I", true), new InsnNode(POP),
+                        new MethodInsnNode(INVOKESTATIC, "mekanism/api/MekanismAPI", "gasRegistry", "()Llegacyconnector/v1_20_1/net/minecraftforge/registries/IForgeRegistry;", false),
+                        new InsnNode(POP), new InsnNode(RETURN))));
+    }
+
+    @Test
+    void theCapabilityFieldsAreTheLayers() {
+        String cap = "Llegacyconnector/v1_20_1/net/minecraftforge/common/capabilities/Capability;";
+        for (String[] k : new String[][] {{"GAS", "gas"}, {"INFUSION", "infusion"}, {"PIGMENT", "pigment"}, {"SLURRY", "slurry"}}) {
+            assertEquals(java.util.List.of("ChemicalCapabilities." + k[1] + "()" + cap), calls(body(modClass("mod/E"), "()V",
+                    new FieldInsnNode(GETSTATIC, "mekanism/common/capabilities/Capabilities", k[0] + "_HANDLER", cap), new InsnNode(POP), new InsnNode(RETURN))));
+        }
+    }
+
+    /** A mod's base class of its four handlers implements the plain one: the native build calls it by the new names. */
+    @Test
+    void aModsPlainHandlerAnswersTheNewNames() {
+        ClassNode n = modClass("mod/Base", HANDLER);
+        MethodNode tanks = new MethodNode(ACC_PUBLIC, "getTanks", "()I", null, null);
+        tanks.instructions.add(new InsnNode(ICONST_2));
+        tanks.instructions.add(new InsnNode(IRETURN));
+        n.methods.add(tanks);
+        MethodNode capacity = new MethodNode(ACC_PUBLIC, "getTankCapacity", "(I)J", null, null);
+        capacity.instructions.add(new InsnNode(LCONST_1));
+        capacity.instructions.add(new InsnNode(LRETURN));
+        n.methods.add(capacity);
+        body(n, "()V", new InsnNode(RETURN));
+        java.util.Set<String> names = new java.util.TreeSet<>();
+        for (MethodNode m : n.methods) names.add(m.name + m.desc);
+        assertTrue(names.containsAll(java.util.List.of("getTanks()I", "getChemicalTanks()I", "getTankCapacity(I)J", "getChemicalTankCapacity(I)J")), names.toString());
+    }
+
+    /** {@code x instanceof GasStack} asks for the kind; with the 1.20.1 build in the pack it stays what it is. */
+    @Test
+    void aTypeTestOfOneKindAsksForTheKind() {
+        assertEquals("isSlurryStack", testOf("mekanism/api/chemical/slurry/SlurryStack"));
+        assertEquals("isGas", testOf("mekanism/api/chemical/gas/Gas"));
+        assertNull(testOf(STACK));
+        try {
+            Mc1201Tables.setFallbackRoots(Set.of("mekanism/api/chemical/"));
+            assertNull(testOf("mekanism/api/chemical/slurry/SlurryStack"));
+        } finally {
+            Mc1201Tables.setFallbackRoots(Set.of());
+        }
+    }
+
+    /** The name of the test the pass wrote for {@code o instanceof type}, null when the instruction stayed. */
+    private static String testOf(String type) {
+        ClassNode in = modClass("mod/T");
+        MethodNode m = new MethodNode(ACC_PUBLIC | ACC_STATIC, "go", "(Ljava/lang/Object;)Z", null, null);
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 0));
+        m.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(INSTANCEOF, type));
+        m.instructions.add(new InsnNode(IRETURN));
+        in.methods.add(m);
+        ClassNode out = new ClassNode();
+        in.accept(new CollapsedTypeTests1201(out, new java.util.concurrent.atomic.AtomicInteger()));
+        for (var i : out.methods.get(0).instructions) if (i instanceof MethodInsnNode c) return c.name;
+        return null;
+    }
 }
