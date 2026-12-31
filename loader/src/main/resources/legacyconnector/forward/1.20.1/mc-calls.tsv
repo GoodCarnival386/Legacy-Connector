@@ -2954,6 +2954,8 @@ net/neoforged/neoforge/fluids/FluidStack	getOrCreateChildTag	(Ljava/lang/String;
 net/minecraft/world/entity/LivingEntity	onSoulSpeedBlock	()Z	MemberGaps1201	onSoulSpeedBlock	-
 net/minecraft/world/entity/projectile/Fireball	getItemRaw	()Lnet/minecraft/world/item/ItemStack;	=	getItem
 net/minecraft/world/level/ForcedChunksSavedData	load	(Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/world/level/ForcedChunksSavedData;	MemberGaps1201	loadForcedChunks	-
+net/minecraft/world/level/ForcedChunksSavedData	getBlockForcedChunks	()Llegacyconnector/v1_20_1/net/minecraftforge/common/world/ForgeChunkManager$TicketTracker;	MemberGaps1201	blockForcedChunks	-
+net/minecraft/world/level/ForcedChunksSavedData	getEntityForcedChunks	()Llegacyconnector/v1_20_1/net/minecraftforge/common/world/ForgeChunkManager$TicketTracker;	MemberGaps1201	entityForcedChunks	-
 net/minecraft/advancements/AdvancementRewards$Builder	loot	(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/advancements/AdvancementRewards$Builder;	MemberGaps1201	rewardLoot	-
 net/minecraft/advancements/AdvancementRewards$Builder	addLootTable	(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/advancements/AdvancementRewards$Builder;	MemberGaps1201	addRewardLoot	-
 # the jigsaw assembler run by the mod itself (JigsawPlacer1182)

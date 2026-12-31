@@ -147,6 +147,15 @@ public final class MemberGaps1201 {
         return entity.level().getBlockState(entity.getBlockPosBelowThatAffectsMyMovement()).is(net.minecraft.tags.BlockTags.SOUL_SPEED_BLOCKS);
     }
 
+    /** {@code data.getBlockForcedChunks()} and {@code getEntityForcedChunks()} with Forge's tracker. */
+    public static legacyconnector.v1_20_1.net.minecraftforge.common.world.ForgeChunkManager.TicketTracker<net.minecraft.core.BlockPos> blockForcedChunks(net.minecraft.world.level.ForcedChunksSavedData data) {
+        return legacyconnector.v1_20_1.net.minecraftforge.common.world.ForgeChunkManager.TicketTracker.mcc$of(data.getBlockForcedChunks());
+    }
+
+    public static legacyconnector.v1_20_1.net.minecraftforge.common.world.ForgeChunkManager.TicketTracker<java.util.UUID> entityForcedChunks(net.minecraft.world.level.ForcedChunksSavedData data) {
+        return legacyconnector.v1_20_1.net.minecraftforge.common.world.ForgeChunkManager.TicketTracker.mcc$of(data.getEntityForcedChunks());
+    }
+
     /** {@code ForcedChunksSavedData.load(tag)}: 1.20.5 hands the registries along, which forced chunks do not use. */
     public static net.minecraft.world.level.ForcedChunksSavedData loadForcedChunks(net.minecraft.nbt.CompoundTag tag) {
         return net.minecraft.world.level.ForcedChunksSavedData.load(tag, MigrateContext.registries());

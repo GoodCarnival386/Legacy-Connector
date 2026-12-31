@@ -35,7 +35,8 @@ public final class HurtRun {
                 try (InputStream in = getParent().getResourceAsStream(name.replace('.', '/') + ".class")) {
                     byte[] b = in == null ? transformer.generateClass(MixinEnvironment.getCurrentEnvironment(), name) : in.readAllBytes();
                     if (b == null) throw new ClassNotFoundException(name);
-                    if (name.startsWith("net.minecraft.world.entity.") || name.startsWith("net.neoforged.neoforge.common.")) b = transformer.transformClassBytes(name, name, b);
+                    if (name.startsWith("net.minecraft.world.entity.") || name.startsWith("net.neoforged.neoforge.common.")
+                            || name.startsWith("net.minecraft.server.packs.repository.")) b = transformer.transformClassBytes(name, name, b);
                     return defineClass(name, b, 0, b.length);
                 } catch (IOException e) {
                     throw new ClassNotFoundException(name, e);

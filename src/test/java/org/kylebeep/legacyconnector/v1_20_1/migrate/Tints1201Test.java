@@ -3,6 +3,7 @@ package org.kylebeep.legacyconnector.v1_20_1.migrate;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
+import java.util.List;
 import net.minecraft.client.color.block.BlockColors;
 import net.minecraft.client.color.item.ItemColor;
 import net.minecraft.client.color.item.ItemColors;
@@ -11,6 +12,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.StemBlock;
+import net.neoforged.fml.ModList;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -24,10 +26,22 @@ class Tints1201Test {
     private static ItemColors items;
 
     @BeforeAll
-    static void boot() {
+    static void boot() throws ReflectiveOperationException {
         GameForTests.boot();
-        blocks = BlockColors.createDefault();
-        items = ItemColors.createDefault(blocks);
+        // the game asks the mods for more colours at the end: there are none, and later tests find the list as it was
+        var instance = ModList.class.getDeclaredField("INSTANCE");
+        instance.setAccessible(true);
+        Object before = instance.get(null);
+        try {
+            ModList none = ModList.of(List.of(), List.of());
+            var loaded = ModList.class.getDeclaredMethod("setLoadedMods", List.class);
+            loaded.setAccessible(true);
+            loaded.invoke(none, List.of());
+            blocks = BlockColors.createDefault();
+            items = ItemColors.createDefault(blocks);
+        } finally {
+            instance.set(null, before);
+        }
     }
 
     private static int item(String version, ItemColors colors, net.minecraft.world.item.Item item, int tint) {
