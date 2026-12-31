@@ -31,9 +31,13 @@ public final class ReadyChunks {
      * belongs to it all that time and is saved with it. Not whether the chunk can be read, which {@link #ready} says. Dropped chunks are the server thread's own.
      */
     public static boolean inMemory(ServerLevel level, int cx, int cz) {
-        if (holder(level, cx, cz) != null) return true;
-        return level.getServer().isSameThread() && level.getChunkSource().chunkMap instanceof org.kylebeep.legacyconnector.mixin.ChunkMapDroppedChunksAccess map
-                && map.legacyconnector$droppedChunks().containsKey(ChunkPos.asLong(cx, cz));
+        return holder(level, cx, cz) != null || level.getServer().isSameThread() && dropped(level, cx, cz) != null;
+    }
+
+    /** The holder of a chunk the game has dropped and not saved yet. On the server thread. */
+    private static ChunkHolder dropped(ServerLevel level, int cx, int cz) {
+        return level.getChunkSource().chunkMap instanceof org.kylebeep.legacyconnector.mixin.ChunkMapDroppedChunksAccess map
+                ? map.legacyconnector$droppedChunks().get(ChunkPos.asLong(cx, cz)) : null;
     }
 
     public static LevelChunk now(ServerLevel level, int cx, int cz) {
@@ -59,6 +63,7 @@ public final class ReadyChunks {
     public static LevelChunk kept(ServerLevel level, int cx, int cz) {
         if (!level.getServer().isSameThread()) return null;
         var holder = holder(level, cx, cz);
+        if (holder == null) holder = dropped(level, cx, cz); // it waits for its save there, and comes back as the same chunk when it is needed before that
         // (the game takes the mark off right before the unload event)
         return holder != null && holder.getLatestChunk() instanceof LevelChunk chunk && chunk.loaded ? chunk : null;
     }

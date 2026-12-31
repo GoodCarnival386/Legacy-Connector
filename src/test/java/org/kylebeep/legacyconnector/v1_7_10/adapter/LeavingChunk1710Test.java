@@ -89,6 +89,8 @@ class LeavingChunk1710Test {
         everybodySays(true, "on its way");
         assertSame(part, world.getTileEntity(X, Y, Z));
         assertNull(world.getTileEntity(X, Y + 1, Z));
+        chunks.isDropped();
+        everybodySays(true, "dropped, not saved yet");
         chunks.isGone();
         everybodySays(false, "gone");
         chunks.isNeeded();
