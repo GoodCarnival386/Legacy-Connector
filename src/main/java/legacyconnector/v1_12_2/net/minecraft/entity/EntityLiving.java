@@ -280,8 +280,7 @@ public abstract class EntityLiving extends EntityLivingBase {
             super.dropLoot(wasRecentlyHit, lootingModifier, source);
             return;
         }
-        var h = mcc$livingHost();
-        if (h != null) h.mcc$superDropTable(source, wasRecentlyHit);
+        if (mcc$host() instanceof org.kylebeep.legacyconnector.v1_12_2.entity.LivingHost1122 h) h.mcc$superDropTable(source, wasRecentlyHit);
         dropEquipment(wasRecentlyHit, lootingModifier);
     }
 
