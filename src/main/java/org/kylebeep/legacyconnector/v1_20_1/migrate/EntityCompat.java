@@ -166,25 +166,25 @@ public final class EntityCompat {
         }
     };
 
-    /** The level of a vanilla tier in 1.20.1 or the one a legacy tier answers itself; -1 for a tier that has none. */
-    public static int declaredTierLevel(Tier tier) {
+    /** The level of a vanilla tier in 1.20.1 or the one a legacy tier answers itself (any number, -1 too); empty for a tier that has none. */
+    public static java.util.OptionalInt declaredTierLevel(Tier tier) {
         if (tier instanceof net.minecraft.world.item.Tiers vanilla) {
-            return switch (vanilla) {
+            return java.util.OptionalInt.of(switch (vanilla) {
                 case WOOD, GOLD -> 0;
                 case STONE -> 1;
                 case IRON -> 2;
                 case DIAMOND -> 3;
                 case NETHERITE -> 4;
-            };
+            });
         }
         java.lang.invoke.MethodHandle own = tier == null ? null : TIER_LEVEL.get(tier.getClass()).orElse(null);
-        return own == null ? -1 : (Integer) org.kylebeep.legacyconnector.util.OwnMethods.invoke(own, tier);
+        return own == null ? java.util.OptionalInt.empty() : java.util.OptionalInt.of((Integer) org.kylebeep.legacyconnector.util.OwnMethods.invoke(own, tier));
     }
 
     /** {@code Tier.getLevel()}: the mining level; that of a 1.21.1 mod's tier is derived from the tag of blocks the tier cannot drop. */
     public static int tierLevel(Tier tier) {
-        int declared = declaredTierLevel(tier);
-        if (declared >= 0) return declared;
+        java.util.OptionalInt declared = declaredTierLevel(tier);
+        if (declared.isPresent()) return declared.getAsInt();
         var tag = tier.getIncorrectBlocksForDrops();
         if (tag.equals(BlockTags.INCORRECT_FOR_WOODEN_TOOL) || tag.equals(BlockTags.INCORRECT_FOR_GOLD_TOOL)) return 0;
         if (tag.equals(BlockTags.INCORRECT_FOR_STONE_TOOL)) return 1;
