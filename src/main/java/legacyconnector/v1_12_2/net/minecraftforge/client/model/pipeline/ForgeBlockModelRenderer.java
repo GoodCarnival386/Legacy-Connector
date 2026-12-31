@@ -10,6 +10,7 @@ import legacyconnector.v1_12_2.net.minecraft.client.renderer.color.BlockColors;
 import legacyconnector.v1_12_2.net.minecraft.util.EnumFacing;
 import legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos;
 import legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess;
+import legacyconnector.v1_12_2.net.minecraftforge.common.ForgeModContainer;
 
 /** Forge 1.12.2's block model renderer through the quad pipeline; {@link #render} pipes a model's quads through a vertex lighter. */
 public class ForgeBlockModelRenderer extends BlockModelRenderer {
@@ -23,6 +24,27 @@ public class ForgeBlockModelRenderer extends BlockModelRenderer {
         super(colors);
         lighterFlat = ThreadLocal.withInitial(() -> new VertexLighterFlat(colors));
         lighterSmooth = ThreadLocal.withInitial(() -> new VertexLighterSmoothAo(colors));
+    }
+
+    /** Through Forge's light pipeline unless its setting turns that off; without a world there is no light to ask for. */
+    @Override
+    public boolean renderModelFlat(IBlockAccess world, IBakedModel model, IBlockState state, BlockPos pos, BufferBuilder buffer, boolean checkSides, long rand) {
+        if (!ForgeModContainer.forgeLightPipelineEnabled || world == null) return super.renderModelFlat(world, model, state, pos, buffer, checkSides, rand);
+        return piped(consumerFlat.get(), lighterFlat.get(), world, model, state, pos, buffer, checkSides, rand);
+    }
+
+    @Override
+    public boolean renderModelSmooth(IBlockAccess world, IBakedModel model, IBlockState state, BlockPos pos, BufferBuilder buffer, boolean checkSides, long rand) {
+        if (!ForgeModContainer.forgeLightPipelineEnabled || world == null) return super.renderModelSmooth(world, model, state, pos, buffer, checkSides, rand);
+        return piped(consumerSmooth.get(), lighterSmooth.get(), world, model, state, pos, buffer, checkSides, rand);
+    }
+
+    private static boolean piped(VertexBufferConsumer consumer, VertexLighterFlat lighter, IBlockAccess world, IBakedModel model, IBlockState state, BlockPos pos,
+            BufferBuilder buffer, boolean checkSides, long rand) {
+        consumer.setBuffer(buffer);
+        consumer.setOffset(pos);
+        lighter.setParent(consumer);
+        return render(lighter, world, model, state, pos, buffer, checkSides, rand);
     }
 
     /**

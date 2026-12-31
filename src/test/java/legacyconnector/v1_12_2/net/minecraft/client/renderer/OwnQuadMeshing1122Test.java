@@ -142,4 +142,85 @@ class OwnQuadMeshing1122Test {
         method("renderQuadsSmooth", IBlockAccess.class, IBlockState.class, BlockPos.class, BufferBuilder.class, List.class, float[].class, BitSet.class,
                 BlockModelRenderer.AmbientOcclusionFace.class);
     }
+
+    /** Air all around, sky light 15 above the ground. */
+    private static final IBlockAccess OPEN = (IBlockAccess) java.lang.reflect.Proxy.newProxyInstance(OwnQuadMeshing1122Test.class.getClassLoader(), new Class<?>[] {IBlockAccess.class},
+            (proxy, m, args) -> switch (m.getName()) {
+                case "getBlockState" -> Blocks.AIR.getDefaultState();
+                case "getCombinedLight" -> 0x00F00000;
+                case "isAirBlock" -> true;
+                case "getStrongPower" -> 0;
+                case "isSideSolid" -> false;
+                default -> m.isDefault() ? java.lang.reflect.InvocationHandler.invokeDefault(proxy, m, args) : null;
+            });
+
+    /** A model of these quads, each at the side it faces ({@code culled}) or in the list without a side. */
+    private static legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.IBakedModel model(boolean culled, BakedQuad... quads) {
+        return (legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.IBakedModel) java.lang.reflect.Proxy.newProxyInstance(OwnQuadMeshing1122Test.class.getClassLoader(),
+                new Class<?>[] {legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.IBakedModel.class}, (proxy, m, args) -> {
+                    if (m.getName().equals("getQuads") && args.length == 3) {
+                        return java.util.Arrays.stream(quads).filter(q -> args[1] == (culled ? q.getFace() : null)).toList();
+                    }
+                    if (m.getName().equals("isAmbientOcclusion")) return true;
+                    return m.isDefault() ? java.lang.reflect.InvocationHandler.invokeDefault(proxy, m, args) : m.getReturnType() == boolean.class ? false : null;
+                });
+    }
+
+    /** One quad on each side of the block, in the order of the sides. */
+    private static BakedQuad[] sides(boolean shaded) {
+        return new BakedQuad[] {
+                quad(new float[][] {{0, 0, 1}, {0, 0, 0}, {1, 0, 0}, {1, 0, 1}}, EnumFacing.DOWN, shaded, -1),
+                quad(new float[][] {{0, 1, 0}, {0, 1, 1}, {1, 1, 1}, {1, 1, 0}}, EnumFacing.UP, shaded, -1),
+                quad(new float[][] {{1, 1, 0}, {1, 0, 0}, {0, 0, 0}, {0, 1, 0}}, EnumFacing.NORTH, shaded, -1),
+                quad(new float[][] {{0, 1, 1}, {0, 0, 1}, {1, 0, 1}, {1, 1, 1}}, EnumFacing.SOUTH, shaded, -1),
+                quad(new float[][] {{0, 1, 0}, {0, 0, 0}, {0, 0, 1}, {0, 1, 1}}, EnumFacing.WEST, shaded, -1),
+                quad(new float[][] {{1, 1, 1}, {1, 0, 1}, {1, 0, 0}, {1, 1, 0}}, EnumFacing.EAST, shaded, -1)};
+    }
+
+    private static List<Integer> reds(BlockModelRenderer renderer, boolean smooth, boolean culled, BakedQuad... quads) {
+        var buffer = begun();
+        var stone = Blocks.STONE.getDefaultState();
+        assertTrue(smooth ? renderer.renderModelSmooth(OPEN, model(culled, quads), stone, new BlockPos(1, 2, 3), buffer, false, 0L)
+                : renderer.renderModelFlat(OPEN, model(culled, quads), stone, new BlockPos(1, 2, 3), buffer, false, 0L));
+        assertEquals(quads.length * 4, buffer.getVertexCount());
+        assertEquals(1.0F, at(buffer, 0, 0) - quadX(quads[0]));
+        List<Integer> out = new java.util.ArrayList<>();
+        for (int v = 0; v < buffer.getVertexCount(); v += 4) out.add(red(buffer, v));
+        return out;
+    }
+
+    private static float quadX(BakedQuad quad) {
+        return Float.intBitsToFloat(quad.getVertexData()[0]);
+    }
+
+    /** 1.12.2 shaded each side of a model it wrote into a buffer: down 0.5, up 1, north and south 0.8, west and east 0.6, unless the quad says not to. */
+    @Test
+    void aModelsSidesAreShaded() {
+        boolean before = legacyconnector.v1_12_2.net.minecraftforge.common.ForgeModContainer.forgeLightPipelineEnabled;
+        try {
+            for (boolean pipeline : new boolean[] {true, false}) {
+                legacyconnector.v1_12_2.net.minecraftforge.common.ForgeModContainer.forgeLightPipelineEnabled = pipeline;
+                for (boolean smooth : new boolean[] {false, true}) {
+                    for (boolean culled : new boolean[] {true, false}) {
+                        String which = "pipeline " + pipeline + ", smooth " + smooth + ", culled " + culled;
+                        List<Integer> shaded = reds(new ForgeBlockModelRenderer(COLORS), smooth, culled, sides(true));
+                        int[] want = {127, 255, 204, 204, 153, 153};
+                        for (int i = 0; i < 6; i++) assertEquals(want[i], shaded.get(i), 1, which + ", " + EnumFacing.values()[i]);
+                        for (int red : reds(new ForgeBlockModelRenderer(COLORS), smooth, culled, sides(false))) assertEquals(255, red, 1, which + ", not shaded");
+                    }
+                }
+            }
+        } finally {
+            legacyconnector.v1_12_2.net.minecraftforge.common.ForgeModContainer.forgeLightPipelineEnabled = before;
+        }
+    }
+
+    /** A slanted quad: Forge's pipeline shades by where it really faces, Minecraft's own method by the side it is listed for. */
+    @Test
+    void aSlantIsShadedByItsNormal() {
+        var slant = quad(new float[][] {{0, 0, 0}, {0, 0, 1}, {1, 1, 1}, {1, 1, 0}}, EnumFacing.UP, true, -1);
+        // the normal is (-0.707, 0.707, 0): 0.5 * 0.6 + 0.5 * (3 + 0.707) / 4
+        assertEquals(255 * 0.7634F, reds(new ForgeBlockModelRenderer(COLORS), false, false, slant).get(0), 1.5F);
+        assertEquals(255, reds(new BlockModelRenderer(COLORS), false, false, slant).get(0), 1);
+    }
 }

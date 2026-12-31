@@ -13,8 +13,8 @@ import legacyconnector.v1_12_2.net.minecraftforge.client.model.pipeline.LightUti
 import legacyconnector.v1_12_2.net.minecraftforge.client.model.pipeline.VertexBufferConsumer;
 
 /**
- * Writes a block model's quads into a buffer builder the way 1.12.2 meshed blocks (flat lighting from the world, tints from the block
- * colours), for code that draws blocks itself; and draws a model with one brightness through the Tessellator.
+ * Writes a block model's quads into a buffer builder the way 1.12.2 meshed blocks (light from the world, corner by corner or per side, the shade of
+ * each side, tints from the block colours), for code that draws blocks itself; and draws a model with one brightness through the Tessellator.
  */
 public class BlockModelRenderer {
     private final BlockColors blockColors;
@@ -35,63 +35,61 @@ public class BlockModelRenderer {
 
     public boolean renderModel(IBlockAccess worldIn, IBakedModel modelIn, IBlockState stateIn, BlockPos posIn, BufferBuilder buffer, boolean checkSides, long rand) {
         try {
-            return renderModelFlat(worldIn, modelIn, stateIn, posIn, buffer, checkSides, rand);
+            boolean smooth = worldIn != null && legacyconnector.v1_12_2.net.minecraft.client.Minecraft.isAmbientOcclusionEnabled()
+                    && stateIn.getLightValue(worldIn, posIn) == 0 && modelIn.isAmbientOcclusion(stateIn);
+            return smooth ? renderModelSmooth(worldIn, modelIn, stateIn, posIn, buffer, checkSides, rand)
+                    : renderModelFlat(worldIn, modelIn, stateIn, posIn, buffer, checkSides, rand);
         } catch (RuntimeException e) {
             org.kylebeep.legacyconnector.v1_12_2.client.RenderErrors1122.report("meshing a block model into a legacy buffer", e);
             return false;
         }
     }
 
-    /** Smooth lighting is the modern renderer's: legacy meshing uses flat lighting. */
     public boolean renderModelSmooth(IBlockAccess worldIn, IBakedModel modelIn, IBlockState stateIn, BlockPos posIn, BufferBuilder buffer, boolean checkSides, long rand) {
-        return renderModelFlat(worldIn, modelIn, stateIn, posIn, buffer, checkSides, rand);
-    }
-
-    public boolean renderModelFlat(IBlockAccess worldIn, IBakedModel modelIn, IBlockState stateIn, BlockPos posIn, BufferBuilder buffer, boolean checkSides, long rand) {
         boolean drawn = false;
+        float[] quadBounds = new float[EnumFacing.values().length * 2];
+        java.util.BitSet bitSet = new java.util.BitSet(3);
+        AmbientOcclusionFace aoFace = new AmbientOcclusionFace();
         for (EnumFacing side : EnumFacing.values()) {
             List<BakedQuad> quads = modelIn.getQuads(stateIn, side, rand);
             if (quads.isEmpty() || checkSides && !stateIn.shouldSideBeRendered(worldIn, posIn, side)) continue;
-            int light = light(worldIn, posIn.offset(side));
-            renderQuadsFlat(worldIn, stateIn, posIn, light, buffer, quads);
+            renderQuadsSmooth(worldIn, stateIn, posIn, buffer, quads, quadBounds, bitSet, aoFace);
             drawn = true;
         }
         List<BakedQuad> general = modelIn.getQuads(stateIn, null, rand);
         if (!general.isEmpty()) {
-            renderQuadsFlat(worldIn, stateIn, posIn, light(worldIn, posIn), buffer, general);
+            renderQuadsSmooth(worldIn, stateIn, posIn, buffer, general, quadBounds, bitSet, aoFace);
             drawn = true;
         }
         return drawn;
     }
 
-    private static int light(IBlockAccess world, BlockPos pos) {
-        if (world == null) return 0xF000F0;
-        try {
-            return world.getCombinedLight(pos, 0);
-        } catch (RuntimeException e) {
-            return 0xF000F0;
+    public boolean renderModelFlat(IBlockAccess worldIn, IBakedModel modelIn, IBlockState stateIn, BlockPos posIn, BufferBuilder buffer, boolean checkSides, long rand) {
+        boolean drawn = false;
+        java.util.BitSet bitSet = new java.util.BitSet(3);
+        for (EnumFacing side : EnumFacing.values()) {
+            List<BakedQuad> quads = modelIn.getQuads(stateIn, side, rand);
+            if (quads.isEmpty() || checkSides && !stateIn.shouldSideBeRendered(worldIn, posIn, side)) continue;
+            renderQuadsFlat(worldIn, stateIn, posIn, light(worldIn, stateIn, posIn.offset(side)), false, buffer, quads, bitSet);
+            drawn = true;
         }
+        List<BakedQuad> general = modelIn.getQuads(stateIn, null, rand);
+        if (!general.isEmpty()) {
+            renderQuadsFlat(worldIn, stateIn, posIn, -1, true, buffer, general, bitSet);
+            drawn = true;
+        }
+        return drawn;
     }
 
-    private void renderQuadsFlat(IBlockAccess world, IBlockState state, BlockPos pos, int light, BufferBuilder buffer, List<BakedQuad> quads) {
-        boolean lightmap = buffer.getVertexFormat().hasUvOffset(1);
-        for (BakedQuad quad : quads) {
-            if (quad.getFormat().equals(buffer.getVertexFormat())) {
-                buffer.addVertexData(quad.getVertexData());
-                buffer.putPosition(pos.getX(), pos.getY(), pos.getZ());
-            } else {
-                VertexBufferConsumer consumer = new VertexBufferConsumer(buffer);
-                consumer.setOffset(pos);
-                quad.pipe(consumer);
-            }
-            if (lightmap) buffer.putBrightness4(light, light, light, light);
-            if (quad.hasTintIndex() && buffer.getVertexFormat().hasColor()) {
-                int color = blockColors.colorMultiplier(state, world, pos, quad.getTintIndex());
-                float r = (color >> 16 & 255) / 255.0F, g = (color >> 8 & 255) / 255.0F, b = (color & 255) / 255.0F;
-                for (int i = 4; i >= 1; i--) buffer.putColorMultiplier(r, g, b, i);
-            }
-            if (org.kylebeep.legacyconnector.v1_12_2.client.CoremodSitesRender1122b.QUAD_FLAT.listed()) org.kylebeep.legacyconnector.v1_12_2.client.CoremodSitesRender1122b.fire(org.kylebeep.legacyconnector.v1_12_2.client.CoremodSitesRender1122b.QUAD_FLAT, world, state, pos, buffer, quad, light); // coremod hook site (no-op unless listed)
-        }
+    /** The block's light at a place, full for code that draws without a world. */
+    private static int light(IBlockAccess world, IBlockState state, BlockPos pos) {
+        return world == null ? 0xF000F0 : state.getPackedLightmapCoords(world, pos);
+    }
+
+    /** A quad's data as it is, or converted when the buffer has another vertex format. */
+    private static void add(BufferBuilder buffer, BakedQuad quad) {
+        if (quad.getFormat().equals(buffer.getVertexFormat())) buffer.addVertexData(quad.getVertexData());
+        else quad.pipe(new VertexBufferConsumer(buffer));
     }
 
     /**
@@ -136,15 +134,21 @@ public class BlockModelRenderer {
     @SuppressWarnings("unused")
     private void renderQuadsFlat(IBlockAccess blockAccessIn, IBlockState stateIn, BlockPos posIn, int brightnessIn, boolean ownBrightness, BufferBuilder buffer,
             List<BakedQuad> list, java.util.BitSet bitSet) {
-        var offset = stateIn.getOffset(blockAccessIn, posIn);
-        double x = posIn.getX() + offset.x, y = posIn.getY() + offset.y, z = posIn.getZ() + offset.z;
+        double x = posIn.getX(), y = posIn.getY(), z = posIn.getZ();
+        if (blockAccessIn != null) {
+            var offset = stateIn.getOffset(blockAccessIn, posIn);
+            x += offset.x;
+            y += offset.y;
+            z += offset.z;
+        }
+        boolean lightmap = buffer.getVertexFormat().hasUvOffset(1), colored = buffer.getVertexFormat().hasColor();
         for (BakedQuad quad : list) {
             if (ownBrightness) {
                 fillQuadBounds(stateIn, quad.getVertexData(), quad.getFace(), null, bitSet);
-                brightnessIn = stateIn.getPackedLightmapCoords(blockAccessIn, bitSet.get(0) ? posIn.offset(quad.getFace()) : posIn);
+                brightnessIn = light(blockAccessIn, stateIn, bitSet.get(0) ? posIn.offset(quad.getFace()) : posIn);
             }
-            buffer.addVertexData(quad.getVertexData());
-            buffer.putBrightness4(brightnessIn, brightnessIn, brightnessIn, brightnessIn);
+            add(buffer, quad);
+            if (lightmap) buffer.putBrightness4(brightnessIn, brightnessIn, brightnessIn, brightnessIn);
             float r = 1.0F, g = 1.0F, b = 1.0F;
             if (quad.hasTintIndex()) {
                 int color = blockColors.colorMultiplier(stateIn, blockAccessIn, posIn, quad.getTintIndex());
@@ -154,8 +158,10 @@ public class BlockModelRenderer {
             }
             boolean shaded = quad.shouldApplyDiffuseLighting();
             float diffuse = shaded ? LightUtil.diffuseLight(quad.getFace()) : 1.0F;
-            if (shaded || quad.hasTintIndex()) for (int i = 4; i >= 1; i--) buffer.putColorMultiplier(r * diffuse, g * diffuse, b * diffuse, i);
+            if (colored && (shaded || quad.hasTintIndex())) for (int i = 4; i >= 1; i--) buffer.putColorMultiplier(r * diffuse, g * diffuse, b * diffuse, i);
             buffer.putPosition(x, y, z);
+            var quadSite = org.kylebeep.legacyconnector.v1_12_2.client.CoremodSitesRender1122b.QUAD_FLAT; // coremod hook site (no-op unless listed)
+            if (quadSite.listed()) org.kylebeep.legacyconnector.v1_12_2.client.CoremodSitesRender1122b.fire(quadSite, blockAccessIn, stateIn, posIn, buffer, quad, brightnessIn);
         }
     }
 
