@@ -20,7 +20,7 @@ public class EntityTrackerEntry {
     public int lastPitch;
     public int lastHeadMotion;
     public int ticks;
-    /** Phantom: the players tracking the entity, a snapshot (redirected to {@code mcc$get$trackingPlayers}). */
+    /** Phantom: the players tracking the entity, a live view (redirected to {@code mcc$get$trackingPlayers}). */
     @Deprecated
     public Set trackingPlayers;
 
@@ -39,7 +39,9 @@ public class EntityTrackerEntry {
     public boolean sendVelocityUpdates = true;
 
     public static Set mcc$get$trackingPlayers(EntityTrackerEntry e) {
-        return EntityTracker.mcc$trackingPlayers(e.myEntity);
+        return org.kylebeep.legacyconnector.core.Watchers.of(() -> EntityTracker.mcc$watching(e.myEntity),
+                c -> org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(c.getPlayer()) instanceof EntityPlayerMP mp ? mp : null,
+                o -> o instanceof EntityPlayerMP mp && mp.mcc$serverPlayer() != null ? mp.mcc$serverPlayer().connection : null);
     }
 
     public static void mcc$set$trackingPlayers(EntityTrackerEntry e, Set players) {

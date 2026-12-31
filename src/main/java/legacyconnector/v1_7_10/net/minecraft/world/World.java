@@ -128,6 +128,10 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         mcc$villages = null;
         mcc$siege = null;
         mcc$entityList = null;
+        if (mcc$entityView != null) mcc$entityView.letGo();
+        if (mcc$playerView != null) mcc$playerView.letGo();
+        mcc$entityView = null;
+        mcc$playerView = null;
         mcc$tileList = null;
         mcc$chunkManager = null;
         mcc$lastView = null;
@@ -988,14 +992,40 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         // the difficulty is a server setting; legacy code that sets it directly changes nothing
     }
 
+    /** The level's players, as one list that stays with the world (see {@link org.kylebeep.legacyconnector.core.GameList}). */
+    private volatile org.kylebeep.legacyconnector.core.GameList<EntityPlayer> mcc$playerView;
+    private volatile org.kylebeep.legacyconnector.core.GameList<Entity> mcc$entityView;
+    /** Held while a world gets its lists: threads that ask first together must get the same ones. */
+    private static final Object mcc$LISTS = new Object();
+
     public static List mcc$get$playerEntities(World w) {
-        List<EntityPlayer> out = new ArrayList<>();
-        if (w.lvl() == null) return out;
-        for (var p : w.lvl().players()) out.add((EntityPlayer) EntityBridge.wrap(p));
-        // the server self tests act through a fake player that is not in the level's player list: legacy code that looks the acting player up in
-        // playerEntities (GUI opening, per-player state) needs it there while the test runs
-        for (var p : MCC_TEST_PLAYERS) if (p.level() == w.mcc$fullLevel() && !w.lvl().players().contains(p)) out.add((EntityPlayer) EntityBridge.wrap(p));
-        return out;
+        var kept = w.mcc$playerView;
+        if (kept == null) {
+            synchronized (mcc$LISTS) {
+                kept = w.mcc$playerView;
+                if (kept == null) w.mcc$playerView = kept = org.kylebeep.legacyconnector.v1_7_10.bridge.WorldLists1710.players(w);
+            }
+        }
+        return kept;
+    }
+
+    public static List mcc$get$loadedEntityList(World w) {
+        var kept = w.mcc$entityView;
+        if (kept == null) {
+            synchronized (mcc$LISTS) {
+                kept = w.mcc$entityView;
+                if (kept == null) w.mcc$entityView = kept = org.kylebeep.legacyconnector.v1_7_10.bridge.WorldLists1710.entities(w);
+            }
+        }
+        mcc$entitiesNow(w); // at the read of the field, as before: it waits for the entities around the players
+        return kept;
+    }
+
+    /** The list built this tick, without looking again: what each call on the kept list reads. */
+    public static List<Entity> mcc$entitiesHeld(World w) {
+        if (w.mcc$entityList != null && w.mcc$levelObject() instanceof ServerLevel s && s.getServer().isSameThread()
+                && w.mcc$entityListTick == s.getServer().getTickCount()) return w.mcc$entityList;
+        return mcc$entitiesNow(w);
     }
 
     /** Fake players of the server self tests that count as players of their level for {@code playerEntities} (see {@link #mcc$get$playerEntities}). */
@@ -1027,9 +1057,9 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
     /**
      * The loaded entities, built once per server tick. Mods loop over it by index and read the field on every step
      * ({@code for (i < world.loadedEntityList.size()) world.loadedEntityList.get(i)}: Portal Gun every tick), so building it on each
-     * read cost entities squared per tick. Entities legacy code spawns or removes through this world are added or dropped at once.
+     * read cost entities squared per tick. Entities legacy code spawns through this world are added at once.
      */
-    public static List mcc$get$loadedEntityList(World w) {
+    public static List<Entity> mcc$entitiesNow(World w) {
         Level level = w.mcc$levelObject();
         if (!(level instanceof ServerLevel s)) {
             if (level == null || !level.isClientSide()) return new ArrayList<>();
@@ -1050,6 +1080,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         if (!waited && w.mcc$entityList != null && w.mcc$entityListTick == tick) return w.mcc$entityList;
         List<Entity> out = new ArrayList<>();
         for (var e : s.getAllEntities()) out.add(EntityBridge.wrap(e));
+        if (w.mcc$entityList != null && w.mcc$entityListTick == tick) out = org.kylebeep.legacyconnector.core.GameList.again(w.mcc$entityList, out);
         w.mcc$entityList = out;
         w.mcc$entityListTick = tick;
         return out;
@@ -4484,6 +4515,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
 
     /** An entity left the world: its listeners hear of it. */
     public void onEntityRemoved(Entity entity) {
+        org.kylebeep.legacyconnector.v1_7_10.bridge.WorldLists1710.removed(this, mcc$entityView, entity);
         mcc$tell(l -> l.onEntityDestroy(entity));
     }
 

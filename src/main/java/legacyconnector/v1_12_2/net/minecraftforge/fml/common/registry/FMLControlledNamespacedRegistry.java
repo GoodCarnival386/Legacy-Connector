@@ -188,6 +188,11 @@ public class FMLControlledNamespacedRegistry<I extends IForgeRegistryEntry<I>> i
     }
 
     @Override
+    public java.util.Collection<I> getValuesCollection() {
+        return registry.getValuesCollection();
+    }
+
+    @Override
     public java.util.Set<java.util.Map.Entry<ResourceLocation, I>> getEntries() {
         return registry.getEntries();
     }

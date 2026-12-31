@@ -11,7 +11,7 @@ import legacyconnector.v1_7_10.net.minecraft.world.chunk.IChunkProvider;
 /**
  * The chunk provider of a server world, what {@code world.getChunkProvider()} returns. Mods cast it
  * ({@code (ChunkProviderServer) world.getChunkProvider()}) to read the loaded chunks; the chunks themselves are managed by
- * the modern chunk cache, so the lists here are empty and the operations answer through the world.
+ * the modern chunk cache, so the lists here are read from it and the operations answer through the world.
  */
 public class ChunkProviderServer implements IChunkProvider {
     /** 1.7.10: the server's provider passed the lookup to the generator; here the world asks the mod's own provider when it has one. */
@@ -114,8 +114,30 @@ public class ChunkProviderServer implements IChunkProvider {
         return provideChunk(x, z);
     }
 
+    /** The list of {@link #mcc$get$loadedChunks} and the tick and chunk count it was made at. */
+    private List<Chunk> mcc$loaded;
+    private long mcc$loadedAt;
+
+    /**
+     * 1.7.10's list of the loaded chunks (mods walk it every few ticks, and may read the field once per step of a loop, so it is made
+     * again only in a new tick or when the number of chunks changed). Taking a chunk out of it unloads nothing.
+     */
     public static List mcc$get$loadedChunks(ChunkProviderServer p) {
-        return new ArrayList();
+        if (!(p.mcc$world.mcc$fullLevel() instanceof net.minecraft.server.level.ServerLevel level) || !level.getServer().isSameThread()) return new ArrayList();
+        var source = level.getChunkSource();
+        long at = (long) level.getServer().getTickCount() << 32 | source.getLoadedChunksCount();
+        if (p.mcc$loaded == null || at != p.mcc$loadedAt) {
+            List<Chunk> out = new ArrayList<>();
+            for (var holder : source.chunkMap.getChunks()) {
+                var pos = holder.getPos();
+                if (source.getChunkNow(pos.x, pos.z) == null) continue;
+                Chunk chunk = p.mcc$world.mcc$chunkOrNull(pos.x, pos.z);
+                if (chunk != null) out.add(chunk);
+            }
+            p.mcc$loaded = out;
+            p.mcc$loadedAt = at;
+        }
+        return p.mcc$loaded;
     }
 
     public List func_152380_a() {

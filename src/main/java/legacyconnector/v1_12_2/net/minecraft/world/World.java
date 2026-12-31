@@ -190,7 +190,11 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         mcc$removals = null;
         mcc$entityList = null;
         mcc$tileList = null;
-        mcc$playerList = null;
+        if (mcc$entityView != null) mcc$entityView.letGo();
+        if (mcc$playerView != null) mcc$playerView.letGo();
+        mcc$entityView = null;
+        mcc$playerView = null;
+        mcc$generatorList = null;
         mcc$spawned = null;
         mcc$liveByChunk = java.util.Map.of();
         mcc$removedBlocks.clear();
@@ -600,6 +604,8 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
                 new java.util.concurrent.ConcurrentHashMap<>();
         /** The server tick each was added at (see mcc$pruneGenerated). */
         final java.util.concurrent.ConcurrentHashMap<net.minecraft.world.entity.Entity, Long> at = new java.util.concurrent.ConcurrentHashMap<>();
+        /** What {@link #mcc$entitiesNow} made of these: here and not in the view, which would hold the entities, and with them the level, for ever. */
+        volatile GeneratorList listed;
     }
 
     /** Stands for "nothing spawned"; never written to. */
@@ -706,10 +712,15 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     private long mcc$entityListKey = Long.MIN_VALUE;
+    /** The tick {@link #mcc$entityList} was built in, also when it is to be built again. */
+    private long mcc$entityListBuilt = Long.MIN_VALUE;
     private List<TileEntity> mcc$tileList;
     private long mcc$tileListKey = Long.MIN_VALUE;
-    private List<EntityPlayer> mcc$playerList;
-    private long mcc$playerListKey = Long.MIN_VALUE;
+    /** The one list object of each field, which mods keep (see {@link org.kylebeep.legacyconnector.core.GameList}). */
+    private volatile org.kylebeep.legacyconnector.core.GameList<EntityPlayer> mcc$playerView;
+    private volatile org.kylebeep.legacyconnector.core.GameList<Entity> mcc$entityView;
+    /** Held while a world gets its lists: threads that ask first together must get the same ones. */
+    private static final Object mcc$LISTS = new Object();
 
     /** Changes once per server tick (client: per game tick), identifying the snapshot generation; Long.MIN_VALUE when there is no level. */
     private static long mcc$tickKey(Level level) {
@@ -721,7 +732,6 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     public void mcc$invalidateLists() {
         mcc$entityListKey = Long.MIN_VALUE;
         mcc$tileListKey = Long.MIN_VALUE;
-        mcc$playerListKey = Long.MIN_VALUE;
     }
 
     /** The chunks 1.8 ticked: those mods keep loaded, and those within the view distance of a player (loaded or not). Worked out at each read. */
@@ -741,16 +751,25 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     public static List<EntityPlayer> mcc$get$playerEntities(World w) {
-        if (w.mcc$full() == null) return new ArrayList<>();
-        long key = mcc$tickKey(w.mcc$full());
-        if (w.mcc$playerList != null && w.mcc$playerListKey == key) return w.mcc$playerList;
-        List<EntityPlayer> out = new ArrayList<>();
-        for (var p : w.mcc$full().players()) {
-            if (EntityBridge1122.wrap(p) instanceof EntityPlayer legacy) out.add(legacy);
+        var kept = w.mcc$playerView;
+        if (kept == null) {
+            synchronized (mcc$LISTS) {
+                kept = w.mcc$playerView;
+                if (kept == null) w.mcc$playerView = kept = org.kylebeep.legacyconnector.v1_12_2.bridge.WorldLists1122.players(w);
+            }
         }
-        w.mcc$playerList = out;
-        w.mcc$playerListKey = key;
-        return out;
+        return kept;
+    }
+
+    public static List<Entity> mcc$get$loadedEntityList(World w) {
+        var kept = w.mcc$entityView;
+        if (kept == null) {
+            synchronized (mcc$LISTS) {
+                kept = w.mcc$entityView;
+                if (kept == null) w.mcc$entityView = kept = org.kylebeep.legacyconnector.v1_12_2.bridge.WorldLists1122.entities(w);
+            }
+        }
+        return kept;
     }
 
     /** Phantom: redirected to {@link #mcc$get$entitiesById} (entity ids to the world's entities; lookups answer from the live world). */
@@ -771,7 +790,13 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         };
     }
 
-    public static List<Entity> mcc$get$loadedEntityList(World w) {
+    private record GeneratorList(List<Entity> published, int spawned, List<Entity> all) {}
+
+    /** While no generator has spawned anything here; then {@link Spawned#listed}. */
+    private volatile GeneratorList mcc$generatorList;
+
+    /** The entities of the moment: what {@code loadedEntityList} shows. */
+    public static List<Entity> mcc$entitiesNow(World w) {
         Level live = w.mcc$liveLevel();
         if (live == null && w.mcc$full() instanceof ServerLevel) {
             // a generator thread (the world is a generation region here, which must not reach the live level's entity sections): 1.12 generated
@@ -779,8 +804,19 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             // Betweenlands' chunk-time mob spawning stops at its hard entity limit). The list the server thread built last stands for it.
             // plus what generators spawned since: those sit in proto chunks the live level does not hold yet (1.12 listed them at once)
             List<Entity> published = w.mcc$entityList;
+            Spawned more = w.mcc$spawned();
+            int spawned = more.all.size();
+            // one copy until either grows: every call on the kept list comes here
+            GeneratorList last = more == NOTHING ? w.mcc$generatorList : more.listed;
+            if (last != null && last.published == published && last.spawned == spawned) return last.all;
             List<Entity> out = published != null ? new ArrayList<>(published) : new ArrayList<>();
-            out.addAll(w.mcc$spawned().all);
+            out.addAll(more.all);
+            var made = new GeneratorList(published, spawned, out);
+            if (more == NOTHING) w.mcc$generatorList = made;
+            else {
+                more.listed = made;
+                w.mcc$generatorList = null; // of the time before the first spawn, with its copy of the world's entities
+            }
             return out;
         }
         long key = mcc$tickKey(live);
@@ -805,8 +841,9 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         } else {
             return out;
         }
+        if (w.mcc$entityList != null && w.mcc$entityListBuilt == key) out = org.kylebeep.legacyconnector.core.GameList.again(w.mcc$entityList, out);
         w.mcc$entityList = out;
-        w.mcc$entityListKey = key;
+        w.mcc$entityListKey = w.mcc$entityListBuilt = key;
         return out;
     }
 
@@ -2678,6 +2715,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         }
         var modern = modernOf(entity);
         if (modern == null) modern = org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122.hostEntity(this, entity);
+        org.kylebeep.legacyconnector.core.LevelMoves.arrive(sl, modern);
         if (modern == null || modern instanceof net.minecraft.world.entity.player.Player || modern.isAddedToLevel() || modern.isRemoved() || modern.level() != sl) return;
         if (Entity.mcc$get$world(entity) == null) Entity.mcc$set$world(entity, this);
         mcc$entityListKey = Long.MIN_VALUE;
@@ -2708,6 +2746,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
                 return false;
             }
         }
+        org.kylebeep.legacyconnector.core.LevelMoves.arrive(mcc$full(), modern);
         if (modern.isAddedToLevel() || modern.level() != mcc$full() && modern.level() != null && modern.isAlive() && mcc$full() != null && modern.level().getEntity(modern.getId()) == modern) {
             return false;
         }
@@ -2787,7 +2826,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     public void unloadEntities(java.util.Collection<Entity> entities) {
-        for (Entity e : entities) removeEntityDangerously(e);
+        for (Entity e : entities) removeEntity(e); // out of the list on the next tick, as 1.12 did
     }
 
     public void removeEntity(Entity entity) {
@@ -2795,16 +2834,18 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         // a player is never discarded: legacy code removes it from one world to put it into another (Galacticraft planet travel), see mcc$moveToWorld
         if (modern instanceof net.minecraft.server.level.ServerPlayer) return;
         if (modern != null) modern.discard();
-        mcc$entityListKey = Long.MIN_VALUE;
+        // 1.12 left it in loadedEntityList until the world's next tick: a loop by index that removes on its way skips nobody
         if (entity != null) legacyconnector.v1_12_2.net.minecraft.entity.Entity.mcc$set$isDead(entity, true);
     }
 
+    /** Unlike {@link #removeEntity} this one takes the entity out of {@code loadedEntityList} at once. */
     public void removeEntityDangerously(Entity entity) {
         var modern = modernOf(entity);
         if (modern instanceof net.minecraft.server.level.ServerPlayer) return;
         if (entity != null) entity.setDropItemsWhenDead(false);
         if (modern != null) modern.discard();
-        mcc$entityListKey = Long.MIN_VALUE;
+        List<Entity> held = mcc$entityList;
+        if (held != null && entity != null) mcc$entityList = org.kylebeep.legacyconnector.core.GameList.without(held, entity);
         if (entity != null) legacyconnector.v1_12_2.net.minecraft.entity.Entity.mcc$set$isDead(entity, true);
     }
 
@@ -2814,6 +2855,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     public void onEntityRemoved(Entity entity) {
+        org.kylebeep.legacyconnector.v1_12_2.bridge.WorldLists1122.removed(this, mcc$entityView, entity);
         for (IWorldEventListener l : mcc$listeners()) l.onEntityRemoved(entity);
     }
 

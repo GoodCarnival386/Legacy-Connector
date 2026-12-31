@@ -285,6 +285,11 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
     }
 
     @Override
+    public Iterable<net.minecraft.world.entity.Entity> getAllEntities() {
+        return entities.stream().filter(e -> !e.isRemoved()).toList();
+    }
+
+    @Override
     public net.minecraft.world.entity.Entity getEntity(java.util.UUID id) {
         for (var e : entities) {
             if (e.getUUID().equals(id)) return e;

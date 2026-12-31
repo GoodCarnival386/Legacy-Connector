@@ -1342,28 +1342,103 @@ public final class Registries1122 {
             if (this == BLOCKS || this == ITEMS) org.kylebeep.legacyconnector.core.RegistryWalk.starts();
         }
 
-        @Override
-        public synchronized Set<ResourceLocation> getKeys() {
-            walked();
-            ensureVanilla();
-            java.util.Set<ResourceLocation> out = new java.util.LinkedHashSet<>();
-            for (var e : inGameOrder()) out.add(e.getKey());
-            return Collections.unmodifiableSet(out);
-        }
+        /** The entries in {@code getKeys}' order: built with {@link #valuesSnapshot} and as old as it. */
+        private java.util.List<Map.Entry<ResourceLocation, V>> entriesSnapshot;
+        /** The values of {@link #valuesSnapshot} without the second name of one that has two, and the snapshot they are of. */
+        private java.util.List<V> distinct, distinctOf;
 
-        @Override
-        public synchronized java.util.List<V> getValues() {
-            walked();
+        /** The entries as they are now, never changed afterwards: every change of the registry clears {@link #valuesSnapshot}. */
+        private synchronized java.util.List<Map.Entry<ResourceLocation, V>> entriesNow() {
             ensureVanilla();
             // one immutable snapshot per change of the registry: mods scan it per call (EntityList.getKey per entity per tick), and a copy per call
             // was a fifth of the server thread of a 1.12.2 pack
-            var s = valuesSnapshot;
-            if (s == null) {
+            if (valuesSnapshot == null) {
+                java.util.List<Map.Entry<ResourceLocation, V>> entries = new ArrayList<>(byName.size());
                 java.util.List<V> values = new ArrayList<>(byName.size());
-                for (var e : inGameOrder()) values.add(e.getValue());
-                valuesSnapshot = s = Collections.unmodifiableList(values);
+                for (var e : inGameOrder()) {
+                    entries.add(new java.util.AbstractMap.SimpleImmutableEntry<>(e.getKey(), e.getValue()));
+                    values.add(e.getValue());
+                }
+                entriesSnapshot = entries;
+                valuesSnapshot = Collections.unmodifiableList(values);
             }
-            return s;
+            return entriesSnapshot;
+        }
+
+        private synchronized java.util.List<V> distinctValues() {
+            entriesNow();
+            if (distinctOf != valuesSnapshot) {
+                distinct = new ArrayList<>(new java.util.LinkedHashSet<>(valuesSnapshot));
+                distinctOf = valuesSnapshot;
+            }
+            return distinct;
+        }
+
+        private synchronized int names() {
+            ensureVanilla();
+            return byName.size();
+        }
+
+        private synchronized boolean hasName(Object name) {
+            ensureVanilla();
+            return byName.containsKey(name);
+        }
+
+        private synchronized boolean hasEntry(Object o) {
+            ensureVanilla();
+            return o instanceof Map.Entry<?, ?> e && e.getValue() != null && e.getValue().equals(byName.get(e.getKey()));
+        }
+
+        private synchronized boolean hasValue(Object value) {
+            ensureVanilla();
+            ResourceLocation name = byValue.get(value);
+            // a value under two names may be held by the other one
+            return name != null && (byName.get(name) == value || byName.containsValue(value));
+        }
+
+        /**
+         * Forge 1.12.2's {@code getKeys}, {@code getValuesCollection} and {@code getEntries} were read-only views of its table: one a mod keeps shows what
+         * is registered later. A walk goes over the entries as they were when it began (a lookup in it may add one); size and lookup ask the table.
+         */
+        private <T> Set<T> view(java.util.function.Supplier<java.util.Iterator<T>> walk, java.util.function.IntSupplier size,
+                java.util.function.Predicate<Object> holds) {
+            return Collections.unmodifiableSet(new java.util.AbstractSet<T>() {
+                @Override
+                public java.util.Iterator<T> iterator() {
+                    walked();
+                    return walk.get();
+                }
+
+                @Override
+                public int size() {
+                    return size.getAsInt();
+                }
+
+                @Override
+                public boolean contains(Object o) {
+                    return holds.test(o);
+                }
+            });
+        }
+
+        @Override
+        public synchronized Set<ResourceLocation> getKeys() {
+            ensureVanilla();
+            return view(() -> entriesNow().stream().map(Map.Entry::getKey).iterator(), this::names, this::hasName);
+        }
+
+        /** A copy, as Forge's ({@code ImmutableList.copyOf}). */
+        @Override
+        public synchronized java.util.List<V> getValues() {
+            walked();
+            entriesNow();
+            return valuesSnapshot;
+        }
+
+        @Override
+        public synchronized java.util.Collection<V> getValuesCollection() {
+            ensureVanilla();
+            return view(() -> distinctValues().iterator(), () -> distinctValues().size(), this::hasValue);
         }
 
         @Override
@@ -1374,9 +1449,8 @@ public final class Registries1122 {
 
         @Override
         public synchronized Set<Map.Entry<ResourceLocation, V>> getEntries() {
-            walked();
             ensureVanilla();
-            return Collections.unmodifiableSet(new java.util.LinkedHashSet<>(byName.entrySet()));
+            return view(() -> entriesNow().iterator(), this::names, this::hasEntry);
         }
     }
 }
