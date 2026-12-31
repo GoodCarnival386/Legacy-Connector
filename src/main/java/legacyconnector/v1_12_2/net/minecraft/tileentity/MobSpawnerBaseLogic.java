@@ -28,8 +28,8 @@ public abstract class MobSpawnerBaseLogic {
     private int maxNearbyEntities = 6;
     private int activatingRangeFromPlayer = 16;
     private int spawnRange = 4;
-    private final BaseSpawner mcc$spawner;
-    private final boolean mcc$view;
+    private BaseSpawner mcc$spawner;
+    private boolean mcc$view;
 
     public MobSpawnerBaseLogic() {
         this.mcc$spawner = new Own(this);
@@ -58,6 +58,13 @@ public abstract class MobSpawnerBaseLogic {
     protected MobSpawnerBaseLogic(BaseSpawner modern) {
         this.mcc$spawner = modern;
         this.mcc$view = true;
+        mcc$pull();
+    }
+
+    /** Its tile entity shows this spawner of the game from here on; a mod that holds the logic keeps it. */
+    final void mcc$show(BaseSpawner modern) {
+        mcc$spawner = modern;
+        mcc$view = true;
         mcc$pull();
     }
 

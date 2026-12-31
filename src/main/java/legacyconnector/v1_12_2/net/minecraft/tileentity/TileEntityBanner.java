@@ -24,7 +24,7 @@ public class TileEntityBanner extends TileEntity implements legacyconnector.v1_1
     private List<BannerPattern> patternList;
     private List<EnumDyeColor> colorList;
     private String patternResourceLocation;
-    private final net.minecraft.world.level.block.entity.BannerBlockEntity mcc$banner;
+    private net.minecraft.world.level.block.entity.BannerBlockEntity mcc$banner;
 
     public TileEntityBanner() {
         this.mcc$banner = null;
@@ -46,6 +46,14 @@ public class TileEntityBanner extends TileEntity implements legacyconnector.v1_1
         colorList = null;
         patternResourceLocation = null;
         patternDataSet = true;
+    }
+
+    @Override
+    public void mcc$show(net.minecraft.world.level.block.entity.BlockEntity be) {
+        super.mcc$show(be);
+        if (!(be instanceof net.minecraft.world.level.block.entity.BannerBlockEntity banner)) return;
+        mcc$banner = banner;
+        mcc$refresh();
     }
 
     /** Modern banner layers as a 1.12 {@code Patterns} list. */
@@ -145,11 +153,12 @@ public class TileEntityBanner extends TileEntity implements legacyconnector.v1_1
             net.minecraft.world.level.block.entity.BannerBlockEntity target = mcc$banner;
             var level = target.getLevel();
             var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
-            net.minecraft.core.HolderLookup.Provider lookup = level != null ? level.registryAccess() : server != null ? server.registryAccess() : null;
+            var access = getWorld() == null ? null : getWorld().mcc$access(); // a chunk that is generated: the banner has no level yet
+            net.minecraft.core.HolderLookup.Provider lookup = level != null ? level.registryAccess() : access != null ? access.registryAccess() : server != null ? server.registryAccess() : null;
             if (lookup == null) return;
-            var registry = lookup.lookupOrThrow(net.minecraft.core.registries.Registries.BANNER_PATTERN);
             var builder = new net.minecraft.world.level.block.entity.BannerPatternLayers.Builder();
-            if (patterns != null) {
+            if (patterns != null && !patterns.isEmpty()) {
+                var registry = lookup.lookupOrThrow(net.minecraft.core.registries.Registries.BANNER_PATTERN);
                 for (int i = 0; i < patterns.tagCount(); ++i) {
                     NBTTagCompound c = patterns.getCompoundTagAt(i);
                     BannerPattern p = BannerPattern.byHash(c.getString("Pattern"));
@@ -162,6 +171,11 @@ public class TileEntityBanner extends TileEntity implements legacyconnector.v1_1
             var base = net.minecraft.world.item.DyeColor.byId(baseColor.getMetadata());
             if (target.getBaseColor() != base) target = mcc$recolor(target, base);
             if (target == null) return;
+            if (target != mcc$banner) { // a banner of another colour is another block
+                mcc$banner = target;
+                mcc$host = target;
+                org.kylebeep.legacyconnector.v1_12_2.bridge.TileViews1122.adopt(target, this);
+            }
             var carrier = new net.minecraft.world.item.ItemStack(net.minecraft.world.level.block.BannerBlock.byColor(base).asItem());
             carrier.set(net.minecraft.core.component.DataComponents.BANNER_PATTERNS, builder.build());
             if (hasCustomName()) carrier.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal(name));
