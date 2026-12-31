@@ -150,6 +150,8 @@ replays what the patch did instead. State: experimental; it is keyed by Minecraf
    - `GuiInventory.drawEntityOnScreen`, right after the scale: a hook's model lift (Fisk's Superheroes answers `yOffset - 1.62`; only the local client
      player had yOffset 1.62 in 1.7.10, and its legacy view keeps it) -> `INVENTORY_ENTITY_LIFT`, added to the post-scale model translation of
      `renderEntityInInventoryFollowsAngle` (`InventoryScreenEntityHookMixin`). Client scenario `fisk1710-inventory-lift`.
+   - `EntityRenderer.renderWorldPass` after a switch of the profiler section (1.12.2) -> `SKY_DRAWN`, told once a frame when the sky is drawn and the terrain is
+     not (OpenMods Lib's hook for OpenBlocks' sky block stands at "prepareterrain"; the place name does not hold the section's name).
    - Code a coremod put at the start of a method or before its returns, in a method only legacy mods call (`NBTTagCompound.hasNoTags`,
      `TileEntityBanner.getPatterns`): no place is written for it. The loader copies it into the shim's method (`CoremodMethodEnds`, a generated mixin
      `<Class>Ends` in the coremod's jar, for 1.7.10 and 1.12.2). It asks `CoremodShimPlaces` first and does nothing when a place of the modern game, or the modern
