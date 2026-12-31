@@ -31,10 +31,14 @@ public final class Registries1122R {
         legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.VillagerRegistry.mcc$registerVanilla();
     }
 
-    /** A registry typed by a class only the synthesizer has: its event goes out once the type is known. */
+    /**
+     * A registry typed by a class only the synthesizer has: its event goes out once the type is known. Before it, {@code holders} fills the mods' object
+     * holders: a handler reads the game's own potion types through them, and no field finds its registry before the type is known.
+     */
     @SuppressWarnings({"rawtypes", "unchecked"})
-    public static void postSynthesized(Registries1122.Reg reg, Consumer<Event> post) {
+    public static void postSynthesized(Registries1122.Reg reg, Runnable holders, Consumer<Event> post) {
         registerVanilla();
+        holders.run();
         if (reg.getRegistrySuperType() != null) post.accept(new RegistryEvent.Register(reg));
     }
 
