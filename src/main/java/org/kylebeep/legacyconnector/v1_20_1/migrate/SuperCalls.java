@@ -59,15 +59,22 @@ public final class SuperCalls {
 
     /**
      * The class whose {@code super.<key>} on {@code self} a helper is answering, as {@link #superMethod} wants it: the marked one ({@link #consume}), else
-     * (a static accessor made for a nested class carries no mark) the mod's class right below Minecraft's. A redirected super call has no mod method
-     * above it, so both find the same method.
+     * (another method's super call, a static accessor made for a nested class) the class that called the helper; its parent may be a library's class with
+     * a method of its own. Else the mod's class right below Minecraft's.
      */
     public static String superCaller(Object self, String key) {
         String marked = consume(self, key);
         if (marked != null) return marked;
+        Class<?> asking = Stack.WALKER.walk(frames -> frames.<Class<?>>map(StackWalker.StackFrame::getDeclaringClass)
+                .filter(k -> !k.getName().startsWith("org.kylebeep.legacyconnector.")).findFirst().orElse(null));
+        if (asking != null && asking.isInstance(self) && !asking.getName().startsWith("net.minecraft.")) return asking.getName().replace('.', '/');
         Class<?> c = self.getClass();
         while (c.getSuperclass() != null && !c.getSuperclass().getName().startsWith("net.minecraft.")) c = c.getSuperclass();
         return c.getName().replace('.', '/');
+    }
+
+    private static final class Stack {
+        static final StackWalker WALKER = StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE);
     }
 
     /**

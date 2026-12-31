@@ -420,6 +420,45 @@ class SuperCallTargets1201Test implements Opcodes {
         }
     }
 
+    /** A class of a library the translator cannot read, and a mod's class below it. */
+    private static Object belowUnread(String parent, Consumer<ClassNode> library, Consumer<ClassNode> body) throws ReflectiveOperationException {
+        ClassNode lib = new ClassNode(), mod = new ClassNode();
+        lib.version = mod.version = V17;
+        lib.access = mod.access = ACC_PUBLIC;
+        lib.name = "absent/library/Base" + ++made;
+        lib.superName = parent;
+        library.accept(lib);
+        mod.name = "testmod/BelowUnread" + made;
+        mod.superName = lib.name;
+        body.accept(mod);
+        Mc1201Migration.apply(mod, new Mc1201Hierarchy().add(mod), Mc1201Tables.forSource("1.20.1"));
+        Mods mods = new Mods();
+        mods.define(lib);
+        return Allocated.of(mods.define(mod));
+    }
+
+    /** The parent's own gravity, whatever the parent is, also from a method of another name. */
+    @Test
+    void theGravityOfAnUnreadLibrarysClass() throws ReflectiveOperationException {
+        for (String from : List.of("getGravity", "ask")) {
+            Object thrown = belowUnread("net/minecraft/world/entity/projectile/Snowball",
+                    n -> answers(n, "getDefaultGravity", "()D", new LdcInsnNode(0.11D)), n -> callsSuper(n, from, "getGravity", "()F"));
+            assertEquals(0.11F, (Float) call(thrown, from, 0, float.class), 1.0E-6F, from);
+            Object other = belowUnread("java/lang/Object",
+                    n -> answers(n, "getGravity", "()F", new LdcInsnNode(0.25F)), n -> callsSuper(n, from, "getGravity", "()F"));
+            assertEquals(0.25F, (Float) call(other, from, 0, float.class), 1.0E-6F, from);
+        }
+    }
+
+    @Test
+    void anUnreadLibrarysOwnUseIsAsked() throws ReflectiveOperationException {
+        for (String from : List.of("use", "ask")) {
+            Object block = belowUnread("java/lang/Object", n -> answers(n, "use", USE + RESULT, new FieldInsnNode(GETSTATIC, "net/minecraft/world/InteractionResult",
+                    "CONSUME", RESULT)), n -> callsSuper(n, from, "use", USE + RESULT));
+            assertEquals(InteractionResult.CONSUME, call(block, from, 6, InteractionResult.class, null, null, null, null, null, null), from);
+        }
+    }
+
     @Test
     void aSheepsDefaultTableIsItsColours() throws ReflectiveOperationException {
         String id = "Lnet/minecraft/resources/ResourceLocation;";
