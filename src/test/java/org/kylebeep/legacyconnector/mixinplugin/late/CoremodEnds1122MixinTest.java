@@ -11,6 +11,7 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.objectweb.asm.ClassReader;
+import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.MethodInsnNode;
@@ -20,15 +21,22 @@ import org.objectweb.asm.tree.MethodNode;
 class CoremodEnds1122MixinTest {
     @Test
     void thePlacesAreInTheGamesMethods(@TempDir Path dir) throws Exception {
-        assertEquals(1, calls(dir, "KeyMappingDownHook1122Mixin", "net.minecraft.client.KeyMapping", "isDown", "coremodKeyDown"));
-        assertEquals(2, calls(dir, "BiomeRainHook1122Mixin", "net.minecraft.world.level.biome.Biome", "getPrecipitationAt", "coremodRains"), "its two returns");
-        assertEquals(1, calls(dir, "FunctionManagerTickHook1122Mixin", "net.minecraft.server.ServerFunctionManager", "tick", "coremodTickStart"));
-        assertEquals(1, calls(dir, "FunctionManagerTickHook1122Mixin", "net.minecraft.server.ServerFunctionManager", "tick", "coremodTickEnd"));
-        assertEquals(2, calls(dir, "ActiveProfilerGame1122Mixin", "net.minecraft.util.profiling.ActiveProfiler", "popPush", "coremodProfilerSwitched"));
+        everyReturn(dir, "KeyMappingDownHook1122Mixin", "net.minecraft.client.KeyMapping", "isDown", "coremodKeyDown");
+        everyReturn(dir, "BiomeRainHook1122Mixin", "net.minecraft.world.level.biome.Biome", "getPrecipitationAt", "coremodRains");
+        assertEquals(1, calls(dir, "FunctionManagerTickHook1122Mixin", "net.minecraft.server.ServerFunctionManager", "tick", "coremodTickStart")[0]);
+        everyReturn(dir, "FunctionManagerTickHook1122Mixin", "net.minecraft.server.ServerFunctionManager", "tick", "coremodTickEnd");
+        everyReturn(dir, "ActiveProfilerGame1122Mixin", "net.minecraft.util.profiling.ActiveProfiler", "popPush", "coremodProfilerSwitched");
     }
 
-    /** How many calls of the handler the methods {@code method} of the game's class have with the mixin applied. */
-    private static int calls(Path dir, String mixin, String target, String method, String handler) throws Exception {
+    /** One call at each way out; how many there are differs between the game as released and as built from its sources. */
+    private static void everyReturn(Path dir, String mixin, String target, String method, String handler) throws Exception {
+        int[] found = calls(dir, mixin, target, method, handler);
+        assertTrue(found[1] > 0, method);
+        assertEquals(found[1], found[0], method);
+    }
+
+    /** How many calls of the handler, and how many returns, the methods {@code method} of the game's class have with the mixin applied. */
+    private static int[] calls(Path dir, String mixin, String target, String method, String handler) throws Exception {
         Path root = dir.resolve(mixin + handler), log = dir.resolve(mixin + ".txt"), argFile = dir.resolve(mixin + ".args"), out = dir.resolve(mixin + ".class");
         Path services = root.resolve("META-INF/services/org.spongepowered.asm.service.IGlobalPropertyService");
         Files.createDirectories(services.getParent());
@@ -45,11 +53,14 @@ class CoremodEnds1122MixinTest {
         assertTrue(Files.isRegularFile(out), Files.readString(log, StandardCharsets.UTF_8));
         ClassNode node = new ClassNode();
         new ClassReader(Files.readAllBytes(out)).accept(node, 0);
-        int calls = 0;
+        int calls = 0, returns = 0;
         for (MethodNode m : node.methods) {
             if (!m.name.equals(method)) continue;
-            for (AbstractInsnNode i : m.instructions) if (i instanceof MethodInsnNode c && (c.name.endsWith("$" + handler) || c.name.endsWith("$" + handler + "Supplied"))) calls++;
+            for (AbstractInsnNode i : m.instructions) {
+                if (i.getOpcode() >= Opcodes.IRETURN && i.getOpcode() <= Opcodes.RETURN) returns++;
+                if (i instanceof MethodInsnNode c && (c.name.endsWith("$" + handler) || c.name.endsWith("$" + handler + "Supplied"))) calls++;
+            }
         }
-        return calls;
+        return new int[] {calls, returns};
     }
 }

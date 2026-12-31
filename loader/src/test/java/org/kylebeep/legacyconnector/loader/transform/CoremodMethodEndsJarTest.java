@@ -42,7 +42,8 @@ class CoremodMethodEndsJarTest {
                 m.visitIntInsn(Opcodes.BIPUSH, 7);
                 m.visitMethodInsn(Opcodes.INVOKESTATIC, "my/Hooks", "enter", "(I)V", false);
             }
-            m.visitInsn(Opcodes.ICONST_0);
+            m.visitVarInsn(Opcodes.ALOAD, 0); // something of its own that is still there: a method that keeps nothing counts as replaced
+            m.visitFieldInsn(Opcodes.GETFIELD, TAG, "empty", "Z");
             m.visitInsn(Opcodes.IRETURN);
             m.visitMaxs(1, 1);
             c.methods.add(m);
