@@ -1068,4 +1068,9 @@ mekanism/api/chemical/merged/BoxedChemical	org/kylebeep/legacyconnector/compat/m
 mekanism/api/chemical/ChemicalTags	org/kylebeep/legacyconnector/compat/mekanism/ChemicalTags
 mekanism/common/registries/MekanismGases	mekanism/common/registries/MekanismChemicals
 mekanism/common/registration/impl/GasRegistryObject	mekanism/common/registration/impl/DeferredChemical
+# energy: 10.4 counted in FloatingLong (four decimals), 10.7 in whole joules (a long); the numbers a mod holds stay the old ones, EnergyCompat meets the library
+mekanism/api/math/FloatingLong	org/kylebeep/legacyconnector/compat/mekanism/FloatingLong
+mekanism/api/math/FloatingLongSupplier	org/kylebeep/legacyconnector/compat/mekanism/FloatingLongSupplier
+mekanism/common/config/value/CachedFloatingLongValue	org/kylebeep/legacyconnector/compat/mekanism/CachedFloatingLongValue
+mekanism/common/util/text/EnergyDisplay	org/kylebeep/legacyconnector/compat/mekanism/EnergyDisplay
 mekanism/common/registration/WrappedDeferredRegister	org/kylebeep/legacyconnector/compat/mekanism/WrappedDeferredRegister

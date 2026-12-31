@@ -71,7 +71,8 @@ public final class CapabilityManager {
         ensureBuiltins();
         String name = internal(type);
         // a library's own type ({@link BoundCapability}): the library registers it, no mod does
-        if (!REGISTERED.contains(name) && binding(name, CapabilityManager.class.getClassLoader()) != null) REGISTERED.add(name);
+        if (!REGISTERED.contains(name) && (binding(name, CapabilityManager.class.getClassLoader()) != null
+                || org.kylebeep.legacyconnector.compat.LibraryCompat.capability(name) != null)) REGISTERED.add(name);
         return REGISTERED.contains(name);
     }
 
@@ -89,7 +90,10 @@ public final class CapabilityManager {
 
     private static Capability<?> create(String internalName, ClassLoader loader) {
         BoundCapability bound = binding(internalName, loader);
-        if (bound == null) return new Capability<>(internalName);
+        if (bound == null) {
+            Capability<?> own = org.kylebeep.legacyconnector.compat.LibraryCompat.capability(internalName);
+            return own != null ? own : new Capability<>(internalName);
+        }
         try {
             return bound.value().getConstructor().newInstance().get();
         } catch (ReflectiveOperationException | LinkageError e) {

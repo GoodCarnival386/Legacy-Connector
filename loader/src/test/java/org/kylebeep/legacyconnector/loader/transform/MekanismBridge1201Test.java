@@ -234,4 +234,70 @@ class MekanismBridge1201Test implements Opcodes {
         for (var i : out.methods.get(0).instructions) if (i instanceof MethodInsnNode c) return c.name;
         return null;
     }
+
+    private static final String NUMBER = "L" + LAYER + "FloatingLong;";
+    private static final String VALUE = "L" + LAYER + "CachedFloatingLongValue;";
+
+    @Test
+    void theEnergyNumberAndItsConfigValueAreTheLayers() {
+        Mc1201Tables t = Mc1201Tables.load();
+        assertEquals(LAYER + "FloatingLong", t.classes.get("mekanism/api/math/FloatingLong"));
+        assertEquals(LAYER + "FloatingLongSupplier", t.classes.get("mekanism/api/math/FloatingLongSupplier"));
+        assertEquals(LAYER + "CachedFloatingLongValue", t.classes.get("mekanism/common/config/value/CachedFloatingLongValue"));
+        assertEquals(LAYER + "EnergyDisplay", t.classes.get("mekanism/common/util/text/EnergyDisplay"));
+    }
+
+    /** The calls as mods make them: on the handler, on a multiblock's own class, on the unit enum, on a module. */
+    @Test
+    void energyCallsGoThroughTheNumber() {
+        String handler = "mekanism/api/energy/IStrictEnergyHandler", action = "Lmekanism/api/Action;";
+        assertEquals(java.util.List.of("EnergyCompat.insertEnergy(L" + handler + ";" + NUMBER + action + ")" + NUMBER, "EnergyCompat.getEnergy(L" + handler + ";I)" + NUMBER),
+                calls(body(modClass("mod/F"), "()V", new InsnNode(ACONST_NULL), new InsnNode(ACONST_NULL), new InsnNode(ACONST_NULL),
+                        new MethodInsnNode(INVOKEINTERFACE, handler, "insertEnergy", "(" + NUMBER + action + ")" + NUMBER, true), new InsnNode(POP),
+                        new InsnNode(ACONST_NULL), new InsnNode(ICONST_0), new MethodInsnNode(INVOKEINTERFACE, handler, "getEnergy", "(I)" + NUMBER, true), new InsnNode(POP),
+                        new InsnNode(RETURN))));
+        String matrix = "mekanism/common/content/matrix/MatrixMultiblockData", side = "Lnet/minecraft/core/Direction;";
+        assertEquals(java.util.List.of("EnergyCompat.extractEnergy(Lmekanism/api/energy/ISidedStrictEnergyHandler;" + NUMBER + side + action + ")" + NUMBER,
+                "EnergyCompat.matrixEnergy(L" + matrix + ";)" + NUMBER),
+                calls(body(modClass("mod/G"), "()V", new InsnNode(ACONST_NULL), new InsnNode(ACONST_NULL), new InsnNode(ACONST_NULL), new InsnNode(ACONST_NULL),
+                        new MethodInsnNode(INVOKEVIRTUAL, matrix, "extractEnergy", "(" + NUMBER + side + action + ")" + NUMBER, false), new InsnNode(POP),
+                        new InsnNode(ACONST_NULL), new MethodInsnNode(INVOKEVIRTUAL, matrix, "getEnergy", "()" + NUMBER, false), new InsnNode(POP), new InsnNode(RETURN))));
+        String unit = "mekanism/common/util/UnitDisplayUtils$EnergyUnit", module = "mekanism/api/gear/IModule", living = "Lnet/minecraft/world/entity/LivingEntity;";
+        assertEquals(java.util.List.of("EnergyCompat.convertInPlaceFrom(Lmekanism/api/energy/IEnergyConversion;" + NUMBER + ")" + NUMBER,
+                "EnergyCompat.canUseEnergy(L" + module + ";" + living + NUMBER + ")Z"),
+                calls(body(modClass("mod/H"), "()V", new InsnNode(ACONST_NULL), new InsnNode(ACONST_NULL),
+                        new MethodInsnNode(INVOKEVIRTUAL, unit, "convertInPlaceFrom", "(" + NUMBER + ")" + NUMBER, false), new InsnNode(POP),
+                        new InsnNode(ACONST_NULL), new InsnNode(ACONST_NULL), new InsnNode(ACONST_NULL),
+                        new MethodInsnNode(INVOKEINTERFACE, module, "canUseEnergy", "(" + living + NUMBER + ")Z", true), new InsnNode(POP), new InsnNode(RETURN))));
+    }
+
+    /** Any config class of the library or an add-on of it, but not a mod's own field of that type. */
+    @Test
+    void aConfigFieldIsReadByItsName() {
+        MethodNode m = body(modClass("mod/I"), "()V", new InsnNode(ACONST_NULL),
+                new FieldInsnNode(GETFIELD, "mekanism/generators/common/config/GeneratorsConfig", "energyPerFusionFuel", VALUE), new InsnNode(POP), new InsnNode(RETURN));
+        assertEquals(java.util.List.of("EnergyCompat.config(Ljava/lang/Object;Ljava/lang/String;)" + VALUE), calls(m));
+        assertEquals("energyPerFusionFuel", ((LdcInsnNode) m.instructions.get(1)).cst);
+        ClassNode own = modClass("mod/J");
+        own.fields.add(new org.objectweb.asm.tree.FieldNode(ACC_PUBLIC, "mine", VALUE, null, null));
+        assertEquals(java.util.List.of(), calls(body(own, "()V", new InsnNode(ACONST_NULL), new FieldInsnNode(GETFIELD, "mod/J", "mine", VALUE), new InsnNode(POP), new InsnNode(RETURN))));
+    }
+
+    @Test
+    void theStrictEnergyCapabilityAndTheRenamedTurbineFieldsAreFound() {
+        String cap = "Llegacyconnector/v1_20_1/net/minecraftforge/common/capabilities/Capability;";
+        assertEquals(java.util.List.of("EnergyCapability.strictEnergy()" + cap), calls(body(modClass("mod/K"), "()V",
+                new FieldInsnNode(GETSTATIC, "mekanism/common/capabilities/Capabilities", "STRICT_ENERGY", cap), new InsnNode(POP), new InsnNode(RETURN))));
+        Mc1201Tables t = Mc1201Tables.load();
+        assertEquals("turbineVentChemicalFlow", t.renamedMember("mekanism/generators/common/config/GeneratorsConfig", "turbineVentGasFlow",
+                ":Lmekanism/common/config/value/CachedDoubleValue;"));
+        try {
+            Mc1201Tables.setFallbackRoots(Set.of("mekanism/api/math/", "mekanism/common/config/", "mekanism/generators/common/"));
+            Mc1201Tables off = Mc1201Tables.load();
+            assertNull(off.classes.get("mekanism/api/math/FloatingLong"), "the 1.20.1 build in the pack keeps its own number");
+            assertEquals("turbineVentGasFlow", off.renamedMember("mekanism/generators/common/config/GeneratorsConfig", "turbineVentGasFlow", ":*"));
+        } finally {
+            Mc1201Tables.setFallbackRoots(Set.of());
+        }
+    }
 }
