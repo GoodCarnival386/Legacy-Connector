@@ -94,6 +94,31 @@ class NetherAdditionsTest {
         return mobs.stream().map(d -> EntityType.getKey(d.type).getPath() + " " + d.getWeight().asInt() + " " + d.minCount + "-" + d.maxCount).toList();
     }
 
+    /** Both versions' generators take what they add from here; without the line in the file it is what the file says by itself. */
+    @Test
+    void theSettingDecidesWhetherAnythingIsAdded() throws Exception {
+        var biomes = new MappedRegistry<Biome>(Registries.BIOME, Lifecycle.stable());
+        biomes.register(net.minecraft.world.level.biome.Biomes.NETHER_WASTES, OwnLandForTests.biome().value(), RegistrationInfo.BUILT_IN);
+        var values = org.kylebeep.legacyconnector.core.LegacyConfig.class.getDeclaredField("values");
+        values.setAccessible(true);
+        Object before = values.get(null);
+        try {
+            for (boolean magma : new boolean[] {false, true}) {
+                var file = new java.util.Properties();
+                values.set(null, file);
+                String written = org.kylebeep.legacyconnector.core.LegacyConfig.entries().stream().filter(e -> e.key().equals("dimensions.replacedNetherAdditions"))
+                        .findFirst().orElseThrow().defaultValue();
+                assertEquals(Boolean.parseBoolean(written), NetherAdditions.of(biomes, magma) != null, "no line, magma " + magma);
+                file.setProperty("dimensions.replacedNetherAdditions", "false");
+                org.junit.jupiter.api.Assertions.assertNull(NetherAdditions.of(biomes, magma), "off, magma " + magma);
+                file.setProperty("dimensions.replacedNetherAdditions", "true");
+                assertSame(biomes.getHolderOrThrow(net.minecraft.world.level.biome.Biomes.NETHER_WASTES), NetherAdditions.of(biomes, magma).biome());
+            }
+        } finally {
+            values.set(null, before);
+        }
+    }
+
     /** Two modifiers may add one feature to the biome. Another of the same kind is a feature of its own. */
     @Test
     void aFeatureThatIsListedTwiceComesOnce() {

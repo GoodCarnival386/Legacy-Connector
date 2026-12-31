@@ -132,8 +132,12 @@ public final class NetherAdditions {
         this.magma = magma;
     }
 
-    /** @param magma whether the mod's version had magma blocks, and endermen in the Nether: 1.12.2; null when a data pack took the game's Nether biome away */
+    /**
+     * @param magma whether the mod's version had magma blocks, and endermen in the Nether: 1.12.2; null, and nothing is added, when the setting is off or a
+     *              data pack took the game's Nether biome away
+     */
     public static NetherAdditions of(Registry<Biome> biomes, boolean magma) {
+        if (!org.kylebeep.legacyconnector.core.LegacyConfig.replacedNetherAdditions()) return null;
         return biomes.getHolder(Biomes.NETHER_WASTES).map(h -> new NetherAdditions(h, magma)).orElse(null);
     }
 
