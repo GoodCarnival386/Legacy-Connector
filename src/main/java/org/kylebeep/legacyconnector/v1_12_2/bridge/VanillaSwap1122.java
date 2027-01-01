@@ -186,10 +186,21 @@ public final class VanillaSwap1122 {
         for (var each : moderns) numbers = numbers(replacement).write(numbers(original), each, swap::runs);
         if (!numbers.isEmpty()) LOG.info("Its constructor's values go into the vanilla block:{}", numbers);
         int statics = constants(legacyconnector.v1_12_2.net.minecraft.init.Blocks.class, original, replacement);
+        String mod = legacyconnector.v1_12_2.net.minecraftforge.registries.IForgeRegistryEntry.Impl.mcc$activeModId();
         LOG.info("Registry override: {} ({}) now runs {} in place of the vanilla block (by {}; {} constant(s) answer it)", replacement.getRegistryName(),
-                net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(modern), replacement.getClass().getName(),
-                legacyconnector.v1_12_2.net.minecraftforge.registries.IForgeRegistryEntry.Impl.mcc$activeModId(), statics);
+                net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(modern), replacement.getClass().getName(), mod, statics);
+        if (moderns.size() > 1) formerly(mod, replacement.getRegistryName().getPath(), modern);
         return true;
+    }
+
+    /** Before a block that is several today could be swapped, the mod's had an id of its own ({@code Registries1122}): worlds saved with it. */
+    private static void formerly(String mod, String path, net.minecraft.world.level.block.Block modern) {
+        if (mod == null || mod.equals("minecraft")) return;
+        int id = VanillaFlattening.blockId(path);
+        org.kylebeep.legacyconnector.core.SwappedNames.add(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(mod, path), meta -> {
+            BlockState state = VanillaFlattening.state(id, meta);
+            return state == null || state.isAir() ? modern.defaultBlockState() : state;
+        });
     }
 
     private static org.kylebeep.legacyconnector.core.SwappedNumbers numbers(Block block) {
@@ -315,7 +326,7 @@ public final class VanillaSwap1122 {
      * Why the vanilla block cannot hold the replacement's states, or null when every metadata value it uses is a state of the vanilla block, or of one of the
      * blocks it is today (a torch on a wall is a block of its own, as is each colour of wool): {@code moderns} gets them all.
      */
-    private static String misfit(Block replacement, net.minecraft.world.level.block.Block modern, java.util.Set<net.minecraft.world.level.block.Block> moderns) {
+    static String misfit(Block replacement, net.minecraft.world.level.block.Block modern, java.util.Set<net.minecraft.world.level.block.Block> moderns) {
         moderns.add(modern);
         boolean tiles;
         try {

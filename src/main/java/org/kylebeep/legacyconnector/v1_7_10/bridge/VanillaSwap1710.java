@@ -289,7 +289,7 @@ public final class VanillaSwap1710 {
     }
 
     /** Why the vanilla block cannot run the replacement, or null. */
-    private static String misfit(Block replacement, Collection<net.minecraft.world.level.block.Block> moderns) {
+    static String misfit(Block replacement, Collection<net.minecraft.world.level.block.Block> moderns) {
         if (moderns.isEmpty()) return "no block of this version stands for it";
         boolean tiles;
         try {
