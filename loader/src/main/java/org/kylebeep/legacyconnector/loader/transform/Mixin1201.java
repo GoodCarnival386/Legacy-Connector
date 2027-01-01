@@ -1191,6 +1191,7 @@ final class Mixin1201 {
         for (String done : classAccessorBodies(node, targets, t)) st.repair.notes.add("Mixin " + node.name + ": accessor " + done + " reads the field through its helper");
         // an @Accessor / @Invoker whose target member 1.21.1 lacks (renamed, retyped or reshaped) fails the WHOLE mixin at apply time ("No candidates were found")
         for (String done : resignCompatibleAccessors(node, targets, h, st)) st.repair.notes.add("Mixin " + node.name + ": accessor " + done);
+        for (String done : renamedInvokers(node, targets, t)) st.repair.notes.add("Mixin " + node.name + ": invoker " + done);
         List<MethodNode> declared = new ArrayList<>(node.methods);
         List<String> unresolvable = removeUnresolvableAccessors(node, targets, h);
         if (unresolvable.contains(STATIC_INIT_CALLS_REMOVED)) {
@@ -3229,6 +3230,42 @@ final class Mixin1201 {
             throw new java.io.UncheckedIOException(e);
         }
         return Map.copyOf(out);
+    }
+
+    /**
+     * An {@code @Invoker} of a method whose calls the tables only rename ({@code =} and the new name: 1.16's {@code ServerLevel.findAddedOrPendingEntity} is
+     * {@code getEntity}): the invoker names the new method. Without it the invoker was removed as one without a target and answered nothing.
+     */
+    static List<String> renamedInvokers(ClassNode node, List<String> targets, Mc1201Tables tables) {
+        List<String> out = new ArrayList<>();
+        if (tables == null || targets.size() != 1) return out;
+        String target = targets.get(0);
+        McMembers1201.Members host = ofTheGame(target) ? McMembers1201.get(target) : null;
+        if (host == null) return out;
+        for (MethodNode m : node.methods) {
+            AnnotationNode a = find(m.invisibleAnnotations, "Lorg/spongepowered/asm/mixin/gen/Invoker;");
+            if (a == null) a = find(m.visibleAnnotations, "Lorg/spongepowered/asm/mixin/gen/Invoker;");
+            if (a == null) continue;
+            String name = null;
+            if (a.values != null) for (int i = 0; i + 1 < a.values.size(); i += 2) if ("value".equals(a.values.get(i)) && a.values.get(i + 1) instanceof String v) name = v;
+            if (name == null) name = invokerTargetName(m.name);
+            if (name == null || name.startsWith("<") || host.methods().contains(name + m.desc)) continue;
+            Mc1201Tables.Call row = tables.calls.get(target + "." + name + m.desc);
+            if (row == null || !"=".equals(row.helper()) || row.helperDesc() != null && !row.helperDesc().equals(m.desc)
+                    || !host.methods().contains(row.helperName() + m.desc)) continue;
+            List<Object> values = new ArrayList<>();
+            values.add("value");
+            values.add(row.helperName());
+            for (int i = 0; a.values != null && i + 1 < a.values.size(); i += 2) {
+                if (!"value".equals(a.values.get(i))) {
+                    values.add(a.values.get(i));
+                    values.add(a.values.get(i + 1));
+                }
+            }
+            a.values = values;
+            out.add(m.name + m.desc + " names " + row.helperName() + " (" + name + " in the mod's version)");
+        }
+        return out;
     }
 
     static List<String> resignCompatibleAccessors(ClassNode node, List<String> targets, Mc1201Hierarchy h, Stats st) {
