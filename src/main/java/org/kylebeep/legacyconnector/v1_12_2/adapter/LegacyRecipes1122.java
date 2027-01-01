@@ -216,10 +216,11 @@ public final class LegacyRecipes1122 {
         if (r == null || input.isEmpty()) return false;
         try {
             var world = WorldBridge1122.wrap(level);
-            // where the items lie, as 1.12.2 asked; then elsewhere, for recipe viewers, which lay a shape out without its empty edge
+            // where the items lie, as 1.12.2 asked; anywhere in a table only when nobody knows where that is (a machine of today with a cut input)
             int left = GridPlace.left(input), top = GridPlace.top(input);
             InventoryCrafting own = grid(input, left, top);
             if (r.matches(own, world)) return placed(name, r, own, left, top, true);
+            if (GridPlace.known(input)) return false;
             int gw = Math.max(3, input.width()), gh = Math.max(3, input.height());
             for (int oy = 0; oy <= gh - input.height(); oy++) {
                 for (int ox = 0; ox <= gw - input.width(); ox++) {
@@ -290,7 +291,7 @@ public final class LegacyRecipes1122 {
         }
     }
 
-    private static final class Shaped extends ShapedRecipe {
+    static final class Shaped extends ShapedRecipe {
         private final ShapedRecipePattern pattern;
         private final ItemStack base;
         private final String name;
@@ -457,9 +458,9 @@ public final class LegacyRecipes1122 {
         }
     }
 
-    private static final class ShapedSerializer implements RecipeSerializer<Shaped> {
+    static final class ShapedSerializer implements RecipeSerializer<Shaped> {
         private static final MapCodec<Shaped> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
-                ShapedRecipePattern.MAP_CODEC.forGetter(r -> r.pattern),
+                org.kylebeep.legacyconnector.core.recipe.WholeShape.MAP_CODEC.forGetter(r -> r.pattern),
                 ItemStack.STRICT_CODEC.fieldOf("result").forGetter(r -> r.base),
                 com.mojang.serialization.Codec.STRING.fieldOf("legacy").forGetter(r -> r.name)).apply(i, Shaped::new));
         private static final StreamCodec<RegistryFriendlyByteBuf, Shaped> STREAM = StreamCodec.composite(

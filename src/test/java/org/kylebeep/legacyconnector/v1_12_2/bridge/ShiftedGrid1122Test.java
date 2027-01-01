@@ -115,6 +115,28 @@ class ShiftedGrid1122Test {
         assertEquals(List.of("3 at 5", "2 at 3"), asked);
     }
 
+    /** A recipe that wants its item in the middle does not take it from a corner of the table; of an input nobody knows the place of, any place will do. */
+    @Test
+    void aRecipeForOneSlotIsMadeInThatSlot() throws ReflectiveOperationException {
+        IRecipe recipe = new ShapedRecipes(1, 1, new ItemStack[] {new ItemStack(Items.IRON_INGOT)}, new ItemStack(Items.DIAMOND)) {
+            @Override
+            public boolean matches(InventoryCrafting inv, World world) {
+                return inv.getSizeInventory() == 9 && !inv.getStackInSlot(4).isEmpty();
+            }
+        };
+        world(recipe);
+        var matches = Class.forName("org.kylebeep.legacyconnector.v1_12_2.adapter.LegacyRecipes1122").getDeclaredMethod("matches", String.class,
+                net.minecraft.world.item.crafting.CraftingInput.class, net.minecraft.world.level.Level.class);
+        matches.setAccessible(true);
+        var level = BlocksLevel.of(Map.of());
+        var iron = net.minecraft.world.item.Items.IRON_INGOT;
+        assertEquals(true, matches.invoke(null, NAME.toString(), org.kylebeep.legacyconnector.core.recipe.PlacedInput.of(3, 3, 4, iron), level));
+        assertEquals(false, matches.invoke(null, NAME.toString(), org.kylebeep.legacyconnector.core.recipe.PlacedInput.of(3, 3, 0, iron), level));
+        assertEquals(false, matches.invoke(null, NAME.toString(), org.kylebeep.legacyconnector.core.recipe.PlacedInput.of(2, 2, 0, iron), level));
+        var cut = net.minecraft.world.item.crafting.CraftingInput.of(1, 1, List.of(new net.minecraft.world.item.ItemStack(iron)));
+        assertEquals(true, matches.invoke(null, NAME.toString(), cut, level));
+    }
+
     /** A recipe only the present game has (its own, a data pack's) keeps its rule. */
     @Test
     void aRecipeOfTheGameFitsAnywhere() throws ReflectiveOperationException {
