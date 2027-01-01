@@ -1838,7 +1838,8 @@ the Twitch screens are left out.
   (`backport-own.tsv`) and the mod's copies stand for the game's blocks. Mallet and barrel upgrade work on the game's barrel (`BackportBarrels`).
 - The thirteen blocks 1.12.2 made of its class `Block` itself (gold block, cobblestone, end stone...) have one state without a property (`Vanilla1122.PLAIN`), so a state's text is the
   bare name (`minecraft:gold_block`), as mods save it and packs write it. Forge Multipart's parts saved with an
-  earlier text (`minecraft:glass[meta=0]`, up to 0.6.3 that of most vanilla blocks) are read on as the state of that metadata (`MultipartSaves1122`).
+  earlier text (`minecraft:glass[meta=0]`, up to 0.6.3 that of most vanilla blocks) are read on as the state of that metadata (`MultipartSaves1122`). The same holds for
+  states mods keep through `NBTUtil` (painted blocks, facades) and in structure templates (`StatesBridge1122.stateOfSavedMeta`).
   A part whose material no mod knows looks like the first material, as in the old mod, but keeps its name through saves (1.7.10 and 1.12.2, `MultipartUnknownMaterials`).
 - **Server and client** compare the key while connecting; when it differs the player reads which key it is and the server's value.
 
