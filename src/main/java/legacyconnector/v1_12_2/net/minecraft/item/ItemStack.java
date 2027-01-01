@@ -88,6 +88,7 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
     public ItemStack(NBTTagCompound tag) {
         this((Item) null);
         var present = tag == null ? null : org.kylebeep.legacyconnector.core.OldStackTags.present(tag.mcc$modern(), org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122::registries);
+        if (present == null && tag != null) present = org.kylebeep.legacyconnector.core.OldStackTags.foreign(tag.mcc$modern(), "1.12.2");
         if (present != null) { // the present game's shape: a mod reads the save of one of the game's entities or chests
             ItemStack read = org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.fromModern(present);
             if (read.isEmpty()) return;
@@ -107,7 +108,7 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
                 if (tag.hasKey("tag", 10)) this.stackTagCompound = tag.getCompoundTag("tag");
                 if (tag.hasKey("ForgeCaps", 10)) this.mcc$capNbt = tag.getCompoundTag("ForgeCaps");
                 this.mcc$deepslate = tag.getBoolean("mcc$deepslate");
-                this.mcc$modernExtra = org.kylebeep.legacyconnector.v1_12_2.bridge.SentStacks1122.saved(tag);
+                this.mcc$modernExtra = org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.readExtra(tag);
             }
         }
     }
@@ -1301,7 +1302,7 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
         NBTTagCompound caps = mcc$capsToNbt();
         if (caps != null) tag.setTag("ForgeCaps", caps);
         if (mcc$deepslate) tag.setBoolean("mcc$deepslate", true);
-        if (item != null && this != EMPTY) org.kylebeep.legacyconnector.v1_12_2.bridge.SentStacks1122.save(this, tag);
+        org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.writeExtra(this, tag);
         return tag;
     }
 
@@ -1356,6 +1357,7 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
         // what writeToNBT and the constructor of this class keep beside them
         mcc$resetCaps(nbt.hasKey("ForgeCaps", 10) ? nbt.getCompoundTag("ForgeCaps") : null);
         this.mcc$deepslate = nbt.getBoolean("mcc$deepslate");
+        this.mcc$modernExtra = org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.readExtra(nbt);
         if (nbt.hasKey("tag", 10)) {
             NBTTagCompound tag = nbt.getCompoundTag("tag");
             setTagCompound(tag);

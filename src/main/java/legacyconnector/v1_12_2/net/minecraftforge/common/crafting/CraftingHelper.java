@@ -26,7 +26,7 @@ public class CraftingHelper {
         if (obj instanceof Ingredient i) return i;
         if (obj instanceof ItemStack given) {
             ItemStack s = org.kylebeep.legacyconnector.v1_10_2.bridge.ZeroSizeStacks1102.ingredient(given);
-            return s.isEmpty() ? Ingredient.EMPTY : Ingredient.fromStacks(s);
+            return Ingredient.fromStacks(s.copy());
         }
         if (obj instanceof Item item) return Ingredient.fromItem(item);
         if (obj instanceof Block block) return Ingredient.fromBlock(block);
@@ -79,7 +79,7 @@ public class CraftingHelper {
 
     // ------------------------------------------------------------------ JSON recipes
 
-    /** The item and damage of an entry; it counts one ({@link #getItemStack} reads the count, which is a result's). */
+    /** The item and its {@code "data"}, one of it: Forge reads the {@code "count"} in {@link #getItemStack} only. Data 32767 stays the wildcard. */
     public static ItemStack getItemStackBasic(com.google.gson.JsonObject json, JsonContext context) {
         return mcc$stack(json, context, 1);
     }
@@ -97,7 +97,13 @@ public class CraftingHelper {
             if (foreign != null) return foreign;
             throw new com.google.gson.JsonSyntaxException("Unknown item '" + itemName + "'");
         }
-        return new ItemStack(item, count, data == 32767 ? 0 : data);
+        if (!json.has("data") && item.getHasSubtypes() && !mcc$subtypesOfOurs(item)) throw new com.google.gson.JsonParseException("Missing data for item '" + itemName + "'");
+        return new ItemStack(item, count, data);
+    }
+
+    /** Whether the item has subtypes only here: Forge's universal bucket, and the view of another version's mod item, whose 1.12.2 recipe names no data. */
+    private static boolean mcc$subtypesOfOurs(Item item) {
+        return item instanceof legacyconnector.v1_12_2.net.minecraftforge.fluids.UniversalBucket || item.mcc$vanillaModern != null && item.mcc$vanilla == null;
     }
 
     /**
@@ -195,12 +201,15 @@ public class CraftingHelper {
             }
             primer.mirrored = legacyconnector.v1_12_2.net.minecraft.util.JsonUtils.getBoolean(json, "mirrored", true);
             ItemStack result = getItemStack(legacyconnector.v1_12_2.net.minecraft.util.JsonUtils.getJsonObject(json, "result"), context);
+            // the game's type makes the game's class (always mirrored), Forge's makes Forge's: mods go by the class
+            if (!type.equals("forge:ore_shaped")) return new legacyconnector.v1_12_2.net.minecraft.item.crafting.ShapedRecipes(group, primer.width, primer.height, primer.input, result);
             return new legacyconnector.v1_12_2.net.minecraftforge.oredict.ShapedOreRecipe(groupId, result, primer);
         }
         if (type.endsWith("crafting_shapeless") || type.equals("forge:ore_shapeless")) {
             NonNullList<Ingredient> ings = NonNullList.create();
             for (com.google.gson.JsonElement e : legacyconnector.v1_12_2.net.minecraft.util.JsonUtils.getJsonArray(json, "ingredients")) ings.add(getIngredient(e, context));
             ItemStack result = getItemStack(legacyconnector.v1_12_2.net.minecraft.util.JsonUtils.getJsonObject(json, "result"), context);
+            if (!type.equals("forge:ore_shapeless")) return new legacyconnector.v1_12_2.net.minecraft.item.crafting.ShapelessRecipes(group, result, ings);
             return new legacyconnector.v1_12_2.net.minecraftforge.oredict.ShapelessOreRecipe(groupId, ings, result);
         }
         return null;
@@ -264,11 +273,13 @@ public class CraftingHelper {
             if (roots.isEmpty()) return defaultUnfoundRoot;
             boolean success = true;
             for (java.nio.file.Path root : roots) {
-                if (preprocessor != null && !Boolean.TRUE.equals(preprocessor.apply(root))) return false;
+                // Forge's paths begin at the jar's root ("/assets/..."): Patchouli cuts its books' folders out of the text
+                java.nio.file.Path from = root.toAbsolutePath();
+                if (preprocessor != null && !Boolean.TRUE.equals(preprocessor.apply(from))) return false;
                 if (processor == null) continue;
                 try (java.util.stream.Stream<java.nio.file.Path> walk = java.nio.file.Files.walk(root)) {
                     for (java.nio.file.Path file : (Iterable<java.nio.file.Path>) walk::iterator) {
-                        if (Boolean.TRUE.equals(processor.apply(root, file))) continue;
+                        if (Boolean.TRUE.equals(processor.apply(from, file.toAbsolutePath()))) continue;
                         if (!visitAllFiles) return false;
                         success = false;
                     }
@@ -305,16 +316,8 @@ public class CraftingHelper {
 
     static {
         // Forge's own factories: a mod's factory takes the vanilla one from this map and wraps its recipe (as a ShapedRecipes)
-        recipes.put(new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation("minecraft", "crafting_shaped"), (context, json) -> {
-            var r = (legacyconnector.v1_12_2.net.minecraftforge.oredict.ShapedOreRecipe) builtinRecipe("minecraft:crafting_shaped", json, context);
-            var pattern = legacyconnector.v1_12_2.net.minecraft.util.JsonUtils.getJsonArray(json, "pattern");
-            return new legacyconnector.v1_12_2.net.minecraft.item.crafting.ShapedRecipes(legacyconnector.v1_12_2.net.minecraft.util.JsonUtils.getString(json, "group", ""),
-                    pattern.size() == 0 ? 0 : pattern.get(0).getAsString().length(), pattern.size(), r.getIngredients(), r.getRecipeOutput());
-        });
-        recipes.put(new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation("minecraft", "crafting_shapeless"), (context, json) -> {
-            var r = builtinRecipe("minecraft:crafting_shapeless", json, context);
-            return new legacyconnector.v1_12_2.net.minecraft.item.crafting.ShapelessRecipes(legacyconnector.v1_12_2.net.minecraft.util.JsonUtils.getString(json, "group", ""), r.getRecipeOutput(), r.getIngredients());
-        });
+        recipes.put(new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation("minecraft", "crafting_shaped"), (context, json) -> builtinRecipe("minecraft:crafting_shaped", json, context));
+        recipes.put(new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation("minecraft", "crafting_shapeless"), (context, json) -> builtinRecipe("minecraft:crafting_shapeless", json, context));
         recipes.put(new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation("forge", "ore_shaped"), (context, json) -> builtinRecipe("forge:ore_shaped", json, context));
         recipes.put(new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation("forge", "ore_shapeless"), (context, json) -> builtinRecipe("forge:ore_shapeless", json, context));
     }

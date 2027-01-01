@@ -553,6 +553,33 @@ public final class Stacks1122 {
         out.setTagCompound(tag);
     }
 
+    /**
+     * Beside a saved stack: the components {@link #modernOnly} carries. In a saved form they were gone. What the written tag says itself is left out: a mod
+     * that takes a name or an enchantment out of the saved tag means it.
+     */
+    public static void writeExtra(ItemStack stack, NBTTagCompound tag) {
+        net.minecraft.nbt.CompoundTag modern = tag.mcc$modern();
+        if (modern.contains(COMPONENTS)) modern.remove(COMPONENTS); // a mod writes into a tag it read
+        var backing = stack.mcc$backing();
+        var extra = backing != null && !backing.isEmpty() ? modernOnly(backing) : stack.mcc$modernExtra;
+        if (extra == null || stack.isEmpty()) return;
+        try {
+            var said = toModern(new ItemStack(new NBTTagCompound(modern.copy()))).getComponentsPatch();
+            var rest = extra.forget(t -> said.get(t) != null);
+            if (rest.isEmpty()) return;
+            var encoded = org.kylebeep.legacyconnector.core.data.PatchTags.write(rest);
+            if (encoded != null) modern.put(COMPONENTS, encoded);
+        } catch (RuntimeException | LinkageError e) {
+            // the stack is saved with what 1.12.2 knew
+        }
+    }
+
+    /** What {@link #writeExtra} wrote, or null. */
+    public static net.minecraft.core.component.DataComponentPatch readExtra(NBTTagCompound tag) {
+        var saved = org.kylebeep.legacyconnector.core.data.PatchTags.read(tag.mcc$modern().get(COMPONENTS));
+        return saved.isEmpty() ? null : saved;
+    }
+
     /** Applies the component changes {@link #keepComponents} stored, and takes them out of the custom data. */
     private static void restoreComponents(net.minecraft.nbt.CompoundTag data, net.minecraft.world.item.ItemStack out) {
         var saved = data.get(COMPONENTS);

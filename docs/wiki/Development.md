@@ -602,8 +602,8 @@ owed checks of the notes, partly with other builds or mods than the note names: 
 This workflow and the client one build through `tools/dev/verify/ci_build.py`: a repository that answers 429 or 5xx, or not at all, is asked again
 after a pause (at most 4 tries); a compile error, a missing artifact and everything the suite or scenario itself finds are never retried.
 
-- **Jars** come from Modrinth at run time, and from MCArchive (`b2.mcarchive.net`, its address names the SHA-256) when Modrinth does not have the file; no other
-  host is accepted. Each is the exact file pinned in `tools/dev/verify/jars/<suite>.json` (project, version id, size, SHA-512). They are
+- **Jars** come from Modrinth at run time, and from MCArchive (`b2.mcarchive.net`, its address names the SHA-256) when Modrinth does not have the file, else from CurseForge's
+  download server for the files that `tools/dev/verify/jars/curseforge.txt` names by number; no other host is accepted. Each is the exact file pinned in `tools/dev/verify/jars/<suite>.json` (project, version id, size, SHA-512). They are
   never cached, uploaded or committed. Jars without that source are listed under `missing`: the suite then runs without them, the report names them, and
   neither the baseline nor an owed check is applied (`NOT COMPARED`). A suite with less than half of its jars there has no manifest and cannot be named.
 - **A wrong name** (unknown, without a manifest, or with one that no longer fits) is left out, here and in the client workflow: the others run, and the job
@@ -633,7 +633,7 @@ after a pause (at most 4 tries); a compile error, a missing artifact and everyth
 - **Published** per job: `metrics.json`, `report.md`, and `log.txt` (the layer's lines, errors, first frames of each trace). A failed job also uploads the
   whole `latest.log` and game output, gzipped, as `suite-<name>-full-log` (kept 5 days).
 - **A new or changed suite**: `tools/dev/verify.sh --list <suite> > list.txt`, `python tools/dev/verify/suite_jars.py pin list.txt` (asks Modrinth, then MCArchive,
-  by file hash; look into a jar first: classes and resources only), then `suite_jars.py check` and `suite_jars.py table`. `check` also runs before every workflow run: a changed suite file needs a new manifest.
+  by file hash, and compares the bytes of the files `jars/curseforge.txt` names; `tools/compat/fetch_curseforge.py <slug> --mc <version> --list` finds a number; look into a jar first: classes and resources only), then `suite_jars.py check` and `suite_jars.py table`. `check` also runs before every workflow run: a changed suite file needs a new manifest.
 - The baselines were recorded on Windows: a difference seen only on the runners may be the platform's, so compare with a local run before calling it a defect.
 
 ### Client scenarios on GitHub's runners
@@ -646,7 +646,11 @@ of `tools/dev/verify/scenarios` under Xvfb with Mesa's software OpenGL, OpenAL's
 - The original servers of the `original:` scenarios are installed first, with three tries per download, and kept in the Actions cache (key: Forge
   versions and installer hashes; no mod, no world, never an artifact). "original server could not be downloaded" (result `NO-SERVER`) means nothing was tested.
 - Jars are pinned as for the suites, in `tools/dev/verify/jars/client/<scenario>.json` (`suite_jars.py pin-client <list>`; `ci_client.py --check [<scenario>]` tells offline
-  whether they fit and can run there). Up to six scenarios with the same jars and world type share a job and a client, each in a new world (as in "One client per group").
+  whether they fit and can run there). Up to six scenarios with the same jars and world type share a client, each in a new world (as in "One client per group").
+  Scenarios with different jars never share one: a scenario's jars are part of what it proves.
+- One job plays up to three clients one after the other, each with its own jars and game folder (`ci_client.py`, `pack`), because a job's setup and build took longer (about
+  2.7 minutes) than a client (about 2). Such a job is named after its first scenario "and N more"; the verdict stays per scenario (`result.json`, `report.md`), a scenario
+  that was not reached is a failure, and re-running a failed job plays all of its scenarios again. Original worlds and dedicated servers keep a job of their own.
 - Scenarios with `server:` or `script:` lines run there too (the server's EULA line is the one of the server smoke job); those with `data:` do not, their archives have
   no public source. A header line `prop: legacyconnector.<name>=<value>` sets a system property for the game (and the server), and such a scenario gets a client of its own.
   Fabric jars go in `mods: fabric-1.20.1 <fragment>` (`client.py` then builds with `-PvanillaClean`, see [Fabric 1.20.1](Fabric-1.20.1.md)), native NeoForge jars in `mods: . <fragment>`.
@@ -1555,6 +1559,10 @@ methods that mods override on the shim's classes and the layer never calls, by n
 
 `python3 tools/dev/audit_stage_rows.py` compares the call, field and bridge rows with the member lists of every source version and lists those whose member a later
 version still had (`--apply` moves them up; then run the dedup tool). Run it after adding rows to a stage older than 1.20.1.
+
+`audit_row_names.py` (the game's members), `audit_forge_row_names.py` (Forge's) and `audit_old_row_names.py` (1.8.9 to 1.11.2) in the same folder ask the other question: does a row name
+a member that some version reading it really had? A row that names none is never met. They read the original jars from a folder outside the repository; a line they
+print is a candidate to read, not a verdict.
 
 **Unbounded world scans.** `tools/dev/ScanUnboundedScans.java` lists loops in legacy mod jars that step a coordinate by one, read the
 world there (1.7.10 and 1.12.2 block getters) and end only on what the world answers, with no counter bound: they relied on 1.7.10's

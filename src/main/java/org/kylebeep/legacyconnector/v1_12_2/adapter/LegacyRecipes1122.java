@@ -49,6 +49,8 @@ public final class LegacyRecipes1122 {
     private static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<Shaped>> SHAPED = SERIALIZERS.register("legacy_shaped_1122", ShapedSerializer::new);
     private static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<Shapeless>> SHAPELESS = SERIALIZERS.register("legacy_shapeless_1122", ShapelessSerializer::new);
     private static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<Custom>> CUSTOM = SERIALIZERS.register("legacy_custom_1122", CustomSerializer::new);
+    static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<ArmorDye1122>> ARMOR_DYE = SERIALIZERS.register("armor_dye_1122",
+            () -> new net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer<>(ArmorDye1122::new));
     private static final DeferredHolder<IngredientType<?>, IngredientType<ShownStacks>> SHOWN = INGREDIENTS.register("legacy_stacks",
             () -> new IngredientType<>(ShownStacks.CODEC));
 
@@ -122,7 +124,7 @@ public final class LegacyRecipes1122 {
     }
 
     /** The grid as the legacy code expects it: a crafting table's 3x3 (or larger), the trimmed input at the given offset (upper left by default). */
-    private static InventoryCrafting grid(CraftingInput input, int offsetX, int offsetY) {
+    static InventoryCrafting grid(CraftingInput input, int offsetX, int offsetY) {
         InventoryCrafting grid = new InventoryCrafting(window(), Math.max(3, input.width() + offsetX), Math.max(3, input.height() + offsetY));
         for (int y = 0; y < input.height(); y++) {
             for (int x = 0; x < input.width(); x++) {
@@ -145,7 +147,7 @@ public final class LegacyRecipes1122 {
         return p == null ? new int[] {0, 0} : p;
     }
 
-    private static void failed(String name, Throwable e) {
+    static void failed(String name, Throwable e) {
         if (failures++ < 5 || failures % 500 == 0) LOG.warn("The 1.12.2 recipe {} failed ({} so far): {}", name, failures, e.toString());
     }
 
@@ -495,8 +497,7 @@ public final class LegacyRecipes1122 {
 
         private legacyconnector.v1_12_2.net.minecraft.item.crafting.Ingredient own() {
             IRecipe r = LegacyRecipes1122.legacy(legacy);
-            var slots = r instanceof legacyconnector.v1_12_2.net.minecraft.item.crafting.ShapedRecipes s ? s.recipeItems
-                    : r instanceof legacyconnector.v1_12_2.net.minecraft.item.crafting.ShapelessRecipes s ? s.recipeItems : null;
+            var slots = r instanceof org.kylebeep.legacyconnector.v1_12_2.bridge.ListedGrid1122 s ? s.mcc$items() : null;
             var all = slots == null || slot < 0 || slot >= slots.size() ? null : slots.get(slot);
             if (part < 0) return all;
             return all instanceof legacyconnector.v1_12_2.net.minecraftforge.common.crafting.CompoundIngredient c

@@ -50,18 +50,6 @@ public final class SentStacks1122 {
         return out;
     }
 
-    /** A saved stack (a mod's own storage) keeps beside its tag what neither number, damage nor tag says: an armor's trim, a lodestone compass' target. */
-    public static void save(ItemStack stack, NBTTagCompound saved) {
-        DataComponentPatch components = unsaid(stack);
-        var encoded = components == null ? null : PatchTags.write(components);
-        if (encoded != null) saved.mcc$modern().put(Stacks1122.COMPONENTS, encoded);
-    }
-
-    /** What {@link #save} kept, or null. */
-    public static DataComponentPatch saved(NBTTagCompound saved) {
-        return components(saved, Stacks1122.COMPONENTS);
-    }
-
     private static DataComponentPatch components(NBTTagCompound in, String key) {
         if (!in.hasKey(key)) return null;
         var read = PatchTags.read(in.mcc$modern().get(key));

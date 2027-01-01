@@ -31,7 +31,8 @@ public final class VanillaOverrideRenderer1122 extends LegacyEntityRenderer1122 
     private VanillaOverrideRenderer1122(EntityRendererProvider.Context context, EntityRenderer<Entity> vanilla) {
         super(context);
         this.vanilla = vanilla;
-        this.shadowRadius = shadowOf(vanilla);
+        this.shadowRadius = shadowOf(vanilla, "shadowRadius", 0.5F);
+        this.shadowStrength = shadowOf(vanilla, "shadowStrength", 1.0F);
     }
 
     @Override
@@ -56,13 +57,17 @@ public final class VanillaOverrideRenderer1122 extends LegacyEntityRenderer1122 
         if (view != null && !drawingModern(entity)
                 && legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.RenderManager.mcc$instance().mcc$replacement(view.getClass()) != null
                 && drawLegacy(view, entity, partialTicks, pose, buffers, light)) {
+            if (names != null) names.ask(); // unless the name step did: the game's renderer does not run
             return;
         }
         vanilla.render(entity, yaw, partialTicks, pose, buffers, light);
     }
 
     /** The overrides of the types whose renderer a mod put into {@code entityRenderMap} itself, by type; each holds the modern renderer it stands for. */
-    private static final Map<EntityType<?>, VanillaOverrideRenderer1122> PUT = new java.util.HashMap<>();
+    private static final Map<EntityType<?>, Put> PUT = new java.util.HashMap<>();
+    /** One of these, and what the game is answered for it: a living entity's renderer where {@code now} is one. */
+    private record Put(EntityRenderer<?> now, EntityRenderer<Entity> answer) {}
+
     /** The 1.12.2 class of a type; {@code Void} for a type 1.12.2 did not have. */
     private static final Map<EntityType<?>, Class<?>> CLASSES = new java.util.HashMap<>();
 
@@ -80,16 +85,17 @@ public final class VanillaOverrideRenderer1122 extends LegacyEntityRenderer1122 
         });
         if (cls == Void.class || legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.RenderManager.mcc$instance().mcc$replacement(cls) == null) return null;
         EntityRenderer<?> now = modern.get(type);
-        if (now == null || now instanceof LegacyEntityRenderer1122) return null;
-        VanillaOverrideRenderer1122 made = PUT.get(type);
-        if (made == null || made.vanilla != now) {
+        if (now == null || org.kylebeep.legacyconnector.client.ReplacedLivingRenderer.inside(now) instanceof LegacyEntityRenderer1122) return null;
+        Put made = PUT.get(type);
+        if (made == null || made.now != now) {
             var mc = net.minecraft.client.Minecraft.getInstance();
             var dispatcher = mc.getEntityRenderDispatcher();
-            made = new VanillaOverrideRenderer1122(new EntityRendererProvider.Context(dispatcher, mc.getItemRenderer(), mc.getBlockRenderer(),
-                    dispatcher.getItemInHandRenderer(), mc.getResourceManager(), mc.getEntityModels(), mc.font), (EntityRenderer<Entity>) now);
+            var context = new EntityRendererProvider.Context(dispatcher, mc.getItemRenderer(), mc.getBlockRenderer(),
+                    dispatcher.getItemInHandRenderer(), mc.getResourceManager(), mc.getEntityModels(), mc.font);
+            made = new Put(now, org.kylebeep.legacyconnector.client.ReplacedLivingRenderer.around(context, now, new VanillaOverrideRenderer1122(context, (EntityRenderer<Entity>) now)));
             PUT.put(type, made);
         }
-        return made;
+        return made.answer;
     }
 
     /**
@@ -107,7 +113,10 @@ public final class VanillaOverrideRenderer1122 extends LegacyEntityRenderer1122 
             EntityRendererProvider<Entity> vanillaProvider = type == null ? null : (EntityRendererProvider<Entity>) providers.get(type);
             if (vanillaProvider == null) continue;
             event.registerEntityRenderer((EntityType) type,
-                    (EntityRendererProvider<Entity>) ctx -> new VanillaOverrideRenderer1122(ctx, vanillaProvider.create(ctx)));
+                    (EntityRendererProvider<Entity>) ctx -> {
+                        var game = vanillaProvider.create(ctx);
+                        return org.kylebeep.legacyconnector.client.ReplacedLivingRenderer.around(ctx, game, new VanillaOverrideRenderer1122(ctx, game));
+                    });
             count++;
         }
         if (count > 0) LoggerFactory.getLogger("LegacyConnector/Render1122").info("1.12.2 renderers replacing vanilla entity renderers: {}", count);
@@ -125,13 +134,13 @@ public final class VanillaOverrideRenderer1122 extends LegacyEntityRenderer1122 
         }
     }
 
-    private static float shadowOf(EntityRenderer<?> renderer) {
+    private static float shadowOf(EntityRenderer<?> renderer, String field, float otherwise) {
         try {
-            Field f = EntityRenderer.class.getDeclaredField("shadowRadius");
+            Field f = EntityRenderer.class.getDeclaredField(field);
             f.setAccessible(true);
             return f.getFloat(renderer);
         } catch (ReflectiveOperationException | RuntimeException e) {
-            return 0.5F;
+            return otherwise;
         }
     }
 }

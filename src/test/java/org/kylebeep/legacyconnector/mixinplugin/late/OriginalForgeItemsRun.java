@@ -45,6 +45,7 @@ import net.neoforged.neoforge.fluids.capability.templates.FluidHandlerItemStackS
 import net.neoforged.neoforge.registries.DeferredHolder;
 import org.kylebeep.legacyconnector.GameForTests;
 import org.kylebeep.legacyconnector.core.OldForgeStacks;
+import org.kylebeep.legacyconnector.core.OldStackTags;
 import org.kylebeep.legacyconnector.core.data.CompatComponents;
 import org.kylebeep.legacyconnector.util.OpenItemRegistry;
 import org.kylebeep.legacyconnector.v1_20_1.migrate.HolderCompat;
@@ -147,6 +148,8 @@ public final class OriginalForgeItemsRun {
         for (String name : new String[] {"abyss_staff", "dark_wand"}) Registry.register(BuiltInRegistries.ITEM, ResourceLocation.fromNamespaceAndPath("goety", name), new Holding());
         for (String name : new String[] {"steaming_focus", "recall_focus"})
             Registry.register(BuiltInRegistries.ITEM, ResourceLocation.fromNamespaceAndPath("goety", name), new Item(new Item.Properties()));
+        for (String name : new String[] {"toolbox", "jerrycan"})
+            Registry.register(BuiltInRegistries.ITEM, ResourceLocation.fromNamespaceAndPath("immersiveengineering", name), new Item(new Item.Properties().stacksTo(1)));
         items.restore();
         NeoForge.EVENT_BUS.start();
         NeoForge.EVENT_BUS.addListener((Class) AttachCapabilitiesEvent.class, (Consumer) (Consumer<AttachCapabilitiesEvent<?>>) event -> {
@@ -181,6 +184,20 @@ public final class OriginalForgeItemsRun {
         line("modifier doubled by an earlier build", OriginalForgeItemsRun::doubled);
         line("modifier added unasked", OriginalForgeItemsRun::unasked);
         line("modifier of worn equipment", OriginalForgeItemsRun::worn);
+        line("block state", OriginalForgeItemsRun::blockState);
+        line("item handler", OriginalForgeItemsRun::handler);
+        line("original chests 1.16.5", () -> originalChests(2586));
+        line("original chests 1.20.1", () -> originalChests(3465));
+        line("readers", OriginalForgeItemsRun::readers);
+        line("fluid readers", OriginalForgeItemsRun::fluidReaders);
+        line("offers", OriginalForgeItemsRun::offers);
+        line("round trips", OriginalForgeItemsRun::roundTrips);
+        line("changed by a mod", OriginalForgeItemsRun::changed);
+        line("not 1.12.2's", OriginalForgeItemsRun::whose);
+        line("name taken out of 1.7.10's tag", OriginalForgeItemsRun::unnamed);
+        line("a present mod's own number", OriginalForgeItemsRun::ownNumber);
+        line("unmarked 1.12.2 entries", OriginalForgeItemsRun::unmarked);
+        line("plain stacks", OriginalForgeItemsRun::plain); // with a mod of 1.12.2 hosted, as the line before leaves it
         System.exit(0);
     }
 
@@ -510,6 +527,332 @@ public final class OriginalForgeItemsRun {
         String answer = value(health);
         health.addOrUpdateTransientModifier(HolderCompat.newModifier(BONUS, "A bonus", 7, ADD));
         return answer + " " + value(health);
+    }
+
+    private static final String COBBLE = "{Slot:0b,id:\"minecraft:cobblestone\",Count:5b,tag:{own:7}}";
+
+    private static String number(ItemStack stack) {
+        CompoundTag tag = stack.isEmpty() ? null : ItemStackNbt.getTag(stack);
+        return stack.isEmpty() ? "none" : stack.getCount() + "/" + (tag == null ? 0 : tag.getInt("own"));
+    }
+
+    private static ItemStack parsed(String entry) throws Exception {
+        return ItemStack.parseOptional(MigrateContext.provider(), TagParser.parseTag(entry));
+    }
+
+    /** The game's own readers, given what Forge wrote; an entry of today, one of 1.12.2 (Damage), an item nobody has and a stack of none. */
+    private static String readers() throws Exception {
+        var provider = MigrateContext.provider();
+        CompoundTag saved = TagParser.parseTag("{Items:[" + COBBLE + "]}");
+        var slots = net.minecraft.core.NonNullList.withSize(1, ItemStack.EMPTY);
+        net.minecraft.world.ContainerHelper.loadAllItems(saved, slots, provider);
+        var simple = new net.minecraft.world.SimpleContainer(2);
+        simple.fromTag(saved.getList("Items", Tag.TAG_COMPOUND), provider);
+        var again = new net.minecraft.world.SimpleContainer(2);
+        again.fromTag(simple.createTag(provider), provider);
+        return "stack " + number(parsed(COBBLE)) + " container " + number(slots.get(0)) + " simple " + number(simple.getItem(0)) + " again " + number(again.getItem(0))
+                + " today's " + number(parsed("{id:\"minecraft:cobblestone\",count:3}")) + " older " + number(parsed("{id:\"minecraft:cobblestone\",Count:5b,Damage:0s}"))
+                + " unknown " + number(parsed("{id:\"nobody:has_it\",Count:5b}")) + " empty " + number(parsed("{id:\"minecraft:cobblestone\",Count:0b}"));
+    }
+
+    private static String fluidReaders() throws Exception {
+        var provider = MigrateContext.provider();
+        String old = "{FluidName:\"minecraft:water\",Amount:750}";
+        int[] amounts = new int[3];
+        String[] tags = {old, "{Fluid:" + old + "}", "{Fluid:{id:\"minecraft:lava\",amount:300}}"};
+        for (int i = 0; i < tags.length; i++) {
+            amounts[i] = new net.neoforged.neoforge.fluids.capability.templates.FluidTank(1000).readFromNBT(provider, TagParser.parseTag(tags[i])).getFluidAmount();
+        }
+        return "stack " + FluidStack.parseOptional(provider, TagParser.parseTag(old)).getAmount() + " tank " + amounts[0] + " nested " + amounts[1] + " today's " + amounts[2]
+                + " none " + FluidStack.parseOptional(provider, TagParser.parseTag("{FluidName:\"minecraft:empty\",Amount:0}")).getAmount();
+    }
+
+    private interface Reader {
+        ItemStack read(CompoundTag entry) throws Exception;
+    }
+
+    private static ItemStack full() {
+        ItemStack stack = new ItemStack(Items.APPLE, 64);
+        CompoundTag tag = new CompoundTag();
+        tag.putInt("own", 7);
+        ItemStackNbt.setTag(stack, tag);
+        stack.set(net.minecraft.core.component.DataComponents.FIRE_RESISTANT, net.minecraft.util.Unit.INSTANCE); // no older version has a key for it
+        return stack;
+    }
+
+    /** The old codec's form for a stack with a newer mod's component, whichever form the codec itself writes. */
+    private static CompoundTag codecForm() {
+        CompoundTag today = (CompoundTag) full().save(MigrateContext.provider()), out = new CompoundTag();
+        out.putString("id", today.getString("id"));
+        out.putInt("Count", 64);
+        out.put("tag", ItemStackNbt.getTag(full()).copy());
+        out.put("components", today.getCompound("components"));
+        return out;
+    }
+
+    private static java.util.Map<String, CompoundTag> writers() {
+        return writers(full());
+    }
+
+    private static java.util.Map<String, CompoundTag> writers(ItemStack full) {
+        org.kylebeep.legacyconnector.core.data.TestComponents.bindLegacyMeta();
+        var provider = MigrateContext.provider();
+        var out = new java.util.LinkedHashMap<String, CompoundTag>();
+        out.put("1.7.10", legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(full)
+                .writeToNBT(new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound()).mcc$modern());
+        out.put("1.12.2", org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.fromModern(full)
+                .writeToNBT(new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound()).mcc$modern());
+        out.put("1.20.1 save", ItemStackNbt.save(full, new CompoundTag()));
+        out.put("1.20.1 codec", (CompoundTag) org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyItemStackCodec.legacyCodec().encodeStart(NbtOps.INSTANCE, full).getOrThrow());
+        if (!full.isComponentsPatchEmpty()) out.put("1.20.1 codec with components", codecForm());
+        var slots = net.minecraft.core.NonNullList.withSize(1, full);
+        out.put("1.20.1 container", org.kylebeep.legacyconnector.v1_20_1.migrate.MiscCompat.saveAllItems(new CompoundTag(), slots).getList("Items", Tag.TAG_COMPOUND).getCompound(0));
+        out.put("today", (CompoundTag) full.save(provider));
+        out.put("today's container", net.minecraft.world.ContainerHelper.saveAllItems(new CompoundTag(), slots, provider).getList("Items", Tag.TAG_COMPOUND).getCompound(0));
+        out.put("today's handler", new net.neoforged.neoforge.items.ItemStackHandler(slots).serializeNBT(provider).getList("Items", Tag.TAG_COMPOUND).getCompound(0));
+        return out;
+    }
+
+    private static CompoundTag items(CompoundTag entry) {
+        ListTag list = new ListTag();
+        list.add(entry);
+        CompoundTag out = new CompoundTag();
+        out.put("Items", list);
+        return out;
+    }
+
+    private static java.util.Map<String, Reader> readersOfAll() {
+        var provider = MigrateContext.provider();
+        var out = new java.util.LinkedHashMap<String, Reader>();
+        out.put("1.7.10", e -> {
+            var read = legacyconnector.v1_7_10.net.minecraft.item.ItemStack.loadItemStackFromNBT(new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound(e));
+            return read == null ? ItemStack.EMPTY : read.mcc$modern();
+        });
+        out.put("1.12.2", e -> org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(
+                new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound(e))));
+        out.put("1.20.1", ItemStackNbt::of);
+        out.put("1.20.1 codec", e -> org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyItemStackCodec.legacyCodec().parse(NbtOps.INSTANCE, e).result().orElse(ItemStack.EMPTY));
+        out.put("1.20.1 container", e -> {
+            var slots = net.minecraft.core.NonNullList.withSize(1, ItemStack.EMPTY);
+            org.kylebeep.legacyconnector.v1_20_1.migrate.MiscCompat.loadAllItems(items(e), slots);
+            return slots.get(0);
+        });
+        out.put("parse", e -> ItemStack.parse(provider, e).orElse(ItemStack.EMPTY));
+        out.put("container", e -> {
+            var slots = net.minecraft.core.NonNullList.withSize(1, ItemStack.EMPTY);
+            net.minecraft.world.ContainerHelper.loadAllItems(items(e), slots, provider);
+            return slots.get(0);
+        });
+        out.put("simple container", e -> {
+            var simple = new net.minecraft.world.SimpleContainer(1);
+            simple.fromTag(items(e).getList("Items", Tag.TAG_COMPOUND), provider);
+            return simple.getItem(0);
+        });
+        out.put("handler", e -> {
+            var handler = new net.neoforged.neoforge.items.ItemStackHandler();
+            handler.deserializeNBT(provider, items(e));
+            return handler.getStackInSlot(0);
+        });
+        return out;
+    }
+
+    /** Whatever version's mod wrote a stack of 64 with a tag and a component of today, whoever reads it gets the same stack. */
+    private static String roundTrips() {
+        List<String> wrong = new java.util.ArrayList<>();
+        int cells = 0;
+        for (var w : writers().entrySet()) for (var r : readersOfAll().entrySet()) {
+            cells++;
+            String got;
+            try {
+                ItemStack read = r.getValue().read(w.getValue().copy());
+                if (ItemStack.matches(full(), read)) continue;
+                got = number(read) + " " + read.getComponentsPatch();
+            } catch (Exception | LinkageError e) {
+                got = e.toString();
+            }
+            wrong.add(w.getKey() + " read by " + r.getKey() + ": " + got);
+        }
+        return wrong.isEmpty() ? cells + " right" : "wrong " + wrong.size() + " of " + cells + "; " + String.join("; ", wrong);
+    }
+
+    /** What a mod changed in the old keys of an entry it wrote counts, and the component beside them stays. */
+    private static String changed() {
+        List<String> wrong = new java.util.ArrayList<>();
+        for (String w : new String[] {"1.7.10", "1.20.1 save", "1.20.1 codec with components"}) for (var r : readersOfAll().entrySet()) {
+            CompoundTag entry = writers().get(w).copy();
+            if (entry.contains("Count", Tag.TAG_BYTE)) entry.putByte("Count", (byte) 5);
+            else entry.putInt("Count", 5);
+            entry.getCompound("tag").putInt("own", 8);
+            String got;
+            try {
+                ItemStack read = r.getValue().read(entry);
+                got = number(read) + " " + read.has(net.minecraft.core.component.DataComponents.FIRE_RESISTANT);
+            } catch (Exception | LinkageError e) {
+                got = e.toString();
+            }
+            if (!got.equals("5/8 true")) wrong.add(w + " read by " + r.getKey() + ": " + got);
+        }
+        return wrong.isEmpty() ? "right" : "wrong " + wrong.size() + "; " + String.join("; ", wrong);
+    }
+
+    /** The key 1.12.2's form keeps newer components under, as a leftover in the data of an item somebody else wrote: that makes none of them 1.12.2's. */
+    private static String whose() {
+        ItemStack stack = full();
+        CompoundTag tag = ItemStackNbt.getTag(stack).copy();
+        tag.put(org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.COMPONENTS, new CompoundTag());
+        ItemStackNbt.setTag(stack, tag);
+        var provider = MigrateContext.provider();
+        CompoundTag today = (CompoundTag) stack.save(provider), forge = ItemStackNbt.save(stack, new CompoundTag());
+        CompoundTag old = legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(stack.copy()).writeToNBT(new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound()).mcc$modern();
+        CompoundTag number = old.copy(); // as the original wrote it: a number, no name
+        for (String key : List.copyOf(number.getAllKeys())) if (key.startsWith("mcc:")) number.remove(key);
+        return "today's " + whose(today, "1.20.1") + " " + number(ItemStack.parseOptional(provider, today)) + ", 1.20.1's " + whose(forge, "1.20.1") + " " + number(ItemStackNbt.of(forge))
+                + ", 1.7.10's " + whose(old, "1.7.10") + " " + number(OldStackTags.foreign(old, "")) + ", the original's " + whose(number, "1.7.10") + " " + (number.contains("id", Tag.TAG_SHORT) ? "SHORT" : "?");
+    }
+
+    /** A mod of 1.7.10 takes the name out of an entry it saved: it stays out, and the component beside the entry stays in. */
+    private static String unnamed() {
+        ItemStack stack = full();
+        stack.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Named"));
+        CompoundTag entry = legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(stack).writeToNBT(new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound()).mcc$modern();
+        CompoundTag bare = entry.copy();
+        bare.getCompound("tag").remove("display");
+        StringBuilder found = new StringBuilder("in the tag " + entry.getCompound("tag").contains("display"));
+        for (CompoundTag e : List.of(entry, bare)) {
+            ItemStack read = OldStackTags.foreign(e, "");
+            found.append(", read ").append(number(read)).append(' ').append(read.has(net.minecraft.core.component.DataComponents.CUSTOM_NAME)).append(' ')
+                    .append(read.has(net.minecraft.core.component.DataComponents.FIRE_RESISTANT));
+        }
+        return found.toString();
+    }
+
+    private static String whose(CompoundTag entry, String own) {
+        return OldStackTags.foreign(entry, own) == null ? "own" : "taken for another's";
+    }
+
+    /** A whole number {@code Count} beside today's keys is no old count, except in an entry the layer wrote, where a mod may have put it. */
+    private static String ownNumber() throws Exception {
+        CompoundTag ours = ItemStackNbt.save(full(), new CompoundTag());
+        ours.putInt("Count", 5);
+        return number(parsed("{id:\"minecraft:cobblestone\",count:1,Count:300}")) + " and " + number(parsed("{id:\"minecraft:cobblestone\",count:2,Count:5}")) + ", in the layer's "
+                + number(ItemStack.parseOptional(MigrateContext.provider(), ours));
+    }
+
+    /**
+     * 64 of an item without any data, as every version writes them: read as 64, and as 5 once a mod has set the old {@code Count} to that, as a byte, a
+     * short or a whole number (1.20.1 read any of them). Today's own form has no old count.
+     */
+    private static String plain() {
+        List<String> wrong = new java.util.ArrayList<>();
+        int read = 0;
+        for (var w : writers(new ItemStack(Items.COBBLESTONE, 64)).entrySet()) for (String kind : new String[] {"as written", "byte", "short", "int"}) {
+            CompoundTag entry = w.getValue().copy();
+            if (!kind.equals("as written") && !entry.contains("Count")) continue;
+            switch (kind) {
+                case "byte" -> entry.putByte("Count", (byte) 5);
+                case "short" -> entry.putShort("Count", (short) 5);
+                case "int" -> entry.putInt("Count", 5);
+                default -> { }
+            }
+            for (var r : readersOfAll().entrySet()) {
+                String got;
+                try {
+                    got = number(r.getValue().read(entry.copy()));
+                } catch (Exception | LinkageError e) {
+                    got = e.toString();
+                }
+                read++;
+                if (!got.equals(kind.equals("as written") ? "64/0" : "5/0")) wrong.add(w.getKey() + " " + kind + " read by " + r.getKey() + ": " + got);
+            }
+        }
+        return wrong.isEmpty() ? read + " right" : "wrong " + wrong.size() + " of " + read + "; " + String.join("; ", wrong);
+    }
+
+    /** What 1.12.2 itself wrote, without a mark of the layer's: read as such once a mod of that version is hosted. Last, for the record stays. */
+    private static String unmarked() throws Exception {
+        String old = "{id:\"minecraft:cobblestone\",Count:5b,Damage:0s,tag:{own:7}}", without = number(parsed(old));
+        var meta = new com.google.gson.JsonObject();
+        for (String key : new String[] {"modernId", "name", "version"}) meta.addProperty(key, "example");
+        var add = org.kylebeep.legacyconnector.core.LegacyMods.class.getDeclaredMethod("add", org.kylebeep.legacyconnector.core.LegacyModRecord.class);
+        add.setAccessible(true);
+        add.invoke(null, new org.kylebeep.legacyconnector.core.LegacyModRecord("1.12.2", "example", "example.Main", null, null, meta));
+        ItemStack read = parsed(old);
+        return without + " hosted " + number(read) + " again " + number(ItemStack.parseOptional(MigrateContext.provider(), (CompoundTag) read.save(MigrateContext.provider())))
+                + " worn " + parsed("{id:\"minecraft:diamond_pickaxe\",Count:1b,Damage:12s}").getDamageValue()
+                + " today's " + number(parsed("{id:\"minecraft:cobblestone\",count:3,Count:9b,Damage:5s}"));
+    }
+
+    /** {@code new MerchantOffers(tag)} of a mod with offers it saved itself; the second price was written as none of air. */
+    private static String offers() throws Exception {
+        var offers = org.kylebeep.legacyconnector.v1_20_1.migrate.Round6Compat.merchantOffersFromTag(TagParser.parseTag("{Recipes:[{buy:{id:\"minecraft:emerald\",Count:3b},"
+                + "buyB:{id:\"minecraft:air\",Count:0b},sell:" + COBBLE + ",uses:0,maxUses:16,rewardExp:1b,xp:1,priceMultiplier:0.05f,demand:0,specialPrice:0}]}"));
+        if (offers.isEmpty()) return "-";
+        var offer = offers.get(0);
+        return number(offer.getCostA()) + " for " + number(offer.getResult()) + " second " + !offer.getCostB().isEmpty();
+    }
+
+    /** What the original servers of 1.16.5 and 1.20.1 answered to {@code data get block} for the chests of the scenarios original-items-forge1165 and -1201, word for word. */
+    private static final String[][] CHESTS = {
+            {"{x: 1, y: 100, z: 1, Items: [{Slot: 0b, ForgeCaps: {Parent: {Size: 23, Items: [{Slot: 0, id: \"minecraft:cobblestone\", Count: 5b}, "
+                    + "{Slot: 4, id: \"minecraft:diamond\", Count: 2b}]}}, id: \"immersiveengineering:toolbox\", Count: 1b}, {Slot: 1b, id: \"immersiveenginee"
+                    + "ring:jerrycan\", Count: 1b, tag: {Fluid: {FluidName: \"minecraft:water\", Amount: 750}}}], id: \"minecraft:chest\"}",
+             "{x: 3, y: 100, z: 1, Items: [{Slot: 0b, id: \"minecraft:shulker_box\", Count: 1b, tag: {BlockEntityTag: {Items: [{Slot: 0b, ForgeCap"
+                    + "s: {Parent: {Size: 23, Items: [{Slot: 0, id: \"minecraft:cobblestone\", Count: 5b}, {Slot: 4, id: \"minecraft:diamond\", Count: 2b}]}}"
+                    + ", id: \"immersiveengineering:toolbox\", Count: 1b}]}}}], id: \"minecraft:chest\"}"},
+            {"{x: 1, y: 100, Items: [{Slot: 0b, ForgeCaps: {Parent: {Size: 23, Items: [{Slot: 0, id: \"minecraft:cobblestone\", Count: 5b}, {Slot:"
+                    + " 4, id: \"minecraft:diamond\", Count: 2b}]}}, id: \"immersiveengineering:toolbox\", Count: 1b}, {Slot: 1b, id: \"immersiveengineering:j"
+                    + "errycan\", Count: 1b, tag: {Fluid: {FluidName: \"minecraft:water\", Amount: 750}}}], z: 1, id: \"minecraft:chest\"}",
+             "{x: 3, y: 100, Items: [{Slot: 0b, id: \"minecraft:shulker_box\", Count: 1b, tag: {BlockEntityTag: {Items: [{Slot: 0b, ForgeCaps: {Pa"
+                    + "rent: {Size: 23, Items: [{Slot: 0, id: \"minecraft:cobblestone\", Count: 5b}, {Slot: 4, id: \"minecraft:diamond\", Count: 2b}]}}, id: "
+                    + "\"immersiveengineering:toolbox\", Count: 1b}]}}}], z: 1, id: \"minecraft:chest\"}"}};
+
+    /** The two chests: a tool box and a can, and a shulker box with a tool box; read from Forge's handler, saved and read again. */
+    private static String originalChests(int from) throws Exception {
+        String[] saved = CHESTS[from == 2586 ? 0 : 1];
+        ListTag first = fixed(References.BLOCK_ENTITY, saved[0], from).getList("Items", Tag.TAG_COMPOUND);
+        ItemStack box = read(first.getCompound(0)), can = read(first.getCompound(1));
+        ItemStack shulker = read(fixed(References.BLOCK_ENTITY, saved[1], from).getList("Items", Tag.TAG_COMPOUND).getCompound(0));
+        ItemStack inside = shulker.get(net.minecraft.core.component.DataComponents.CONTAINER).getStackInSlot(0);
+        return "box " + contents(box) + " can " + fluid(can) + " in the shulker box " + contents(inside)
+                + " again " + contents(read(box.save(MigrateContext.provider()))) + " " + fluid(read(can.save(MigrateContext.provider())));
+    }
+
+    private static String contents(ItemStack box) {
+        CompoundTag caps = box.get(CompatComponents.FORGE_CAPS.get());
+        if (caps == null) return "-";
+        var handler = new net.neoforged.neoforge.items.ItemStackHandler();
+        handler.deserializeNBT(MigrateContext.provider(), caps.getCompound("Parent"));
+        return handler.getSlots() + ":" + handler.getStackInSlot(0).getCount() + "," + handler.getStackInSlot(4).getCount();
+    }
+
+    /** What a machine or a bag of the original game holds in Forge's own handler, read, saved and read again; the last slot has a stack of none. */
+    private static String handler() throws Exception {
+        CompoundTag saved = TagParser.parseTag("{Size:3,Items:[{Slot:0,id:\"minecraft:cobblestone\",Count:5b,tag:{own:7}},"
+                + "{Slot:1,id:\"minecraft:stick\",Count:2b,ForgeCaps:{\"test:counter\":{value:7}}},{Slot:2,id:\"minecraft:dirt\",Count:0b}]}");
+        StringBuilder line = new StringBuilder();
+        for (int i = 0; i < 2; i++) {
+            var handler = new net.neoforged.neoforge.items.ItemStackHandler();
+            handler.deserializeNBT(MigrateContext.provider(), saved);
+            CompoundTag tag = ItemStackNbt.getTag(handler.getStackInSlot(0)), caps = handler.getStackInSlot(1).get(CompatComponents.FORGE_CAPS.get());
+            line.append(i == 0 ? "" : " again ").append(handler.getStackInSlot(0).getCount()).append(" own ").append(tag == null ? 0 : tag.getInt("own")).append(", ")
+                    .append(handler.getStackInSlot(1).getCount()).append(" counter ").append(caps == null ? 0 : caps.getCompound("test:counter").getInt("value")).append(", ")
+                    .append(handler.getStackInSlot(2).getCount());
+            saved = handler.serializeNBT(MigrateContext.provider());
+        }
+        return line.toString();
+    }
+
+    /** A full and an empty cauldron as 1.16.5 wrote them into a mod's own data. */
+    private static String blockState() throws Exception {
+        StringBuilder line = new StringBuilder();
+        for (int level : new int[] {3, 0}) {
+            var state = net.minecraft.nbt.NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(),
+                    net.minecraft.nbt.TagParser.parseTag("{Name:\"minecraft:cauldron\",Properties:{level:\"" + level + "\"}}"));
+            var water = net.minecraft.world.level.block.LayeredCauldronBlock.LEVEL;
+            line.append(line.isEmpty() ? "" : " ").append(BuiltInRegistries.BLOCK.getKey(state.getBlock()));
+            if (level > 0) line.append(' ').append(state.hasProperty(water) ? state.getValue(water) : "-");
+        }
+        return line.toString();
     }
 
     /** The game takes the modifier of a stack away by the id the stack has, whoever asked for it in between. */

@@ -277,6 +277,8 @@ public final class LegacyConnector {
         LegacyMods.registerPlatform(new org.kylebeep.legacyconnector.v1_12_2.Platform1122());
         org.kylebeep.legacyconnector.core.WorldNotes.lane("1.7.10", new org.kylebeep.legacyconnector.v1_7_10.bridge.WorldNotes1710());
         org.kylebeep.legacyconnector.core.WorldNotes.lane("1.12.2", new org.kylebeep.legacyconnector.v1_12_2.bridge.WorldNotes1122());
+        org.kylebeep.legacyconnector.core.WorldNotes.lane(org.kylebeep.legacyconnector.core.WorldNotes.NUMBERED,
+                new org.kylebeep.legacyconnector.v1_15_2.migrate.DimensionNumbers1152());
         LegacyMods.registerPlatform(new org.kylebeep.legacyconnector.vb1_7_3.PlatformB173());
         org.kylebeep.legacyconnector.vb1_7_3.GameHookNetworkB173.install();
         org.kylebeep.legacyconnector.v1_12_2.bridge.ChunkCapabilities1122.register(modBus);
@@ -285,6 +287,7 @@ public final class LegacyConnector {
         org.kylebeep.legacyconnector.vb1_7_3.PlayerInventoryNetworkB173.install();
 
         CompatComponents.REGISTER.register(modBus);
+        org.kylebeep.legacyconnector.v1_12_2.bridge.AddedParticle1122.REGISTER.register(modBus);
         org.kylebeep.legacyconnector.core.data.CompatEnchantments.REGISTER.register(modBus);
         org.kylebeep.legacyconnector.vb1_7_3.SpawnOverrideModifierB173.REGISTER.register(modBus);
         org.kylebeep.legacyconnector.core.worldgen.LegacySpawnListModifier.init();
@@ -384,6 +387,7 @@ public final class LegacyConnector {
         if (FMLEnvironment.dist.isClient()) org.kylebeep.legacyconnector.v1_7_10.client.DrawStats.install();
         if (FMLEnvironment.dist.isClient()) org.kylebeep.legacyconnector.core.client.LateProjectileRemoval.register();
         if (FMLEnvironment.dist.isClient()) modBus.addListener(org.kylebeep.legacyconnector.core.client.ComposedSheets::register);
+        if (FMLEnvironment.dist.isClient()) org.kylebeep.legacyconnector.core.client.LeftClientLevels.register();
         if (FMLEnvironment.dist.isClient()) org.kylebeep.legacyconnector.v1_7_10.client.Client1710.register(modBus);
         if (FMLEnvironment.dist.isClient()) org.kylebeep.legacyconnector.v1_12_2.client.Client1122.register(modBus);
         if (FMLEnvironment.dist.isClient()) org.kylebeep.legacyconnector.vb1_7_3.client.ClientB173.register(modBus);
@@ -512,7 +516,7 @@ public final class LegacyConnector {
         org.kylebeep.legacyconnector.core.ForeignData.register(game);
         org.kylebeep.legacyconnector.v1_7_10.entity.ViewData1710.register();
         org.kylebeep.legacyconnector.v1_12_2.entity.Entities1122.register(game);
-        org.kylebeep.legacyconnector.v1_12_2.bridge.FluidBridge1122.register(game);
+        org.kylebeep.legacyconnector.core.MaterialLava.register(game);
         org.kylebeep.legacyconnector.vb1_7_3.SelfTestB173.register(game);
         org.kylebeep.legacyconnector.vb1_7_3.MobsB173.registerEvents(modBus,game);
         org.kylebeep.legacyconnector.vb1_7_3.AnimalsB173.registerEvents(modBus);

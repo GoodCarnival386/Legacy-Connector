@@ -225,6 +225,10 @@ public final class ReflectionCompat {
      * class bytes they generated (AE2's multipart layers); the modern loader has no such method, so ours stands in.
      */
     public static java.lang.reflect.Method getDeclaredMethod(Class<?> owner, String name, Class<?>... types) throws NoSuchMethodException {
+        if (owner == org.spongepowered.asm.mixin.Mixins.class && name.startsWith("addConfiguration") && legacyApiOf(Reflection.getCallerClass(2)).length > 0) {
+            // as for the direct call: the translation registered the config, Mixin would take the untranslated one
+            return org.kylebeep.legacyconnector.mixinplugin.LegacyMixinRegistration.class.getMethod(name, types);
+        }
         try {
             return owner.getDeclaredMethod(name, types);
         } catch (NoSuchMethodException e) {
@@ -376,6 +380,12 @@ public final class ReflectionCompat {
             }
         }
         return null;
+    }
+
+    /** The name the layer's class has for a class of the old game, by the API roots of {@link #legacyApiOf}; null when that version had none of that name. */
+    static String gameClassName(String name, String[] prefixes) {
+        Class<?> found = isLegacyRoot(name) ? ofGame(name, false, prefixes) : null;
+        return found == null || found.isAnnotationPresent(org.kylebeep.legacyconnector.core.synth.NeverInGame.class) ? null : found.getName();
     }
 
     /** For the 1.7.10 API's own lookups ({@code ReflectionHelper.getClass}, the class loaders): null when the name is not one of that game's classes. */
@@ -807,6 +817,10 @@ public final class ReflectionCompat {
     }
 
     public static java.lang.reflect.Method getMethod(Class<?> owner, String name, Class<?>... types) throws NoSuchMethodException {
+        if (owner == org.spongepowered.asm.mixin.Mixins.class && name.startsWith("addConfiguration") && legacyApiOf(Reflection.getCallerClass(2)).length > 0) {
+            // as for the direct call: the translation registered the config, Mixin would take the untranslated one
+            return org.kylebeep.legacyconnector.mixinplugin.LegacyMixinRegistration.class.getMethod(name, types);
+        }
         try {
             return owner.getMethod(name, types);
         } catch (NoSuchMethodException e) {
