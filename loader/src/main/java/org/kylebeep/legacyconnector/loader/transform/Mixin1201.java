@@ -461,6 +461,7 @@ final class Mixin1201 {
         int changed = resolveShadowAliases(node, targetsOf(node), h, st.repair.notes);
         changed += applyOne(node, srg, h, t, st, forge) + guardDataFix(node, st) + guardLootHooks(node, st);
         changed += inheritedOverrides(node, h, st);
+        changed += org.kylebeep.legacyconnector.loader.transform.mixin1201.ConstructorPreSuper.apply(node, targetsOf(node), st.repair.notes);
         // last: a mixin that was given up must not leave an added one behind
         if (!st.droppedClasses.contains(node.name)) changed += InheritedAccessors1201.apply(node, targetsOf(node), h, st);
         if (moved == null) return changed;
@@ -470,6 +471,7 @@ final class Mixin1201 {
         guardDataFix(moved, st);
         guardLootHooks(moved, st);
         inheritedOverrides(moved, h, st);
+        org.kylebeep.legacyconnector.loader.transform.mixin1201.ConstructorPreSuper.apply(moved, targetsOf(moved), st.repair.notes);
         String refused = st.droppedClasses.remove(moved.name) || targetsOf(moved).equals(List.of(from)) ? "they could not be moved"
                 : movedSelectors(moved).isEmpty() ? "the translation dropped them (see its notes)"
                 : org.kylebeep.legacyconnector.loader.transform.mixin1201.ShadowsToSuper.rewrite(moved, from, targetsOf(moved), h::supers);
@@ -4153,7 +4155,7 @@ final class Mixin1201 {
         if (targets.size() != 1) return 0;
         String target = targets.get(0);
         if (!ofTheGame(target) || McMembers1201.get(target) == null) return 0;
-        List<MethodNode> gone = new ArrayList<>();
+        List<MethodNode> gone = new ArrayList<>(), bridges = new ArrayList<>();
         for (MethodNode s : node.methods) {
             if (!plainShadow(s.invisibleAnnotations, s.visibleAnnotations)) continue;
             // a method only the layer puts back (E row) is merged by a mixin of its own, which a shadow cannot attach to (Mixin looks for it in the
@@ -4173,7 +4175,7 @@ final class Mixin1201 {
                 if (call != null) break;
             }
             if (call != null && call.helper().startsWith("=")) {
-                if (rewriteShadowedCalls(node, s, target, call, h)) gone.add(s);
+                if (shadowHandles(node, s).isEmpty() && rewriteShadowedCalls(node, s, target, call, h)) gone.add(s);
                 continue;
             }
             if (call == null) continue;
@@ -4191,9 +4193,11 @@ final class Mixin1201 {
                     }
                 }
             }
+            retargetShadowHandles(node, s, call, hdesc, bridges);
             gone.add(s);
         }
         node.methods.removeAll(gone);
+        node.methods.addAll(bridges);
         return gone.size();
     }
 
@@ -4234,6 +4238,56 @@ final class Mixin1201 {
     private static boolean declares(ClassNode node, org.objectweb.asm.tree.MethodInsnNode call) {
         for (MethodNode m : node.methods) if (m.name.equals(call.name) && m.desc.equals(call.desc)) return true;
         return false;
+    }
+
+    /** The method references ({@code this::shadowed}) of the mixin that name its shadow method. */
+    private static List<org.objectweb.asm.tree.InvokeDynamicInsnNode> shadowHandles(ClassNode node, MethodNode s) {
+        List<org.objectweb.asm.tree.InvokeDynamicInsnNode> out = new ArrayList<>();
+        for (MethodNode m : node.methods) for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions) {
+            if (!(in instanceof org.objectweb.asm.tree.InvokeDynamicInsnNode id)) continue;
+            for (Object arg : id.bsmArgs) {
+                if (arg instanceof org.objectweb.asm.Handle x && x.getOwner().equals(node.name) && x.getName().equals(s.name) && x.getDesc().equals(s.desc)) {
+                    out.add(id);
+                    break;
+                }
+            }
+        }
+        return out;
+    }
+
+    /**
+     * A method reference on a rerouted shadow ({@code this::findDimensionEntryPoint}) is no call instruction. A static one names the helper itself; an
+     * instance one captures the mixin's own type, which the helper's {@code Object} parameter would not match, so it names a private method of the mixin
+     * (added to {@code bridges}) that hands on to the helper.
+     */
+    private static void retargetShadowHandles(ClassNode node, MethodNode s, Mc1201Tables.Call call, String helperDesc, List<MethodNode> bridges) {
+        List<org.objectweb.asm.tree.InvokeDynamicInsnNode> uses = shadowHandles(node, s);
+        if (uses.isEmpty()) return;
+        org.objectweb.asm.Handle to;
+        if ((s.access & org.objectweb.asm.Opcodes.ACC_STATIC) != 0) {
+            to = new org.objectweb.asm.Handle(org.objectweb.asm.Opcodes.H_INVOKESTATIC, call.helper(), call.helperName(), helperDesc, false);
+        } else {
+            MethodNode b = new MethodNode(org.objectweb.asm.Opcodes.ACC_PRIVATE | org.objectweb.asm.Opcodes.ACC_SYNTHETIC, "lcShadow$" + s.name, s.desc, null, null);
+            b.instructions.add(new org.objectweb.asm.tree.VarInsnNode(org.objectweb.asm.Opcodes.ALOAD, 0));
+            int slot = 1;
+            for (Type a : Type.getArgumentTypes(s.desc)) {
+                b.instructions.add(new org.objectweb.asm.tree.VarInsnNode(a.getOpcode(org.objectweb.asm.Opcodes.ILOAD), slot));
+                slot += a.getSize();
+            }
+            b.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, call.helper(), call.helperName(), helperDesc, false));
+            b.instructions.add(new org.objectweb.asm.tree.InsnNode(Type.getReturnType(s.desc).getOpcode(org.objectweb.asm.Opcodes.IRETURN)));
+            b.maxLocals = slot;
+            b.maxStack = Math.max(slot, Type.getReturnType(s.desc).getSize());
+            bridges.add(b);
+            // (before Java 11 a class calls its own private method with invokespecial only)
+            int tag = (node.version & 0xFFFF) < org.objectweb.asm.Opcodes.V11 ? org.objectweb.asm.Opcodes.H_INVOKESPECIAL : org.objectweb.asm.Opcodes.H_INVOKEVIRTUAL;
+            to = new org.objectweb.asm.Handle(tag, node.name, b.name, b.desc, false);
+        }
+        for (org.objectweb.asm.tree.InvokeDynamicInsnNode id : uses) {
+            for (int i = 0; i < id.bsmArgs.length; i++) {
+                if (id.bsmArgs[i] instanceof org.objectweb.asm.Handle x && x.getOwner().equals(node.name) && x.getName().equals(s.name) && x.getDesc().equals(s.desc)) id.bsmArgs[i] = to;
+            }
+        }
     }
 
     /**
