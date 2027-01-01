@@ -36,7 +36,7 @@ class ArmorDye1122Test {
         items = OpenItemRegistry.open();
         legacy = Robes1122.robe();
         robe = new Legacy1122Item(legacy, 0, new Item.Properties());
-        legacy.mcc$modern = robe;
+        org.kylebeep.legacyconnector.v1_12_2.bridge.ItemBridge1122.bindVariants(legacy, Map.of(0, robe)); // as its registration does
     }
 
     @AfterAll

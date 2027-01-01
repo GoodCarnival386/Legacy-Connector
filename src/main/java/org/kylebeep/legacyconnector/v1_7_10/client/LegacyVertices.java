@@ -795,8 +795,8 @@ public final class LegacyVertices {
         float fx = s.nx(), fy = s.ny(), fz = s.nz();
         boolean gui = RenderContext.gui(st) != null;
         float[] own = variedNormal(s, a, b, c);
-        if (!st.itemBrightness.isEmpty() && hasRawNormal(a) && st.oldLights != null) {
-            // the item set its lights in a slot, and they are followed there: what it wrote is lit by them as GL did it. Its lights are turned with it,
+        if (!st.itemBrightness.isEmpty() && hasRawNormal(a) && RenderContext.followsSetLights(st)) {
+            // the item set its lights, in a slot or for a slot icon in the world, and they are followed there: what it wrote is lit by them as GL did it. Its lights are turned with it,
             // so straight up, which stands for the full light below, is the side they leave dark (#293)
             int p = (int) a[9];
             fx = (byte) p / 127.0F;

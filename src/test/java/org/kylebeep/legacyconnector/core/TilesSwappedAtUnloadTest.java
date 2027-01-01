@@ -169,12 +169,14 @@ class TilesSwappedAtUnloadTest {
     @Test
     void the1710WorldTellsOfIt() throws Exception {
         tile.setLootTable(table("held"));
+        level.asking(new ChunkPos(0, 0)); // the game has let go of the chunk, so a chest in it is not filled for the view
         leaving(() -> {
             var world = legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(level);
             var held = world.getTileEntity(3, 70, 5);
             NeighbourUpdates.setBlock(level, IN, OUT, 3);
             world.setTileEntity(3, 70, 5, held);
         });
+        level.asking();
         load(level);
         holds(level, "held");
     }

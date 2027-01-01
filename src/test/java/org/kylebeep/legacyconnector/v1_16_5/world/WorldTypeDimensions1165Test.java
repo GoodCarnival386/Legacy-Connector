@@ -138,9 +138,10 @@ class WorldTypeDimensions1165Test {
 
     /**
      * A mod's settings class as the loader leaves it: {@code asked++; return super.isDebug() | own;}, where the super call is marked and goes to the helper. Made
-     * as bytes, since javac lets nothing extend a record.
+     * as bytes, since javac lets nothing extend a record. The access transformer that opens the record works in the running game only: here the record and
+     * the class that asks are defined once more, the record without its final flag.
      */
-    private static Class<?> ownSettings() {
+    private static Class<?> ownSettings() throws ClassNotFoundException {
         String name = "test/OwnSettings", record = "net/minecraft/world/level/levelgen/WorldGenSettings";
         String options = "(Lnet/minecraft/world/level/levelgen/WorldOptions;Lnet/minecraft/world/level/levelgen/WorldDimensions;)V";
         String calls = "org/kylebeep/legacyconnector/v1_20_1/migrate/SuperCalls";
@@ -177,10 +178,27 @@ class WorldTypeDimensions1165Test {
         w.visitEnd();
         byte[] bytes = w.toByteArray();
         return new ClassLoader(WorldTypeDimensions1165Test.class.getClassLoader()) {
-            private Class<?> made() {
-                return defineClass("test.OwnSettings", bytes, 0, bytes.length);
+            @Override
+            protected Class<?> loadClass(String type, boolean resolve) throws ClassNotFoundException {
+                synchronized (getClassLoadingLock(type)) {
+                    Class<?> made = findLoadedClass(type);
+                    if (made != null) return made;
+                    if (type.equals("test.OwnSettings")) return defineClass(type, bytes, 0, bytes.length);
+                    if (!type.equals(WorldGenSettings.class.getName()) && !type.equals(Levels1165.class.getName())) return super.loadClass(type, resolve);
+                    try (var in = getParent().getResourceAsStream(type.replace('.', '/') + ".class")) {
+                        var node = new org.objectweb.asm.tree.ClassNode();
+                        new org.objectweb.asm.ClassReader(in).accept(node, 0);
+                        node.access &= ~Opcodes.ACC_FINAL;
+                        ClassWriter open = new ClassWriter(0);
+                        node.accept(open);
+                        byte[] own = open.toByteArray();
+                        return defineClass(type, own, 0, own.length);
+                    } catch (java.io.IOException e) {
+                        throw new ClassNotFoundException(type, e);
+                    }
+                }
             }
-        }.made();
+        }.loadClass("test.OwnSettings");
     }
 
     @Test
@@ -188,10 +206,11 @@ class WorldTypeDimensions1165Test {
         WorldGenSettings plain = new OwnNether(false).createSettings(WorldTypeDimensions1165.beforeWorld(), 7L, true, false, "");
         assertEquals(false, Levels1165.isDebug(plain));
         Class<?> type = ownSettings();
+        var asks = Class.forName(Levels1165.class.getName(), true, type.getClassLoader()).getMethod("isDebug", type.getSuperclass());
         for (boolean own : new boolean[] {false, true}) {
             Object settings = type.getConstructors()[0].newInstance(plain.options(), plain.dimensions());
             type.getField("own").setBoolean(settings, own);
-            assertEquals(own, Levels1165.isDebug((WorldGenSettings) settings));
+            assertEquals(own, asks.invoke(null, settings));
             assertEquals(1, type.getField("asked").getInt(settings));
         }
     }

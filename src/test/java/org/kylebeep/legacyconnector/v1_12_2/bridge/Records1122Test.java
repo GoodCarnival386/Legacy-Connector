@@ -43,7 +43,8 @@ class Records1122Test {
         Records1122.contribute(out);
         var songs = out.entrySet().stream().filter(e -> e.getKey().contains("lctestdiscs")).toList();
         assertEquals(2, songs.stream().filter(e -> e.getKey().endsWith("/first.json") || e.getKey().endsWith("/second.json")).count(), out.keySet().toString());
-        assertTrue(new String(songs.get(0).getValue().get(), StandardCharsets.UTF_8).contains("minecraft:entity.pig.ambient"));
+        var song = songs.stream().filter(e -> e.getKey().endsWith("/first.json")).findFirst().orElseThrow();
+        assertTrue(new String(song.getValue().get(), StandardCharsets.UTF_8).contains("minecraft:entity.pig.ambient"));
     }
 
     @Test

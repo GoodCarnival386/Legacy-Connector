@@ -1994,6 +1994,11 @@ public final class RenderContext {
         return shaderLight(s, placedLights(s));
     }
 
+    /** Whether a lit surface is drawn with the lights legacy code set: in slots and screens, and in the world where they are followed ({@link #placedLights}). */
+    static boolean followsSetLights(State s) {
+        return s.oldLights != null && shaderLight(s) != null;
+    }
+
     private static SlotLight shaderLight(State s, SlotLight.Lights placed) {
         if (gui(s) == null) return s.slotLight != null || placed == null ? s.slotLight : SlotLight.inWorld();
         return s.guiLighting && RenderSystem.isOnRenderThread() ? SlotLight.current() : null;
