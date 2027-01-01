@@ -99,11 +99,60 @@ public final class Misc1165 {
 
     /** {@code Inventory.getCarried()}: since 1.17 the stack on the cursor belongs to the open menu. */
     public static ItemStack getCarried(Inventory inventory) {
-        return inventory.player.containerMenu.getCarried();
+        return cursorMenu(inventory.player).getCarried();
     }
 
     public static void setCarried(Inventory inventory, ItemStack stack) {
-        inventory.player.containerMenu.setCarried(stack);
+        cursorMenu(inventory.player).setCarried(stack);
+    }
+
+    /** The menu an old mod clicks although another is open, and the player who does. */
+    private record Clicked(net.minecraft.world.inventory.AbstractContainerMenu menu, Player player) {}
+
+    private static final ThreadLocal<Clicked> CLICKED = new ThreadLocal<>();
+
+    /** The menu that holds the player's cursor: the open one, or the one being clicked in its place. */
+    private static net.minecraft.world.inventory.AbstractContainerMenu cursorMenu(Player player) {
+        Clicked clicked = CLICKED.get();
+        return clicked != null && clicked.player == player ? clicked.menu : player.containerMenu;
+    }
+
+    /**
+     * {@code menu.clicked(...)} on a menu that is not the open one (a mod clicks a menu inside its own, or fills one by clicks). The cursor was the player's up to
+     * 1.16.5, so such a click took from and left on the same one; now each menu has its own. The open menu's stack is lent to the clicked menu and given back.
+     * A click on the open menu, the only kind the game makes, passes through.
+     */
+    public static void clicked(net.minecraft.world.inventory.AbstractContainerMenu menu, Player player, Runnable click) {
+        net.minecraft.world.inventory.AbstractContainerMenu open = player == null ? null : player.containerMenu;
+        if (open == null || open == menu || !oldClick(menu)) click.run();
+        else lend(menu, open, player, click);
+    }
+
+    static void lend(net.minecraft.world.inventory.AbstractContainerMenu menu, net.minecraft.world.inventory.AbstractContainerMenu open, Player player, Runnable click) {
+        Clicked outer = CLICKED.get();
+        ItemStack own = menu.getCarried();
+        menu.setCarried(open.getCarried());
+        open.setCarried(ItemStack.EMPTY);
+        CLICKED.set(new Clicked(menu, player));
+        try {
+            click.run();
+        } finally {
+            if (outer == null) CLICKED.remove();
+            else CLICKED.set(outer);
+            open.setCarried(menu.getCarried());
+            menu.setCarried(own);
+        }
+    }
+
+    /** Whether a mod of 1.16.5 or older wrote the menu or makes the click. */
+    private static boolean oldClick(net.minecraft.world.inventory.AbstractContainerMenu menu) {
+        return cursorOfThePlayer(menu.getClass()) || StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE)
+                .walk(s -> s.map(StackWalker.StackFrame::getDeclaringClass).anyMatch(Misc1165::cursorOfThePlayer));
+    }
+
+    private static boolean cursorOfThePlayer(Class<?> c) {
+        String version = org.kylebeep.legacyconnector.util.LegacyCallers.sourceVersion(c);
+        return version.startsWith("1.16") || version.startsWith("1.15") || version.startsWith("1.14") || version.startsWith("1.13");
     }
 
     private static final Map<Class<?>, Optional<OwnMethods1201.Own>> OWN_AIR = new ConcurrentHashMap<>();
