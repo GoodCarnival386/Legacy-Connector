@@ -42,14 +42,14 @@ class LaterPlantsTest {
 
     @Test
     void aLaterPlantIsABushIn1122() {
-        for (Block plant : PLANTS) assertInstanceOf(legacyconnector.v1_12_2.net.minecraft.block.BlockBush.class, newer(plant), plant.toString());
+        for (Block plant : plants) assertInstanceOf(legacyconnector.v1_12_2.net.minecraft.block.BlockBush.class, newer(plant), plant.toString());
         assertInstanceOf(legacyconnector.v1_12_2.net.minecraftforge.common.IShearable.class, newer(Blocks.SEAGRASS));
         assertInstanceOf(legacyconnector.v1_12_2.net.minecraftforge.common.IShearable.class, newer(Blocks.CHERRY_LEAVES));
     }
 
     @Test
     void aLaterPlantIsABushIn1710() {
-        for (Block plant : PLANTS) assertInstanceOf(legacyconnector.v1_7_10.net.minecraft.block.BlockBush.class, older(plant), plant.toString());
+        for (Block plant : plants) assertInstanceOf(legacyconnector.v1_7_10.net.minecraft.block.BlockBush.class, older(plant), plant.toString());
         assertInstanceOf(legacyconnector.v1_7_10.net.minecraftforge.common.IShearable.class, older(Blocks.SEAGRASS));
         assertInstanceOf(legacyconnector.v1_7_10.net.minecraft.block.BlockLeavesBase.class, older(Blocks.CHERRY_LEAVES));
         assertInstanceOf(legacyconnector.v1_7_10.net.minecraftforge.common.IShearable.class, older(Blocks.CHERRY_LEAVES));
