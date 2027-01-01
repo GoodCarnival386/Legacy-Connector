@@ -14,6 +14,7 @@ import java.util.function.Function;
 import java.util.stream.Stream;
 import legacyconnector.v1_7_10.net.minecraft.entity.Entity;
 import legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase;
+import legacyconnector.v1_7_10.net.minecraft.entity.boss.EntityDragon;
 import legacyconnector.v1_7_10.net.minecraft.entity.boss.EntityWither;
 import legacyconnector.v1_7_10.net.minecraft.entity.item.EntityBoat;
 import legacyconnector.v1_7_10.net.minecraft.entity.item.EntityEnderCrystal;
@@ -144,6 +145,14 @@ class DrawnLooks1710Test {
             hidden(l, "mcc$holdRoseTick", 50);
         }, m -> m.getAttackAnimationTick() + " " + m.getOfferFlowerTick(), "6 50");
         DrawnLooks1710Test.<EntityWither, net.minecraft.world.entity.boss.wither.WitherBoss>look("boss.EntityWither", "birth", l -> l.setInvulTime(90), m -> m.getInvulnerableTicks(), 90);
+        DrawnLooks1710Test.<EntityDragon, net.minecraft.world.entity.boss.enderdragon.EnderDragon>look("boss.EntityDragon", "wings, bends, death", l -> {
+            EntityDragon.mcc$set$animTime(l, 4.0F);
+            EntityDragon.mcc$set$prevAnimTime(l, 3.0F);
+            EntityDragon.mcc$set$deathTicks(l, 20);
+            l.ringBufferIndex = 63;
+            l.ringBuffer[63][0] = 30.0D;
+            l.ringBuffer[0][1] = 70.0D;
+        }, m -> m.flapTime + " " + m.oFlapTime + " " + m.dragonDeathTime + " " + m.posPointer + " " + m.positions[63][0] + " " + m.positions[0][1], "4.0 3.0 20 63 30.0 70.0");
         DrawnLooks1710Test.<EntityLivingBase, net.minecraft.world.entity.LivingEntity>look("passive.EntityCow", "walk", l -> {
             EntityLivingBase.mcc$set$limbSwing(l, 2.0F);
             EntityLivingBase.mcc$set$limbSwingAmount(l, 0.5F);
@@ -232,6 +241,7 @@ class DrawnLooks1710Test {
         field.setAccessible(true);
         var known = new TreeSet<String>();
         for (Object name : ((Map<?, ?>) field.get(null)).keySet()) known.add((String) name);
+        known.add("boss.EntityDragon"); // drawn by the game as well, but in the world it is the layer's own
         var asked = new TreeSet<>(NOTHING);
         asked.addAll(BEFORE);
         asked.addAll(NEVER);
