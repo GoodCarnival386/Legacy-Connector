@@ -147,6 +147,10 @@ public final class LegacyHosts {
             LOG.warn("Not registering {} ({}): not a legacy entity class", name, cls.getName());
             return null;
         }
+        if (LegacyRegistrar.refuses(BuiltInRegistries.ENTITY_TYPE)) { // 1.7.10 took entities at any time
+            LegacyRegistrar.lateEntity(cls, modId, name);
+            return null;
+        }
         registerFallbacks();
         Kind kind = kindOf(cls);
         ResourceLocation id = ResourceLocation.fromNamespaceAndPath(modId, Ids.normalizePath(name).replace('/', '_'));
@@ -167,7 +171,20 @@ public final class LegacyHosts {
         // Indexed before the registry callbacks so the type's factory can already resolve its class.
         BY_CLASS.put(cls, info);
         BY_TYPE.put(type, info);
-        LegacyRegistrar.register(BuiltInRegistries.ENTITY_TYPE, id, type);
+        boolean taken = false;
+        try {
+            LegacyRegistrar.register(BuiltInRegistries.ENTITY_TYPE, id, type);
+            taken = BuiltInRegistries.ENTITY_TYPE.getResourceKey(type).isPresent();
+        } finally {
+            if (!taken) { // a type the game does not know is saved under the registry's default name: minecraft:pig
+                BY_CLASS.remove(cls, info);
+                BY_TYPE.remove(type, info);
+            }
+        }
+        if (!taken) {
+            LegacyRegistrar.lateEntity(cls, modId, name);
+            return null;
+        }
         return info;
     }
 

@@ -127,6 +127,14 @@ public final class Hosts1122 {
             LOG.warn("Not registering {} ({}): not a 1.12.2 entity class", entry.getRegistryName(), cls.getName());
             return null;
         }
+        if (LegacyRegistrar.refuses(BuiltInRegistries.ENTITY_TYPE)) {
+            // Forge 1.12 took entries until every mod had its FMLLoadCompleteEvent, then threw this
+            if (org.kylebeep.legacyconnector.core.LegacyLifecycle.loadingDone()) {
+                throw new IllegalStateException("The object " + entry + " (name " + entry.getRegistryName() + ") is being added too late.");
+            }
+            LegacyRegistrar.lateEntity(cls, UnitIds1122.modernModId(ns), entry.getRegistryName().toString());
+            return null;
+        }
         registerFallbacks();
         Kind kind = kindOf(cls);
         String path = entry.getRegistryName().getPath();
@@ -162,7 +170,20 @@ public final class Hosts1122 {
         // indexed before the registry callbacks so the type's factory can already resolve its class
         BY_CLASS.put(cls, info);
         BY_TYPE.put(type, info);
-        LegacyRegistrar.register(BuiltInRegistries.ENTITY_TYPE, id, type);
+        boolean taken = false;
+        try {
+            LegacyRegistrar.register(BuiltInRegistries.ENTITY_TYPE, id, type);
+            taken = BuiltInRegistries.ENTITY_TYPE.getResourceKey(type).isPresent();
+        } finally {
+            if (!taken) { // a type the game does not know is saved under the registry's default name: minecraft:pig
+                BY_CLASS.remove(cls, info);
+                BY_TYPE.remove(type, info);
+            }
+        }
+        if (!taken) {
+            LegacyRegistrar.lateEntity(cls, id.getNamespace(), entry.getRegistryName().toString());
+            return null;
+        }
         // a world saved while a newer version of the mod had the first name (UnitIds1122)
         org.kylebeep.legacyconnector.core.MissingContent.alias(BuiltInRegistries.ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath(Ids.modernModId(ns), second), id);
         String regName = entry.getRegistryName().getNamespace() + ":" + entry.getRegistryName().getPath();
