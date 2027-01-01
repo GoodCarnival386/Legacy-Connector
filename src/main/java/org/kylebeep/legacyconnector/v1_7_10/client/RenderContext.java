@@ -259,10 +259,10 @@ public final class RenderContext {
         boolean flatGuiQuad;
         /** Set while a quad the legacy code gave no normal is emitted (LegacyVertices). */
         boolean noOwnNormal;
+        /** How long the current quad's normal is in a slot where the mod wrote its bytes itself; 1 for all others. */
+        float normalLength = 1.0F;
         /** Set while a quad of a draw the legacy code gave a normal is emitted (LegacyVertices). */
         boolean ownNormal;
-        /** Set while a quad is emitted whose normal the legacy code wrote into the raw buffer: as long as it is there, which GL lit by (LegacyVertices). */
-        boolean rawNormal;
         /** Set while RenderBlocks draws a standard block's faces (see {@link Capture#smooth}). */
         boolean armorLayering, cullBeforeArmor;
         /** Set while legacy code draws on a player ({@link RenderContext#setOverSkin}). */
@@ -1994,8 +1994,8 @@ public final class RenderContext {
         return shaderLight(s, placedLights(s));
     }
 
-    /** Whether a lit surface is drawn with the lights legacy code set: in slots and screens, and in the world where they are followed ({@link #placedLights}). */
-    static boolean followsSetLights(State s) {
+    /** Whether lights a mod set itself light what it draws now, as GL did; else the shader's own lights do. */
+    static boolean followsOwnLights(State s) {
         return s.oldLights != null && shaderLight(s) != null;
     }
 
@@ -3126,8 +3126,8 @@ public final class RenderContext {
                 else if (s.noOwnNormal) slot.lit(vc, oldLights(s), 0.0F, 0.0F, 1.0F);
                 else {
                     org.joml.Vector3f n = last.transformNormal(nx, ny, nz, new org.joml.Vector3f());
-                    if (s.rawNormal && !s.normalizeNormals) slot.put(vc, oldLights(s).brightness(n, (float) Math.sqrt(nx * nx + ny * ny + nz * nz)));
-                    else slot.lit(vc, oldLights(s), n.x, n.y, n.z);
+                    if (s.normalLength == 1.0F) slot.lit(vc, oldLights(s), n.x, n.y, n.z);
+                    else slot.put(vc, oldLights(s).brightness(n.x, n.y, n.z, s.normalLength));
                 }
             } else if (!s.lighting && gui(s) == null) {
                 // in a flat slot the full light comes from the front

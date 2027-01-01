@@ -496,6 +496,14 @@ public final class LegacyVertices {
         st.ownNormal = s.hasNormal;
         try {
             for (int q = 0, n = corners.length / 4; q < n; q++) {
+                if (hasRawNormal(corners[q * 4]) && !st.itemBrightness.isEmpty()) {
+                    // lit by what the mod wrote, as at the first emit
+                    emitFilled(st, s, corners[q * 4], corners[q * 4 + 1], corners[q * 4 + 2], corners[q * 4 + 3]);
+                    st.flatGuiQuad = !s.hasNormal && gui;
+                    st.noOwnNormal = !s.hasNormal;
+                    st.ownNormal = s.hasNormal;
+                    continue;
+                }
                 float fx, fy, fz;
                 if (!s.hasNormal && gui) {
                     // see emitFilled: GL's default current normal, facing the viewer
@@ -821,14 +829,15 @@ public final class LegacyVertices {
         float fx = s.nx(), fy = s.ny(), fz = s.nz();
         boolean gui = RenderContext.gui(st) != null;
         float[] own = variedNormal(s, a, b, c);
-        if (!st.itemBrightness.isEmpty() && hasRawNormal(a) && RenderContext.followsSetLights(st)) {
-            // the item set its lights, in a slot or for a slot icon in the world, and they are followed there: what it wrote is lit by them as GL did it. Its lights are turned with it,
+        if (!st.itemBrightness.isEmpty() && hasRawNormal(a) && RenderContext.followsOwnLights(st)) {
+            // the item set its lights itself, and they are followed: what it wrote is lit by them as GL did it. Its lights are turned with it,
             // so straight up, which stands for the full light below, is the side they leave dark (#293)
             int p = (int) a[9];
             fx = (byte) p / 127.0F;
             fy = (byte) (p >> 8) / 127.0F;
             fz = (byte) (p >> 16) / 127.0F;
-            st.rawNormal = true;
+            // the slot's GL_RESCALE_NORMAL only undoes the matrix: a normal written half as long is lit half as much
+            if (!st.normalizeNormals) st.normalLength = (float) Math.sqrt(fx * fx + fy * fy + fz * fz);
         } else if (!st.itemBrightness.isEmpty() && hasRawNormal(a)) {
             // Such an item is lit evenly and fully (1.7.10 had its lights relative to the item there): as a block's top face here,
             // not each face by its own direction, which left the cover darker than its block (#293)
@@ -872,7 +881,7 @@ public final class LegacyVertices {
             st.flatGuiQuad = false;
             st.noOwnNormal = false;
             st.ownNormal = false;
-            st.rawNormal = false;
+            st.normalLength = 1.0F;
         }
     }
 }
