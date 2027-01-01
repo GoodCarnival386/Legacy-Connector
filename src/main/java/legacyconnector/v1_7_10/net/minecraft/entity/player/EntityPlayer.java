@@ -922,6 +922,16 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
         return damage > 4 ? "game.player.hurt.fall.big" : "game.player.hurt.fall.small";
     }
 
+    @Override
+    protected String getHurtSound() {
+        return "game.player.hurt";
+    }
+
+    @Override
+    protected String getDeathSound() {
+        return "game.player.die";
+    }
+
     /** Whether the player turned their cape off in the skin customisation options. */
     public boolean getHideCape() {
         return getHideCape(1);
