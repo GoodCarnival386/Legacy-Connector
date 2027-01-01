@@ -70,6 +70,7 @@ class DrawnLooks1710Test {
     }
 
     static {
+        GameForTests.boot(); // the list names things of the game
         DrawnLooks1710Test.<EntityPotion, ThrownPotion>look("projectile.EntityPotion", "its potion", l -> l.setPotionDamage(16388),
                 m -> m.getItem().getOrDefault(net.minecraft.core.component.DataComponents.POTION_CONTENTS, net.minecraft.world.item.alchemy.PotionContents.EMPTY)
                         .is(net.minecraft.world.item.alchemy.Potions.POISON), true);
