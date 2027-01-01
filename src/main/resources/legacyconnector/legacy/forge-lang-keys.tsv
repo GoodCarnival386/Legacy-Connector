@@ -34,7 +34,7 @@ commands.forge.tracking.no_data	commands.neoforge.tracking.no_data
 commands.forge.tracking.timing_entry	commands.neoforge.tracking.timing_entry
 fluid.minecraft.flowing_milk	fluid_type.minecraft.milk
 fluid.minecraft.milk	fluid_type.minecraft.milk
-fml.menu.loadingmods	=%s mods loaded
+fml.menu.loadingmods	={0} mods loaded
 forge.chatType.system	neoforge.chatType.system
 forge.configgui.fullBoundingBoxLadders	neoforge.configgui.fullBoundingBoxLadders
 forge.configgui.fullBoundingBoxLadders.tooltip	neoforge.configgui.fullBoundingBoxLadders.tooltip

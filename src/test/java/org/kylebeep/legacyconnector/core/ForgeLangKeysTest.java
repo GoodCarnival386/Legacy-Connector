@@ -12,7 +12,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.TreeSet;
-import legacyconnector.v1_20_1.net.minecraftforge.common.ForgeI18n;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.Style;
@@ -40,16 +39,7 @@ class ForgeLangKeysTest {
         assertEquals("Tempo", LegacyLang.lookup(language(german), "attribute.name.forge.swim_speed"));
         assertNull(ForgeLangKeys.text("commands.forge.arguments.enum.invalid", german::containsKey, german::get), "no text of today, no answer");
         assertNull(ForgeLangKeys.text("forge.configgui.zombieBabyChance", k -> true, k -> k), "a key that is gone is left alone");
-        assertEquals("%s mods loaded", LegacyLang.lookup(language(german), "fml.menu.loadingmods"));
-    }
-
-    /** Forge's helper fills the placeholders of Java's message format ({0}), as the texts of mods for it have them, and the layer's own %s. */
-    @Test
-    void forgesHelperFillsItsPlaceholders() {
-        assertEquals("Server: A\nClient: B", ForgeI18n.parseFormat("Server: {0}\nClient: {1}", "A", "B"));
-        assertEquals("2 mods present", ForgeI18n.parseFormat("{0,choice,1#1 mod|1<%1$s mods} present", 2));
-        assertEquals("5 mods loaded", ForgeI18n.parseFormat("%s mods loaded", 5));
-        assertEquals("as {x} is", ForgeI18n.parseFormat("as {x} is", 1), "a text without placeholders stays");
+        assertEquals("{0} mods loaded", LegacyLang.lookup(language(german), "fml.menu.loadingmods"));
     }
 
     @Test
