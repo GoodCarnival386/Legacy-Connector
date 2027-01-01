@@ -38,7 +38,7 @@ public final class Shapes120 {
 
     private static Method find(Object serializer, String name, Class<?>... parameters) {
         try {
-            Method m = serializer.getClass().getMethod(name, parameters);
+            Method m = org.kylebeep.legacyconnector.util.Declared.publicMethod(serializer.getClass(), name, parameters);
             m.setAccessible(true);
             return m;
         } catch (NoSuchMethodException e) {
