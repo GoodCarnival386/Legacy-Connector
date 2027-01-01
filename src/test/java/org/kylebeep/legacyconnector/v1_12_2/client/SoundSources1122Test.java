@@ -19,6 +19,7 @@ import org.junit.jupiter.api.Test;
 class SoundSources1122Test {
     @org.junit.jupiter.api.BeforeAll
     static void start() {
+        net.neoforged.fml.loading.LoadingModList.of(java.util.List.of(), java.util.List.of(), java.util.List.of(), java.util.List.of(), java.util.Map.of());
         net.minecraft.SharedConstants.tryDetectVersion();
         net.minecraft.server.Bootstrap.bootStrap();
     }
