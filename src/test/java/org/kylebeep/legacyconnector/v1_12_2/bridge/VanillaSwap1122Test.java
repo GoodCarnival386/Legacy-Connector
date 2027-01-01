@@ -191,6 +191,32 @@ class VanillaSwap1122Test {
         assertNull(VanillaSwap1122.swapOf(net.minecraft.world.level.block.Blocks.POTTED_POPPY));
     }
 
+    /** Its metadata is not the plant, so it must not run in the pots of today that hold one. */
+    @Test
+    void aFlowerPotWithoutATileEntityStaysABlockOfItsOwnToo() {
+        class Pot extends legacyconnector.v1_12_2.net.minecraft.block.BlockFlowerPot {
+            @Override
+            public boolean hasTileEntity(IBlockState state) {
+                return false;
+            }
+
+            @Override
+            public IBlockState getStateFromMeta(int meta) {
+                return getDefaultState().withProperty(LEGACY_DATA, meta);
+            }
+
+            @Override
+            public int getMetaFromState(IBlockState state) {
+                return state.getValue(LEGACY_DATA);
+            }
+        }
+        var pot = new Pot();
+        pot.setRegistryName("minecraft", "flower_pot");
+        assertFalse(pot.hasTileEntity(pot.getDefaultState()));
+        String why = VanillaSwap1122.misfit(pot, net.minecraft.world.level.block.Blocks.FLOWER_POT, new java.util.LinkedHashSet<>());
+        assertEquals("its metadata 1 is no state of the vanilla block", why);
+    }
+
     /** A mod's obsidian with its own breaking and ticks, passing the break on to the base class. */
     static class Crumbling extends Block {
         int broken, ticks;
