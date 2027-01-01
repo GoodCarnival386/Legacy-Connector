@@ -1,0 +1,4 @@
+# DragonAPI, the library every mod by Reika loads on (1.7.10): a coremod of its own, which has to start.
+# expect: mods_failed == 0
+# reject-log: Legacy mod \S*(DragonAPI|dragonapi)\S* .*failed during
+1.7.10 DragonAPI
