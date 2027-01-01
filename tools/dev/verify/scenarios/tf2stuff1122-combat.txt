@@ -96,6 +96,7 @@ cmd /tp @s 0.5 149 -3.5 0 0
 expect ^husk 1000 :: aTarget()
 expect ^armed rafradek_tf2_weapons:\S+ ammo 0$ :: aArm('jarate',0)
 wait 60
+shot tf2combat-jar-in-hand
 expect ^held \S+ true$ :: R.hold("key.attack", true)
 wait 10
 expect ^held \S+ false$ :: R.hold("key.attack", false)
@@ -103,6 +104,10 @@ shot tf2combat-jarate
 wait 40
 expect ^ammo used 0 projectiles [1-9] :: aDone(0)
 cmd /kill @e[type=minecraft:husk]
+wait 40
+# the target stands between the player and the third person camera: it has to be gone for the picture of the hat
+expect ^husks 0$ :: R.onServer(function(p){var n=0;p.serverLevel().getAllEntities().forEach(function(e){if(e.isAlive()&&String(e.getType()).indexOf('husk')>=0)n++;});return 'husks '+n;})
+js R.onServer(function(p){var h=[];p.serverLevel().getAllEntities().forEach(function(e){if(String(e.getType()).indexOf('husk')>=0)h.push(e);});h.forEach(function(e){e.discard();});return 'removed '+h.length;})
 # cosmetics: the button in the inventory, the mod's screen, a hat put in with the mouse
 expect ^hat :: R.onServer(function(p){var inv=p.getInventory();inv.clearContent();inv.setItem(9,aS.toModern(aItem.getNewStack('merasmushat')));return 'hat '+R.id(inv.getItem(9));})
 inv
