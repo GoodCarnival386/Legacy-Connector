@@ -5,6 +5,7 @@ import org.kylebeep.legacyconnector.mixinplugin.OnlyWithMod;
 import org.kylebeep.legacyconnector.v1_16_5.client.ReplacedPolygons;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -19,6 +20,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * this one goes into.
  */
 @OnlyWithMod("embeddium")
+@Pseudo // the method is one Embeddium adds to the cube
 @Mixin(value = ModelPart.Cube.class, priority = 1100)
 public abstract class EmbeddiumReplacedPolygonsMixin {
     @Shadow @Final private ModelPart.Polygon[] polygons;

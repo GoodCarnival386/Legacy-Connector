@@ -266,7 +266,7 @@ public abstract class TileEntity implements legacyconnector.v1_12_2.net.minecraf
     }
 
     public void markDirty() {
-        if (mcc$host != null) mcc$host.setChanged();
+        if (mcc$host != null) org.kylebeep.legacyconnector.core.NeighbourUpdates.changed(mcc$host);
     }
 
     public Block getBlockType() {

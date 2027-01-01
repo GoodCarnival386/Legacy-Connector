@@ -94,6 +94,7 @@ public final class Models1122 {
     public static IBakedModel legacy(BakedModel modern) {
         if (modern == null) return null;
         if (modern instanceof ModernView view) return view.legacy;
+        if (modern instanceof BlendedBlockItems1122.Picks picks) return legacy(picks.original());
         return wrapper(LEGACY, modern, LegacyView::new);
     }
 

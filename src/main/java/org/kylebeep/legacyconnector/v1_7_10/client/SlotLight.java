@@ -50,14 +50,12 @@ public final class SlotLight {
             return SlotLight.brightness(a, b, x / len, y / len, z / len);
         }
 
-        /**
-         * The brightness of a surface whose normal has this direction and, after GL_RESCALE_NORMAL took the scale out, this length: GL does not make it one
-         * long without GL_NORMALIZE, and a short normal takes less light.
-         */
-        float brightness(Vector3f direction, float length) {
-            float len = direction.length();
-            float k = len > 1.0E-6F ? length / len : 0.0F;
-            return SlotLight.brightness(a, b, direction.x * k, direction.y * k, direction.z * k);
+        /** The brightness of a surface with a normal in this direction and of this length: GL lit a short one less, one without length by the ambient light only. */
+        float brightness(float x, float y, float z, float length) {
+            float len = (float) Math.sqrt(x * x + y * y + z * z);
+            if (!(len > 1.0E-6F) || !(length > 1.0E-6F)) return AMBIENT;
+            float f = length / len;
+            return SlotLight.brightness(a, b, x * f, y * f, z * f);
         }
     }
 

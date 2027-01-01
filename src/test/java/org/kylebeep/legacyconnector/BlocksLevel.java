@@ -610,13 +610,17 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
         else if (org.kylebeep.legacyconnector.core.ChunkSaveMarks.there(this, pos, hasChunkAt(pos))) getChunkAt(pos).setUnsaved(true);
     }
 
+    /** {@link #updateNeighbourForOutputSignal} has the layer's hook also where {@link #asksItsChunks} is not set. */
+    public boolean hookedSignals;
+
     /** The same ({@code OutputSignalEdgeMixin}): only what it reads. */
     @Override
     public void updateNeighbourForOutputSignal(BlockPos pos, net.minecraft.world.level.block.Block block) {
-        if (!asksItsChunks) super.updateNeighbourForOutputSignal(pos, block);
+        if (!asksItsChunks && !hookedSignals) super.updateNeighbourForOutputSignal(pos, block);
         else for (var side : net.minecraft.core.Direction.values()) {
             var at = pos.relative(side);
-            if (!org.kylebeep.legacyconnector.core.LateWrites.waits(this, at, pos, block.defaultBlockState())) getBlockState(at);
+            if (!org.kylebeep.legacyconnector.core.LateWrites.waits(this, at, pos, block.defaultBlockState())
+                    && !org.kylebeep.legacyconnector.core.NeighbourUpdates.putOff(this, at, block.defaultBlockState())) getBlockState(at);
         }
     }
 

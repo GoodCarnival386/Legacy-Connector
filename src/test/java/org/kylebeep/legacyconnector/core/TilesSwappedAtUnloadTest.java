@@ -168,7 +168,7 @@ class TilesSwappedAtUnloadTest {
 
     @Test
     void the1710WorldTellsOfIt() throws Exception {
-        tile.setLootTable(table("held"));
+        tile.setItem(4, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STICK, 3)); // a loot table would be rolled for the view
         leaving(() -> {
             var world = legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(level);
             var held = world.getTileEntity(3, 70, 5);
@@ -176,7 +176,10 @@ class TilesSwappedAtUnloadTest {
             world.setTileEntity(3, 70, 5, held);
         });
         load(level);
-        holds(level, "held");
+        assertSame(OUT, level.getBlockState(IN));
+        var held = ((ChestBlockEntity) level.getBlockEntity(IN)).getItem(4);
+        assertSame(net.minecraft.world.item.Items.STICK, held.getItem());
+        assertEquals(3, held.getCount());
     }
 
     @Test

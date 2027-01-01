@@ -1349,7 +1349,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         modernState = joinChest(p, modernState, flags);
         modernState = joinDoor(p, modernState, flags);
         modernState = joinPlant(p, modernState);
-        if (modernState.hasBlockEntity() || org.kylebeep.legacyconnector.core.flatten.ToldByTile.alone(modernState)) {
+        if (org.kylebeep.legacyconnector.core.flatten.ToldByTile.several(modernState)) {
             modernState = org.kylebeep.legacyconnector.core.flatten.ToldByTile.stays(acc().getBlockState(p), modernState);
         }
         if (!org.kylebeep.legacyconnector.core.worldgen.InPlaceStructureGuard.allowWrite(acc(), p, modernState)) {
@@ -2669,7 +2669,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     public void updateComparatorOutputLevel(BlockPos pos, Block blockIn) {
         Level live = mcc$liveLevel();
-        if (live != null) live.updateNeighbourForOutputSignal(modern(pos), modernBlock(blockIn));
+        if (live != null) org.kylebeep.legacyconnector.core.NeighbourUpdates.notifying(live, modern(pos), () -> live.updateNeighbourForOutputSignal(modern(pos), modernBlock(blockIn)));
     }
 
     public void scheduleUpdate(BlockPos pos, Block blockIn, int delay) {

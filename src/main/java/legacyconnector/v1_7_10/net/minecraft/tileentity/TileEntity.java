@@ -144,7 +144,7 @@ public class TileEntity implements org.kylebeep.legacyconnector.core.StoppedServ
     public void markDirty() {
         if (worldObj != null) {
             blockMetadata = worldObj.getBlockMetadata(xCoord, yCoord, zCoord);
-            if (mcc$host != null) mcc$host.setChanged();
+            if (mcc$host != null) org.kylebeep.legacyconnector.core.NeighbourUpdates.changed(mcc$host);
         }
     }
 

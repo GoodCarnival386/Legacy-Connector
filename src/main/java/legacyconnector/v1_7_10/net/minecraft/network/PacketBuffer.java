@@ -3,6 +3,7 @@ package legacyconnector.v1_7_10.net.minecraft.network;
 import io.netty.buffer.ByteBuf;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import legacyconnector.v1_7_10.net.minecraft.item.Item;
 import legacyconnector.v1_7_10.net.minecraft.item.ItemStack;
 import legacyconnector.v1_7_10.net.minecraft.nbt.CompressedStreamTools;
 import legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound;
@@ -67,7 +68,8 @@ public class PacketBuffer extends FriendlyByteBuf {
     }
 
     public void writeItemStackToBuffer(ItemStack stack) throws IOException {
-        if (stack == null) {
+        int id = stack == null ? -1 : Item.getIdFromItem(stack.getItem());
+        if (id < 0) { // also an item never registered: the reader takes nothing after a number below 0
             writeShort(-1);
         } else {
             writeShort(org.kylebeep.legacyconnector.v1_7_10.bridge.SentStacks1710.number(stack));

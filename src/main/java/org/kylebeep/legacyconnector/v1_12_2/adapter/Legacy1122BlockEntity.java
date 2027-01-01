@@ -187,7 +187,7 @@ public class Legacy1122BlockEntity extends net.minecraft.world.level.block.entit
         pending = null;
         mcc$adoptPlacing();
         legacy();
-        setChanged();
+        org.kylebeep.legacyconnector.core.NeighbourUpdates.changed(this);
         tickerMayChange();
     }
 
@@ -283,7 +283,7 @@ public class Legacy1122BlockEntity extends net.minecraft.world.level.block.entit
         bind(te, level == null ? null : WorldBridge1122.wrap(level));
         adoptHybrid();
         tellLoaded(te);
-        setChanged();
+        org.kylebeep.legacyconnector.core.NeighbourUpdates.changed(this);
         tickerMayChange();
     }
 
@@ -299,7 +299,7 @@ public class Legacy1122BlockEntity extends net.minecraft.world.level.block.entit
             failed = false;
             pending = tag;
         }
-        setChanged();
+        org.kylebeep.legacyconnector.core.NeighbourUpdates.changed(this);
         tickerMayChange();
     }
 

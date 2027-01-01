@@ -143,7 +143,7 @@ class StandingPlantsTest {
     @Test
     void whileLandIsMadeOnlyTheRegionIsAsked() throws ReflectiveOperationException {
         var vine = Blocks.VINE.defaultBlockState().setValue(net.minecraft.world.level.block.VineBlock.EAST, true);
-        var region = org.kylebeep.legacyconnector.GenRegionForTests.readable();
+        var region = org.kylebeep.legacyconnector.GenRegionForTests.empty(); // its step reads the chunks beside the middle
         region.ends = true;
         BlockPos edge = new BlockPos(31, 70, 5), inside = new BlockPos(20, 70, 5), flower = new BlockPos(31, 70, 9);
         region.setBlock(edge, vine, 2);

@@ -49,7 +49,7 @@ class GameTemplates1122Test {
         var manager = new TemplateManager(world.toString(), null);
         List<String> wrong = new ArrayList<>();
         int same = 0, lines = 0;
-        for (String line : new String(getClass().getResourceAsStream("/legacyconnector/game-templates/1.12.2.txt").readAllBytes(), StandardCharsets.UTF_8).split("\n")) {
+        for (String line : new String(getClass().getResourceAsStream("/legacyconnector/game-templates/1.12.2.txt").readAllBytes(), StandardCharsets.UTF_8).split("\r?\n")) {
             String[] told = line.split(" ");
             lines++;
             Template template = manager.get(null, new ResourceLocation(told[0]));

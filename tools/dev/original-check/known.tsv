@@ -186,6 +186,7 @@
 1.7.10	net.minecraft.enchantment.EnchantmentHelper.mapEnchantmentData(int,ItemStack)	.	Forge asks canApplyAtEnchantingTable, which is canApply: thorns and others on more items than in the bare client	4
 1.7.10	net.minecraft.entity.DataWatcher.<init>(Entity)	.	ours answers an empty list where the original has none yet	240
 1.7.10	net.minecraft.entity.DataWatcher.func_111144_e()	.	ours answers an empty list where the original has none yet	240
+1.7.10	net.minecraft.entity.DataWatcher.func_151509_a(PacketBuffer)	.	ours answers an empty list where the original has none yet	240
 1.7.10	net.minecraft.entity.DataWatcher.getAllWatched()	.	ours answers an empty list where the original has none yet	240
 1.7.10	net.minecraft.entity.DataWatcher.getChanged()	.	ours answers an empty list where the original has none yet	240
 1.7.10	net.minecraft.entity.DataWatcher.getIsBlank()	.	ours answers an empty list where the original has none yet	240
