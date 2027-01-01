@@ -509,6 +509,7 @@
     "MonsterLightHookMixin",
     "SpiderLightHookMixin",
     "CreeperCreatedHookMixin",
+    "CreeperPrimedHookMixin",
     "PickaxeSpeedHookMixin",
     "EnchantLevelHookMixin",
     "FortuneLootHookMixin",
