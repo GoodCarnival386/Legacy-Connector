@@ -305,6 +305,7 @@ net/neoforged/neoforge/fluids/FluidStack	<init>	(Lnet/minecraft/world/level/mate
 net/neoforged/neoforge/fluids/FluidStack	<init>	(Lnet/minecraft/world/level/material/Fluid;ILnet/minecraft/nbt/CompoundTag;)V	ApiCompat	fluidWithTag	-
 net/minecraft/world/level/block/Block	getLootTable	()Lnet/minecraft/resources/ResourceLocation;	ApiCompat	blockLootTable	-
 net/minecraft/network/protocol/game/ClientboundBlockEntityDataPacket	create	(Lnet/minecraft/world/level/block/entity/BlockEntity;Ljava/util/function/Function;)Lnet/minecraft/network/protocol/game/ClientboundBlockEntityDataPacket;	ApiCompat	blockEntityPacket	-
+net/minecraft/network/protocol/game/ClientboundBlockEntityDataPacket	getTag	()Lnet/minecraft/nbt/CompoundTag;	ApiCompat	blockEntityTag	-
 net/minecraft/world/level/block/entity/BlockEntity	invalidateCaps	()V	ApiCompat	invalidateCaps	-
 net/minecraft/world/level/block/entity/BlockEntity	reviveCaps	()V	ApiCompat	noCapsLifecycle	(Ljava/lang/Object;)V
 net/minecraft/world/entity/Entity	invalidateCaps	()V	ApiCompat	invalidateEntityCaps	(Ljava/lang/Object;)V

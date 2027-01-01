@@ -205,7 +205,9 @@ version's copy. For every version the layer decides, in this order:
    for it, nor a JDK supertype's method such as `ordinal()`; fields and Forge-named descriptors are not judged), the planner runs the 1.20.1 copy as a unit (step 2) instead of leaving the references unresolved,
    and says so in the report line of the library (`side-by-side: ... Cloth Config API is code only (...) and the installed native build lacks references of x.jar (n, e.g. ...)`).
    A copy of an older generation (1.16.5 to 1.19.2) next to the native build runs side by side for the mods of its version whether it is code only or not
-   (PlayerAnimator 0.4.0 for 1.16.5 beside PlayerAnimator 2.x); a 1.16.5 mod that asks whether the library is installed is told yes for that copy.
+   (PlayerAnimator 0.4.0 for 1.16.5 beside PlayerAnimator 2.x). Such a copy runs without its mixins (the native build patches the game), so a
+   1.16.5 mod that asks whether the library is installed is told yes for the copy only when the copy's player mixin is on the player class; today it
+   is not, and the mod runs its "library missing" path (no animations).
    A mod whose library copy is not in the pack gets the note `installing the 1.20.1 copy of the library lets this mod load` (in place of the 1.21.1 build unless the library is code only); judged for it are classes of the
    native build's packages to the fourth segment (`net/blay09/mods/balm` does not cover `net/blay09/mods/waystones`) or of a package named after the library
    (`net/darkhax/bookshelf/api`), never classes of a 1.20.1 jar of the pack (the mod's own, an add-on's). Stateful libraries (content, shared
