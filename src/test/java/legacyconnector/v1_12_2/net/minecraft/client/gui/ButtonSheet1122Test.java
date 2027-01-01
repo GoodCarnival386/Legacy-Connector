@@ -42,7 +42,7 @@ class ButtonSheet1122Test {
         }
 
         @Override
-        protected void mouseDragged(Minecraft mc, int mouseX, int mouseY) {
+        public void mouseDragged(Minecraft mc, int mouseX, int mouseY) {
             CALLS.add(RenderContext.texture().toString());
         }
 
@@ -57,7 +57,7 @@ class ButtonSheet1122Test {
         }
 
         @Override
-        protected void mouseDragged(Minecraft mc, int mouseX, int mouseY) {
+        public void mouseDragged(Minecraft mc, int mouseX, int mouseY) {
             CALLS.add(RenderContext.texture().toString());
         }
 
@@ -71,7 +71,7 @@ class ButtonSheet1122Test {
         }
 
         @Override
-        protected void mouseDragged(Minecraft mc, int mouseX, int mouseY) {
+        public void mouseDragged(Minecraft mc, int mouseX, int mouseY) {
             CALLS.add(RenderContext.texture().toString());
             throw new Drawn();
         }
