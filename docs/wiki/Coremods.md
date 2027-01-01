@@ -206,8 +206,10 @@ replays what the patch did instead. State: experimental; it is keyed by Minecraf
      handles itself (performance replacements, fixes of 1.12.2 bugs) are in `CoremodNative1122`, the 1.12.2 half of the `NATIVE` map.
      Client places for Galacticraft's fog colour (`ViewportEvent.ComputeFogColor`, `ClientEvents1122`), sky colour (`ClientLevel.getSkyColor`), lightmap sun brightness (`LightTexture` redirect of `getSkyDarken`) and third-person distance (`Camera.getMaxZoom` argument); gated only, not seen in a client.
    - The old game's sound library (`paulscode.sound`, 1.7.10 and 1.12.2): its stand-ins are shown to the transformers (`CoremodHookScan.libraryChanges`), and
-     code put at the start or the returns of a method runs in the stand-in's. Changes inside a method are not taken, and the modern engine plays the sounds,
-     so a patch of the library's OpenAL channels and sources has nothing to act on.
+     code put at the start or the returns of a method runs in the stand-in's. A method changed inside is taken whole (`CoremodInPlaceSwaps.changedInside`): the transformer was shown the very class the run time has.
+     1.12.2 played every sound through `SourceLWJGLOpenAL`; when a coremod changed that class, each sound the modern engine starts gets such a source and its
+     `play` runs on the sound thread, just after the start, with the sound's OpenAL source (`SoundSources1122`; reverb for a dimension). Limits: no other method
+     of a game sound's source is called, and 1.7.10 has no stand-ins of the OpenAL classes (no mod in the local collection changes them there).
    - 1.7.10 starts and ends of whole methods (`CoremodSitesEdits`): `ItemStack.loadItemStackFromNBT` and `TileEntity.createAndLoadEntity` (`STACK_LOADING`,
      `TILE_LOADING`: told, or answering the tag to read), a player's own saved data (`PLAYER_WRITE`, `PLAYER_READ`), `EntityPlayer.damageEntity`
      (`PLAYER_HURT_*`, before `LivingHurtEvent`), `Explosion.doExplosionA` (`EXPLOSION`), the anvil's result (`ANVIL`), the enchanting table's levels

@@ -182,9 +182,14 @@ public final class CoremodHookScan {
     /** The libraries of the old game the shim has classes for: LaunchWrapper offered those to the transformers too (LWJGL's and the loggers' it did not). */
     private static final List<String> LIBRARIES = List.of("paulscode/sound/");
 
+    /** Whether {@code name} (legacy, internal) is a class of those libraries: what the transformers were shown is then the very class the run time has. */
+    static boolean ofLibrary(String name) {
+        return LIBRARIES.stream().anyMatch(name::startsWith);
+    }
+
     /**
-     * What the transformers change in the stand-ins of the old game's libraries. The stand-in itself is shown, not the library's class: the change is taken as
-     * for {@link #forgeChanges}, code at the start and the returns of a method, and those are the same in both.
+     * What the transformers change in the stand-ins of the old game's libraries. The stand-in itself is shown, not the library's class: code at the start and
+     * the returns of a method is taken as for {@link #forgeChanges}, and a method changed inside as a whole ({@link CoremodInPlaceSwaps#changedInside}).
      */
     static List<Change> libraryChanges(LegacyCoreModTransformers transformers, org.kylebeep.legacyconnector.loader.shim.ShimIndex shim, OldClasses old, String mc) {
         String prefix = null;
@@ -194,7 +199,7 @@ public final class CoremodHookScan {
         for (var c : shim.all()) {
             if (!c.name.startsWith(prefix)) continue;
             String name = c.name.substring(prefix.length());
-            if (LIBRARIES.stream().anyMatch(name::startsWith)) names.add(name);
+            if (ofLibrary(name)) names.add(name);
         }
         Map<String, byte[]> own = new java.util.LinkedHashMap<>();
         for (String name : names) {
