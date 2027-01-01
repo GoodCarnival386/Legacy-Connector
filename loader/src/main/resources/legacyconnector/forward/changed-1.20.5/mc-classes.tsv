@@ -20,3 +20,15 @@ net/neoforged/neoforge/network/handling/ISynchronizedWorkHandler	legacyconnector
 net/neoforged/neoforge/network/PacketDistributor	legacyconnector/v1_20_4/net/neoforged/neoforge/network/PacketDistributor
 net/neoforged/neoforge/network/PacketDistributor$PacketTarget	legacyconnector/v1_20_4/net/neoforged/neoforge/network/PacketDistributor$PacketTarget
 net/neoforged/neoforge/network/PacketDistributor$TargetPoint	legacyconnector/v1_20_4/net/neoforged/neoforge/network/PacketDistributor$TargetPoint
+net/neoforged/neoforge/common/crafting/NBTIngredient	net/minecraft/world/item/crafting/Ingredient
+net/minecraft/world/effect/AttributeModifierTemplate	legacyconnector/v1_20_4/net/minecraft/world/effect/AttributeModifierTemplate
+net/neoforged/neoforge/network/event/OnGameConfigurationEvent	legacyconnector/v1_20_4/net/neoforged/neoforge/network/event/OnGameConfigurationEvent
+net/neoforged/neoforge/client/event/RegisterGuiOverlaysEvent	legacyconnector/v1_20_1/net/minecraftforge/client/event/RegisterGuiOverlaysEvent
+net/neoforged/neoforge/client/event/RenderGuiOverlayEvent	legacyconnector/v1_20_1/net/minecraftforge/client/event/RenderGuiOverlayEvent
+net/neoforged/neoforge/client/event/RenderGuiOverlayEvent$Pre	legacyconnector/v1_20_1/net/minecraftforge/client/event/RenderGuiOverlayEvent$Pre
+net/neoforged/neoforge/client/event/RenderGuiOverlayEvent$Post	legacyconnector/v1_20_1/net/minecraftforge/client/event/RenderGuiOverlayEvent$Post
+net/neoforged/neoforge/client/gui/overlay/IGuiOverlay	legacyconnector/v1_20_1/net/minecraftforge/client/gui/overlay/IGuiOverlay
+net/neoforged/neoforge/client/gui/overlay/NamedGuiOverlay	legacyconnector/v1_20_1/net/minecraftforge/client/gui/overlay/NamedGuiOverlay
+net/neoforged/neoforge/client/gui/overlay/VanillaGuiOverlay	legacyconnector/v1_20_1/net/minecraftforge/client/gui/overlay/VanillaGuiOverlay
+net/neoforged/neoforge/client/gui/overlay/GuiOverlayManager	legacyconnector/v1_20_1/net/minecraftforge/client/gui/overlay/GuiOverlayManager
+net/neoforged/neoforge/client/gui/overlay/ExtendedGui	legacyconnector/v1_20_1/net/minecraftforge/client/gui/overlay/ForgeGui
