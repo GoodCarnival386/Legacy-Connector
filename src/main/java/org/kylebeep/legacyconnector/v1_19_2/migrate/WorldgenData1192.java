@@ -335,7 +335,9 @@ public final class WorldgenData1192 {
             return null;
         }
         // a painting made with a size alone has the picture of its id
-        DataResult<JsonElement> result = encode(codec, org.kylebeep.legacyconnector.v1_20_1.migrate.DataDrivenEntries1201.adapt(other.registry(), id, other.value()));
+        Object value = org.kylebeep.legacyconnector.v1_20_1.migrate.DataDrivenEntries1201.adapt(other.registry(), id, other.value());
+        if (value instanceof net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool pool) value = Pools1192.writable(pool);
+        DataResult<JsonElement> result = encode(codec, value);
         if (result.error().isPresent()) {
             if (WARNED.add(id)) LOG.warn("1.19.2 {} {} registered in code cannot be written as data and is left out of the world registries: {}{}",
                     other.registry().location(), id, result.error().get().message(), registryState(result.error().get().message()));
