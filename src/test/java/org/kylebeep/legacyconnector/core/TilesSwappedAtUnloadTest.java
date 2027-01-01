@@ -89,6 +89,10 @@ class TilesSwappedAtUnloadTest {
         UnloadingChunk.tiles(level, going, () -> UnloadingChunk.leaving(callback));
     }
 
+    private void notReady(java.util.Set<ChunkPos> chunks) throws ReflectiveOperationException {
+        Allocated.set(level.getChunkSource(), level.getChunkSource().getClass(), "notReady", chunks);
+    }
+
     private static ResourceKey<LootTable> table(String name) {
         return ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.withDefaultNamespace(name));
     }
@@ -169,14 +173,14 @@ class TilesSwappedAtUnloadTest {
     @Test
     void the1710WorldTellsOfIt() throws Exception {
         tile.setLootTable(table("held"));
-        level.asking(new ChunkPos(0, 0)); // the game has let go of the chunk, so a chest in it is not filled for the view
+        notReady(java.util.Set.of(new ChunkPos(0, 0))); // the game has let go of the chunk, so a chest in it is not filled for the view
         leaving(() -> {
             var world = legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(level);
             var held = world.getTileEntity(3, 70, 5);
             NeighbourUpdates.setBlock(level, IN, OUT, 3);
             world.setTileEntity(3, 70, 5, held);
         });
-        level.asking();
+        notReady(null);
         load(level);
         holds(level, "held");
     }
