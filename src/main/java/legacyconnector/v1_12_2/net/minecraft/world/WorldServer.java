@@ -127,7 +127,7 @@ public class WorldServer extends World implements legacyconnector.v1_12_2.net.mi
         Runnable run = () -> {
             try {
                 org.kylebeep.legacyconnector.v1_12_2.bridge.ChunkSections1122.settleAll();
-                task.run();
+                org.kylebeep.legacyconnector.v1_12_2.bridge.PacketThread1122.scheduled(task);
                 future.set(null);
             } catch (Throwable t) {
                 future.setException(t);
@@ -142,7 +142,7 @@ public class WorldServer extends World implements legacyconnector.v1_12_2.net.mi
     @Override
     public boolean isCallingFromMinecraftThread() {
         ServerLevel s = server();
-        return s == null || s.getServer().isSameThread();
+        return !org.kylebeep.legacyconnector.v1_12_2.bridge.PacketThread1122.handling() && (s == null || s.getServer().isSameThread());
     }
 
     public Entity getEntityFromUuid(java.util.UUID uuid) {
