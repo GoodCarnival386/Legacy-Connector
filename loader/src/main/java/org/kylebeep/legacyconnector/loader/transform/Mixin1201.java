@@ -460,6 +460,7 @@ final class Mixin1201 {
         int changed = resolveShadowAliases(node, targetsOf(node), h, st.repair.notes);
         changed += applyOne(node, srg, h, t, st, forge) + guardDataFix(node, st) + guardLootHooks(node, st);
         changed += inheritedOverrides(node, h, st);
+        changed += org.kylebeep.legacyconnector.loader.transform.mixin1201.ConstructorPreSuper.apply(node, targetsOf(node), st.repair.notes);
         // last: a mixin that was given up must not leave an added one behind
         if (!st.droppedClasses.contains(node.name)) changed += InheritedAccessors1201.apply(node, targetsOf(node), h, st);
         if (moved == null) return changed;
@@ -469,6 +470,7 @@ final class Mixin1201 {
         guardDataFix(moved, st);
         guardLootHooks(moved, st);
         inheritedOverrides(moved, h, st);
+        org.kylebeep.legacyconnector.loader.transform.mixin1201.ConstructorPreSuper.apply(moved, targetsOf(moved), st.repair.notes);
         String refused = st.droppedClasses.remove(moved.name) || targetsOf(moved).equals(List.of(from)) ? "they could not be moved"
                 : movedSelectors(moved).isEmpty() ? "the translation dropped them (see its notes)"
                 : org.kylebeep.legacyconnector.loader.transform.mixin1201.ShadowsToSuper.rewrite(moved, from, targetsOf(moved), h::supers);
