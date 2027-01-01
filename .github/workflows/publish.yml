@@ -37,6 +37,10 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
 
+      - name: Pinned downloads
+        if: ${{ hashFiles('.github/actions/pinned-downloads/action.yml') != '' }} # a tag from before it has none
+        uses: ./.github/actions/pinned-downloads
+
       - name: Work out version from tag
         id: ver
         run: |
@@ -47,6 +51,18 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew bundleJar -Pmod_version=${{ steps.ver.outputs.version }}
+
+      # with the tag's own script; a tag from before it is checked with the one of the workflow's commit
+      - name: Check the name tables
+        run: |
+          check=tools/release/check_tables.py
+          if [ ! -f "$check" ]; then
+            git fetch -q --depth=1 origin "$GITHUB_WORKFLOW_SHA"
+            mkdir -p "$RUNNER_TEMP/check"
+            for f in check_tables.py name-tables.txt; do git show "FETCH_HEAD:tools/release/$f" > "$RUNNER_TEMP/check/$f"; done
+            check=$RUNNER_TEMP/check/check_tables.py
+          fi
+          python3 "$check" build/dist/legacyconnector-*.jar
 
       # The upload action only finds the notes by itself on a "release published" event. release.yml starts this workflow by dispatch,
       # so without this the store pages get an empty changelog.
