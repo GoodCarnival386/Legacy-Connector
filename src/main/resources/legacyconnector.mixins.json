@@ -469,7 +469,7 @@
     "SignBlockEditorMixin",
     "SimpleWaterloggedBlockMixin",
     "ItemStackSaveHolderMixin",
-    "ItemStackUnregisteredMixin",
+    "ItemStackUnregisteredMixin", "ItemStackShownUnregisteredMixin", "HoverItemUnregisteredMixin", "HolderUnregisteredItemMixin",
     "ItemContainerContentsUnregisteredMixin",
     "CarriedStackListsUnregisteredMixin",
     "ItemStackStreamHolderMixin",
