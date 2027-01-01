@@ -80,6 +80,9 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
     /** Told of each block that {@link #writable} takes, before it stands there. */
     public java.util.function.BiConsumer<BlockPos, BlockState> whenSet;
 
+    /** Told of each block that {@link #writable} took, once it stands there. */
+    public java.util.function.BiConsumer<BlockPos, BlockState> afterSet;
+
     /** Also takes the blocks that code puts into it, telling nothing about them. */
     public BlocksLevel writable() {
         writable = true;
@@ -95,6 +98,7 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
         if (changed && captureBlockSnapshots) capturedBlockSnapshots.add(net.neoforged.neoforge.common.util.BlockSnapshot.create(dimension(), this, pos, flags));
         if (changed && whenSet != null) whenSet.accept(pos, state);
         put(pos, state);
+        if (changed && afterSet != null) afterSet.accept(pos, state);
         return changed;
     }
 
