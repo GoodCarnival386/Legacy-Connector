@@ -102,6 +102,7 @@ public final class Platform1710 implements LegacyPlatform {
         LegacyModContainer1710 container = mod.platformData instanceof LegacyModContainer1710 c ? c : new LegacyModContainer1710(mod);
         mod.platformData = container;
         LegacyModContainer1710.setActive(container);
+        container.constructed();
         try {
             // @Mod(modLanguageAdapter): the adapter constructs the mod and sets its proxies (Kotlin objects), as FML's FMLModContainer did
             legacyconnector.v1_7_10.cpw.mods.fml.common.ILanguageAdapter adapter = languageAdapter(mod, loader);
@@ -130,7 +131,7 @@ public final class Platform1710 implements LegacyPlatform {
 
     /**
      * FML's check of the jar's signature, asked of the jar as the user installed it; the event FML posted, or null. It was posted to a mod that asks for no
-     * fingerprint too. {@code source} is null when that jar is not there any more: the translated one has no signature and says nothing about the author's.
+     * fingerprint too, {@code asked} being null when it wrote none. {@code source} is null when that jar is not there any more: the translated one has no signature and says nothing about the author's.
      */
     static legacyconnector.v1_7_10.cpw.mods.fml.common.event.FMLFingerprintViolationEvent fingerprintViolation(String modId, String asked, java.nio.file.Path source, String mainClass) {
         if (source == null) {
@@ -147,12 +148,12 @@ public final class Platform1710 implements LegacyPlatform {
             return null;
         }
         boolean directory = java.nio.file.Files.isDirectory(source);
-        if (!asked.isEmpty()) {
+        if (asked != null && !asked.isEmpty()) {
             if (found.contains(asked)) return null;
             if (!directory) LOG.error("The mod {} is expecting signature {} for source {}, however there is no signature matching that description", modId, asked, source.getFileName());
         }
         return new legacyconnector.v1_7_10.cpw.mods.fml.common.event.FMLFingerprintViolationEvent(directory, source.toFile(), com.google.common.collect.ImmutableSet.copyOf(found),
-                asked.isEmpty() ? null : asked);
+                asked);
     }
 
     /** Only a mod that asks for a fingerprint or listens has its jar read. */
@@ -165,7 +166,7 @@ public final class Platform1710 implements LegacyPlatform {
             listens |= m.getParameterTypes()[0].isAssignableFrom(legacyconnector.v1_7_10.cpw.mods.fml.common.event.FMLFingerprintViolationEvent.class);
         }
         if (!listens && annotation.certificateFingerprint().isEmpty()) return;
-        var event = fingerprintViolation(mod.legacyId, annotation.certificateFingerprint(), mod.installedFile(), mod.mainClassName);
+        var event = fingerprintViolation(mod.legacyId, org.kylebeep.legacyconnector.core.ModValues.fingerprint(org.kylebeep.legacyconnector.core.ModValues.of(mod), annotation.certificateFingerprint()), mod.installedFile(), mod.mainClassName);
         if (event != null && listens) dispatch(mod, event);
     }
 
