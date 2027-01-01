@@ -1042,7 +1042,23 @@ def self_test():
     assert set(older) == {"items_1.12.2-4.16.jar", "items_1.12.2-4.15.jar", "HadItems_1.12.2-4.28.jar", "tools-7.0.jar"}
     assert build_key("map-forge-1.12.2-26.6.0.jar", "1.12.2") == [26, 6, 0] > build_key("Map_21.8.0_Forge_1.12.jar", "1.12.2") == [21, 8, 0]
     assert compare(runs[0], [["A", "1", "stubs", ""]])["regressedCount"] == 1
+    recs = [{"mc": "1.6.4", "mods": [{}], "stubbed": ["x.b", "x.a", "x.a"]}, {"mc": "1.6.4", "mods": [{}], "stubbed": ["x.b"]},
+            {"mc": "1.5.2", "mods": [{}], "stubbed": ["x.a"]}, {"mc": "1.6.4", "mods": [], "stubbed": ["x.a"]}]
+    assert stub_ranking(recs, "1.6.4") == [["x.b", 2], ["x.a", 1]]
     print("self-test ok")
+
+
+STUB_TOP = 60   # names of empty placeholder members published per run: what to write next, ranked
+
+
+def stub_ranking(records, mc):
+    """[[member, number of mods that use it]] of the synthesized (empty) members of one version, most used first."""
+    n = {}
+    for r in records:
+        if r.get("mc") == mc and r.get("mods"):
+            for m in set(r.get("stubbed") or []):
+                n[m] = n.get(m, 0) + 1
+    return [[m, c] for m, c in sorted(n.items(), key=lambda kv: (-kv[1], kv[0]))[:STUB_TOP]]
 
 
 def history(records, mc, date, layer, source=""):
@@ -1097,12 +1113,18 @@ def history(records, mc, date, layer, source=""):
         run["stubCounts"] = stub_counts
         run["stubMembers"] = sum(stub_counts.values())
         run["stubDistinct"] = len({m for r in records if r.get("mc") == mc and r.get("mods") for m in r.get("stubbed", [])})
+    stubbed = stub_ranking(records, mc)
+    if stubbed:
+        run["stubTop"] = stubbed
     if assets["checked"]:
         run["assets"] = assets
     if source:
         run["source"] = source
     if vs:
         run["vs"] = vs
+    for x in h["runs"]:
+        if x["mc"] == mc:
+            x.pop("stubTop", None)   # the list of names is kept for the newest run of a version only (size)
     h["runs"].append(run)
     h["runs"].sort(key=lambda x: (x["mc"], x["date"], x["version"], x.get("source", "")))
     seen = {}
