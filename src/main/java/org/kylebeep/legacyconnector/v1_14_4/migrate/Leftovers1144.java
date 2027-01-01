@@ -81,6 +81,25 @@ public final class Leftovers1144 {
         return config.experimentalForgeLightPipelineEnabled;
     }
 
+    /**
+     * {@code ForgeConfig.CLIENT.allowEmissiveItems}: whether item quads with baked light are drawn lit. NeoForge has no such setting, they always are, so
+     * this answers a value of Forge's default, true: a spec of its own that is never loaded, as a 1.14 jar's {@code get()} reads it ({@code Misc1182}).
+     */
+    public static net.neoforged.neoforge.common.ModConfigSpec.BooleanValue allowEmissiveItems(net.neoforged.neoforge.common.NeoForgeConfig.Client config) {
+        return Emissive.VALUE;
+    }
+
+    /** Its own class, so the other helpers load no configuration class. */
+    private static final class Emissive {
+        static final net.neoforged.neoforge.common.ModConfigSpec.BooleanValue VALUE;
+
+        static {
+            var builder = new net.neoforged.neoforge.common.ModConfigSpec.Builder();
+            VALUE = builder.define("allowEmissiveItems", true);
+            builder.build();
+        }
+    }
+
     // ---- numbers 1.15 made constructor parameters
 
     /** How far 1.14's {@code FlyingMoveControl} let a mob tilt per tick. */

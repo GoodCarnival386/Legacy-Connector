@@ -85,4 +85,12 @@ class GapRows1201Test {
             assertEquals("getFieldOfViewModifier", Forge1201Transformer.forgeMembers(source).get("net/minecraftforge/client/ForgeHooksClient.getOffsetFOV"), source);
         }
     }
+
+    @Test
+    void theLitItemDrawOf114() {
+        String hooks = "net/neoforged/neoforge/client/ClientHooks";
+        String desc = "(Lnet/minecraft/client/renderer/entity/ItemRenderer;Lnet/minecraft/client/resources/model/BakedModel;ILnet/minecraft/world/item/ItemStack;)V";
+        assertEquals("org/kylebeep/legacyconnector/v1_14_4/migrate/Draw1144.renderLitItem" + desc,
+                translated("1.14.4", Opcodes.INVOKESTATIC, hooks, "renderLitItem", desc));
+    }
 }
