@@ -2955,15 +2955,20 @@ final class Mixin1201 {
             boolean setter = args.length == 1 && Type.getReturnType(m.desc).getSort() == Type.VOID;
             String desc = setter ? args[0].getDescriptor() : args.length == 0 ? Type.getReturnType(m.desc).getDescriptor() : null;
             if (desc == null || desc.equals("J") || desc.equals("D")) continue;
-            // only a field 1.21.1 still has under this name with another type (a field it lacks entirely is not a retyping), or one whose type is the same
-            // class with other type arguments that Forge had patched (REKEYED_FIELDS)
-            boolean rekeyed = REKEYED_FIELDS.contains(target + "." + field);
-            if (!rekeyed && (!Boolean.FALSE.equals(hasMember(target, field + ":" + desc, false, h, new java.util.HashSet<>()))
-                    || !Boolean.TRUE.equals(hasFieldNamed(target, field, h, new java.util.HashSet<>())))) continue;
             Mc1201Tables.Call row = t.calls.get(target + (setter ? ".$set$" + field + "(" + desc + ")V" : ".$get$" + field + "()" + desc));
             if (row == null || row.helper().startsWith("=")) continue;
+            // a field 1.21.1 still has under this name with another type, one whose type is the same class with other type arguments that Forge had
+            // patched (REKEYED_FIELDS), or one it lacks entirely when the row names the helper's own descriptor (1.16's
+            // SimpleReloadableResourceManager.namespacedPacks: Repurposed Structures reads every pack's copy of a file through it at server start)
+            boolean rekeyed = REKEYED_FIELDS.contains(target + "." + field);
+            if (!rekeyed && !(row.helperDesc() != null && Boolean.FALSE.equals(hasFieldNamed(target, field, h, new java.util.HashSet<>())))
+                    && (!Boolean.FALSE.equals(hasMember(target, field + ":" + desc, false, h, new java.util.HashSet<>()))
+                    || !Boolean.TRUE.equals(hasFieldNamed(target, field, h, new java.util.HashSet<>())))) continue;
             String hdesc = row.helperDesc() != null ? row.helperDesc() : setter ? "(L" + target + ";" + desc + ")V" : "(L" + target + ";)" + desc;
-            st.retypedAccessors.put(node.name + "." + m.name + m.desc, new Retyped(target, row.helper(), row.helperName(), hdesc, setter));
+            // the cast before the helper is to what the helper takes: the reader of a gone field may take a wider type than the mixin's target (the
+            // server's resource manager is not a ReloadableResourceManager)
+            String receiver = Type.getArgumentTypes(hdesc)[0].getInternalName();
+            st.retypedAccessors.put(node.name + "." + m.name + m.desc, new Retyped(receiver, row.helper(), row.helperName(), hdesc, setter));
             st.repair.notes.add("Mixin " + node.name + ": accessor " + m.name + m.desc + " of " + target + "." + field + " (another type in 1.21.1) goes to "
                     + row.helper().substring(row.helper().lastIndexOf('/') + 1) + "." + row.helperName());
             gone.add(m);
