@@ -82,10 +82,10 @@ class LaterPlantsTest {
         assertEquals("Water", ((legacyconnector.v1_12_2.net.minecraft.block.BlockBush) newer(Blocks.SEAGRASS)).getPlantType(null, null).name());
     }
 
-    /** Crimson roots stand on nylium, which the old soil rule (grass, dirt, farmland) refused. */
+    /** Crimson roots stand on soul soil, which the old soil rule (grass, dirt, farmland) refused. */
     @Test
     void itStaysWhereTheGameLetsIt() throws Exception {
-        var level = BlocksLevel.of(Map.of(AT, Blocks.CRIMSON_ROOTS.defaultBlockState(), AT.below(), Blocks.CRIMSON_NYLIUM.defaultBlockState(),
+        var level = BlocksLevel.of(Map.of(AT, Blocks.CRIMSON_ROOTS.defaultBlockState(), AT.below(), Blocks.SOUL_SOIL.defaultBlockState(),
                 AT.east(), Blocks.CRIMSON_ROOTS.defaultBlockState(), AT.east().below(), Blocks.STONE.defaultBlockState())).withServer();
         var bush = (legacyconnector.v1_12_2.net.minecraft.block.BlockBush) newer(Blocks.CRIMSON_ROOTS);
         var world = WorldBridge1122.wrap(level);
