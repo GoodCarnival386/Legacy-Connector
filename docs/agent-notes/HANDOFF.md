@@ -91,18 +91,23 @@ the cause is unknown without it, and let the reporter confirm the rest.
 `reika1710`, `chromaticraft1710` and the client scenarios of the same names with `-start`). No further work planned.
 **SwiftBoot:** works beside the layer in three starts; replacing a translated jar that SwiftBoot holds open still needs a try on Windows.
 
-**Rotation:** agents go through all open issues until none is left; their rules are in `.claude/lead-scripts/rotation-0101.md` of the main checkout. Most issues wait for their reporters.
+**Rotation:** agents go through all open issues until none is left; their rules are in `.claude/lead-scripts/coding-only-0101.md` of the main checkout. Most issues wait for their reporters.
 
-| Branch | Work |
+**On master since 0.6.4** (rounds 8 to 17, nightly 901, `c12663e12e`): the fix for 0.6.4's fault with worlds of 0.6.3 (pull request 932, in nightlies from 898 on), all Fabric versions on by default, support for
+1.20.2 to 1.20.6 tried in a client (player data, looks, screens), moving RedPower contraptions (#312), the TV's sounds (#705), the head after a flight (#103). 0.6.5 waits for the maintainer's yes; after it, change the
+note on the 0.6.4 release page to name 0.6.5.
+
+| Branch (local, one agent each) | Work |
 |---|---|
-| `lead-round12` | next merge: wall gates of Redstone Control 2 (#138), Legends camera (#103), description in the mod list (#933), later blocks and items answer old mods (#751), 1.20.2 to 1.20.6 follow-up (#525) |
-| `lead-round13` | round 12 plus the smithing table picture (#934), Magic Crusade's dungeons (#848), TF2 scenes (#178) |
-| `w0101o-probe` | compatibility probe: mods whose dependency is not in the set are left out and the dependency is noted for the next run; cleans the published data of old local runs |
-| `w0101p-gaps`, `w0101p-own1165`, `w0101p-fabric` | mods that miss something in the automated results, no issue behind them (#751) |
+| `w0101s-312b` | RedPower 1.2.5: a button on the ground is a full block while carried |
+| `w0101s-839` | SoniCraft Frontiers: invisible monsters, skills without effect; a client class loaded on a server stops the 1.12.2 world types. maxgamer134 has `claude/play-839` |
+| `w0101s-935` | Tinkers with Enchants: Mending and the glint on the native Tinkers' |
+| `w0101s-fabric2` | Fabric: porting_lib (Zenith Renewed, suite `fabric1201-j` fails until then), RelicEx, the message when Sinytra Connector is missing |
+| `w0101s-gaps2`, `w0101s-abstract`, `w0101s-stubs`, `w0101s-oldstubs` | missing members 1.13.2 to 1.20.1, abstract methods left open, empty stubs 1.7.10 to 1.12.2 and 1.0 to 1.6.4 (#751) |
 
-**0.6.4 and worlds of 0.6.3:** pull request 932 (maxgamer134, a draft) reports that commit 15bae843a4 sorts 1.12.2 item subtypes differently, so some items of older worlds turn into another variant. Seen from
-the commits only, not reproduced. A 0.6.5 should follow when that pull request is ready.
 **Website (maintainer, 2027-01-01):** the automated results show Modrinth downloads only: no local pack runs, no libraries with a native 1.21.1 build, no mods whose dependency was missing.
+Missing dependencies are noted in `docs/data/probe-wanted.json` (on `site-data`) and pinned in `tools/compat/probe-deps.tsv`; a mod that needs another build of its library is probed again beside it (`probe-builds.tsv`).
+The probe runs as three jobs one after the other, because one job does not fit into GitHub's six hours.
 
 **With maxgamer134 (do not assign):** #132, #151, #311, #397, #666, #790, #838, #847, #889, and RFC 3 about saved data (#744).
 **Still unexplained:** #919, GregTech 4 ends at the start without a crash report. Pull request 922 repaired other faults of the mod; the reported crash did not happen in six starts.
