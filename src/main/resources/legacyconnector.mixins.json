@@ -765,7 +765,7 @@
   ],
   "client": [
     "ClientLevelTellsMixin", "ClientSentSoundsMixin",
-    "TextureAtlasParticleNamesMixin", "MaterialUnknownAtlasMixin",
+    "TextureAtlasParticleNamesMixin", "ExtendedButtonShortLabelMixin", "MaterialUnknownAtlasMixin",
     "ClientItemMinedMixin", "BlockFaceAsked1122Mixin",
     "LegacySlotHover1122Mixin",
     "ClientPassengerTickMixin", "NativeImageOtherFormatsMixin", "ResourcePackPictureMixin",
