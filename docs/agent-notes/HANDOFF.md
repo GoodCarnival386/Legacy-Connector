@@ -88,8 +88,8 @@ what on the issue itself.
 
 **Round 2, on test branch `lead-round2`, not on master yet:** #929 #928 #749 #890 #737 #848 #849 #841 #898 #817 #888 #839 #555. Its first tests found three faults (an add-on's setup beside Tinkers'
 Classic, a crash with two PlayerAnimator versions, a forbidden reflection call); all three are repaired and being tested again. When green: push the tested commit to master, then answer the issues.
-**Reika's mods** (the maintainer reports that they no longer start): branch `lead-reika` (round 2 plus tests). Release V34a starts on a server and in a client, the machine mods together and ChromatiCraft
-alone. Still running: all six together, and beside the performance mods. Mixed versions (V34a mods on DragonAPI V33b) refuse to start, which is the mods' own rule.
+**Reika's mods:** the reported failure to start was probably a mix of V33 and V34 jars (maintainer, 2027-01-01); the mods themselves refuse that. Release V34a starts on a server and in a client (suites
+`reika1710`, `chromaticraft1710` and the client scenarios of the same names with `-start`). No further work planned.
 
 **Rotation:** agents go through all open issues until none is left; their rules are in `.claude/lead-scripts/rotation-0101.md` of the main checkout. The first pass over the queues is done: most issues wait for
 their reporters. The open points left need a running game, so the agents now write client scenarios that print numbers, and the lead runs them on GitHub.
