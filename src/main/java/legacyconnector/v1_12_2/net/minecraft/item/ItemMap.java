@@ -136,8 +136,8 @@ public class ItemMap extends ItemMapBase {
         if (!flagIn.isAdvanced()) return;
         MapData data = worldIn == null ? null : getMapData(stack, worldIn);
         if (data != null) {
-            tooltip.add(I18n.translateToLocalFormatted("filled_map.scale", 1 << data.scale));
-            tooltip.add(I18n.translateToLocalFormatted("filled_map.level", data.scale, 4));
+            tooltip.add(I18n.translateToLocalFormatted("filled_map.scale", 1 << MapData.mcc$get$scale(data)));
+            tooltip.add(I18n.translateToLocalFormatted("filled_map.level", MapData.mcc$get$scale(data), 4));
         } else {
             tooltip.add(I18n.translateToLocal("filled_map.unknown"));
         }

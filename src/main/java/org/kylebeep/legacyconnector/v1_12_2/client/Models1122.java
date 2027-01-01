@@ -724,6 +724,16 @@ public final class Models1122 {
     /** The legacy (actual, extended) state of a block position, computed in {@code getModelData}. */
     static final net.neoforged.neoforge.client.model.data.ModelProperty<IBlockState> LEGACY_STATE = new net.neoforged.neoforge.client.model.data.ModelProperty<>();
 
+    /** The models a block's model picks from by the state at the position, or null for one that is drawn as it is (ActualStateModels1122). */
+    public static java.util.Collection<BakedModel> choices(BakedModel model) {
+        return ActualStateModels1122.choices(model);
+    }
+
+    /** Whether some of {@link #choices} are built only when they are drawn. */
+    public static boolean buildsLater(BakedModel model) {
+        return ActualStateModels1122.buildsLater(model);
+    }
+
     /** A mod's legacy model as a modern one. */
     public static final class ModernView implements BakedModel {
         final IBakedModel legacy;
