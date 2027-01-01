@@ -21,5 +21,17 @@ expect ^TV playing 1: cfm:channel_\d at 0 149 2\s*$ :: (function(){try{var M=mc.
 useat 0 149 2
 wait 40
 expect ^TV playing 1: cfm:channel_\d at 0 149 2\s*$ :: (function(){try{var M=mc.getSoundManager(),f=M.getClass().getDeclaredField('soundEngine');f.setAccessible(true);var E=f.get(M),g=E.getClass().getDeclaredField('instanceToChannel');g.setAccessible(true);var n=0,r='';Java.from(g.get(E).keySet().toArray()).forEach(function(s){if(String(s.getLocation()).indexOf('cfm:channel_')!=0)return;n++;r+=' '+s.getLocation()+' at '+Math.floor(s.getX())+' '+Math.floor(s.getY())+' '+Math.floor(s.getZ());});var o='TV playing '+n+':'+r;log.info(o);return o;}catch(e){log.info('TV err '+e);return 'TV err '+e;}})()
+# five clicks in a row: channels whose files are not decoded yet are stopped before they start, and none of them may play
+useat 0 149 2
+wait 2
+useat 0 149 2
+wait 2
+useat 0 149 2
+wait 2
+useat 0 149 2
+wait 2
+useat 0 149 2
+wait 60
+expect ^TV playing 1: cfm:channel_\d at 0 149 2\s*$ :: (function(){try{var M=mc.getSoundManager(),f=M.getClass().getDeclaredField('soundEngine');f.setAccessible(true);var E=f.get(M),g=E.getClass().getDeclaredField('instanceToChannel');g.setAccessible(true);var n=0,r='';Java.from(g.get(E).keySet().toArray()).forEach(function(s){if(String(s.getLocation()).indexOf('cfm:channel_')!=0)return;n++;r+=' '+s.getLocation()+' at '+Math.floor(s.getX())+' '+Math.floor(s.getY())+' '+Math.floor(s.getZ());});var o='TV playing '+n+':'+r;log.info(o);return o;}catch(e){log.info('TV err '+e);return 'TV err '+e;}})()
 shot furniture705-tv
 expect ^volume back at 0$ :: (function(){try{var S=Java.type('net.minecraft.sounds.SoundSource');mc.options.getSoundSourceOptionInstance(S.MASTER).set(Java.type('java.lang.Double').valueOf(0.0));mc.options.save();return 'volume back at '+mc.options.getSoundSourceVolume(S.MASTER);}catch(e){return 'failed '+e;}})()
