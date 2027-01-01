@@ -1135,6 +1135,11 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         return mcc$state(modern(pos));
     }
 
+    /** What a mod took away from there in this tick, where it read an older block than stood there; or null. */
+    public BlockState mcc$takenAway(BlockPos pos) {
+        return org.kylebeep.legacyconnector.core.TakenAway.at(acc(), modern(pos));
+    }
+
     public BlockState mcc$state(net.minecraft.core.BlockPos p) {
         return mcc$stateInternal(p);
     }
@@ -1651,6 +1656,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     private boolean mcc$writeLevel(net.minecraft.core.BlockPos p, BlockState modernState, int flags) {
         var level = acc();
+        modernState = org.kylebeep.legacyconnector.core.NeighbourUpdates.drawn(modernState, level, p);
         legacyconnector.v1_12_2.net.minecraft.block.BlockFalling.mcc$wrote(level, p);
         boolean placed = org.kylebeep.legacyconnector.core.NeighbourUpdates.setBlock(level, p, modernState, flags, 0);
         if (placed) org.kylebeep.legacyconnector.core.ClickAim.wrote(level, p, flags);

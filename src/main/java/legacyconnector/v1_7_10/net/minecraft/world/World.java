@@ -1861,29 +1861,29 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         // 1.7.10 (Chunk.func_150807_a) did nothing and returned false for the block and metadata already there. The modern call would get the
         // same answer, but under NeoForge's block snapshot capture (bone meal, item use) it adds a snapshot and removes it again with a linear
         // search, so a generator rewriting its own blocks (a huge tree laying leaves over leaves) turned quadratic and stalled the server.
-        if (!(genLevel instanceof net.minecraft.server.level.WorldGenRegion) && genLevel.getBlockState(p) == state) {
-            if (org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesWorld.SET_BLOCK_PRE.listed()) org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesWorld.sameAgain(genLevel, p, state);
-            return false;
+        if (!(genLevel instanceof net.minecraft.server.level.WorldGenRegion)) {
+            state = org.kylebeep.legacyconnector.core.NeighbourUpdates.drawn(state, genLevel, p);
+            if (genLevel.getBlockState(p) == state) {
+                if (org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesWorld.SET_BLOCK_PRE.listed()) org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesWorld.sameAgain(genLevel, p, state);
+                return false;
+            }
         }
         // the block that stands here is asked when the write is done, not twice
         if (org.kylebeep.legacyconnector.core.UnloadingChunk.writing() && org.kylebeep.legacyconnector.core.UnloadingChunk.keeps(genLevel, p, state, flags)) return true;
         TileEntityBridge.beforeBlockChange(this, p);
-        if (mcc$connectsToNeighbours(state)) {
-            if (genLevel instanceof net.minecraft.server.level.WorldGenRegion region) {
-                // Neighbours may still be missing; the game fixes the shape when the chunk is finished, as for structures.
-                BlockState replaced = region.getBlockState(p);
-                TileEntityBridge.beforeSetBlock(this, p, state);
-                boolean placed = region.setBlock(p, state, flags);
-                if (placed) region.getChunk(p).markPosForPostprocessing(p);
-                if (placed && genDeep && walls != null) walls.wrote(p, replaced);
-                if (placed && asks && !walls.ask(p, new PlacedDeep(stood, state)) && DEEP_KEPT.get() == null) DEEP_KEPT.set(Boolean.FALSE);
-                if (placed) mcc$fixSnowy(region, p, replaced, state);
-                ensureGeneratedBlockEntity(region, p, state);
-                if (placed) org.kylebeep.legacyconnector.v1_7_10.bridge.DeferredGenWrites.updateRedstoneWhenLoaded(region.getLevel(), p, state);
-                org.kylebeep.legacyconnector.core.worldgen.GenAudit.write(placed ? (state.isAir() ? org.kylebeep.legacyconnector.core.worldgen.GenAudit.Outcome.APPLIED_AIR : org.kylebeep.legacyconnector.core.worldgen.GenAudit.Outcome.APPLIED) : org.kylebeep.legacyconnector.core.worldgen.GenAudit.Outcome.DROPPED_UNCHANGED);
-                return placed;
-            }
-            state = org.kylebeep.legacyconnector.core.NeighbourUpdates.connected(state, genLevel, p);
+        if (genLevel instanceof net.minecraft.server.level.WorldGenRegion region && mcc$connectsToNeighbours(state)) {
+            // Neighbours may still be missing; the game fixes the shape when the chunk is finished, as for structures.
+            BlockState replaced = region.getBlockState(p);
+            TileEntityBridge.beforeSetBlock(this, p, state);
+            boolean placed = region.setBlock(p, state, flags);
+            if (placed) region.getChunk(p).markPosForPostprocessing(p);
+            if (placed && genDeep && walls != null) walls.wrote(p, replaced);
+            if (placed && asks && !walls.ask(p, new PlacedDeep(stood, state)) && DEEP_KEPT.get() == null) DEEP_KEPT.set(Boolean.FALSE);
+            if (placed) mcc$fixSnowy(region, p, replaced, state);
+            ensureGeneratedBlockEntity(region, p, state);
+            if (placed) org.kylebeep.legacyconnector.v1_7_10.bridge.DeferredGenWrites.updateRedstoneWhenLoaded(region.getLevel(), p, state);
+            org.kylebeep.legacyconnector.core.worldgen.GenAudit.write(placed ? (state.isAir() ? org.kylebeep.legacyconnector.core.worldgen.GenAudit.Outcome.APPLIED_AIR : org.kylebeep.legacyconnector.core.worldgen.GenAudit.Outcome.APPLIED) : org.kylebeep.legacyconnector.core.worldgen.GenAudit.Outcome.DROPPED_UNCHANGED);
+            return placed;
         }
         BlockState before = genLevel instanceof net.minecraft.server.level.WorldGenRegion ? genLevel.getBlockState(p) : null;
         boolean spawner = state.is(net.minecraft.world.level.block.Blocks.SPAWNER) && org.kylebeep.legacyconnector.core.PlacedSpawner.made(before != null ? before : genLevel.getBlockState(p), state);
