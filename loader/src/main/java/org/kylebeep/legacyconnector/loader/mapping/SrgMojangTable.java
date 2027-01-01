@@ -138,6 +138,14 @@ public final class SrgMojangTable {
      */
     public static synchronized Map<String, String> loadChain(String sourceVersion) {
         var chain = org.kylebeep.legacyconnector.loader.transform.ForwardStage.chainFrom(sourceVersion);
+        if (org.kylebeep.legacyconnector.loader.Mc120xJars.isRelease(sourceVersion)) {
+            // Forge 1.20.2 to 1.20.4 are SRG-named: 1.20.1's ids and the release's own on top (1.20.5 and later run on Mojang names)
+            return CHAINS.computeIfAbsent(sourceVersion, v -> {
+                Map<String, String> merged = new HashMap<>(load());
+                if (v.compareTo("1.20.5") < 0) merged.putAll(loadVersion(v));
+                return Collections.unmodifiableMap(merged);
+            });
+        }
         if (chain.size() <= 1) return load();
         return CHAINS.computeIfAbsent(sourceVersion, v -> {
             Map<String, String> merged = new HashMap<>(100_000);

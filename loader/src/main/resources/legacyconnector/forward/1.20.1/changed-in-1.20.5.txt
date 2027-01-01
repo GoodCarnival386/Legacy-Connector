@@ -1,0 +1,4 @@
+# Rows of the tables of this folder that describe a change Minecraft 1.20.5 had already made (the first columns of the row); the
+# stages of 1.20.5 and later leave them out. There the four-argument finalizeSpawn is the override a mod writes, and no older overload.
+net/minecraft/world/entity/Mob	finalizeSpawn
+net/minecraft/world/entity/monster/Monster	finalizeSpawn

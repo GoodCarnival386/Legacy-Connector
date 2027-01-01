@@ -3361,6 +3361,10 @@ public final class Forge1201Transformer {
             }
             if (nested == null || nested.version != LegacyVersion.V1_20_1) return gameLibrary(data, path, result);
             // a library nested in a 1.19.2 or 1.18.2 jar that names no version of its own was built with the mod around it
+            // a library nested in a jar of 1.20.2 to 1.20.6 without a version of its own was built against that release
+            if (nested.release == null && org.kylebeep.legacyconnector.loader.Mc120xJars.isRelease(source) && !nested.versionEvidence.startsWith("mods.toml depends on minecraft")) {
+                nested.release = source;
+            }
             if (nested.sourceVersion == null && olderSource() && !nested.versionEvidence.startsWith("mods.toml depends on minecraft")) {
                 for (LegacyVersion v : LegacyVersion.values()) if (v.forward() == LegacyVersion.V1_20_1 && v.id().equals(source)) nested.sourceVersion = v;
                 if (source.equals(ForwardStage.B0_1181.source())) { // a stage with no version of its own

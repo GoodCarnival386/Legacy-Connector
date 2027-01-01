@@ -1,0 +1,8 @@
+# Classes Minecraft and NeoForge 1.21 renamed or removed that a jar of 1.20.2 to 1.20.6 names (NeoForge names; Forge names are in forward/1.20.1).
+# Read by the stages of every release before 1.21 (ForwardStage).
+net/neoforged/neoforge/event/entity/SpawnPlacementRegisterEvent	net/neoforged/neoforge/event/entity/RegisterSpawnPlacementsEvent
+net/neoforged/neoforge/event/entity/SpawnPlacementRegisterEvent$Operation	net/neoforged/neoforge/event/entity/RegisterSpawnPlacementsEvent$Operation
+net/neoforged/neoforge/common/ToolAction	net/neoforged/neoforge/common/ItemAbility
+net/neoforged/neoforge/common/ToolActions	net/neoforged/neoforge/common/ItemAbilities
+net/neoforged/neoforge/event/entity/living/LivingAttackEvent	net/neoforged/neoforge/event/entity/living/LivingIncomingDamageEvent
+net/neoforged/neoforge/event/entity/living/LivingHurtEvent	net/neoforged/neoforge/event/entity/living/LivingIncomingDamageEvent
