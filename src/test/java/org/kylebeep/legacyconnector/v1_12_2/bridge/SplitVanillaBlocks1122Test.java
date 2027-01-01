@@ -76,7 +76,8 @@ class SplitVanillaBlocks1122Test {
                         if (VanillaSwap1122.swapOf(block, state) == null) continue;
                         runs++;
                         var back = StatesBridge1122.toModern(StatesBridge1122.toLegacy(state));
-                        if (back.getBlock() != block) wrong.add(path + ": " + state + " comes back as " + back);
+                        // a tall plant's upper half says no kind: the plant below it does (anUpperHalfStaysWhatItIs)
+                        if (back.getBlock() != block && !upperHalf(state)) wrong.add(path + ": " + state + " comes back as " + back);
                     }
                     if (runs == 0) wrong.add(path + " runs in no state of " + id(block));
                 }
@@ -87,6 +88,39 @@ class SplitVanillaBlocks1122Test {
         System.out.println("SPLIT\t" + split + " blocks");
         assertEquals(new TreeSet<>(OWN), new TreeSet<>(refused.keySet()), refused.toString());
         assertEquals(List.of(), wrong);
+    }
+
+    private static boolean upperHalf(BlockState state) {
+        return state.getBlock() instanceof net.minecraft.world.level.block.DoublePlantBlock
+                && state.getValue(net.minecraft.world.level.block.DoublePlantBlock.HALF) == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER;
+    }
+
+    /** 1.12.2's BlockDoublePlant kept in the upper half only that it is one; what a mod reads there and writes back takes its kind from the block below. */
+    @Test
+    void anUpperHalfStaysWhatItIs() throws Exception {
+        Block vanilla = Registries1122.BLOCKS.getValue(new ResourceLocation("minecraft", "double_plant"));
+        var half = net.minecraft.world.level.block.DoublePlantBlock.HALF;
+        var upper = net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER;
+        var moderns = new LinkedHashSet<net.minecraft.world.level.block.Block>();
+        assertNull(VanillaSwap1122.misfit(vanilla, (net.minecraft.world.level.block.Block) vanilla.mcc$modern, moderns));
+        assertEquals(6, moderns.size());
+        assertTrue(VanillaSwap1122.adoptBlock(vanilla, vanilla));
+        try {
+            for (var plant : moderns) {
+                var at = new net.minecraft.core.BlockPos(5, 70, 5);
+                var level = org.kylebeep.legacyconnector.BlocksLevel.of(java.util.Map.of(at, plant.defaultBlockState(), at.above(), plant.defaultBlockState().setValue(half, upper)))
+                        .withWorldData().withServer().writable();
+                var world = WorldBridge1122.wrap((net.minecraft.world.level.Level) level);
+                var above = new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(5, 71, 5);
+                var read = world.getBlockState(above);
+                assertEquals(vanilla, read.getBlock());
+                world.setBlockState(above, world.getBlockState(above.down()), 2); // another state, so that the next write is one
+                world.setBlockState(above, read, 2);
+                assertEquals(plant.defaultBlockState().setValue(half, upper), level.getBlockState(at.above()));
+            }
+        } finally {
+            for (var block : moderns) VanillaSwap1122.forget(block);
+        }
     }
 
     /** A block whose lit and unlit form were two: a mod's unlit redstone torch does not run in the lit one. */

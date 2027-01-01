@@ -23,6 +23,7 @@ class SplitVanillaBlocks1710Test {
     void everySplitBlock() {
         var wrong = new ArrayList<String>();
         int split = 0;
+        java.util.Objects.requireNonNull(legacyconnector.v1_7_10.net.minecraft.init.Blocks.stone); // the game's blocks are made when a mod first asks for one
         for (Block slot : BlockBridge.vanillaSlots()) {
             var moderns = BlockBridge.vanillaModerns(slot);
             moderns.remove(net.minecraft.world.level.block.Blocks.AIR);

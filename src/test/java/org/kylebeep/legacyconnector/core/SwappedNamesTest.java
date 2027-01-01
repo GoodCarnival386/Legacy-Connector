@@ -78,6 +78,49 @@ class SwappedNamesTest {
         assertNull(SwappedNames.now(saved(old.toString(), "1")));
     }
 
+    /** The upper half of an old tall plant had metadata 8 whatever it grew on, also across two sections. */
+    @Test
+    void anUpperHalfIsThatOfThePlantBelow() {
+        var old = ResourceLocation.fromNamespaceAndPath("swappednamestest", "double_plant");
+        int plant = VanillaFlattening.blockId("double_plant");
+        SwappedNames.add(old, meta -> VanillaFlattening.state(plant, meta));
+        try {
+            var chunk = chunk(saved("minecraft:air", null), saved(old.toString(), "0"), saved(old.toString(), "1"), saved(old.toString(), "8"));
+            var lowest = chunk.getList("sections", 10).getCompound(0);
+            var over = chunk(saved("minecraft:air", null), saved(old.toString(), "8")).getList("sections", 10).getCompound(0);
+            lowest.putByte("Y", (byte) 4);
+            over.putByte("Y", (byte) 5);
+            chunk.getList("sections", 10).add(over);
+            int[] low = new int[4096], high = new int[4096];
+            low[5] = 1; // a sunflower at y 0, a lilac beside it
+            low[5 + 256] = 3;
+            low[6] = 2;
+            low[6 + 256] = 3;
+            low[7 + 3840] = 2; // a lilac whose upper half is in the next section
+            high[7] = 1;
+            lowest.getCompound("block_states").putLongArray("data", new net.minecraft.util.SimpleBitStorage(4, 4096, low).getRaw());
+            over.getCompound("block_states").putLongArray("data", new net.minecraft.util.SimpleBitStorage(4, 4096, high).getRaw());
+
+            SwappedNames.chunk(chunk);
+
+            assertEquals("sunflower lower", at(lowest, 5));
+            assertEquals("sunflower upper", at(lowest, 5 + 256));
+            assertEquals("lilac lower", at(lowest, 6));
+            assertEquals("lilac upper", at(lowest, 6 + 256));
+            assertEquals("lilac lower", at(lowest, 7 + 3840));
+            assertEquals("lilac upper", at(over, 7));
+            assertEquals("air ", at(over, 8));
+        } finally {
+            SwappedNames.forget(old);
+        }
+    }
+
+    private static String at(CompoundTag section, int cell) {
+        var states = section.getCompound("block_states");
+        var entry = states.getList("palette", 10).getCompound(new net.minecraft.util.SimpleBitStorage(4, 4096, states.getLongArray("data")).get(cell));
+        return entry.getString("Name").replace("minecraft:", "") + " " + entry.getCompound("Properties").getString("half");
+    }
+
     @Test
     void aBlockTheModStillHasIsNotTouched() {
         var name = ResourceLocation.withDefaultNamespace("stone");
