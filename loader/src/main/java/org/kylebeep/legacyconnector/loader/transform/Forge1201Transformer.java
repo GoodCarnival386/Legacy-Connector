@@ -2292,7 +2292,15 @@ public final class Forge1201Transformer {
         Map<String, Set<String>> keptFallen = new java.util.TreeMap<>();
         Map<String, Set<String>> keptMethodsEmptied = new java.util.TreeMap<>();
         ClientClassLinks1201.Classes clientLinks = ClientClassLinks1201.of(hierarchy);
+        // Old pictures of screens the game has laid out anew are the jar's own, not the game's (#934).
+        Map<String, String> oldScreens = org.kylebeep.legacyconnector.loader.resource.OldGuiLayouts.plan(other, source,
+                jar.hasMods() ? jar.mods.get(0).modernId() : org.kylebeep.legacyconnector.loader.LegacyModDecl.toModernId(jar.fileName().replaceAll("\\.jar$", "")));
+        if (!oldScreens.isEmpty()) {
+            result.notes.add("Has pictures of screens the game has since laid out differently; they are used by its own screens only: "
+                    + oldScreens.keySet().stream().map(n -> n.substring(n.lastIndexOf('/') + 1)).collect(java.util.stream.Collectors.joining(", ")));
+        }
         for (ClassNode node : nodes) {
+            org.kylebeep.legacyconnector.loader.resource.OldGuiLayouts.rewrite(node, oldScreens);
             int storageBoxChanges = StorageBox1201.apply(node);
             if (storageBoxChanges > 0) migrated.merge(node, storageBoxChanges, Integer::sum);
             org.kylebeep.legacyconnector.loader.transform.compat.JadeProviderCompat1201.apply(node);
@@ -2586,7 +2594,7 @@ public final class Forge1201Transformer {
             }
         }
         for (var e : other.entrySet()) {
-            String name = e.getKey();
+            String name = oldScreens.getOrDefault(e.getKey(), e.getKey());
             if (LegacyJarTransformer.isSignatureFile(name)) continue;
             // the config's refmap entry is removed (Mojang names); the file would be found by name for the native copy's config (same name) and break it
             if (ownUnit && name.indexOf('/') < 0 && name.endsWith("refmap.json")) continue;
