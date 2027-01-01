@@ -131,20 +131,64 @@ public final class ComponentCarrier {
             return org.kylebeep.legacyconnector.v1_20_1.migrate.MigrateContext.encode(DataComponentPatch.CODEC, patch).getOrThrow();
         } catch (RuntimeException e) {
             failed("write", e);
-            return null;
+            return patch.size() < 2 ? null : encodeEach(patch);
         }
+    }
+
+    /** One component that cannot be written does not take the others with it. Null when none can. */
+    private static Tag encodeEach(DataComponentPatch patch) {
+        var out = new net.minecraft.nbt.CompoundTag();
+        for (var e : patch.entrySet()) {
+            DataComponentPatch.Builder one = DataComponentPatch.builder();
+            if (e.getValue().isEmpty()) one.remove(e.getKey());
+            else set(one, e.getKey(), e.getValue().get());
+            try {
+                if (org.kylebeep.legacyconnector.v1_20_1.migrate.MigrateContext.encode(DataComponentPatch.CODEC, one.build()).getOrThrow()
+                        instanceof net.minecraft.nbt.CompoundTag written) out.merge(written);
+            } catch (RuntimeException unwritable) {
+                failed("write " + e.getKey() + " of", unwritable);
+            }
+        }
+        return out.isEmpty() ? null : out;
     }
 
     /** Puts carried components back on the stack. @return what was put there */
     public static DataComponentPatch apply(ItemStack stack, Tag encoded) {
         if (stack.isEmpty() || encoded == null) return DataComponentPatch.EMPTY;
         try {
-            DataComponentPatch patch = DataComponentPatch.CODEC.parse(registries().createSerializationContext(NbtOps.INSTANCE), encoded).getOrThrow();
+            DataComponentPatch patch = read(encoded);
             stack.applyComponents(patch);
+            // an item that wears only through a durability of its own stack was made before it had that: its damage value was taken for a metadata value
+            var meta = org.kylebeep.legacyconnector.core.data.CompatComponents.legacyMeta();
+            var damage = patch.get(DataComponents.DAMAGE);
+            if (damage != null && damage.isPresent() && damage.get().equals(stack.get(meta))) stack.remove(meta);
             return patch;
         } catch (RuntimeException e) {
             failed("read", e);
             return DataComponentPatch.EMPTY;
+        }
+    }
+
+    /** The components in the tag; one that cannot be read (of a mod that is gone) does not take the others with it. */
+    private static DataComponentPatch read(Tag encoded) {
+        var ops = registries().createSerializationContext(NbtOps.INSTANCE);
+        try {
+            return DataComponentPatch.CODEC.parse(ops, encoded).getOrThrow();
+        } catch (RuntimeException e) {
+            if (!(encoded instanceof net.minecraft.nbt.CompoundTag all) || all.size() < 2) throw e;
+            failed("read", e);
+            DataComponentPatch.Builder out = DataComponentPatch.builder();
+            for (String key : all.getAllKeys()) {
+                var one = new net.minecraft.nbt.CompoundTag();
+                one.put(key, all.get(key));
+                DataComponentPatch.CODEC.parse(ops, one).resultOrPartial(why -> failed("read " + key + " of", new IllegalStateException(why))).ifPresent(part -> {
+                    for (var c : part.entrySet()) {
+                        if (c.getValue().isEmpty()) out.remove(c.getKey());
+                        else set(out, c.getKey(), c.getValue().get());
+                    }
+                });
+            }
+            return out.build();
         }
     }
 
