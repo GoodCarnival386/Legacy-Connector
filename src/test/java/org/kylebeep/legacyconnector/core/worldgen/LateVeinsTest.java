@@ -124,18 +124,19 @@ class LateVeinsTest {
     }
 
     private void leavesWhatIsThere(Runnable vein) throws Exception {
-        var places = whenLoaded(vein).iterator();
-        BlockPos hole = places.next(), planks = places.next(), chest = places.next();
-        vein.run();
-        LevelChunk chunk = chunks.isRead();
-        put(chunk, hole, Blocks.AIR);
-        put(chunk, planks, Blocks.OAK_PLANKS);
-        put(chunk, chest, Blocks.CHEST);
-        comes();
-        assertTrue(chunk.getBlockState(hole).isAir(), "a hole somebody dug");
-        assertTrue(chunk.getBlockState(planks).is(Blocks.OAK_PLANKS), "planks");
-        assertTrue(chunk.getBlockState(chest).is(Blocks.CHEST), "a chest");
-        assertTrue(ores(chunk).size() > 5, "the rest of the vein: " + ores(chunk).size());
+        Set<BlockPos> expected = whenLoaded(vein);
+        var wrong = new java.util.ArrayList<String>();
+        for (Block there : new Block[] {Blocks.AIR, Blocks.OAK_PLANKS, Blocks.CHEST}) { // what somebody dug, and built
+            fresh();
+            vein.run();
+            LevelChunk chunk = chunks.isRead();
+            BlockPos place = expected.iterator().next();
+            put(chunk, place, there);
+            comes();
+            if (!chunk.getBlockState(place).is(there)) wrong.add(there + " became " + chunk.getBlockState(place));
+            if (ores(chunk).size() != expected.size() - 1) wrong.add("beside " + there + " " + ores(chunk).size() + " ores");
+        }
+        assertEquals(java.util.List.of(), wrong);
     }
 
     @Test
@@ -165,6 +166,36 @@ class LateVeinsTest {
             assertEquals(0, veins.blocks());
             fresh();
         }
+    }
+
+    /** One block that cannot be set does not cost the vein its others. */
+    @Test
+    void oneBadBlockDoesNotStopTheVein() {
+        var set = new java.util.ArrayList<BlockPos>();
+        var ore = new LateVeins.Ore() {
+            @Override
+            public void place(net.minecraft.server.level.ServerLevel in, BlockPos pos) {
+                if (pos.getY() == 11) throw new IllegalStateException("the test's");
+                set.add(pos);
+            }
+
+            @Override
+            public net.minecraft.nbt.CompoundTag save() {
+                return null;
+            }
+        };
+        for (int y = 10; y < 14; y++) LateVeins.add(level, new BlockPos(X, y, Z), ore);
+        assertEquals(4, veins.blocks());
+        LateVeins.arrived(level, new ChunkPos(ReadChunk.X, ReadChunk.Z));
+        LateVeins.place(level);
+        assertEquals(java.util.List.of(), set, "not before the chunk is there");
+        try {
+            chunks.isRead();
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
+        comes();
+        assertEquals(java.util.List.of(new BlockPos(X, 10, Z), new BlockPos(X, 12, Z), new BlockPos(X, 13, Z)), set);
     }
 
     private void savedAndRead() {

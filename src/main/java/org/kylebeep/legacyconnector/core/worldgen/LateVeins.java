@@ -128,14 +128,15 @@ public final class LateVeins extends SavedData {
             veins.setDirty();
             ores.forEach((ore, places) -> {
                 veins.blocks -= places.size();
+                int failed = 0;
                 for (long at : places) {
                     try {
                         ore.place(level, BlockPos.of(at));
                     } catch (RuntimeException | LinkageError e) {
-                        LOG.warn("An ore of a late vein at {} could not be set", BlockPos.of(at), e);
-                        break;
+                        if (failed++ == 0) LOG.warn("An ore of a late vein at {} could not be set", BlockPos.of(at), e);
                     }
                 }
+                if (failed > 1) LOG.warn("{} of {} blocks of that vein could not be set", failed, places.size());
             });
         }
     }
