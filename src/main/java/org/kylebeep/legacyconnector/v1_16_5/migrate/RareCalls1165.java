@@ -70,10 +70,13 @@ import org.kylebeep.legacyconnector.v1_20_1.migrate.PredicateGaps1201;
 
 /** Members of 1.16.5 and its Forge that a mod reaches in play and that failed when reached; each does what the old body did. */
 public final class RareCalls1165 {
-    private static final EntityPredicate ANY_ENTITY = EntityPredicate.Builder.entity().build();
-    private static final ItemPredicate ANY_ITEM = ItemPredicate.Builder.item().build();
-
     private RareCalls1165() {}
+
+    /** The predicates that ask for nothing, made at the first question. */
+    private static final class Any {
+        static final EntityPredicate ENTITY = EntityPredicate.Builder.entity().build();
+        static final ItemPredicate ITEM = ItemPredicate.Builder.item().build();
+    }
 
     // ---- predicates made whole
 
@@ -117,11 +120,11 @@ public final class RareCalls1165 {
     }
 
     private static Optional<EntityPredicate> entity(@Nullable EntityPredicate predicate) {
-        return predicate == null || predicate.equals(ANY_ENTITY) ? Optional.empty() : Optional.of(predicate);
+        return predicate == null || predicate.equals(Any.ENTITY) ? Optional.empty() : Optional.of(predicate);
     }
 
     private static Optional<ItemPredicate> item(@Nullable ItemPredicate predicate) {
-        return predicate == null || predicate.equals(ANY_ITEM) ? Optional.empty() : Optional.of(predicate);
+        return predicate == null || predicate.equals(Any.ITEM) ? Optional.empty() : Optional.of(predicate);
     }
 
     /** {@code new EntityEquipmentPredicate(head, chest, legs, feet, mainhand, offhand)}. */
