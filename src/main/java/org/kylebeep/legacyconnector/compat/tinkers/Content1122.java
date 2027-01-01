@@ -100,9 +100,8 @@ final class Content1122 {
     /** After every preInit (the items of the Tinkers that runs are registered), before the 1.12.2 registry events in which add-ons read the fields. */
     static void bind() {
         ClassLoader loader = Thread.currentThread().getContextClassLoader();
-        String nativeId = ModList.get() == null ? null : NativeTinkers.id();
+        String nativeId = ModList.get() == null ? null : NativeTinkers.target();
         boolean classic = NativeTinkers.classic();
-        if (classic) nativeId = ClassicData1122.ID;
         boolean onNative = nativeId != null && org.kylebeep.legacyconnector.core.LegacyConfig.bridgeEnabled("tconstruct1122");
         if (!onNative && (nativeId != null || !Tinkers1122On1710.active())) return;
         Source source = onNative ? nativeSource(nativeId) : source1710(loader);

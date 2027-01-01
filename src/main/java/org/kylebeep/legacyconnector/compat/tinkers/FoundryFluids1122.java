@@ -20,7 +20,7 @@ public final class FoundryFluids1122 {
 
     public static void bind() {
         boolean classic = NativeTinkers.classic();
-        String nativeId = classic ? ClassicData1122.ID : NativeTinkers.id();
+        String nativeId = NativeTinkers.target();
         if (nativeId == null) return;
         try {
             Class<?> holders = Class.forName("legacyconnector_relocated.sbs_1_12_2.slimeknights.tconstruct.shared.TinkerFluids",
@@ -71,7 +71,7 @@ public final class FoundryFluids1122 {
                     LOG.warn("Could not bind original fluid holder {} to {}", field.getName(), id, ex);
                 }
             }
-            LOG.info("Bound {} original molten fluid holders to {}", count, classic ? "Tinkers' Classic" : NativeTinkers.displayName(nativeId));
+            LOG.info("Bound {} original molten fluid holders to {}", count, NativeTinkers.displayName(nativeId));
         } catch (ClassNotFoundException ignored) {
             // No original API installed.
         } catch (LinkageError | RuntimeException ex) {

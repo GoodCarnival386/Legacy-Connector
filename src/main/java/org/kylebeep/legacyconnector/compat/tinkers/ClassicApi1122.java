@@ -253,7 +253,7 @@ final class ClassicApi1122 {
         try {
             Object all = Class.forName(P + "smeltery.ModFluids", true, loader).getField("ALL").get(null);
             Object molten = all instanceof Map<?, ?> m ? m.get(id) : null;
-            return molten == null ? 0xFFFFFF : molten.getClass().getField("color").getInt(molten);
+            return molten == null ? 0xFFFFFF : org.kylebeep.legacyconnector.util.Declared.publicField(molten.getClass(), "color").getInt(molten);
         } catch (ReflectiveOperationException | LinkageError e) {
             return 0xFFFFFF;
         }
