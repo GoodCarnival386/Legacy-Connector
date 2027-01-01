@@ -5,8 +5,10 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.LivingEntity;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /**
  * Applies legacy entity size and eye-height writes ({@code Entity.setSize}, {@code entity.width}, {@code entity.height},
@@ -24,6 +26,10 @@ import net.neoforged.neoforge.event.entity.EntityEvent;
  * {@code absolute}: the legacy size is the entity's size in every pose (1.7.10: a player's height did not change when sneaking, so a mod's
  * height wins over the modern crouching or swimming pose); otherwise a pose other than standing scales the pose's size by the override
  * (1.12.2, whose player shrank when sneaking like the modern one).
+ * <p>
+ * A player of 1.9 to 1.13.2 took the size of its pose again at the end of every tick where there was room ({@code EntityPlayer.updateSize}), right
+ * before {@code PlayerTickEvent} END, in which mods write theirs: such a size holds for one tick and is gone when the mod stops writing it
+ * ({@link #endOfTick}, {@link #afterEndOfTick}).
  * <p>
  * The override belongs to the side whose code wrote it. The server's is also written to the entity's {@link SizeAttributes}, which reach every client:
  * a client whose own legacy code gave the entity no size takes the server's. When a client's own code takes its size back, the server's is still the one of
@@ -52,6 +58,8 @@ public final class LegacyEntitySizes {
         boolean absolute;
         /** The entity's own tick until which a default written here holds against the server's older size; 0: a size is written. */
         int settledUntil;
+        /** The player's tick is at its end: the player has the size of its pose, and what is written now is the size for the next tick. */
+        boolean ending;
         /** The entity's own size when the values above were written. */
         EntityDimensions of;
 
@@ -70,7 +78,43 @@ public final class LegacyEntitySizes {
     static void install() {
         if (INSTALLED.compareAndSet(false, true)) {
             NeoForge.EVENT_BUS.addListener(EntityEvent.Size.class, LegacyEntitySizes::onEntitySize);
+            if (!playersKeepTheirs()) {
+                NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, (PlayerTickEvent.Post e) -> endOfTick(e.getEntity()));
+                NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (PlayerTickEvent.Post e) -> afterEndOfTick(e.getEntity()));
+            }
         }
+    }
+
+    /** A player of 1.8 did not take its size back; who wrote a size is not known, so with a mod of 1.8 there none does. */
+    private static boolean playersKeepTheirs() {
+        for (LegacyModRecord mod : LegacyMods.all()) if (mod.minecraftVersion().startsWith("1.8")) return true;
+        return false;
+    }
+
+    /** The player takes the size of its pose where there is room for it. */
+    static void endOfTick(LivingEntity player) {
+        Override ov;
+        synchronized (OVERRIDES) {
+            ov = OVERRIDES.get(player);
+        }
+        if (ov == null || ov.absolute || ov.width <= 0.0f && ov.height <= 0.0f) return;
+        EntityDimensions pose = player.getDimensions(player.getPose());
+        if (!player.level().noBlockCollision(player, pose.makeBoundingBox(player.position()))) return;
+        ov.width = 0.0f;
+        ov.height = 0.0f;
+        ov.ending = true;
+        refresh(player);
+    }
+
+    /** The mods have written the size for the next tick, or none has. */
+    static void afterEndOfTick(LivingEntity player) {
+        Override ov;
+        synchronized (OVERRIDES) {
+            ov = OVERRIDES.get(player);
+        }
+        if (ov == null || !ov.ending) return;
+        ov.ending = false;
+        applyOrClear(player, ov, true); // a size that is gone now settles as any other
     }
 
     public static void setSize(Entity entity, float width, float height) {
@@ -184,10 +228,10 @@ public final class LegacyEntitySizes {
                 || Math.abs(ov.eyeHeight - base.eyeHeight()) < RESET_EPS
                 || (entity instanceof net.minecraft.world.entity.player.Player && Math.abs(ov.eyeHeight - 1.62f) < RESET_EPS);
         boolean normal = widthDefault && heightDefault && eyeDefault || eyeDefault && plain(entity, w, h);
-        if (entity instanceof LivingEntity living) {
+        if (entity instanceof LivingEntity living && !ov.ending) { // every client is told once in a tick
             SizeAttributes.write(living, normal || widthDefault ? 0.0f : w, normal || heightDefault ? 0.0f : h, normal || eyeDefault ? 0.0f : ov.eyeHeight, ov.absolute);
         }
-        if (normal) {
+        if (normal && !ov.ending) {
             if (ov.settledUntil == 0) ov.settledUntil = entity.tickCount + SETTLING;
             if (had && settling(entity, ov)) {
                 ov.width = ov.height = ov.eyeHeight = 0.0f;

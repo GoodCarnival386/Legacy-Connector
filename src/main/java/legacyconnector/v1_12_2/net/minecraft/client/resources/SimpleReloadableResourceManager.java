@@ -111,6 +111,11 @@ public class SimpleReloadableResourceManager implements IReloadableResourceManag
         }
     }
 
+    /** A mod asked for a refresh, which told every listener before it returned. */
+    public void mcc$asked() {
+        for (var l : reloadListeners) notify(l, false);
+    }
+
     /** Called after the game reloaded its resources. */
     public void mcc$reloaded() {
         synchronized (toldBeforeStitch()) {

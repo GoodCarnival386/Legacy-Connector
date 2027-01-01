@@ -199,8 +199,9 @@ public final class ForgeEvents1122 {
             EntityPlayer p = player(e.getPlayer() == null && level instanceof net.minecraft.server.level.ServerLevel server
                     ? net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(server) : e.getPlayer());
             if (p == null) return;
+            var given = legacyconnector.v1_12_2.net.minecraft.item.ItemDye.mcc$given(e.getStack());
             var event = new BonemealEvent(p, WorldBridge1122.wrap(level), BlockPos.mcc$of(e.getPos()), StatesBridge1122.toLegacy(e.getState()),
-                    legacyconnector.v1_12_2.net.minecraft.util.EnumHand.MAIN_HAND, Stacks1122.view(e.getStack()));
+                    given != null ? given.hand() : legacyconnector.v1_12_2.net.minecraft.util.EnumHand.MAIN_HAND, given != null ? given.stack() : Stacks1122.view(e.getStack()));
             boolean canceled = post(event);
             if (canceled) e.setCanceled(true);
             else if (event.getResult() == Event.Result.ALLOW) {

@@ -591,6 +591,17 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
         return writes ? tiles == null ? null : tiles.get(pos) : super.getBlockEntity(pos);
     }
 
+    /** One that code puts there stands where the test's level looks for it. */
+    @Override
+    public void setBlockEntity(net.minecraft.world.level.block.entity.BlockEntity tile) {
+        if (madeTiles == null) {
+            super.setBlockEntity(tile);
+            return;
+        }
+        tile.setLevel(this);
+        madeTiles.put(tile.getBlockPos().immutable(), tile);
+    }
+
     /** A level that makes a new block entity for another block, or, as a chunk that is generated, keeps the old one's. */
     public static BlocksLevel withTiles(Map<BlockPos, BlockState> blocks, boolean keeps) throws ReflectiveOperationException {
         var level = of(blocks).writable().withServer();
