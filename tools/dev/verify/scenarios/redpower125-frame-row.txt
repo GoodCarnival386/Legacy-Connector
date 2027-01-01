@@ -25,7 +25,7 @@ js dTiles=function(side){var o=[];var f=function(w){for(var x=-3;x<=3;x++){var p
 js dBoth=function(){var a=dTiles('server'),b=dTiles('client');return (a==b?'SAME ':'DIFFER client ['+b+'] server ')+a;}; 'ready'
 expect ^LISTED [1-9] :: (function(){var n=0,T=Java.type('net.minecraft.core.registries.BuiltInRegistries').CREATIVE_MODE_TAB;mc.executeBlocking(function(){var M=Java.type('net.minecraft.world.item.CreativeModeTabs');M.tryRebuildTabContents(mc.player.connection.enabledFeatures(),true,mc.level.registryAccess());T.forEach(function(t){t.getDisplayItems().forEach(function(s){if(/redpowermachine:frame/.test(String(Java.type('net.minecraft.core.registries.BuiltInRegistries').ITEM.getKey(s.getItem()))))n++;});});});return 'LISTED '+n;})()
 # On 1.2.5 the namespace is the ModLoader mod's name, mod_redpowermachine (1.4.7: redpowermachine); IDS lists its blocks.
-expect ^IDS :: (function(){var o=[];Java.type('net.minecraft.core.registries.BuiltInRegistries').BLOCK.keySet().forEach(function(k){var s=String(k);if(/redpowermachine:/.test(s))o.push(s);});var t='IDS '+o.join(' ');log.info(t);return t;})()
+expect ^IDS :: (function(){var o=[];Java.type('net.minecraft.core.registries.BuiltInRegistries').BLOCK.keySet().forEach(function(k){var s=String(k);if(/redpowermachine:/.test(s)&&/fram|motor|machine.*machine/i.test(s.split(':')[1]+s))o.push(s.split(':')[1]);});var t='IDS '+o.join(' ');log.info(t);return t;})()
 cmd /setblock 0 149 6 mod_redpowermachine:machine[meta=7]
 cmd /fill -1 150 6 1 150 6 mod_redpowermachine:frame[meta=0]
 wait 40
