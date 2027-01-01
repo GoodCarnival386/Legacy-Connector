@@ -24,3 +24,5 @@
 1.20.6 chestinvsort-1.20.6-1.2.0.jar
 1.20.6 wolfvarianteggs-1.2-forge-mc1.21.jar
 1.20.6 BeeFix-1.20.6-1.0.7.jar
+# bmclive and sota are built on GeckoLib: a player installs the 1.21.1 release, as for any other library of the game
+lib geckolib-neoforge-1.21.1-4.9.6.jar
