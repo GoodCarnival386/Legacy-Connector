@@ -6,6 +6,7 @@ import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
+import org.kylebeep.legacyconnector.client.PoseLeftovers;
 import org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSites;
 import org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge;
 import org.kylebeep.legacyconnector.v1_7_10.bridge.EventBridge1710;
@@ -199,6 +200,7 @@ public final class LegacyPlayerPose {
             out.y = hooked.rotationPointY;
             out.z = hooked.rotationPointZ;
         }
+        if (turned || shifted) PoseLeftovers.wrote(out);
         return turned || shifted;
     }
 
