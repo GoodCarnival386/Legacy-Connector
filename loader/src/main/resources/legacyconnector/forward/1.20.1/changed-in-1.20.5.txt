@@ -8,3 +8,10 @@ net/minecraft/client/gui/screens/inventory/BookViewScreen	<init>
 net/minecraft/client/gui/screens/inventory/BookViewScreen	setBookAccess
 net/minecraft/client/gui/screens/inventory/BookViewScreen	$get$bookAccess
 net/minecraft/client/gui/screens/inventory/BookViewScreen	EMPTY_ACCESS
+# 1.20.5: armour materials are a record and a holder, as in 1.21.1
+net/minecraft/world/item/ArmorMaterial	org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyArmorMaterial
+net/minecraft/world/item/ArmorMaterials	org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyArmorMaterials
+net/minecraft/world/item/alchemy/PotionBrewing$Mix	org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyBrewing$Mix
+net/minecraft/server/packs/repository/Pack$ResourcesSupplier	org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyResourcesSupplier
+net/minecraft/client/gui/screens/multiplayer/WarningScreen	org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyWarningScreen
+net/minecraft/resources/RegistryDataLoader$Loader	org/kylebeep/legacyconnector/v1_20_1/migrate/RegistryLoader1201
