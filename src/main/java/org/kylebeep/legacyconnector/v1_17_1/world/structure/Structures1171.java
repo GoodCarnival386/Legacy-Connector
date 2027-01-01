@@ -424,7 +424,8 @@ public final class Structures1171 {
 
     /**
      * 1.17's {@code JigsawPlacement.addPieces(registries, config, factory, generator, templates, pos, pieces, random, expansionHack, project, level)}: the
-     * 1.18.2 assembly in the generation context of the start being generated; the pieces go to the start (or the accessor given).
+     * 1.18.2 assembly in the generation context of the start being generated, without 1.18's question for the biome at the start piece (the feature asked its
+     * biome before); the pieces go to the start (or the accessor given).
      */
     public static void addPieces(RegistryAccess registries, JigsawConfiguration1182 config, JigsawPlacement1182.PieceFactory factory, ChunkGenerator generator,
             StructureTemplateManager templates, BlockPos pos, StructurePieceAccessor pieces, Random random, boolean expansionHack, boolean projectToHeightmap,
@@ -440,7 +441,8 @@ public final class Structures1171 {
         PieceGeneratorSupplier1182.Context<JigsawConfiguration1182> jigsaw = new PieceGeneratorSupplier1182.Context<>(context.chunkGenerator(),
                 context.biomeSource(), context.seed(), context.chunkPos(), config, context.heightAccessor(), context.validBiome(), context.structureManager(),
                 context.registryAccess(), context.generation());
-        Optional<PieceGenerator1182<JigsawConfiguration1182>> made = JigsawPlacement1182.addPieces(jigsaw, factory, pos, expansionHack, projectToHeightmap);
+        Optional<PieceGenerator1182<JigsawConfiguration1182>> made = JigsawPlacement1182.addPieces(jigsaw, factory, pos, expansionHack, projectToHeightmap,
+                false);
         if (made.isEmpty()) return;
         StructurePiecesBuilder builder = new StructurePiecesBuilder();
         made.get().generatePieces(builder, null);
