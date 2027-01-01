@@ -55,9 +55,28 @@ class OwnHandlersInPipeline1710Test {
 
     public static class Sound extends Base {}
 
-    public static class Registered extends Base {}
+    /** No {@link Base}: the mod's one handler stands in front of the registered ones and would take it, as in FML's pipeline. */
+    public static class Registered implements IMessage {
+        int number;
+
+        @Override
+        public void fromBytes(ByteBuf buf) {
+            number = buf.readInt();
+        }
+
+        @Override
+        public void toBytes(ByteBuf buf) {
+            buf.writeInt(number);
+        }
+    }
 
     private static <M extends Base> M message(M made, int number) {
+        made.number = number;
+        return made;
+    }
+
+    private static Registered registered(int number) {
+        var made = new Registered();
         made.number = number;
         return made;
     }
@@ -115,7 +134,7 @@ class OwnHandlersInPipeline1710Test {
         wrapper.registerMessage(own, Registered.class, 7, Side.CLIENT);
         enter(wrapper, new All());
 
-        var packet = wrapper.getPacketFrom(message(new Registered(), 5));
+        var packet = wrapper.getPacketFrom(registered(5));
         assertFalse(packet instanceof FMLProxyPacket);
         var payload = SimpleNetworkWrapper.mcc$payloadOf(packet);
         assertNotNull(payload);
@@ -154,7 +173,7 @@ class OwnHandlersInPipeline1710Test {
         var wrapper = new OwnWrapper("owncodec");
         IMessageHandler<Registered, IMessage> none = (message, ctx) -> null;
         wrapper.registerMessage(none, Registered.class, 2, Side.SERVER);
-        var packet = assertInstanceOf(FMLProxyPacket.class, wrapper.getPacketFrom(message(new Registered(), 3)));
+        var packet = assertInstanceOf(FMLProxyPacket.class, wrapper.getPacketFrom(registered(3)));
         assertEquals(1 + 2 * 4, packet.mcc$bytes().length);
         assertNull(NetworkBridge.simple("owncodec", packet.mcc$bytes()));
     }

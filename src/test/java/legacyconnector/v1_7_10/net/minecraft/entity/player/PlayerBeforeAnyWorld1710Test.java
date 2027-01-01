@@ -74,8 +74,8 @@ class PlayerBeforeAnyWorld1710Test {
         assertNull(one.getHeldItem());
         one.inventory.setInventorySlotContents(one.inventory.currentItem, new ItemStack(Items.stick, 3));
         assertNotNull(one.getHeldItem());
-        assertEquals(3, one.getHeldItem().stackSize);
+        assertEquals(3, ItemStack.mcc$get$stackSize(one.getHeldItem()));
         assertNull(other.getHeldItem());
-        assertFalse(one.capabilities.isCreativeMode);
+        assertFalse(PlayerCapabilities.mcc$get$isCreativeMode(one.capabilities));
     }
 }
