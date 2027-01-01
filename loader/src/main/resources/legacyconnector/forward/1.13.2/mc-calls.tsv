@@ -644,3 +644,10 @@ net/minecraft/world/level/levelgen/carver/WorldCarver	func_212246_a	(Lnet/minecr
 net/minecraft/world/level/levelgen/carver/WorldCarver	func_202522_a	(Lnet/minecraft/world/level/LevelAccessor;Ljava/util/Random;IIIILjava/util/BitSet;Lnet/minecraft/world/level/levelgen/feature/configurations/FeatureConfiguration;)Z@virtual	org/kylebeep/legacyconnector/v1_13_2/world/Carvers1132	func_202522_a	(Lnet/minecraft/world/level/levelgen/carver/WorldCarver;Lnet/minecraft/world/level/LevelAccessor;Ljava/util/Random;IIIILjava/util/BitSet;Lnet/minecraft/world/level/levelgen/feature/configurations/FeatureConfiguration;)Z
 org/kylebeep/legacyconnector/v1_13_2/world/WorldCarver1132	canReplaceBlock	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/state/BlockState;)Z	=	canReplaceBlock	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/state/BlockState;)Z
 net/minecraft/world/level/levelgen/carver/WorldCarver	canReplaceBlock	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/state/BlockState;)Z@special	=	canReplaceBlock	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/state/BlockState;)Z
+# 1.13's BiomeProvider in block coordinates: one biome (with a fallback) and an area, row by row along x
+net/minecraft/world/level/biome/BiomeSource	func_180300_a	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/biome/Biome;)Lnet/minecraft/world/level/biome/Biome;	org/kylebeep/legacyconnector/v1_13_2/migrate/Biomes1132	biomeAt	-
+net/minecraft/world/level/biome/BiomeSource	func_201535_a	(IIII)[Lnet/minecraft/world/level/biome/Biome;	org/kylebeep/legacyconnector/v1_13_2/migrate/Biomes1132	biomes	-
+# moveRelative(strafe, up, forward, friction)
+net/minecraft/world/entity/Entity	func_191958_b	(FFFF)V	org/kylebeep/legacyconnector/v1_13_2/migrate/Entity1132	moveRelative	-
+# saveAllWorlds(isSilent): a backup mod saves before it copies
+net/minecraft/server/MinecraftServer	func_71267_a	(Z)V	org/kylebeep/legacyconnector/v1_13_2/migrate/World1132	saveAllWorlds	-

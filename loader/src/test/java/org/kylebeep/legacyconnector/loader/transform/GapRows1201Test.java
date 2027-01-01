@@ -1,0 +1,80 @@
+package org.kylebeep.legacyconnector.loader.transform;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.tree.AbstractInsnNode;
+import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.InsnNode;
+import org.objectweb.asm.tree.MethodInsnNode;
+import org.objectweb.asm.tree.MethodNode;
+
+/** Rows for members the offline check found soft-linked in mods: where each call goes. */
+class GapRows1201Test {
+    private static final String MOD = "x/Mod";
+
+    private static String translated(String source, int opcode, String owner, String name, String desc) {
+        ClassNode n = new ClassNode();
+        n.version = Opcodes.V17;
+        n.name = MOD;
+        n.superName = "java/lang/Object";
+        n.interfaces = new ArrayList<>();
+        MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "test", "()V", null, null);
+        m.instructions.add(new MethodInsnNode(opcode, owner, name, desc, false));
+        m.instructions.add(new InsnNode(Opcodes.RETURN));
+        m.maxStack = 8;
+        m.maxLocals = 1;
+        n.methods.add(m);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(n);
+        Mc1201Migration.apply(n, h, Mc1201Tables.forSource(source));
+        ForgeApiRewrites1201.apply(n, ForgeApiRewrites1201.table(source));
+        List<String> calls = new ArrayList<>();
+        for (AbstractInsnNode in : m.instructions) if (in instanceof MethodInsnNode c) calls.add(c.owner + "." + c.name + c.desc);
+        return String.join(", ", calls);
+    }
+
+    @Test
+    void theFieldOfViewHookAsksWithTheSetting() {
+        String hooks = "net/neoforged/neoforge/client/ClientHooks", args = "(Lnet/minecraft/client/renderer/GameRenderer;Lnet/minecraft/client/Camera;DD";
+        assertEquals(hooks + ".getFieldOfView" + args + "Z)D", translated("1.18.2", Opcodes.INVOKESTATIC, hooks, "getFieldOfView", args + ")D"));
+    }
+
+    @Test
+    void updateBurnsBuildsTheFuelTableAgain() {
+        assertEquals("net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity.invalidateCache()V",
+                translated("1.18.2", Opcodes.INVOKESTATIC, "net/neoforged/neoforge/common/CommonHooks", "updateBurns", "()V"));
+    }
+
+    @Test
+    void theBossBarHooksUnderTheir118Names() {
+        String hooks = "net/neoforged/neoforge/client/ClientHooks", helper = "org/kylebeep/legacyconnector/v1_16_5/client/BossBar1165";
+        String desc = "(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/platform/Window;)V";
+        assertEquals(helper + ".bossBarRenderPost" + desc, translated("1.18.2", Opcodes.INVOKESTATIC, hooks, "renderBossEventPost", desc));
+    }
+
+    @Test
+    void theBiomesOfAnAreaIn113() {
+        String source = "net/minecraft/world/level/biome/BiomeSource", biome = "Lnet/minecraft/world/level/biome/Biome;";
+        String helpers = "org/kylebeep/legacyconnector/v1_13_2/migrate/";
+        assertEquals(helpers + "Biomes1132.biomes(L" + source + ";IIII)[" + biome,
+                translated("1.13.2", Opcodes.INVOKEVIRTUAL, source, "func_201535_a", "(IIII)[" + biome));
+    }
+
+    @Test
+    void moveRelativeIn113() {
+        String helpers = "org/kylebeep/legacyconnector/v1_13_2/migrate/";
+        assertEquals(helpers + "Entity1132.moveRelative(Lnet/minecraft/world/entity/Entity;FFFF)V",
+                translated("1.13.2", Opcodes.INVOKEVIRTUAL, "net/minecraft/world/entity/Entity", "func_191958_b", "(FFFF)V"));
+    }
+
+    @Test
+    void saveAllWorldsIn113() {
+        String helpers = "org/kylebeep/legacyconnector/v1_13_2/migrate/";
+        assertEquals(helpers + "World1132.saveAllWorlds(Lnet/minecraft/server/MinecraftServer;Z)V",
+                translated("1.13.2", Opcodes.INVOKEVIRTUAL, "net/minecraft/server/MinecraftServer", "func_71267_a", "(Z)V"));
+    }
+}
