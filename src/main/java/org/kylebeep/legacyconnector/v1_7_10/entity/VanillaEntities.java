@@ -51,6 +51,8 @@ public final class VanillaEntities {
         put("projectile.EntityArrow", () -> EntityType.ARROW);
         put("projectile.EntitySnowball", () -> EntityType.SNOWBALL);
         put("projectile.EntityEgg", () -> EntityType.EGG);
+        put("projectile.EntitySmallFireball", () -> EntityType.SMALL_FIREBALL);
+        put("projectile.EntityLargeFireball", () -> EntityType.FIREBALL);
         put("item.EntityEnderPearl", () -> EntityType.ENDER_PEARL);
         put("item.EntityExpBottle", () -> EntityType.EXPERIENCE_BOTTLE);
         put("item.EntityEnderCrystal", () -> EntityType.END_CRYSTAL);
