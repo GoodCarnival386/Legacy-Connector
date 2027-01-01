@@ -610,6 +610,9 @@ public final class Assets1122 implements GeneratedPack.Contributor {
     /**
      * A model a mod hands to the game's reader as text of its own, not through a resource ({@link #ownModelRead} converts those): 1.8's hand keys count when
      * the mod was {@code writtenFor} 1.8, and are left where they are for 1.9 to 1.12.2, whose reader did not know them.
+     *
+     * <p>Limit: a text whose display names no hand (only gui, head, ground or fixed) keeps its numbers. It looks the same as a file of today's game or
+     * one {@link #ownModelRead} rewrote, and those must not be rewritten.</p>
      */
     public static void ownText(JsonObject json, java.util.function.Supplier<String> writtenFor) {
         if (!json.has("display") || !json.get("display").isJsonObject()) return;
@@ -617,6 +620,28 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         boolean old = false;
         for (String k : new String[] {"thirdperson", "firstperson"}) old |= display.has(k) && !display.has(k + "_righthand");
         if (old && writtenFor.get().startsWith("1.8")) convertDisplay18(json, true, parent -> readJson(modelFile(parent, "minecraft")));
+    }
+
+    /** Whether the parent is one of the game's own block models: none of 1.8.9's 1080 had a transform, today's hold a block in the hands. */
+    private static boolean gamesBlock(JsonObject json) {
+        if (!json.has("parent") || !json.get("parent").isJsonPrimitive()) return false;
+        String parent = json.get("parent").getAsString();
+        String path = parent.startsWith("minecraft:") ? parent.substring(10) : parent;
+        return path.startsWith("block/") && !in189Jar("assets/minecraft/models/" + path + ".json");
+    }
+
+    private static final Map<String, Boolean> IN_189_JAR = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Whether a 1.8 mod's own jar has the file. The game's files are listed beside the mods', so that a file is found says nothing about whose it is. */
+    private static boolean in189Jar(String path) {
+        return IN_189_JAR.computeIfAbsent(path, p -> {
+            for (var r : org.kylebeep.legacyconnector.core.LegacyMods.all()) {
+                if (r.container == null || r.metadata == null || !r.metadata.has("sourceVersion") || !"1.8.9".equals(r.metadata.get("sourceVersion").getAsString())) continue;
+                var file = r.container.getModInfo().getOwningFile().getFile().findResource(p.split("/"));
+                if (file != null && java.nio.file.Files.isRegularFile(file)) return true;
+            }
+            return false;
+        });
     }
 
     /** A 1.8 model file with its camera transforms in 1.9+ form; the same bytes when there are none or the file cannot be read. */
@@ -678,7 +703,8 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         Kind18 kind = flat18(json, parents) ? Kind18.FLAT : builtin18(json, parents) ? Kind18.ENTITY : Kind18.BLOCK;
         // 1.8 took a transform no model of the chain has as the identity, which the newer game draws at another size and turn: the first model of the
         // chain (1.8 allowed elements or a parent, not both) gets those written out, the models under it inherit them
-        boolean root = json.has("elements") || !json.has("parent") || json.get("parent").isJsonPrimitive() && json.get("parent").getAsString().replace("minecraft:", "").startsWith("builtin/");
+        boolean root = json.has("elements") || !json.has("parent") || json.get("parent").isJsonPrimitive() && json.get("parent").getAsString().replace("minecraft:", "").startsWith("builtin/")
+                || gamesBlock(json);
         boolean changed = false;
         for (String k : new String[] {"thirdperson", "firstperson", "gui", "ground", "fixed", "head"}) {
             boolean hand = k.endsWith("person");

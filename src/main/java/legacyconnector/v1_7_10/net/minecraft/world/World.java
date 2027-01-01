@@ -922,6 +922,11 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         DEEP_PASSES.decrementAndGet();
     }
 
+    /** The height legacy code of the running pass knows a modern height by (the passes of the deep layer read the ground lower down). */
+    public static int mcc$legacyY(int y) {
+        return DEEP_PASSES.get() == 0 ? y : y - deepShift();
+    }
+
     private static int deepShift() {
         int[] s = DEEP_SHIFT.get();
         return s == null ? 0 : s[0];
@@ -1849,6 +1854,8 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
             if (org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesWorld.SET_BLOCK_PRE.listed()) org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesWorld.sameAgain(genLevel, p, state);
             return false;
         }
+        // the block that stands here is asked when the write is done, not twice
+        if (org.kylebeep.legacyconnector.core.UnloadingChunk.writing() && org.kylebeep.legacyconnector.core.UnloadingChunk.keeps(genLevel, p, state, flags)) return true;
         TileEntityBridge.beforeBlockChange(this, p);
         if (mcc$connectsToNeighbours(state)) {
             if (genLevel instanceof net.minecraft.server.level.WorldGenRegion region) {
@@ -3162,6 +3169,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
             te.zCoord = z;
         }
         TileEntityBridge.setAt(this, pos(x, y, z), te);
+        if (te != null && org.kylebeep.legacyconnector.core.UnloadingChunk.writing()) org.kylebeep.legacyconnector.core.UnloadingChunk.tileSet(lvl(), pos(x, y, z));
         if (te != null) org.kylebeep.legacyconnector.core.worldgen.GenAudit.write(org.kylebeep.legacyconnector.core.worldgen.GenAudit.Outcome.TILE_ATTACHED);
         // client: the block may be drawn from its tile (a packet handler swaps in the tile that names the texture)
         if (isRemote) markBlockRangeForRenderUpdate(x, y, z, x, y, z);

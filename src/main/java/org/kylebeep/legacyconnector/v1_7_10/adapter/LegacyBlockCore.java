@@ -1343,7 +1343,7 @@ public final class LegacyBlockCore {
         if (!moving && !newState.is(block) && isDeepVariant()) org.kylebeep.legacyconnector.v1_7_10.bridge.TwinOreItems1710.removed(level, pos, block);
         try {
             if (!newState.is(block) && !(moving && movesTileEntity(state))) preDestroy(level, pos, state);
-            if (!newState.is(block) && !(moving && movesTileEntity(state))) {
+            if (!newState.is(block) && !(moving && movesTileEntity(state)) && !org.kylebeep.legacyconnector.core.UnloadingChunk.swaps(level, pos)) {
                 legacy.breakBlock(world(level), pos.getX(), pos.getY(), pos.getZ(), legacy, meta(state));
                 SetAgain1710.metadataAgain(level, pos, newState, legacy.getClass());
             }

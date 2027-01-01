@@ -17,7 +17,7 @@ import java.util.Map;
  * class initializer. Rows taken:
  * <ul>
  *   <li>{@code mc-calls.tsv} {@code owner $get$name ()T helper method [desc]} and {@code $set$name (T)V}: a static helper that takes the object the
- *   field was read of first (an instance field) or nothing (a static field);</li>
+ *   field was read of first (an instance field) or nothing (a static field); {@code $put$name (T)V}, the row of a static field's writes, likewise;</li>
  *   <li>{@code mc-fields.tsv} {@code owner name desc - none Helper.method}: a static field whose value a helper without arguments produces.</li>
  * </ul>
  * A row names its owner as its stage's source version named the class (1.21.1 keeps most of these names); a lookup matches the class asked for or one
@@ -117,7 +117,8 @@ public final class FieldAccessRows1201 {
             "net/minecraft/client/resources/model/ModelBakery.topLevelModels",
             "net/minecraft/world/entity/LivingEntity.activeEffects",
             "net/minecraft/world/entity/ai/attributes/AttributeSupplier.instances",
-            "net/minecraft/world/level/biome/BiomeGenerationSettings.features");
+            "net/minecraft/world/level/biome/BiomeGenerationSettings.features",
+            "net/minecraft/world/item/HoeItem.TILLABLES"); // block to state up to 1.16.5; its accessors go by the mc-fields and $put$ rows
 
     private static volatile Map<String, Row[]> rows;
     private static final Map<String, java.util.Optional<Accessor>> ACCESSORS = new java.util.concurrent.ConcurrentHashMap<>();
@@ -318,12 +319,13 @@ public final class FieldAccessRows1201 {
     static Map<String, Row[]> rows() {
         Map<String, Row[]> r = rows;
         if (r != null) return r;
+        int unread = unread();
         Map<String, Row[]> map = new HashMap<>();
         for (int i = 0; i < STAGES.size(); i++) {
             String[] stage = STAGES.get(i);
             for (String[] p : table(stage[0], "mc-calls.tsv")) {
                 if (p.length < 5) continue;
-                boolean get = p[1].startsWith("$get$"), set = p[1].startsWith("$set$");
+                boolean get = p[1].startsWith("$get$"), set = p[1].startsWith("$set$") || p[1].startsWith("$put$");
                 if (!get && !set) continue;
                 String key = p[0] + "." + p[1].substring(5);
                 String cls = helperClass(p[3], stage[1]);
@@ -339,10 +341,11 @@ public final class FieldAccessRows1201 {
                 Row[] staged = map.computeIfAbsent(key, k -> new Row[STAGES.size()]);
                 Row row = staged[i] != null ? staged[i] : new Row(p[0], null, null, null, null, null, null);
                 // the loader calls these as {@code ()old type} in the last stage's helper package, whichever stage's table has the row (Mc1201ApiMappings)
-                staged[i] = row.withGetter(helperClass(p[5].substring(0, dot), FIELD_HELPERS), p[5].substring(dot + 1), "()" + p[2], null);
+                staged[i] = row.withGetter(helperClass(p[5].substring(0, dot), FIELD_HELPERS), p[5].substring(dot + 1), "()" + p[2],
+                        REKEYED.contains(key) ? p[2] : null);
             }
         }
-        rows = map;
+        if (unread == unread()) rows = map;
         return map;
     }
 
@@ -351,19 +354,41 @@ public final class FieldAccessRows1201 {
         return name.contains("/") ? name.replace('/', '.') : stagePackage + name;
     }
 
+    /** How many reads of a table have failed so far: rows gathered while this grew are not whole and are not kept. */
+    private static final java.util.concurrent.atomic.AtomicInteger UNREAD = new java.util.concurrent.atomic.AtomicInteger();
+    private static final java.util.Set<String> TOLD = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    static int unread() {
+        return UNREAD.get();
+    }
+
     static List<String[]> table(String dir, String file) {
-        List<String[]> out = new java.util.ArrayList<>();
+        return table(FieldAccessRows1201.class.getClassLoader(), dir, file);
+    }
+
+    /** The rows of a table; none when the stage has no such table. One that is there and cannot be read is reported and counted in {@link #unread}. */
+    static List<String[]> table(ClassLoader loader, String dir, String file) {
         // the runtime's own copy first (the shipped runtime cannot see the loader's tables), the loader's tables on a development classpath
-        InputStream own = FieldAccessRows1201.class.getClassLoader().getResourceAsStream("legacyconnector/access-rows/" + dir + "/" + file);
-        try (InputStream in = own != null ? own : FieldAccessRows1201.class.getClassLoader().getResourceAsStream("legacyconnector/forward/" + dir + "/" + file)) {
-            if (in == null) return out;
-            for (String l : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\\R")) {
-                if (l.isBlank() || l.startsWith("#")) continue;
-                out.add(l.split("\t"));
+        for (String folder : new String[] {"legacyconnector/access-rows/", "legacyconnector/forward/"}) {
+            String path = folder + dir + "/" + file;
+            try (InputStream in = loader.getResourceAsStream(path)) {
+                if (in == null) {
+                    if (loader.getResource(path) == null) continue;
+                    throw new IOException("the file is there but cannot be opened");
+                }
+                List<String[]> out = new java.util.ArrayList<>();
+                for (String l : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\\R")) {
+                    if (l.isBlank() || l.startsWith("#")) continue;
+                    out.add(l.split("\t"));
+                }
+                return out;
+            } catch (IOException e) {
+                UNREAD.incrementAndGet();
+                if (TOLD.add(path)) org.slf4j.LoggerFactory.getLogger("LegacyConnector/AccessRows")
+                        .error("The table {} could not be read; old names it lists are not found until it can be", path, e);
+                return List.of();
             }
-        } catch (IOException e) {
-            // no table: no rows from it
         }
-        return out;
+        return List.of();
     }
 }

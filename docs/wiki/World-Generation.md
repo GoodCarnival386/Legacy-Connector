@@ -254,6 +254,11 @@ modern feature:
   A name no block has (`UNKNOWN_NAME`, or a block the mod dropped) is air that is placed, as in 1.12.2; it no longer stops the whole file.
   Not read: the upper halves of vanilla doors (their old state lies in the lower half) and formats of a 1.7.10 mod's own.
   Files under `assets/minecraft/structures/` stay where they are: as mod data they would replace the game's own templates, which 1.12.2 found first.
+- **The game's own templates by their old names.** A 1.9 to 1.12.2 mod that asks the template manager for `fossils/fossil_spine_01`, `igloo/igloo_top`, `endcity/ship`
+  or `mansion/entrance` gets today's file (`fossil/spine_1`, `igloo/top`, `end_city/ship`, `woodland_mansion/entrance`) with the blocks in the order 1.12.2 saved them,
+  which decides what a placement with less than full integrity leaves out. 112 of the 113 are there; `endcity/third_floor_b`, which 1.12.2 never built, is gone.
+  Today's files differ in a few places: no mushrooms in `mansion/1x2_a7`, two older wheat plants in `mansion/1x2_a2`, pumpkins without a face and grown stems in `mansion/1x2_a8`,
+  no air around the stairs of `endcity/tower_base`. The contents of chests and brewing stands and the data of banners, skulls and pots are in today's format.
 - **Falling marker blocks** (1.7.10 to 1.12.2): a falling block stays where it is until its entity's first tick, which takes it, or ends the entity when
   another block stands there by then (`core/FallingStart`). Mods use such blocks as markers that place a structure or move themselves in the same update.
   1.12.2's own `BlockFalling` takes the block at once instead, and ends the entity when legacy code writes to its place in the same update tick.
@@ -277,7 +282,7 @@ modern feature:
   worker has already filled with terrain (status NOISE or later), else the chunk generator's base column (rock, water and air without
   surface or carvers; in a dimension a legacy generator makes, that generator's own terrain, column by column, the same blocks the chunk will have).
   Both shims read this way (1.12.2 and the versions hosted on it since 2026-12-23: before, such a read gave air or terrain, depending on how far
-  the other worker threads were). Terrain made for such a read in the middle of a population leaves the population's random numbers alone (`OwnRandoms`). Base columns cost a full noise evaluation each, so they are shared by all generation threads of a level in a
+  the other worker threads were). Terrain made for such a read in the middle of a population leaves the population's random numbers alone (`OwnRandoms`). A mod's biome layer that keeps a random of its own and goes on drawing from it (ATG's volcano heights) gets one seeded with the area while an area is worked out (`LayerRandoms`), so the order of the questions does not move a biome or a stronghold. Base columns cost a full noise evaluation each, so they are shared by all generation threads of a level in a
   lock-free table instead of being recomputed per thread.
 - To remove one generator, use a `neoforge:remove_features` biome modifier with its id (or the tag for all) in step
   `top_layer_modification`; to change it, override its configured or placed feature (e.g. add placement modifiers, or point
@@ -398,7 +403,7 @@ part of a packed key, beside a `ChunkPrimer`, on a position that may be the cons
 The legacy `ChunkCache` (renderers, pathfinding) reads the world's real range too. So does the shim's own copy of vanilla code that
 mods' blocks and saplings run on a live world (the loader rewrites only mod jars): `BlockFalling` (a legacy falling block below y=0 fell no further),
 `BlockMushroom.canBlockStay`, `BlockLilyPad.canBlockStay`, `WorldGenHugeTrees` and `WorldGenBigMushroom` (mega trees and huge mushrooms a mod's
-sapling or bonemeal grows refused anything below y=1) and `EmptyChunk`'s queued raw writes; scenario `mc1710-below-zero`. Generation views and
+sapling or bonemeal grows refused anything below y=1; `WorldGenHugeTrees` made by a 1.4.7 to 1.6.4 mod itself is their own giant jungle tree, not 1.7.10's) and `EmptyChunk`'s queued raw writes; scenario `mc1710-below-zero`. Generation views and
 0..256 dimensions answer the 1.7.10 range, so nothing changes there.
 
 ### Same seed, same place?

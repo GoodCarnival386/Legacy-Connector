@@ -185,7 +185,7 @@ public class Tessellator {
                 v[7] = 1.0D;
             }
             // a normal written by hand (Thermal Dynamics gives every vertex of a cover icon the same one, so it is lit evenly)
-            if (raw[i * 8 + 6] != rawBefore[i * 8 + 6]) v[9] = LegacyVertices.RAW_NORMAL;
+            if (raw[i * 8 + 6] != rawBefore[i * 8 + 6]) v[9] = LegacyVertices.rawNormal(raw[i * 8 + 6]);
             if (raw[i * 8 + 7] != rawBefore[i * 8 + 7]) {
                 v[6] = raw[i * 8 + 7];
                 v[8] = 1.0D;
@@ -306,6 +306,20 @@ public class Tessellator {
         vertices.cancel();
     }
 
+    /** The translation this thread draws with now, for {@link #mcc$takeBack}. */
+    public static double[] mcc$shift() {
+        LegacyVertices v = mcc$get$instance().v();
+        return new double[] {v.mcc$tx(), v.mcc$ty(), v.mcc$tz()};
+    }
+
+    /**
+     * A legacy renderer threw between its setTranslation and the one that takes it back: the translation is again what it was before the renderer. 1.7.10
+     * ended with such an error; here the game goes on, and everything drawn later (every block in a slot) stood that far beside its place.
+     */
+    public static void mcc$takeBack(double[] shift) {
+        mcc$get$instance().v().translation(shift[0], shift[1], shift[2]);
+    }
+
     /** Drops what was recorded since the last draw (GTNH's and later Forge's {@code reset()}); an unfinished draw is abandoned. */
     public void reset() {
         if (org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.on) org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.op("T7.reset", this);
@@ -350,6 +364,12 @@ public class Tessellator {
         t.hasBrightness = true;
         t.brightness = brightness;
         t.vertices.light(brightness);
+    }
+
+    /** {@link #setBrightness} for a standard block's face; {@code place}: it is the world's light of the place the face looks at, not a glow. */
+    public void mcc$faceBrightness(int brightness, boolean place) {
+        setBrightness(brightness);
+        if (place) mcc$target().vertices.lightOfPlace();
     }
 
     public void setColorOpaque_F(float r, float g, float b) {
