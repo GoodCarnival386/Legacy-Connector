@@ -87,7 +87,7 @@ class Shears1122Test {
     }
 
     private static net.minecraft.world.level.block.state.BlockState shorn(net.minecraft.world.level.block.state.BlockState plant) throws Exception {
-        var level = BlocksLevel.of(Map.of(AT, plant)).withDrops(plant.getBlock(), net.minecraft.world.item.Items.STICK).withServer().writable();
+        var level = BlocksLevel.of(Map.of(AT, plant)).withDrops(plant.getBlock(), net.minecraft.world.item.Items.STICK).writable();
         assertTrue(Allocated.of(ItemShears.class).onBlockStartBreak(new ItemStack(Items.SHEARS), new BlockPos(AT.getX(), AT.getY(), AT.getZ()),
                 new View(AServerPlayer.source(level))), plant.toString());
         return level.getBlockState(AT);
