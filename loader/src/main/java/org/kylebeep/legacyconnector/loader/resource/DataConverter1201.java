@@ -1296,6 +1296,9 @@ public final class DataConverter1201 {
         if (e.isJsonObject()) {
             JsonObject o = e.getAsJsonObject();
             neoforgeConditions(o, c);
+            // Forge was a mod of its own id, which its conditions could ask for
+            if (!model && isString(o.get("type")) && isString(o.get("modid")) && o.get("modid").getAsString().equals("forge")
+                    && o.get("type").getAsString().matches("(neo)?forge:mod_loaded")) o.addProperty("modid", "neoforge");
             if (!model) unknownVanillaBlockPredicate(o, c);
             for (String k : new ArrayList<>(o.keySet())) {
                 JsonElement v = o.get(k);
@@ -3104,6 +3107,14 @@ public final class DataConverter1201 {
                 }
             }
             case "minecraft:copy_nbt" -> {
+                // what mods keep on an entity or block entity was saved as ForgeData up to 1.20.1, and is NeoForgeData now
+                if (o.get("ops") instanceof JsonArray ops) {
+                    for (JsonElement op : ops) {
+                        if (!(op instanceof JsonObject copy) || !isString(copy.get("source"))) continue;
+                        String from = copy.get("source").getAsString();
+                        if (from.equals("ForgeData") || from.startsWith("ForgeData.") || from.startsWith("ForgeData{")) copy.addProperty("source", "Neo" + from);
+                    }
+                }
                 // not copy_custom_data: a target may be any part of the old tag, and 1.21.1 reads the placed block's data, the name, ... elsewhere
                 o.addProperty("function", OLD_TAG_COPY);
                 c.hit("loot_function");
