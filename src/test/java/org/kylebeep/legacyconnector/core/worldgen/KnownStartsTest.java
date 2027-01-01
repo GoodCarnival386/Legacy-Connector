@@ -170,6 +170,19 @@ class KnownStartsTest {
         assertEquals("810 69 -102", at(new MapGenScatteredFeature().getNearestInstance(world, 0, 64, 0)));
     }
 
+    /** OpenModsLib and others read the finders out of the overworld's generator. */
+    @Test
+    void theOverworldsGeneratorHasItsFinders() throws Exception {
+        laidOut(start("village_plains", 1, 1, 64));
+        laidOut(start("desert_pyramid", 50, 7, 64));
+        var generator = (legacyconnector.v1_7_10.net.minecraft.world.gen.ChunkProviderGenerate) org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaChunkProvider1710.providerFor(world);
+        assertEquals("26 69 26", at(generator.villageGenerator.getNearestInstance(world, 0, 64, 0)));
+        assertEquals("810 69 122", at(generator.scatteredFeatureGenerator.getNearestInstance(world, 0, 64, 0)));
+        assertEquals("none", at(generator.mineshaftGenerator.getNearestInstance(world, 0, 64, 0)));
+        standing = start("village_plains", 1, 1, 64);
+        assertTrue(generator.villageGenerator.hasStructureAt(20, 66, 20), "it knows its world before the first search");
+    }
+
     private static class OfAMod extends MapGenScatteredFeature {
         @Override protected boolean canSpawnStructureAtCoords(int x, int z) { return false; }
     }
