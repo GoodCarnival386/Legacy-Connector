@@ -3,6 +3,7 @@ package legacyconnector.v1_7_10.net.minecraft.network;
 import io.netty.buffer.ByteBuf;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import legacyconnector.v1_7_10.net.minecraft.item.Item;
 import legacyconnector.v1_7_10.net.minecraft.item.ItemStack;
 import legacyconnector.v1_7_10.net.minecraft.nbt.CompressedStreamTools;
 import legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound;
