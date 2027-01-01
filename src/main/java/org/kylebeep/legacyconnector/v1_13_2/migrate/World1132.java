@@ -327,4 +327,9 @@ public final class World1132 {
     public static net.minecraft.world.level.chunk.ChunkGenerator generator(net.minecraft.server.level.ServerChunkCache chunks) {
         return chunks.getGenerator();
     }
+
+    /** 1.13's {@code server.saveAllWorlds(isSilent)}. */
+    public static void saveAllWorlds(net.minecraft.server.MinecraftServer server, boolean silent) {
+        server.saveAllChunks(silent, false, false);
+    }
 }
