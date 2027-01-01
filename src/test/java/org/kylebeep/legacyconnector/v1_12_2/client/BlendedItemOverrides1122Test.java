@@ -65,7 +65,7 @@ class BlendedItemOverrides1122Test {
     /** A block model that cannot do without a state; its overrides pick the item's model. */
     private static class NeedsAState implements BakedModel {
         private final BakedModel item;
-        private int askedWithoutOne;
+        int askedWithoutOne;
 
         private NeedsAState(BakedModel item) {
             this.item = item;
