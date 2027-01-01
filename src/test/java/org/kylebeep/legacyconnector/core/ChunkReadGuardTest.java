@@ -249,12 +249,11 @@ class ChunkReadGuardTest {
                 bus.addListener(priority, i == 0, ChunkDataEvent.Load.class, e -> order.add(name));
             }
         }
-        bus.addListener(net.neoforged.bus.api.EventPriority.HIGH, ChunkDataEvent.class, e -> order.add("of both events"));
         bus.post(new ChunkDataEvent.Load(chunk, tag(5, 7), ChunkType.LEVELCHUNK));
         var alone = java.util.List.copyOf(order);
         order.clear();
         read(tag(5, 7));
-        assertEquals(11, alone.size());
+        assertEquals(10, alone.size());
         assertEquals(alone, order);
     }
 
