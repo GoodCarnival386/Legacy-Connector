@@ -546,16 +546,11 @@ public final class Stacks1122 {
         // the wear is the legacy stack's metadata, which legacy code changes: a second copy of it here put the old wear back
         if (stack.getItem().components().has(DataComponents.MAX_DAMAGE) && out.mcc$rawDamage() == stack.getDamageValue()) patch = patch.forget(t -> t == DataComponents.DAMAGE);
         if (patch.isEmpty()) return;
-        try {
-            // the client's stacks hold the client's enchantments: written with the server's registries alone they were lost in single player
-            var encoded = org.kylebeep.legacyconnector.v1_20_1.migrate.MigrateContext.encode(net.minecraft.core.component.DataComponentPatch.CODEC, patch).result();
-            if (encoded.isEmpty()) return;
-            NBTTagCompound tag = out.hasTagCompound() ? out.getTagCompound() : new NBTTagCompound();
-            tag.mcc$modern().put(COMPONENTS, encoded.get());
-            out.setTagCompound(tag);
-        } catch (RuntimeException | LinkageError e) {
-            // the stack still travels with its item and count
-        }
+        var encoded = org.kylebeep.legacyconnector.core.data.PatchTags.write(patch);
+        if (encoded == null) return; // the stack still travels with its item and count
+        NBTTagCompound tag = out.hasTagCompound() ? out.getTagCompound() : new NBTTagCompound();
+        tag.mcc$modern().put(COMPONENTS, encoded);
+        out.setTagCompound(tag);
     }
 
     /** Applies the component changes {@link #keepComponents} stored, and takes them out of the custom data. */
@@ -563,11 +558,6 @@ public final class Stacks1122 {
         var saved = data.get(COMPONENTS);
         if (saved == null) return;
         data.remove(COMPONENTS);
-        try {
-            var ops = net.minecraft.resources.RegistryOps.create(net.minecraft.nbt.NbtOps.INSTANCE, org.kylebeep.legacyconnector.v1_20_1.migrate.MigrateContext.registries());
-            net.minecraft.core.component.DataComponentPatch.CODEC.parse(ops, saved).result().ifPresent(out::applyComponents);
-        } catch (RuntimeException | LinkageError e) {
-            // the item and count stay
-        }
+        out.applyComponents(org.kylebeep.legacyconnector.core.data.PatchTags.read(saved));
     }
 }

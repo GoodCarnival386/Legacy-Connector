@@ -96,6 +96,7 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
             this.itemDamage = read.mcc$rawDamage();
             this.stackTagCompound = read.getTagCompound();
             this.mcc$deepslate = read.mcc$deepslate;
+            this.mcc$modernExtra = read.mcc$modernExtra;
         } else if (tag != null && tag.hasKey("id")) {
             var found = org.kylebeep.legacyconnector.v1_12_2.bridge.SavedItems1122.read(tag, org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.ITEMS.getValue(
                     new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(tag.getString("id"))));
@@ -106,6 +107,7 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
                 if (tag.hasKey("tag", 10)) this.stackTagCompound = tag.getCompoundTag("tag");
                 if (tag.hasKey("ForgeCaps", 10)) this.mcc$capNbt = tag.getCompoundTag("ForgeCaps");
                 this.mcc$deepslate = tag.getBoolean("mcc$deepslate");
+                this.mcc$modernExtra = org.kylebeep.legacyconnector.v1_12_2.bridge.SentStacks1122.saved(tag);
             }
         }
     }
@@ -1237,7 +1239,7 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
         if (a.isEmpty() || b.isEmpty()) return false;
         if (!mcc$sameVariant(a, b)) return false;
         if (!(a.stackTagCompound == null ? b.stackTagCompound == null : a.stackTagCompound.equals(b.stackTagCompound))) return false;
-        return mcc$sameCaps(a, b);
+        return mcc$sameCaps(a, b) && org.kylebeep.legacyconnector.v1_12_2.bridge.SentStacks1122.sameUnsaid(a, b);
     }
 
     /**
@@ -1299,6 +1301,7 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
         NBTTagCompound caps = mcc$capsToNbt();
         if (caps != null) tag.setTag("ForgeCaps", caps);
         if (mcc$deepslate) tag.setBoolean("mcc$deepslate", true);
+        if (item != null && this != EMPTY) org.kylebeep.legacyconnector.v1_12_2.bridge.SentStacks1122.save(this, tag);
         return tag;
     }
 
@@ -1318,6 +1321,7 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
         ItemStack parsed = new ItemStack(tag);
         this.mcc$capNbt = parsed.mcc$capNbt; // for providers not made yet, as in Forge
         setTagCompound(parsed.stackTagCompound);
+        if (mcc$backing == null && parsed.mcc$modernExtra != null) mcc$modernExtra = parsed.mcc$modernExtra;
     }
 
     /** Takes over all of the saved stack: a stack changed in place into another one, as up to 1.10.2. */
@@ -1328,6 +1332,7 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
         this.itemDamage = parsed.itemDamage;
         this.stackTagCompound = parsed.stackTagCompound;
         this.mcc$deepslate = parsed.mcc$deepslate;
+        this.mcc$modernExtra = parsed.mcc$modernExtra;
         this.mcc$capNbt = parsed.mcc$capNbt; // for providers not made yet, as in Forge
     }
 
