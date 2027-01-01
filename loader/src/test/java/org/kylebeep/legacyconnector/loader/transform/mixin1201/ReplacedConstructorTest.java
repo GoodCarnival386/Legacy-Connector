@@ -68,6 +68,7 @@ class ReplacedConstructorTest {
         assertEquals("(Ljava/lang/Object;Z" + CI + ")V", hook.desc);
         assertArrayEquals(new Object[] {"<init>(Ljava/lang/Object;Z)V"}, ((List<?>) a.values.get(1)).toArray());
 
+        hook.desc = hook.desc.replace(CI, "Ljava/lang/Object;"); // Mixin is not on the class path of the tests
         ClassNode node = new ClassNode();
         node.visit(Opcodes.V17, Opcodes.ACC_PUBLIC, "example/Hooked", null, "java/lang/Object", null);
         node.fields.add(new FieldNode(Opcodes.ACC_PUBLIC, "scale", "F", null, 7F));
