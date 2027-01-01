@@ -357,6 +357,7 @@ public final class CoremodSitesRender1122 {
             modern[i].xRot = p.rotateAngleX;
             modern[i].yRot = p.rotateAngleY;
             modern[i].zRot = p.rotateAngleZ;
+            org.kylebeep.legacyconnector.client.PoseLeftovers.wrote(modern[i]);
             done[i] = true;
         }
         for (int i = 0; i < WEAR_OF.length; i++) {
