@@ -45,12 +45,18 @@ final class NativeTinkers {
         return true;
     }
 
+    /** The native mod that takes what 1.12.2 add-ons register, Tinkers' Classic included; null when none does. */
+    static String target() {
+        String id = id();
+        return id != null ? id : classic() ? ClassicData1122.ID : null;
+    }
+
     /** The namespace of the native mod's library (Hilt for Modern Foundry, Mantle for Neo Tinkers'), which holds the fluid textures. */
     static String library(String id) {
         return id.equals("modernfoundry") ? "hilt" : "mantle";
     }
 
     static String displayName(String id) {
-        return id.equals("modernfoundry") ? "Modern Foundry" : "Neo Tinkers'";
+        return id.equals("modernfoundry") ? "Modern Foundry" : id.equals(ClassicData1122.ID) ? "Tinkers' Classic" : "Neo Tinkers'";
     }
 }
