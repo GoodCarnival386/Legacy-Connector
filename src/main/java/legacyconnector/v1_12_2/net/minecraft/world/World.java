@@ -2669,7 +2669,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     public void updateComparatorOutputLevel(BlockPos pos, Block blockIn) {
         Level live = mcc$liveLevel();
-        if (live != null) live.updateNeighbourForOutputSignal(modern(pos), modernBlock(blockIn));
+        if (live != null) org.kylebeep.legacyconnector.core.NeighbourUpdates.notifying(live, modern(pos), () -> live.updateNeighbourForOutputSignal(modern(pos), modernBlock(blockIn)));
     }
 
     public void scheduleUpdate(BlockPos pos, Block blockIn, int delay) {
