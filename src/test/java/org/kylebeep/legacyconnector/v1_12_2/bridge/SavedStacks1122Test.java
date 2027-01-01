@@ -2,9 +2,12 @@ package org.kylebeep.legacyconnector.v1_12_2.bridge;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
 import java.util.Optional;
 import legacyconnector.v1_12_2.net.minecraft.item.ItemStack;
 import legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound;
+import legacyconnector.v1_12_2.net.minecraft.network.PacketBuffer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.Holder;
@@ -28,7 +31,20 @@ class SavedStacks1122Test {
     static void game() {
         GameForTests.boot();
         org.kylebeep.legacyconnector.core.data.TestComponents.bindLegacyMeta();
+        Stacks1122.addHook(new Stacks1122.Hook() {
+            @Override
+            public net.minecraft.world.item.ItemStack toModern(ItemStack legacy, net.minecraft.world.item.ItemStack converted) {
+                if (unreadable && converted.is(Items.COMPASS)) throw new IllegalStateException("not now");
+                return converted;
+            }
+
+            @Override
+            public void fromModern(net.minecraft.world.item.ItemStack modern, ItemStack legacy) {}
+        });
     }
+
+    /** While it is set, a compass cannot be made a stack of today. */
+    private static boolean unreadable;
 
     private static net.minecraft.world.item.ItemStack compass(int x) {
         var stack = new net.minecraft.world.item.ItemStack(Items.COMPASS);
@@ -54,6 +70,13 @@ class SavedStacks1122Test {
     void oneThatCannotBeWrittenDoesNotTakeTheOthers(String name) {
         Item item = name.equals("compass") ? Items.COMPASS : Items.ECHO_SHARD;
         assertEquals(16, Stacks1122.toModern(new ItemStack(saved(half(item)))).get(DataComponents.MAX_STACK_SIZE));
+        ByteBuf sent = Unpooled.buffer();
+        new PacketBuffer(sent).writeItemStack(Stacks1122.fromModern(half(item)));
+        try {
+            assertEquals(16, Stacks1122.toModern(new PacketBuffer(sent).readItemStack()).get(DataComponents.MAX_STACK_SIZE));
+        } catch (java.io.IOException e) {
+            throw new AssertionError(e);
+        }
     }
 
     @Test
@@ -74,8 +97,17 @@ class SavedStacks1122Test {
         var compass = compass(1);
         assertTrue(net.minecraft.world.item.ItemStack.matches(compass, Stacks1122.toModern(new ItemStack(saved(compass)))));
         ItemStack changed = new ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Items.COMPASS);
-        changed.deserializeNBT(saved(compass));
+        changed.mcc$become(saved(compass));
         assertTrue(net.minecraft.world.item.ItemStack.matches(compass, Stacks1122.toModern(changed)));
+        // as mods up to 1.10.2 read it: into a stack they hold, also one that is in a modern inventory
+        changed = new ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Items.COMPASS);
+        changed.readFromNBT(saved(compass));
+        assertTrue(net.minecraft.world.item.ItemStack.matches(compass, Stacks1122.toModern(changed)));
+        var held = new net.minecraft.world.item.ItemStack(Items.COMPASS);
+        ItemStack live = Stacks1122.fromModern(held);
+        live.mcc$bind(held);
+        live.readFromNBT(saved(compass));
+        assertTrue(net.minecraft.world.item.ItemStack.matches(compass, held));
         // written again after it was read
         assertTrue(net.minecraft.world.item.ItemStack.matches(compass, Stacks1122.toModern(new ItemStack(new ItemStack(saved(compass)).writeToNBT(new NBTTagCompound())))));
     }
@@ -87,6 +119,19 @@ class SavedStacks1122Test {
         assertFalse(ItemStack.areItemStackTagsEqual(one, other));
         assertFalse(ItemStack.areItemStackTagsEqual(one, plain));
         assertTrue(ItemStack.areItemStackTagsEqual(plain, plain.copy()));
+    }
+
+    /** What the tag says itself is asked by making a stack of it; when that fails, nothing is left out. */
+    @Test
+    void aTagThatCannotBeAskedTakesNothing() {
+        NBTTagCompound saved;
+        unreadable = true;
+        try {
+            saved = saved(compass(1));
+        } finally {
+            unreadable = false;
+        }
+        assertTrue(net.minecraft.world.item.ItemStack.matches(compass(1), Stacks1122.toModern(new ItemStack(saved))));
     }
 
     /** The original's save, without a key of ours, for everything its tag says. */
