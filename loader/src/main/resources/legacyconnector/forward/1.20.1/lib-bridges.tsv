@@ -473,3 +473,5 @@ mekanism/api/chemical/IChemicalHandler	getTanks	()I	getChemicalTanks	()I	-	-	-
 mekanism/api/chemical/IChemicalHandler	getTankCapacity	(I)J	getChemicalTankCapacity	(I)J	-	-	-
 # Farmer's Delight: rollResults took no inventory in the earlier 1.20.1 builds
 vectorwing/farmersdelight/common/crafting/CuttingBoardRecipe	rollResults	(Lnet/minecraft/util/RandomSource;I)Ljava/util/List;	rollResults	(Lnet/minecraft/util/RandomSource;ILnet/neoforged/neoforge/items/wrapper/RecipeWrapper;)Ljava/util/List;	0,1	-	-
+# Embeddium 1.0: a control's element is declared as the interface that the old element class implements now
+org/embeddedt/embeddium/api/options/control/Control	createElement	(Lorg/embeddedt/embeddium/api/math/Dim2i;)Lorg/embeddedt/embeddium/api/options/control/ControlElement;	createElement	(Lorg/embeddedt/embeddium/api/math/Dim2i;)Lorg/embeddedt/embeddium/api/options/structure/OptionControlElement;	-	-	-

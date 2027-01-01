@@ -1138,3 +1138,9 @@ mekanism/common/tile/component/TileComponentConfig	getConfig	(Lmekanism/common/l
 mekanism/common/tile/component/config/ConfigInfo	setDataType	(Lmekanism/common/tile/component/config/DataType;[Lmekanism/api/RelativeSide;)V	org/kylebeep/legacyconnector/compat/mekanism/MekanismCalls	setDataType	-
 mekanism/common/tile/component/config/ConfigInfo	getSides	(Ljava/util/function/Predicate;)Ljava/util/Set;	org/kylebeep/legacyconnector/compat/mekanism/MekanismCalls	getSides	-
 mekanism/common/tile/component/config/ConfigInfo	getSidesForData	(Lmekanism/common/tile/component/config/DataType;)Ljava/util/Set;	org/kylebeep/legacyconnector/compat/mekanism/MekanismCalls	getSidesForData	-
+# Embeddium 0.3 to 1.0 (EmbeddiumNames1201): its screen takes the pages it made itself before, and the options are saved by the static method alone
+org/embeddedt/embeddium/impl/gui/EmbeddiumVideoOptionsScreen	<init>	(Lnet/minecraft/client/gui/screens/Screen;)V	=args	0,EmbeddiumCompat.pages@0	(Lnet/minecraft/client/gui/screens/Screen;Ljava/util/List;)V
+org/embeddedt/embeddium/impl/gui/EmbeddiumOptions	writeChanges	()V	org/embeddedt/embeddium/impl/gui/EmbeddiumOptions	writeToDisk	(Lorg/embeddedt/embeddium/impl/gui/EmbeddiumOptions;)V
+# an option or a group without an id is refused now: the builder starts with the id 0.3 fell back to
+org/embeddedt/embeddium/api/options/structure/OptionImpl	createBuilder	(Ljava/lang/Class;Lorg/embeddedt/embeddium/api/options/structure/OptionStorage;)Lorg/embeddedt/embeddium/api/options/structure/OptionImpl$Builder;	EmbeddiumCompat	optionBuilder	(Ljava/lang/Class;Ljava/lang/Object;)Ljava/lang/Object;
+org/embeddedt/embeddium/api/options/structure/OptionGroup	createBuilder	()Lorg/embeddedt/embeddium/api/options/structure/OptionGroup$Builder;	EmbeddiumCompat	groupBuilder	()Ljava/lang/Object;
