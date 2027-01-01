@@ -40,6 +40,15 @@ class Stage120xTest {
     }
 
     @Test
+    void the204NetworkingNamesReachTheLayersClasses() {
+        var classes = Mc1201Tables.load(ForwardStage.G_1204).classes;
+        assertEquals("legacyconnector/v1_20_4/net/neoforged/neoforge/network/PacketDistributor", classes.get("net/neoforged/neoforge/network/PacketDistributor"));
+        assertTrue(classes.get("net/neoforged/neoforge/network/handling/PlayPayloadContext").startsWith("legacyconnector/v1_20_4/"));
+        // 1.20.5 has 1.21's networking already
+        assertFalse(Mc1201Tables.load(ForwardStage.G_1205).classes.containsKey("net/neoforged/neoforge/network/PacketDistributor"));
+    }
+
+    @Test
     void neoForgeNamesOfA120JarReachTheHostClasses() {
         var classes = Mc1201Tables.load(ForwardStage.G_1206).classes;
         assertEquals("net/neoforged/neoforge/common/ItemAbility", classes.get("net/neoforged/neoforge/common/ToolAction"));

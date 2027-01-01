@@ -9,3 +9,14 @@ net/neoforged/neoforge/event/TickEvent$PlayerTickEvent	legacyconnector/v1_20_1/n
 net/neoforged/neoforge/event/TickEvent$RenderTickEvent	legacyconnector/v1_20_1/net/minecraftforge/event/TickEvent$RenderTickEvent
 net/neoforged/neoforge/common/util/NonNullLazy	legacyconnector/v1_20_1/net/minecraftforge/common/util/NonNullLazy
 net/neoforged/neoforge/common/util/NonNullSupplier	legacyconnector/v1_20_1/net/minecraftforge/common/util/NonNullSupplier
+# NeoForge 20.4 networking: its registration event, contexts and targets over 1.21.1's
+net/neoforged/neoforge/network/event/RegisterPayloadHandlerEvent	legacyconnector/v1_20_4/net/neoforged/neoforge/network/event/RegisterPayloadHandlerEvent
+net/neoforged/neoforge/network/registration/IPayloadRegistrar	legacyconnector/v1_20_4/net/neoforged/neoforge/network/registration/IPayloadRegistrar
+net/neoforged/neoforge/network/registration/IDirectionAwarePayloadHandlerBuilder	legacyconnector/v1_20_4/net/neoforged/neoforge/network/registration/IDirectionAwarePayloadHandlerBuilder
+net/neoforged/neoforge/network/handling/PlayPayloadContext	legacyconnector/v1_20_4/net/neoforged/neoforge/network/handling/PlayPayloadContext
+net/neoforged/neoforge/network/handling/IPlayPayloadHandler	legacyconnector/v1_20_4/net/neoforged/neoforge/network/handling/IPlayPayloadHandler
+net/neoforged/neoforge/network/handling/IPacketHandler	legacyconnector/v1_20_4/net/neoforged/neoforge/network/handling/IPacketHandler
+net/neoforged/neoforge/network/handling/ISynchronizedWorkHandler	legacyconnector/v1_20_4/net/neoforged/neoforge/network/handling/ISynchronizedWorkHandler
+net/neoforged/neoforge/network/PacketDistributor	legacyconnector/v1_20_4/net/neoforged/neoforge/network/PacketDistributor
+net/neoforged/neoforge/network/PacketDistributor$PacketTarget	legacyconnector/v1_20_4/net/neoforged/neoforge/network/PacketDistributor$PacketTarget
+net/neoforged/neoforge/network/PacketDistributor$TargetPoint	legacyconnector/v1_20_4/net/neoforged/neoforge/network/PacketDistributor$TargetPoint

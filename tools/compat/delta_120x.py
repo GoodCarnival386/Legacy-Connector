@@ -119,11 +119,12 @@ class Rows:
         self.host = host
         self.classes, self.members = set(), set()
         # Forge classes the layer itself carries for 1.20.1
-        facades = ROOT / "src/main/java/legacyconnector/v1_20_1"
-        for f in facades.rglob("*.java"):
-            name = f.relative_to(facades).as_posix()[:-5]
-            nested = re.findall(r"(?:class|interface|enum|record|@interface)\s+(\w+)", f.read_text(encoding="utf-8"))[1:]
-            self.classes.update([name] + [f"{name}${n}" for n in nested])
+        for layer in ("v1_20_1", "v1_20_4"):
+            facades = ROOT / "src/main/java/legacyconnector" / layer
+            for f in facades.rglob("*.java"):
+                name = f.relative_to(facades).as_posix()[:-5]
+                nested = re.findall(r"(?:class|interface|enum|record|@interface)\s+(\w+)", f.read_text(encoding="utf-8"))[1:]
+                self.classes.update([name] + [f"{name}${n}" for n in nested])
 
         def rows(name):
             p = TABLES / name
