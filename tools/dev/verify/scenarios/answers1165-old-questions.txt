@@ -49,7 +49,7 @@ shot chest-in-boat
 js SV(function(lv,p){RIDER.stopRiding();return 'out';})
 wait 20
 expect ^client sees 0$ :: SEEN()
-expect ^chests dropped 1 removed true$ :: SV(function(lv,p){var n=0,l=lv.getEntitiesOfClass(N('world.entity.item.ItemEntity').class,new (N('world.phys.AABB'))(-6,195,-6,10,210,10));for(var i=0;i<l.size();i++)if(l.get(i).getItem().is(IT.CHEST))n+=l.get(i).getItem().getCount();return 'chests dropped '+n+' removed '+RIDER.isRemoved();})
+expect ^chests dropped 1 removed true$ :: SV(function(lv,p){var n=p.getInventory().countItem(IT.CHEST),l=lv.getEntitiesOfClass(N('world.entity.item.ItemEntity').class,new (N('world.phys.AABB'))(-6,195,-6,10,210,10));for(var i=0;i<l.size();i++)if(l.get(i).getItem().is(IT.CHEST))n+=l.get(i).getItem().getCount();return 'chests dropped '+n+' removed '+RIDER.isRemoved();})
 logabsent InvalidInjectionException
 logabsent MixinApplyError
 logabsent Error loading class: .*legacyconnector
