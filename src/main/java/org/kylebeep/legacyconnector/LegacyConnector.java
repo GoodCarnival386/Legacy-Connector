@@ -545,6 +545,9 @@ public final class LegacyConnector {
             if (e.getLevel() instanceof net.minecraft.server.level.ServerLevel level && level.dimension() == net.minecraft.world.level.Level.OVERWORLD)
                 org.kylebeep.legacyconnector.core.StoredMaps.prepare(level.getDataStorage());
         });
+        // last, so that the dimensions mods register while the server starts are known
+        game.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (net.neoforged.neoforge.event.server.ServerStartedEvent e) ->
+                org.kylebeep.legacyconnector.core.StoredMaps.copies(e.getServer().overworld().getDataStorage()));
         // subtypes renamed since an earlier start keep their former ids as aliases (core/LearnedNames), before any level reads a stack
         game.addListener((net.neoforged.neoforge.event.server.ServerAboutToStartEvent e) -> org.kylebeep.legacyconnector.core.NameMappings.aliasRenamedSubtypes());
         // the names legacy content resolved to (core/NameMappings), for the player to look up instead of guessing numbers

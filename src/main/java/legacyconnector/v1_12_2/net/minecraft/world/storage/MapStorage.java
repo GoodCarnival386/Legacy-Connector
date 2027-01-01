@@ -309,15 +309,25 @@ public class MapStorage {
         return files != null ? files.nextId(key) : turns.one("idcounts", () -> next(key));
     }
 
-    private int next(String key) {
+    /** The counters of the original game's file are this version's from now on, not only from the first number a mod asks for. */
+    public void mcc$countOn() {
+        turns.one("idcounts", this::counts);
+    }
+
+    private IdCounts counts() {
         WorldSavedData counts = getOrLoadData(IdCounts.class, "idcounts");
         if (counts == null) {
             IdCounts fresh = new IdCounts("idcounts");
             org.kylebeep.legacyconnector.core.SavedDataFiles.originalCounts(storage).forEach((k, n) -> fresh.counts.put(k, n.shortValue()));
+            if (!fresh.counts.isEmpty()) fresh.markDirty();
             counts = fresh;
             setData("idcounts", counts);
         }
-        IdCounts own = (IdCounts) counts;
+        return (IdCounts) counts;
+    }
+
+    private int next(String key) {
+        IdCounts own = counts();
         return storage != null && org.kylebeep.legacyconnector.core.MapNumbers.KEY.equals(key) ? own.nextMap(storage) : own.next(key);
     }
 
