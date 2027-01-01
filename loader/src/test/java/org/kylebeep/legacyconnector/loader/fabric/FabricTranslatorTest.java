@@ -1049,6 +1049,26 @@ class FabricTranslatorTest {
         assertEquals(4, lane.notLoaded.size(), lane.notLoaded.toString());
     }
 
+    /** One of the two installed: the line asks for the other only, and nothing is handed to Connector. */
+    @Test
+    void oneOfConnectorAndFabricApiMissingIsNamed(@TempDir Path root) throws Exception {
+        for (String present : List.of("connector.jar", "api.jar")) {
+            Path mods = Files.createDirectories(root.resolve(present + "-only"));
+            installConnector(mods);
+            Files.delete(mods.resolve(present.equals("api.jar") ? "connector.jar" : "api.jar"));
+            Files.write(mods.resolve("mymod.jar"), jar("1.20.1"));
+            System.clearProperty(FabricLane.CONNECTOR_LOCATIONS);
+            FabricLane lane = new FabricLane();
+            lane.collect(mods, true);
+            lane.run(mods.resolve("cache"), ShimIndex.empty(), List.of(), "test");
+            String missing = present.equals("api.jar") ? "Sinytra Connector" : "Forgified Fabric API";
+            assertEquals(1, lane.notices.size(), lane.notices.toString());
+            assertTrue(lane.notices.get(0).contains("install " + missing + " for"), lane.notices.get(0));
+            assertEquals(1, lane.notLoaded.size(), lane.notLoaded.toString());
+            assertNull(System.getProperty(FabricLane.CONNECTOR_LOCATIONS));
+        }
+    }
+
     @Test
     void handsTheTranslationToConnectorInTheSameLaunch(@TempDir Path mods) throws Exception {
         Files.write(mods.resolve("my, mod.jar"), jar("1.20.1"));
