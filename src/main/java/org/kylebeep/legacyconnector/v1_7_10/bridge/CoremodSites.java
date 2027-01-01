@@ -1895,7 +1895,8 @@ public final class CoremodSites {
                 if (r == null) continue;
                 String op = RETURNS_ON_FALSE.equals(b.op) || b.op.startsWith(ANSWERS) ? "" : duplicated || own ? b.op.substring(0, b.op.length() - 4) : b.op;
                 boolean useOp = !op.isEmpty() && (duplicated || own || !takes(b, index));
-                Bound combine = takes(b, index) || useOp ? null : combiner(all, b);
+                Bound combine = useOp || takes(b, index) && !own ? null : combiner(all, b);
+                if (own && !useOp && combine == null) continue; // a factor whose helper was not bound: the value stays
                 if (useOp && values[index] instanceof Boolean v && r instanceof Boolean n) {
                     values[index] = booleanOperation(op, v, n);
                 } else if (useOp && values[index] instanceof Number v && r instanceof Number n) {
