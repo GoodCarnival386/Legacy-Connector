@@ -162,3 +162,6 @@ net/minecraft/advancements/CriteriaTriggers	callRegister	(Lnet/minecraft/advance
 # FabricParticleTypes.complex took the options' deserializer; 1.21.1's takes codecs
 net/fabricmc/fabric/api/particle/v1/FabricParticleTypes	complex	(Lorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacyParticleDeserializer;)Lnet/minecraft/core/particles/ParticleType;	FabricObjects	complexParticle	-
 net/fabricmc/fabric/api/particle/v1/FabricParticleTypes	complex	(ZLorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacyParticleDeserializer;)Lnet/minecraft/core/particles/ParticleType;	FabricObjects	complexParticle	-
+# FabricItem.getAttributeModifiers(stack, slot), gone from Fabric API
+net/minecraft/world/item/Item	getAttributeModifiers	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/EquipmentSlot;)Lcom/google/common/collect/Multimap;	FabricObjects	attributeModifiers	-
+net/minecraft/world/item/Item	getAttributeModifiers	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/EquipmentSlot;)Lcom/google/common/collect/Multimap;@special	FabricObjects	defaultAttributeModifiers	(Lnet/minecraft/world/item/Item;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/EquipmentSlot;)Lcom/google/common/collect/Multimap;
