@@ -59,4 +59,36 @@ class Minecraft120RangeTest {
         for (String range : new String[] {"[1.20,1.21)", "[1.20.1,)"}) assertNull(inspect(dir, range).release, range);
         for (String range : new String[] {"[1.21.1]", "[1.21,)"}) assertNull(inspect(dir, range), range);
     }
+
+    /** A 1.20.6 NeoForge build with an open range stays NeoForge's in mods/ and is translated from mods/1.20.6/. */
+    @Test
+    void anOpenNeoForgeRangeIsTakenFromItsFolder(@TempDir Path dir) throws Exception {
+        String toml = """
+                modLoader="javafml"
+                loaderVersion="[2,)"
+                license="MIT"
+                [[mods]]
+                modId="open"
+                version="1"
+                [[dependencies.open]]
+                modId="neoforge"
+                type="required"
+                versionRange="[20.6.98,)"
+                [[dependencies.open]]
+                modId="minecraft"
+                type="required"
+                versionRange="[1.20.6,)"
+                """;
+        for (String folder : new String[] {"mods", "mods/1.20.6"}) {
+            Path jar = Files.createDirectories(dir.resolve(folder)).resolve("o.jar");
+            try (ZipOutputStream z = new ZipOutputStream(Files.newOutputStream(jar))) {
+                z.putNextEntry(new ZipEntry("META-INF/neoforge.mods.toml"));
+                z.write(toml.getBytes(StandardCharsets.UTF_8));
+                z.closeEntry();
+            }
+            LegacyJar found = LegacyJarInspector.inspect(jar);
+            if (folder.equals("mods")) assertNull(found);
+            else assertEquals("1.20.6", found.release);
+        }
+    }
 }

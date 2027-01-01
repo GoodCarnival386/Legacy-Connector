@@ -711,12 +711,15 @@ public final class LegacyJarInspector {
             }
             return forgeFile ? inspectMislabelledForgeJar(zip, path, "(no minecraft pin)") : null;
         }
-        if (rangeContains(mc, new int[] {1, 21, 1})) return inspectMislabelledForgeJar(zip, path, mc);
+        // an open range such as [1.20.6,) is what many 1.20.x builds declare; they are left to NeoForge unless the player filed the jar under its release
+        boolean admitsHost = rangeContains(mc, new int[] {1, 21, 1});
+        if (admitsHost && Mc120xJars.folderOf(path) == null) return inspectMislabelledForgeJar(zip, path, mc);
         // a NeoForge 1.20.2 to 1.20.6 mod (20.5 and later name their file neoforge.mods.toml): translated through its release's stage
         if (Mc120xJars.release(path, mc, -1, null) != null && (zip.getEntry("META-INF/mods.toml") == null || hasNeoForgeEntry(zip))) {
             LegacyJar jar = inspectForge1201(zip, path, "META-INF/neoforge.mods.toml");
             if (jar != null) return jar;
         }
+        if (admitsHost) return inspectMislabelledForgeJar(zip, path, mc);
         if (!rangeContains(mc, new int[] {1, 20, 1}) && !rangeContains(mc, new int[] {1, 20})) {
             // a Forge 1.16 to 1.19 jar that ships its mods.toml a second time as neoforge.mods.toml (same text, an old Minecraft pin): NeoForge rejects
             // the copy, the Forge file is the jar's real metadata
