@@ -60,6 +60,8 @@ public final class LegacyHosts {
     private static final Map<Class<?>, Info> BY_CLASS = new ConcurrentHashMap<>();
     private static final Map<EntityType<?>, Info> BY_TYPE = new ConcurrentHashMap<>();
     private static final Map<Kind, EntityType<?>> FALLBACK = new ConcurrentHashMap<>();
+    /** Classes of 1.7.10 itself whose own mobs are hosted (none of today's does the same), each with a type they are saved with. Not among {@link #all()}: no mod's. */
+    private static final Map<Class<?>, Info> GAMES_OWN = new ConcurrentHashMap<>();
     private static final ThreadLocal<LegacyHost> BINDING = new ThreadLocal<>();
     private static final Set<Class<?>> FAILED = ConcurrentHashMap.newKeySet();
 
@@ -284,6 +286,20 @@ public final class LegacyHosts {
             FALLBACK.put(kind, type);
             LegacyRegistrar.register(BuiltInRegistries.ENTITY_TYPE, id, type);
         }
+        gamesOwn(legacyconnector.v1_7_10.net.minecraft.entity.boss.EntityDragon.class, "EnderDragon", "Ender Dragon", 160, 3); // EntityTracker's numbers
+    }
+
+    private static void gamesOwn(Class<?> cls, String legacyName, String shown, int trackingRange, int updateFrequency) {
+        Kind kind = kindOf(cls);
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath("legacyconnector", "legacy_" + Ids.normalizePath(shown).replace(' ', '_'));
+        EntityType<?> type = builder(kind, categoryOf(cls)).clientTrackingRange(org.kylebeep.legacyconnector.core.host.TrackingRange.chunks(trackingRange))
+                .updateInterval(updateFrequency).setShouldReceiveVelocityUpdates(true).build(id.toString());
+        Info info = new Info(cls, id, type, kind, "entity." + legacyName + ".name", shown);
+        org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyLang.entityType(net.minecraft.Util.makeDescriptionId("entity", id), "legacyconnector", kind.living(),
+                () -> java.util.List.of(info.translationKey()), shown);
+        GAMES_OWN.put(cls, info);
+        BY_TYPE.put(type, info);
+        LegacyRegistrar.register(BuiltInRegistries.ENTITY_TYPE, id, type);
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
@@ -393,6 +409,7 @@ public final class LegacyHosts {
     public static Collection<EntityType<?>> allTypes() {
         java.util.List<EntityType<?>> out = new java.util.ArrayList<>(FALLBACK.values());
         for (Info i : BY_CLASS.values()) out.add(i.type());
+        for (Info i : GAMES_OWN.values()) out.add(i.type());
         return out;
     }
 
@@ -444,6 +461,7 @@ public final class LegacyHosts {
         Level level = world == null ? null : world.mcc$homeLevel();
         if (level == null || isParticle(legacy.getClass())) return null;
         Info info = info(legacy.getClass());
+        if (info == null) info = GAMES_OWN.get(legacy.getClass());
         Kind kind = info != null ? info.kind() : kindOf(legacy.getClass());
         EntityType<?> type = info != null ? info.type() : FALLBACK.get(kind);
         if (type == null) return null;
