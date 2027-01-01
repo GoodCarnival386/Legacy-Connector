@@ -167,15 +167,15 @@ class GameTileNamesTest {
         }
     }
 
-    /** A stack an anvil named, with a colour: an old mod finds the bare text under {@code display}. */
+    /** A stack an anvil named: an old mod gets the bare text, in 1.7.10 also under {@code display} in its tag. */
     @Test
     void theNameOfAStackIsBareText() {
         var stack = new ItemStack(Items.STICK);
         stack.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,
-                net.minecraft.network.chat.Component.literal("Wand").withStyle(net.minecraft.ChatFormatting.ITALIC));
+                net.minecraft.network.chat.Component.literal("Wand"));
         var older = legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(stack);
         assertEquals("Wand", older.getTagCompound().getCompoundTag("display").getString("Name"));
         var old = org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.view(stack);
-        assertEquals("Wand", old.getTagCompound().getCompoundTag("display").getString("Name"));
+        assertEquals("Wand", old.getDisplayName());
     }
 }

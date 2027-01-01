@@ -21,11 +21,11 @@ class OwnName1710Test {
         org.kylebeep.legacyconnector.core.data.TestComponents.bindLegacyMeta();
     }
 
-    static class Pet extends Entity {
+    public static class Pet extends Entity {
         String name = "";
 
-        Pet() {
-            super((legacyconnector.v1_7_10.net.minecraft.world.World) null);
+        public Pet(legacyconnector.v1_7_10.net.minecraft.world.World world) {
+            super(world);
         }
 
         @Override
@@ -53,8 +53,8 @@ class OwnName1710Test {
     }
 
     @Test
-    void theModReadsTheBareText() {
-        var pet = new Pet();
+    void theModReadsTheBareText() throws Exception {
+        var pet = HostedMob1710.of(Pet.class);
         var tag = saved(Component.literal("Nibbles"));
         pet.mcc$readEntityFromNBT(new NBTTagCompound(tag));
         assertEquals("Nibbles", pet.name);
@@ -68,8 +68,8 @@ class OwnName1710Test {
     }
 
     @Test
-    void theGameReadsWhatTheModWrote() {
-        var pet = new Pet();
+    void theGameReadsWhatTheModWrote() throws Exception {
+        var pet = HostedMob1710.of(Pet.class);
         for (String name : new String[] {"Nibbles", "Big Nibbles", "[Guard]", "{a}", "\"quoted\"", "7"}) {
             pet.name = name;
             var tag = new CompoundTag();
@@ -86,9 +86,9 @@ class OwnName1710Test {
     }
 
     @Test
-    void theColourStaysWhereTheTextIsTheSame() {
+    void theColourStaysWhereTheTextIsTheSame() throws Exception {
         var red = Component.literal("Red").withStyle(ChatFormatting.RED);
-        var pet = new Pet();
+        var pet = HostedMob1710.of(Pet.class);
         var tag = saved(red);
         pet.mcc$readEntityFromNBT(new NBTTagCompound(tag));
         pet.mcc$writeEntityToNBT(new NBTTagCompound(tag));
