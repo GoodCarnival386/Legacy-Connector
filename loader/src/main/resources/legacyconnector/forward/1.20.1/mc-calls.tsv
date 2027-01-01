@@ -2305,6 +2305,7 @@ net/minecraft/world/item/CrossbowItem	onCrossbowShot	(Lnet/minecraft/world/level
 net/minecraft/world/inventory/AbstractFurnaceMenu	getBurnProgress	()I	RemovedCalls1201	getBurnProgress
 net/minecraft/world/inventory/AbstractFurnaceMenu	getLitProgress	()I	RemovedCalls1201	getLitProgress
 net/minecraft/server/level/WorldGenRegion	$get$firstPos	()Lnet/minecraft/world/level/ChunkPos;	RemovedCalls1201	worldGenFirstPos
+net/minecraft/server/level/WorldGenRegion	$get$lastPos	()Lnet/minecraft/world/level/ChunkPos;	RemovedCalls1201	worldGenLastPos
 net/minecraft/server/level/WorldGenRegion	$get$size	()I	RemovedCalls1201	worldGenSize
 net/minecraft/world/entity/animal/MushroomCow	$get$effect	()Lnet/minecraft/world/effect/MobEffect;	RemovedCalls1201	mushroomEffect
 net/minecraft/world/entity/animal/MushroomCow	$get$effectDuration	()I	RemovedCalls1201	mushroomEffectDuration
