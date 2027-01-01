@@ -241,6 +241,8 @@ net/neoforged/neoforge/event/EventHooks.fireBlockGrowFeature(Lnet/minecraft/worl
 net/minecraft/stats/Stats.makeCustomStat(Ljava/lang/String;Lnet/minecraft/stats/StatFormatter;)Lnet/minecraft/resources/ResourceLocation;	Tail.makeCustomStat
 net/minecraft/world/level/storage/loot/BuiltInLootTables.all()Ljava/util/Set;	Tail.builtInLootTableIds
 net/minecraft/world/item/crafting/Ingredient$Value.serialize()Lcom/google/gson/JsonObject;	Tail.ingredientValueSerialize
+net/minecraft/world/item/crafting/Ingredient$ItemValue.serialize()Lcom/google/gson/JsonObject;	Tail.ingredientValueSerialize
+net/minecraft/world/item/crafting/Ingredient$TagValue.serialize()Lcom/google/gson/JsonObject;	Tail.ingredientValueSerialize
 net/neoforged/fml/ModList.isLoaded(Ljava/lang/String;)Z	Early.modListIsLoaded
 # a mod id with - or . (Forge 1.16 allowed them) loads under its valid form; the original id still finds the container (Early.fmlId)
 net/neoforged/fml/ModList.getModContainerById(Ljava/lang/String;)Ljava/util/Optional;	Early.modContainerById
@@ -426,3 +428,4 @@ com/google/common/collect/ImmutableMap$Builder.build()Lcom/google/common/collect
 com/google/common/collect/ImmutableMap$Builder.buildOrThrow()Lcom/google/common/collect/ImmutableMap;	org/kylebeep/legacyconnector/v1_20_1/migrate/KnownMaps1201.build
 com/google/common/collect/ImmutableBiMap$Builder.build()Lcom/google/common/collect/ImmutableBiMap;	org/kylebeep/legacyconnector/v1_20_1/migrate/KnownMaps1201.build
 com/google/common/collect/ImmutableBiMap$Builder.buildOrThrow()Lcom/google/common/collect/ImmutableBiMap;	org/kylebeep/legacyconnector/v1_20_1/migrate/KnownMaps1201.build
+net/minecraft/world/entity/EntityType.customClientSpawn(Llegacyconnector/v1_20_1/net/minecraftforge/network/PlayMessages$SpawnEntity;Lnet/minecraft/world/level/Level;)Lnet/minecraft/world/entity/Entity;	Tail.customClientSpawn

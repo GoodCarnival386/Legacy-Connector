@@ -1338,7 +1338,6 @@ net/minecraft/client/renderer/block/BlockRenderDispatcher	renderModel	(Lnet/mine
 net/minecraft/world/level/levelgen/feature/treedecorators/TreeDecorator	<init>	(Lnet/minecraft/world/level/levelgen/feature/treedecorators/TreeDecoratorType;)V	=args	;org/kylebeep/legacyconnector/v1_15_2/migrate/TreeDecorators1152.made@0	()V
 net/minecraft/world/level/levelgen/feature/treedecorators/TreeDecorator	$get$type	()Lnet/minecraft/world/level/levelgen/feature/treedecorators/TreeDecoratorType;	org/kylebeep/legacyconnector/v1_15_2/migrate/TreeDecorators1152	typeField	-
 # more members of 1.15 and Forge 31 the link check of 2026-12-23 found missing
-net/minecraft/world/entity/player/Player	drop	(Z)Z	org/kylebeep/legacyconnector/v1_15_2/migrate/Wrappers1152	dropSelected	-
 net/neoforged/neoforge/client/event/RenderNameTagEvent	getOriginalContent	()Ljava/lang/String;	org/kylebeep/legacyconnector/v1_15_2/migrate/Client1152	nameTagOriginalContent	-
 # a vehicle placing its riders by a callback of the caller
 net/minecraft/world/entity/Entity	positionRider	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/Entity$MoveFunction;)V	org/kylebeep/legacyconnector/v1_15_2/migrate/Misc1152	positionRider	-
