@@ -1258,6 +1258,14 @@ the one a mod was seen reading):
   is therefore cut to 99.
 - **Windows a mod's own player opens:** a mod can make a player object of its own (a machine that acts as a player) and override
   `displayGui`, `displayGUIChest`, `openEditSign` and their kin. The game's blocks and entities ask that object, not only the modern player behind it.
+- **Clicks in 1.7.10 windows:** a click in a hosted container runs 1.7.10's `Container.slotClick`, so a mod's slots are asked (`canTakeStack`,
+  `isItemValid`, `getSlotStackLimit`, `decrStackSize`, `putStack`, `onPickupFromSlot`) as often and in the order the original asked. Bundles and
+  NeoForge's `ItemStackedOnOtherEvent` answer before it. Containers of 1.4.7 and older mods, and those of 1.12.2 mods, keep the
+  modern click. One difference is on purpose: a shift-click that changes no slot ends, where 1.7.10 went on for ever.
+- **Tooltip and empty slots of 1.7.10 windows:** a GUI with a `renderToolTip` of its own is asked at the end of `GuiContainer.drawScreen`, before the
+  mod's `super` call returns. The picture of an empty slot goes through the GUI's `drawTexturedModelRectFromIcon` when it has its own.
+- **Replaced key bindings (1.7.10, 1.12.2):** a mod may put its own `KeyBinding` into a field of `GameSettings`; the game then acts on that object. When
+  the game's own binding is put back, it takes the state of the real key at once, so nothing stays held.
 - **Locked slots:** a coremod's question at the start of `Container.slotClick` or `EntityPlayer.dropItem(boolean)` is asked for every window, the
   player's inventory included, and for the drop key (`CoremodSitesClicks`).
 
