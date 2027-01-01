@@ -21,6 +21,24 @@ class OldScreenPictureInPlaceTest {
     private static final String PICTURE = "assets/minecraft/textures/gui/container/smithing.png";
     private static final String MOVED = "assets/minecraft/textures/legacyconnector_old/in/gui/container/smithing.png";
 
+    /** A Fabric jar's chain is named by its folder ({@code fabric-1.18.2}), which is not a version number. */
+    @Test
+    void aFabricJarsOldPictureMovesToo(@TempDir Path dir) throws Exception {
+        Path input = dir.resolve("in.jar");
+        try (var out = new JarOutputStream(Files.newOutputStream(input))) {
+            out.putNextEntry(new JarEntry(PICTURE));
+            out.write(new byte[] {0, 'P'});
+        }
+        LegacyJar jar = new LegacyJar(input);
+        jar.version = LegacyVersion.V1_20_1;
+        Path translated = dir.resolve("out.jar");
+        new Forge1201Transformer(ShimIndex.empty()).source("fabric-1.18.2").transform(jar, translated);
+        try (var zip = new java.util.zip.ZipFile(translated.toFile())) {
+            assertNull(zip.getEntry(PICTURE));
+            assertNotNull(zip.getEntry(MOVED));
+        }
+    }
+
     @Test
     void theOldPictureLeavesTheGamesNameAndTheOriginalDoesNotPutItBack(@TempDir Path dir) throws Exception {
         byte[] picture = new byte[90_000]; // large enough to be read from the user's jar
