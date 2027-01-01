@@ -175,7 +175,9 @@ class EventOrder1122Test {
 
     private java.util.Map<String, Long> drawn(Runnable chunk) throws ReflectiveOperationException {
         in(Level.OVERWORLD);
-        legacyconnector.v1_12_2.net.minecraft.world.World.mcc$set$provider(WorldBridge1122.wrap(region.getLevel()), new testmod1122.Seeded1122(() -> 4711L));
+        try (var step = WorldBridge1122.generation(region)) { // the level's world is made while the chunk is
+            legacyconnector.v1_12_2.net.minecraft.world.World.mcc$set$provider(step.world(), new testmod1122.Seeded1122(() -> 4711L));
+        }
         var drawing = new Drawing();
         MinecraftForge.EVENT_BUS.register(drawing);
         MinecraftForge.TERRAIN_GEN_BUS.register(drawing);
@@ -188,16 +190,11 @@ class EventOrder1122Test {
         return drawing.drawn;
     }
 
-    /** The random of a chunk's events starts from the dimension's own seed (chunk 0, 0 starts from the seed itself), also when a feature's question brings the first ones. */
+    /** The random of a chunk's events starts from the dimension's own seed (chunk 0, 0 starts from the seed itself) when a feature's question brings the first ones; WorldGenBridge1122 hands it over otherwise. */
     @Test
     void theDimensionsOwnSeedStartsTheEvents() throws ReflectiveOperationException {
         long first = new java.util.Random(4711).nextLong();
         long tree = new java.util.Random(first + DecorateBiomeEvent.Decorate.EventType.TREE.ordinal() * 0x9E3779B97F4A7C15L).nextLong();
         assertEquals(java.util.Map.of("Pre", first, "TREE", tree), drawn(() -> feature(DecorateBiomeEvent.Decorate.EventType.TREE, "the trees")));
-    }
-
-    @Test
-    void theDimensionsOwnSeedStartsAChunkNoFeatureAskedIn() throws ReflectiveOperationException {
-        assertEquals(new java.util.Random(4711).nextLong(), drawn(this::late).get("Pre"));
     }
 }
