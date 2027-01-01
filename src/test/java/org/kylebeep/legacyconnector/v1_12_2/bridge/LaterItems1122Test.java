@@ -27,6 +27,7 @@ class LaterItems1122Test {
         assertEquals(1, crossbow.getMaxStackSize());
         assertEquals(new net.minecraft.world.item.ItemStack(Items.CROSSBOW).getMaxDamage(), crossbow.getMaxDamage());
         assertTrue(crossbow.getItem().getItemEnchantability() > 0);
+        assertEquals(0, Vanilla1122.standIn(Items.DIAMOND_HORSE_ARMOR).getItemEnchantability(), "1.12.2's own item keeps its answer");
         assertEquals(64, new ItemStack(Vanilla1122.standIn(Items.COPPER_INGOT)).getMaxStackSize());
         assertEquals(1, new ItemStack(Vanilla1122.standIn(Items.COD_BUCKET)).getMaxStackSize());
     }
