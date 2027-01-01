@@ -1592,6 +1592,10 @@ a new hit is a bug only if it reads the world through a path that does not emula
 
 ## Bytecode check (VerifyError smoke test without the game)
 
+`checkLegacyMod` also lists the abstract methods a translated jar's concrete classes and lambdas leave open (`OpenAbstracts`, `abstractOpen` in the
+`-PcheckJson` record): an interface of the game or a library changed shape, the references all link, and the first call is an `AbstractMethodError`. It does
+not change the jar's rating.
+
 `checkLegacyMod` also runs `loader/.../tools/BytecodeCheck` on every translated jar (on by default; `-Pverify=false` skips it): ASM's data-flow analyzer
 over each method of every class, client-only classes included, with type relations answered by `Hierarchy` from class files (nothing is loaded or
 initialised): the translated jar and the other jars of the set, the shim, the synthesized API, and the classpath the task runs on (JDK, libraries,
