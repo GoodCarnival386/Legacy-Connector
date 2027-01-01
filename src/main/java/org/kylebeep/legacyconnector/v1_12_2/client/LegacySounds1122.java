@@ -10,6 +10,7 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
+import org.kylebeep.legacyconnector.core.client.SoundWalks;
 
 /** 1.12.2 sounds as modern sound instances: the sound event id is the same, tickable sounds are updated by the modern sound manager. */
 public final class LegacySounds1122 {
@@ -151,14 +152,21 @@ public final class LegacySounds1122 {
     }
 
     public static void play(ISound sound, int delay) {
-        SoundInstance instance = instance(sound);
+        SoundInstance known;
+        synchronized (PLAYING) {
+            var ref = PLAYING.get(sound);
+            known = ref == null ? null : ref.get();
+        }
+        // the sound is its own key in 1.12.2's queue: it waits once, and one queued again while it starts is taken out by the engine right after
+        SoundInstance instance = delay > 0 && SoundWalks.starting(known) ? known : instance(sound);
         if (instance == null) return;
-        var manager = Minecraft.getInstance().getSoundManager();
         synchronized (PLAYING) {
             STARTED.put(instance, System.nanoTime());
         }
-        if (delay > 0) manager.playDelayed(instance, delay);
-        else manager.play(instance);
+        SoundWalks.onGameThread(manager -> {
+            if (delay > 0) SoundWalks.queue(manager, known, instance, delay);
+            else manager.play(instance);
+        });
     }
 
     public static boolean isPlaying(ISound sound) {
@@ -274,7 +282,7 @@ public final class LegacySounds1122 {
             var ref = PLAYING.remove(sound);
             instance = ref == null ? null : ref.get();
         }
-        if (instance != null) Minecraft.getInstance().getSoundManager().stop(instance);
+        if (instance != null) SoundWalks.onGameThread(manager -> manager.stop(instance));
     }
 
     /** A tickable legacy sound: each tick runs its update and copies its position, volume and pitch. */
