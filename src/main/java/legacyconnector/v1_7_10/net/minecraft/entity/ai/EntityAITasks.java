@@ -40,7 +40,8 @@ public class EntityAITasks {
     /** The mob's world was left: the list stays, the game's goals (which hold the mob and its level) go. */
     public final void mcc$left() {
         mcc$selector = null;
-        mcc$goals.clear();
+        mcc$mob = null;
+        mcc$goals = null;
     }
 
     public void addTask(int priority, EntityAIBase task) {

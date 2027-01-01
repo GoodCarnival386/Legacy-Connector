@@ -403,7 +403,7 @@ class StoppedServerViewsTest {
         var goals = new net.minecraft.world.entity.ai.goal.GoalSelector(() -> null);
         goals.addGoal(1, new net.minecraft.world.entity.ai.goal.FollowParentGoal(mob, 1.0));
         var seven = new legacyconnector.v1_7_10.net.minecraft.entity.ai.EntityAITasks();
-        seven.mcc$host(goals, false);
+        seven.mcc$host(mob, goals, false);
         var twelve = new legacyconnector.v1_12_2.net.minecraft.entity.ai.EntityAITasks();
         Allocated.set(twelve, legacyconnector.v1_12_2.net.minecraft.entity.ai.EntityAITasks.class, "mcc$goalOwner", mob);
         goals = null;
