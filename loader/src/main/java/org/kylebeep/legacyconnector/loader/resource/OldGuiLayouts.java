@@ -64,7 +64,8 @@ public final class OldGuiLayouts {
 
     private static int[] numbers(String version) {
         if (version.startsWith("b") || version.startsWith("a")) return new int[] {0};
-        return Arrays.stream(version.split("\\.")).mapToInt(Integer::parseInt).toArray();
+        // a Fabric jar's chain is named by its folder, "fabric-1.20.1"
+        return Arrays.stream(version.substring(version.lastIndexOf('-') + 1).split("\\.")).mapToInt(Integer::parseInt).toArray();
     }
 
     /** Sends the constants of the class that name a moved picture to where it is now; returns how many. */
