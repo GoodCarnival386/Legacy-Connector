@@ -117,7 +117,18 @@ public final class Misc1165 {
         ItemStack carried = before.getCarried();
         if (carried.isEmpty()) return;
         before.setCarried(ItemStack.EMPTY);
+        hold(player, menu, carried);
+    }
+
+    /**
+     * The player's one cursor is this menu's now. A stack the menu still held (1.21.1 leaves one on the inventory's while another menu is open) goes to the
+     * inventory, or to the ground when that is full, as from a menu that closes; on the client the server's answer shows it.
+     */
+    private static void hold(Player player, net.minecraft.world.inventory.AbstractContainerMenu menu, ItemStack carried) {
+        if (carried.isEmpty()) return;
+        ItemStack held = menu.getCarried();
         menu.setCarried(carried);
+        if (!held.isEmpty() && player instanceof net.minecraft.server.level.ServerPlayer) player.getInventory().placeItemBackInInventory(held);
     }
 
     /** {@code level.getEntity(id)}: on the server also a part of an entity ({@code PartEntity}), which 1.21.1 only answers through {@code getEntityOrPart}. */
@@ -143,17 +154,17 @@ public final class Misc1165 {
      * A click on the open menu, the only kind the game makes, passes through.
      */
     public static void clicked(net.minecraft.world.inventory.AbstractContainerMenu menu, Player player, Runnable click) {
-        net.minecraft.world.inventory.AbstractContainerMenu open = player == null ? null : player.containerMenu;
+        net.minecraft.world.inventory.AbstractContainerMenu open = player == null ? null : cursorMenu(player);
         if (open == null || open == menu || !oldClick(menu)) click.run();
         else lend(menu, open, player, click);
     }
 
     static void lend(net.minecraft.world.inventory.AbstractContainerMenu menu, net.minecraft.world.inventory.AbstractContainerMenu open, Player player, Runnable click) {
         Clicked outer = CLICKED.get();
-        ItemStack own = menu.getCarried();
         ItemStack carried = open.getCarried();
-        // in this order both times: a menu may pass its cursor on to another (the creative screen's to the inventory's), and then the two are one
+        // emptied first: a menu may pass its cursor on to another (the creative screen's to the inventory's), and then the two are one
         open.setCarried(ItemStack.EMPTY);
+        ItemStack own = menu.getCarried();
         menu.setCarried(carried);
         CLICKED.set(new Clicked(menu, player));
         try {
@@ -163,7 +174,9 @@ public final class Misc1165 {
             else CLICKED.set(outer);
             ItemStack left = menu.getCarried();
             menu.setCarried(own);
-            open.setCarried(left);
+            // the click may have closed the open menu or opened another
+            net.minecraft.world.inventory.AbstractContainerMenu now = cursorMenu(player);
+            hold(player, now == null ? open : now, left);
         }
     }
 

@@ -153,4 +153,66 @@ class CursorOfThePlayer1165Test {
         assertSame(level.part, Misc1165.entityOrPart(level, 7));
         org.junit.jupiter.api.Assertions.assertNull(Misc1165.entityOrPart(level, 8));
     }
+
+    /** An inventory that notes what is put back into it. */
+    private static final class Bag extends Inventory {
+        final java.util.List<ItemStack> back = new java.util.ArrayList<>();
+
+        Bag(Player player) throws Exception {
+            super(player);
+            Allocated.set(player, Player.class, "inventory", this);
+        }
+
+        @Override
+        public void placeItemBackInInventory(ItemStack stack) {
+            back.add(stack);
+        }
+    }
+
+    @Test
+    void aStackTheOtherMenuStillHeldGoesToTheInventory() throws Exception {
+        GameForTests.boot();
+        Player player = Allocated.of(net.minecraft.server.level.ServerPlayer.class);
+        Bag bag = new Bag(player);
+        Menu open = new Menu();
+        Menu inventoryMenu = new Menu();
+        player.containerMenu = open;
+        open.setCarried(new ItemStack(Items.PAPER, 3));
+        inventoryMenu.setCarried(new ItemStack(Items.DIRT, 5));
+        Misc1165.putMenu(player, inventoryMenu);
+        assertTrue(inventoryMenu.getCarried().is(Items.PAPER));
+        assertEquals(1, bag.back.size());
+        assertTrue(bag.back.get(0).is(Items.DIRT) && bag.back.get(0).getCount() == 5);
+        // one cursor of two menus: nothing else was on it
+        Misc1165.putMenu(player, new Shared(inventoryMenu));
+        assertEquals(3, player.containerMenu.getCarried().getCount());
+        assertEquals(1, bag.back.size());
+    }
+
+    @Test
+    void aClickThatOpensAnotherMenuLeavesTheStackOnThatOne() throws Exception {
+        GameForTests.boot();
+        Player player = Allocated.of(net.minecraft.server.level.ServerPlayer.class);
+        Bag bag = new Bag(player);
+        Menu open = new Menu();
+        Menu inner = new Menu();
+        Menu next = new Menu();
+        player.containerMenu = open;
+        open.setCarried(new ItemStack(Items.PAPER, 3));
+        Misc1165.lend(inner, open, player, () -> player.containerMenu = next);
+        assertEquals(3, next.getCarried().getCount());
+        assertTrue(open.getCarried().isEmpty() && inner.getCarried().isEmpty());
+        // a click within a click: the stack comes back to the menu that is being clicked
+        Misc1165.lend(inner, next, player, () -> {
+            Misc1165.lend(open, inner, player, () -> assertEquals(3, open.getCarried().getCount()));
+            assertEquals(3, inner.getCarried().getCount());
+        });
+        assertEquals(3, next.getCarried().getCount());
+        // the next one shares the clicked one's cursor, which held a stack of its own
+        inner.setCarried(new ItemStack(Items.DIRT, 5));
+        Misc1165.lend(inner, next, player, () -> player.containerMenu = new Shared(inner));
+        assertEquals(3, player.containerMenu.getCarried().getCount());
+        assertEquals(1, bag.back.size());
+        assertTrue(bag.back.get(0).is(Items.DIRT));
+    }
 }
