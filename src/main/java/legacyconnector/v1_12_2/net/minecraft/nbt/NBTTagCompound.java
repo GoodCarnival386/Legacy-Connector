@@ -1,5 +1,6 @@
 package legacyconnector.v1_12_2.net.minecraft.nbt;
 
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.nbt.ByteArrayTag;

@@ -5,7 +5,7 @@ import legacyconnector.v1_12_2.net.minecraft.network.ThreadQuickExitException;
 /**
  * Since 1.8 a mod's packet handler ran on the network thread ({@code NetworkManager.channelRead0} handled the packet at once; 1.7.10 queued it for the main
  * thread). Here it runs on the main thread, where its work is safe, but is told what it was told then: this is not the main thread. Some mods hand their work
- * over only on that answer and do nothing otherwise (Forestry, AbyssalCraft, Antique Atlas). What the handler schedules runs at once and is told the main thread.
+ * over only on that answer and do nothing otherwise. What the handler schedules runs at once and is told the main thread.
  */
 public final class PacketThread1122 {
     private static final ThreadLocal<Boolean> HANDLING = new ThreadLocal<>();

@@ -13,7 +13,7 @@ public class NBTTagList extends NBTBase implements Iterable<NBTBase> {
     @Deprecated
     public java.util.List tagList;
 
-    /** The tags as legacy wrappers, in the ArrayList 1.12.2 kept (mods cast it: Railcraft, Forestry); every change goes to the list. */
+    /** The tags as legacy wrappers, in the ArrayList 1.12.2 kept (mods cast it); every change goes to the list. */
     public static java.util.List mcc$get$tagList(NBTTagList list) {
         ListTag backing = list.mcc$list;
         return new org.kylebeep.legacyconnector.core.ArrayListView<>(new java.util.AbstractList<NBTBase>() {
