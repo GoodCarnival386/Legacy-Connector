@@ -151,6 +151,7 @@ public abstract class EntityPlayer extends EntityLivingBase {
         mcc$get$capabilities(this).mcc$left();
         getFoodStats().mcc$left();
         if (mcc$cooldowns != null) mcc$cooldowns.mcc$left();
+        mcc$baubleSlots = null; // the handler stands on the player who left
         super.mcc$left();
     }
 
