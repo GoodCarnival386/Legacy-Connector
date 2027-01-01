@@ -51,6 +51,8 @@ def get(url):
 
 
 def newest_version(project_id, mc, loader="forge"):
+    if loader == "both":   # one build per project: the NeoForge one where there is one, else the Forge one (1.20.2 to 1.20.6 have both)
+        return newest_version(project_id, mc, "neoforge") or newest_version(project_id, mc, "forge")
     q = urllib.parse.urlencode({"game_versions": json.dumps([mc]), "loaders": json.dumps([loader])})
     versions = json.loads(get(f"{API}/project/{project_id}/version?{q}"))
     return versions[0] if versions else None
@@ -114,7 +116,7 @@ def main():
     ap.add_argument("--content", action="store_true", help="content mods only: exclude optimization and library categories and client-only mods")
     ap.add_argument("--client-extra", type=int, default=0, help="with --content: also fetch this many client-side mods (never optimization)")
     ap.add_argument("--slug", nargs="+", help="fetch these Modrinth projects (slugs) instead of the most downloaded ones")
-    ap.add_argument("--loader", default="forge", choices=["forge", "neoforge"])
+    ap.add_argument("--loader", default="forge", choices=["forge", "neoforge", "both"])
     ap.add_argument("--without", nargs="+", default=[], metavar="MC", help="only projects without a build for any of these releases (1.21.1 1.20.1)")
     ap.add_argument("--depth", type=int, default=3000, help="Fabric versions: how many projects, by downloads, are looked at for mods without another build")
     a = ap.parse_args()
@@ -165,7 +167,8 @@ def main():
                 print(f"dependency {dep['project_id']}: {e}", file=sys.stderr)
                 stats["failed"] += 1
 
-    base = [[f"versions:{a.mc}"], [f"categories:{a.loader}"], ["project_type:mod"]]
+    loaders = ["forge", "neoforge"] if a.loader == "both" else [a.loader]
+    base = [[f"versions:{a.mc}"], [f"categories:{x}" for x in loaders], ["project_type:mod"]]
 
     def search(extra, limit):
         facets = json.dumps(base + extra)
