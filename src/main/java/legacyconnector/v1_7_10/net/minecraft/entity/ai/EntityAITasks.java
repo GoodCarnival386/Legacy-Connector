@@ -37,6 +37,12 @@ public class EntityAITasks {
         this.mcc$target = target;
     }
 
+    /** The mob's world was left: the list stays, the game's goals (which hold the mob and its level) go. */
+    public final void mcc$left() {
+        mcc$selector = null;
+        mcc$goals.clear();
+    }
+
     public void addTask(int priority, EntityAIBase task) {
         taskEntries.add(new EntityAITaskEntry(priority, task));
         if (mcc$selector != null && task != null) {

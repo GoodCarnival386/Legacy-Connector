@@ -386,6 +386,7 @@ public final class LegacyConnector {
         if (FMLEnvironment.dist.isClient()) org.kylebeep.legacyconnector.v1_7_10.client.DrawStats.install();
         if (FMLEnvironment.dist.isClient()) org.kylebeep.legacyconnector.core.client.LateProjectileRemoval.register();
         if (FMLEnvironment.dist.isClient()) modBus.addListener(org.kylebeep.legacyconnector.core.client.ComposedSheets::register);
+        if (FMLEnvironment.dist.isClient()) org.kylebeep.legacyconnector.core.client.LeftClientLevels.register();
         if (FMLEnvironment.dist.isClient()) org.kylebeep.legacyconnector.v1_7_10.client.Client1710.register(modBus);
         if (FMLEnvironment.dist.isClient()) org.kylebeep.legacyconnector.v1_12_2.client.Client1122.register(modBus);
         if (FMLEnvironment.dist.isClient()) org.kylebeep.legacyconnector.vb1_7_3.client.ClientB173.register(modBus);

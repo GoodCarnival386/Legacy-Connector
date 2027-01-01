@@ -193,6 +193,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     public void mcc$letGo() {
         if (mcc$accessRef != null) mcc$accessRef.letGo();
         level = null;
+        if (mcc$border != null) mcc$border.mcc$left();
         mcc$chunkProvider = null;
         mcc$villages = null;
         mcc$removals = null;
@@ -3920,7 +3921,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     public legacyconnector.v1_12_2.net.minecraft.world.border.WorldBorder getWorldBorder() {
         var modern = mcc$full() == null ? null : mcc$full().getWorldBorder();
         var known = mcc$border;
-        if (modern != null && known != null && known.mcc$modern() == modern) return known;
+        if (known != null && (modern == null || known.mcc$modern() == modern)) return known;
         return mcc$border = legacyconnector.v1_12_2.net.minecraft.world.border.WorldBorder.mcc$of(modern);
     }
 

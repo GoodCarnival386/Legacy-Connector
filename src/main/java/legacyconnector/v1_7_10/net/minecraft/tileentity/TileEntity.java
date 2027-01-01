@@ -15,7 +15,7 @@ import org.kylebeep.legacyconnector.v1_7_10.bridge.TileEntityBridge;
  * {@link #canUpdate()} is true, and serializes through {@link #writeToNBT}/{@link #readFromNBT} using the
  * legacy NBT layout (including the legacy {@code "id"} string).
  */
-public class TileEntity {
+public class TileEntity implements org.kylebeep.legacyconnector.core.StoppedServerViews.Kept {
     public World worldObj;
     public int xCoord;
     public int yCoord;
@@ -33,6 +33,22 @@ public class TileEntity {
      */
     public void mcc$show(net.minecraft.world.level.block.entity.BlockEntity be) {
         mcc$host = be;
+    }
+
+    public TileEntity() {
+        org.kylebeep.legacyconnector.core.StoppedServerViews.keep(this);
+    }
+
+    /** The level its block entity is in (StoppedServerViews). */
+    @Override
+    public net.minecraft.world.level.LevelAccessor mcc$keptOn() {
+        return mcc$host == null ? null : mcc$host.getLevel();
+    }
+
+    /** The world was left: the block entity stays behind this object with what it holds, and its level is let go. */
+    @Override
+    public void mcc$left() {
+        if (mcc$host != null) mcc$host.level = null;
     }
 
     /** A mod put this tile entity into {@code World.loadedTileEntityList} (the world ticks it whatever {@code canUpdate()} says). */
