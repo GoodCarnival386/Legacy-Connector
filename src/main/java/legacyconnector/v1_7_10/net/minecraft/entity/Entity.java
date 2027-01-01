@@ -2210,13 +2210,13 @@ public abstract class Entity implements ICommandSender {
         if (mcc$entity != null) return mcc$entity.isInWaterRainOrBubble();
         if (!mcc$inOwnWorld()) return false;
         int x = (int) Math.floor(mcc$get$posX(this)), z = (int) Math.floor(mcc$get$posZ(this));
-        return mcc$get$inWater(this) || worldObj.canLightningStrikeAt(x, (int) Math.floor(mcc$get$posY(this)), z)
-                || worldObj.canLightningStrikeAt(x, (int) Math.floor(mcc$get$posY(this) + mcc$get$height(this)), z);
+        return mcc$get$inWater(this) || mcc$get$worldObj(this).canLightningStrikeAt(x, (int) Math.floor(mcc$get$posY(this)), z)
+                || mcc$get$worldObj(this).canLightningStrikeAt(x, (int) Math.floor(mcc$get$posY(this) + mcc$get$height(this)), z);
     }
 
     public boolean handleLavaMovement() {
         if (mcc$entity != null) return mcc$entity.isInLava();
-        return mcc$inOwnWorld() && worldObj.isMaterialInBB(mcc$get$boundingBox(this).expand(-0.10000000149011612D, -0.4000000059604645D, -0.10000000149011612D),
+        return mcc$inOwnWorld() && mcc$get$worldObj(this).isMaterialInBB(mcc$get$boundingBox(this).expand(-0.10000000149011612D, -0.4000000059604645D, -0.10000000149011612D),
                 legacyconnector.v1_7_10.net.minecraft.block.material.Material.lava);
     }
 
@@ -2268,7 +2268,7 @@ public abstract class Entity implements ICommandSender {
 
     public void playSound(String name, float volume, float pitch) {
         if (mcc$entity == null) {
-            if (mcc$inOwnWorld()) worldObj.playSoundAtEntity(this, name, volume, pitch);
+            if (mcc$inOwnWorld()) mcc$get$worldObj(this).playSoundAtEntity(this, name, volume, pitch);
             return;
         }
         if (mcc$entity instanceof net.minecraft.world.entity.player.Player p && p.isLocalPlayer()) { // EntityPlayerSP.playSound: heard on the client itself
@@ -2476,7 +2476,7 @@ public abstract class Entity implements ICommandSender {
 
     /** An entity of a world its mod made itself: nothing of the game moves it, 1.7.10's own code does. */
     private boolean mcc$inOwnWorld() {
-        return mcc$entity == null && worldObj != null && worldObj.mcc$ownWorld();
+        return mcc$entity == null && mcc$get$worldObj(this) != null && mcc$get$worldObj(this).mcc$ownWorld();
     }
 
     private int[] mcc$ownPlace;
@@ -2500,7 +2500,7 @@ public abstract class Entity implements ICommandSender {
         mcc$set$prevRotationYaw(this, mcc$get$rotationYaw(this));
         handleWaterMovement();
         int fire = mcc$get$fire(this);
-        if (worldObj.isRemote) mcc$set$fire(this, 0);
+        if (mcc$get$worldObj(this).isRemote) mcc$set$fire(this, 0);
         else if (fire > 0) {
             if (isImmuneToFire()) mcc$set$fire(this, Math.max(0, fire - 4));
             else {
@@ -2518,7 +2518,7 @@ public abstract class Entity implements ICommandSender {
 
     private boolean mcc$ownWater() {
         var box = mcc$get$boundingBox(this).expand(0.0D, -0.4000000059604645D, 0.0D).contract(0.001D, 0.001D, 0.001D);
-        if (!worldObj.handleMaterialAcceleration(box, legacyconnector.v1_7_10.net.minecraft.block.material.Material.water, this)) {
+        if (!mcc$get$worldObj(this).handleMaterialAcceleration(box, legacyconnector.v1_7_10.net.minecraft.block.material.Material.water, this)) {
             mcc$set$inWater(this, false);
             return false;
         }
@@ -2530,11 +2530,11 @@ public abstract class Entity implements ICommandSender {
             float width = mcc$get$width(this);
             for (int drop = 0; drop < 1.0F + width * 20.0F; drop++) {
                 float ox = (rand.nextFloat() * 2.0F - 1.0F) * width, oz = (rand.nextFloat() * 2.0F - 1.0F) * width;
-                worldObj.spawnParticle("bubble", mcc$get$posX(this) + ox, top, mcc$get$posZ(this) + oz, mx, my - rand.nextFloat() * 0.2F, mz);
+                mcc$get$worldObj(this).spawnParticle("bubble", mcc$get$posX(this) + ox, top, mcc$get$posZ(this) + oz, mx, my - rand.nextFloat() * 0.2F, mz);
             }
             for (int drop = 0; drop < 1.0F + width * 20.0F; drop++) {
                 float ox = (rand.nextFloat() * 2.0F - 1.0F) * width, oz = (rand.nextFloat() * 2.0F - 1.0F) * width;
-                worldObj.spawnParticle("splash", mcc$get$posX(this) + ox, top, mcc$get$posZ(this) + oz, mx, my, mz);
+                mcc$get$worldObj(this).spawnParticle("splash", mcc$get$posX(this) + ox, top, mcc$get$posZ(this) + oz, mx, my, mz);
             }
         }
         mcc$set$fallDistance(this, 0.0F);
@@ -2560,7 +2560,7 @@ public abstract class Entity implements ICommandSender {
 
     /** One way from {@code box}: up or down, along x, along z. {@code field_70135_K} false ends the whole way at the first thing it meets. */
     private double[] mcc$ownWay(AxisAlignedBB box, double x, double y, double z) {
-        java.util.List<?> boxes = worldObj.getCollidingBoundingBoxes(this, box.addCoord(x, y, z));
+        java.util.List<?> boxes = mcc$get$worldObj(this).getCollidingBoundingBoxes(this, box.addCoord(x, y, z));
         double wantX = x, wantY = y, wantZ = z;
         y = mcc$pastY(boxes, box, y);
         box.offset(0.0D, y, 0.0D);
@@ -2600,7 +2600,7 @@ public abstract class Entity implements ICommandSender {
         if (step > 0.0F && stands && (wantX != way[0] || wantZ != way[2])) {
             var flat = box.copy();
             box.setBB(before);
-            java.util.List<?> boxes = worldObj.getCollidingBoundingBoxes(this, box.addCoord(wantX, step, wantZ));
+            java.util.List<?> boxes = mcc$get$worldObj(this).getCollidingBoundingBoxes(this, box.addCoord(wantX, step, wantZ));
             double up = mcc$pastY(boxes, box, step), overX = wantX, overZ = wantZ;
             box.offset(0.0D, up, 0.0D);
             if (!field_70135_K && wantY != up) overX = up = overZ = 0.0D;
@@ -2631,7 +2631,7 @@ public abstract class Entity implements ICommandSender {
         if (canTriggerWalking()) mcc$ownSteps(mcc$get$posX(this) - fromX, mcc$get$posY(this) - fromY, mcc$get$posZ(this) - fromZ);
         doBlockCollisions();
         boolean wet = isWet();
-        if (worldObj.func_147470_e(box.contract(0.001D, 0.001D, 0.001D))) {
+        if (mcc$get$worldObj(this).func_147470_e(box.contract(0.001D, 0.001D, 0.001D))) {
             dealFireDamage(1);
             if (!wet) {
                 mcc$set$fire(this, mcc$get$fire(this) + 1);
@@ -2655,9 +2655,9 @@ public abstract class Entity implements ICommandSender {
         int bx = legacyconnector.v1_7_10.net.minecraft.util.MathHelper.floor_double(mcc$get$posX(this));
         int by = legacyconnector.v1_7_10.net.minecraft.util.MathHelper.floor_double(mcc$get$posY(this) - 0.20000000298023224D - yOffset);
         int bz = legacyconnector.v1_7_10.net.minecraft.util.MathHelper.floor_double(mcc$get$posZ(this));
-        var block = worldObj.getBlock(bx, by, bz);
-        int under = worldObj.getBlock(bx, by - 1, bz).getRenderType();
-        if (under == 11 || under == 32 || under == 21) block = worldObj.getBlock(bx, by - 1, bz); // fences, walls and gates are taller than a block
+        var block = mcc$get$worldObj(this).getBlock(bx, by, bz);
+        int under = mcc$get$worldObj(this).getBlock(bx, by - 1, bz).getRenderType();
+        if (under == 11 || under == 32 || under == 21) block = mcc$get$worldObj(this).getBlock(bx, by - 1, bz); // fences, walls and gates are taller than a block
         if (block != legacyconnector.v1_7_10.net.minecraft.init.Blocks.ladder) y = 0.0D;
         mcc$set$distanceWalkedModified(this, (float) (mcc$get$distanceWalkedModified(this) + legacyconnector.v1_7_10.net.minecraft.util.MathHelper.sqrt_double(x * x + z * z) * 0.6D));
         float walked = (float) (mcc$get$distanceWalkedOnStepModified(this) + legacyconnector.v1_7_10.net.minecraft.util.MathHelper.sqrt_double(x * x + y * y + z * z) * 0.6D);
@@ -2670,7 +2670,7 @@ public abstract class Entity implements ICommandSender {
             playSound(getSwimSound(), loud, 1.0F + (rand.nextFloat() - rand.nextFloat()) * 0.4F);
         }
         playStepSound(bx, by, bz, block);
-        block.onEntityWalking(worldObj, bx, by, bz, this);
+        block.onEntityWalking(mcc$get$worldObj(this), bx, by, bz, this);
     }
 
     private void mcc$ownTouches() {
@@ -2678,10 +2678,10 @@ public abstract class Entity implements ICommandSender {
         int x1 = legacyconnector.v1_7_10.net.minecraft.util.MathHelper.floor_double(box.minX + 0.001D), x2 = legacyconnector.v1_7_10.net.minecraft.util.MathHelper.floor_double(box.maxX - 0.001D);
         int y1 = legacyconnector.v1_7_10.net.minecraft.util.MathHelper.floor_double(box.minY + 0.001D), y2 = legacyconnector.v1_7_10.net.minecraft.util.MathHelper.floor_double(box.maxY - 0.001D);
         int z1 = legacyconnector.v1_7_10.net.minecraft.util.MathHelper.floor_double(box.minZ + 0.001D), z2 = legacyconnector.v1_7_10.net.minecraft.util.MathHelper.floor_double(box.maxZ - 0.001D);
-        if (!worldObj.checkChunksExist(x1, y1, z1, x2, y2, z2)) return;
+        if (!mcc$get$worldObj(this).checkChunksExist(x1, y1, z1, x2, y2, z2)) return;
         for (int x = x1; x <= x2; x++)
             for (int y = y1; y <= y2; y++)
-                for (int z = z1; z <= z2; z++) worldObj.getBlock(x, y, z).onEntityCollidedWithBlock(worldObj, x, y, z, this);
+                for (int z = z1; z <= z2; z++) mcc$get$worldObj(this).getBlock(x, y, z).onEntityCollidedWithBlock(mcc$get$worldObj(this), x, y, z, this);
     }
 
     public void onUpdate() {
@@ -2844,9 +2844,9 @@ public abstract class Entity implements ICommandSender {
 
     @Override
     public String toString() {
-        var info = worldObj == null ? null : worldObj.getWorldInfo();
+        var info = mcc$get$worldObj(this) == null ? null : mcc$get$worldObj(this).getWorldInfo();
         return String.format("%s['%s'/%d, l='%s', x=%.2f, y=%.2f, z=%.2f]", getClass().getSimpleName(), getCommandSenderName(), getEntityId(),
-                info == null ? "~NULL~" : info.getWorldName(), posX, posY, posZ);
+                info == null ? "~NULL~" : info.getWorldName(), mcc$get$posX(this), mcc$get$posY(this), mcc$get$posZ(this));
     }
 
     public void handleHealthUpdate(byte state) {
@@ -3261,7 +3261,7 @@ public abstract class Entity implements ICommandSender {
     protected void playStepSound(int x, int y, int z, legacyconnector.v1_7_10.net.minecraft.block.Block block) {
         if (mcc$entity == null) {
             if (!mcc$inOwnWorld() || block == null) return;
-            boolean covered = worldObj.getBlock(x, y + 1, z) == legacyconnector.v1_7_10.net.minecraft.init.Blocks.snow_layer;
+            boolean covered = mcc$get$worldObj(this).getBlock(x, y + 1, z) == legacyconnector.v1_7_10.net.minecraft.init.Blocks.snow_layer;
             var step = covered ? legacyconnector.v1_7_10.net.minecraft.init.Blocks.snow_layer.stepSound : block.stepSound;
             if (step != null && (covered || !block.getMaterial().isLiquid())) playSound(step.getStepResourcePath(), step.getVolume() * 0.15F, step.getPitch());
             return;
