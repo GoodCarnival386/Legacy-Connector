@@ -496,7 +496,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
 
     /**
      * The folder all classes of the archive sit in although their own names do not say so ("minecraft/mod_X.class" declares the class {@code mod_X}), or null: such a class can never be
-     * loaded from where it lies. A normal jar is left after its first class; classes in several folders (a client and a server build side by side) are not decided here.
+     * loaded from where it lies. A normal jar is left after its first class; classes in several folders (a client and a server build side by side) are {@link TwoBuildArchive}'s.
      */
     private static String classFolder(ZipFile zip) throws IOException {
         String root = null;
@@ -661,6 +661,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                             }
                             Map<String, String> otherBuilds = new LinkedHashMap<>();
                             List<Path> bundled = bundledMods(p, unpackRoot, currentSide, otherBuilds);
+                            if (bundled.isEmpty()) bundled = TwoBuildArchive.split(p, unpackRoot);
                             if (!bundled.isEmpty()) {
                                 // a distribution archive that only wraps mod archives: each inner mod is its own legacy jar, the outer file is named as its source
                                 String resources = resourcesNote(p);
@@ -2540,7 +2541,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
     }
 
     /** "CLIENT" or "SERVER". Dist is read reflectively: its class is not on the loader's compile classpath. */
-    private static String side() {
+    static String side() {
         try {
             Object dist = net.neoforged.fml.loading.FMLLoader.class.getMethod("getDist").invoke(null);
             return String.valueOf(dist).equals("CLIENT") ? "CLIENT" : "SERVER";

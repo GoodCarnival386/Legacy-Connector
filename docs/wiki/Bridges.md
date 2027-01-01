@@ -1207,7 +1207,9 @@ start (`NameMappings.aliasRenamedSubtypes`), so stacks saved under it load. A fo
 content holds now, cannot be aliased and is logged as lost. A name in the file belongs to its subtype: another subtype that calls itself the
 same (every tool part of a material does) never takes it, whatever is registered first. Where files of earlier builds give one name to several
 subtypes, it stays with the one that had it on the last start (`names.txt`), the others keep the ids they had then. 1.12.2 subtypes are named
-the same way (`ItemBridge1122.subtypeId`, English name from the generated translations). Two unregistered 1.6.4 blocks or items with the same
+the same way (`ItemBridge1122.subtypeId`, English name from the generated translations). A 1.12.2 block item's subtypes are taken in the order of their
+metadata, not of the mod's list; without a metadata 0 the lowest one has the block's own id, and the name and number it had before lead there
+(`NameMappings.plainSubtype`). Two unregistered 1.6.4 blocks or items with the same
 name get the class name as suffix (`_v2` only when that is taken too).
 
 1.12.2 is not flattened yet: there an `ItemBlock` is one modern item (no per-subtype items), so the flattening would first
@@ -1409,7 +1411,7 @@ without a tile entity get one when their chunk loads. Limits: such a block block
 taken out of a pack, what its tile entities held is gone, as in the old game. In 1.12.2 a mod's flower pot keeps a block of its own, since a filled pot is a block for each plant today; a plant
 the game's empty pot does not take is offered to the mod's, which then stands there (`core/HandedPot`). The comparator value such a mod gives to the game's own plants is missing. A substituted item answers lookups; its code does not run in the vanilla
 item (`VanillaSwap1710Test`). When a second mod replaces the same block, its object takes the first one's place. Placed by a player, a replacement
-hears `onBlockAdded` before `onBlockPlacedBy` (and, without a tile entity, once more after it, as Forge replayed it); in an explosion one that says its own drops is asked with the chance 1 / size, both as in 1.7.10. Two
+hears `onBlockAdded` before `onBlockPlacedBy` (and, without a tile entity, once more after it, as Forge replayed it; `core/PlacedAdds` holds the rule for all blocks of 1.7.10 to 1.12.2 mods: 1.8.9 to 1.12.2 add a block with a tile entity in the write and any other one after the use); in an explosion one that says its own drops is asked with the chance 1 / size, both as in 1.7.10. Two
 small differences stay: `setBlock` with the same block and another metadata does not call the breaking and adding hooks (it looks like
 `setBlockMetadata`; mods' own blocks have the same), and harvesting a replacement without harvest code of its own costs the game's present 0.005
 exhaustion, one with it 1.7.10's 0.025. 1.12.2's (`VanillaSwap1122`) run the same way: `removedByPlayer`, `harvestBlock`, the drops (`getDrops` and what its default asks,

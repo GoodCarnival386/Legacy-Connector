@@ -3351,7 +3351,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     @SuppressWarnings({"rawtypes", "unchecked"})
     public List getEntitiesWithinAABB(Class type, AxisAlignedBB bb) {
-        return getEntitiesWithinAABB(type, bb, null);
+        return getEntitiesWithinAABB(type, bb, legacyconnector.v1_12_2.net.minecraft.util.EntitySelectors.NOT_SPECTATING);
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
@@ -3361,7 +3361,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     @SuppressWarnings({"rawtypes", "unchecked"})
     public List getEntitiesWithinAABBExcludingEntity(Entity except, AxisAlignedBB bb) {
-        return getEntitiesInAABBexcluding(except, bb, null);
+        return getEntitiesInAABBexcluding(except, bb, legacyconnector.v1_12_2.net.minecraft.util.EntitySelectors.NOT_SPECTATING);
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})

@@ -41,6 +41,8 @@
     "ShapeUpdateEdgeMixin",
     "SimpleNeighbourUpdateEdgeMixin",
     "PlacedStackNewItemMixin",
+    "LevelChunkPlacedAddMixin",
+    "PlacedAddAfterUseMixin",
     "PredictedPacketsMixin",
     "SurfaceExtensions1165Mixin",
     "TemptGoal1165Mixin",

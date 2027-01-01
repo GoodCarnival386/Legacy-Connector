@@ -256,7 +256,7 @@ public class LegacyMenu extends AbstractContainerMenu {
      * in the slot (and modern mods' items and listeners like it) answers first; a container older than 1.5 has every click done by the modern algorithm.
      */
     public boolean mcc$modernClick(int slotId, int button, int mode, EntityPlayer legacyPlayer) {
-        if (runsOldClicks()) return mode == 0 && (button == 0 || button == 1) && stackedOn(slotId, button);
+        if (mcc$runsOldClicks()) return mode == 0 && (button == 0 || button == 1) && stackedOn(slotId, button);
         if (mode == 1 && legacyQuickMove(slotId, button, player)) return true;
         var types = ClickType.values();
         super.clicked(slotId, button, mode >= 0 && mode < types.length ? types[mode] : ClickType.PICKUP, player);
@@ -264,7 +264,7 @@ public class LegacyMenu extends AbstractContainerMenu {
     }
 
     /** 1.7.10's code finds the stack on the cursor through the player's open window, so that has to be this one. */
-    private boolean runsOldClicks() {
+    public boolean mcc$runsOldClicks() {
         if (preDragEra || player.containerMenu != this) return false;
         for (var slot : slots) if (slot instanceof LegacySlot old && old.isAm2SpellBook()) return false;
         return true;
@@ -404,6 +404,7 @@ public class LegacyMenu extends AbstractContainerMenu {
             return net.minecraft.world.item.ItemStack.EMPTY;
         }
         ItemStack result = legacy.transferStackInSlot(legacyPlayer(player), index);
+        legacy.mcc$transferred(result);
         return ItemStack.mcc$toModern(result);
     }
 

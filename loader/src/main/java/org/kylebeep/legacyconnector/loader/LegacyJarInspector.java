@@ -944,6 +944,7 @@ public final class LegacyJarInspector {
             String ordering = t.values().getOrDefault("ordering", "NONE");
             String versionRange = t.values().get("versionRange");
             boolean mandatory = "true".equalsIgnoreCase(t.values().get("mandatory"));
+            String side = t.values().getOrDefault("side", "BOTH");
             if (modId == null || modId.isBlank()) continue;
             LegacyModDecl declaration = byId.get(owner);
             if (declaration == null && mods.size() == 1) declaration = mods.get(0);
@@ -953,7 +954,13 @@ public final class LegacyJarInspector {
                 case "BEFORE" -> "before";
                 default -> "none";
             };
-            String dependency = (mandatory ? "required-" : "") + order + ":" + modId;
+            // the side it is asked for on, in the word 1.12.2's dependency strings have for it
+            String where = switch (side.trim().toUpperCase(java.util.Locale.ROOT)) {
+                case "CLIENT" -> "-client";
+                case "SERVER" -> "-server";
+                default -> "";
+            };
+            String dependency = (mandatory ? "required-" : "") + order + where + ":" + modId;
             if (versionRange != null && !versionRange.isBlank() && !versionRange.equals("*")) dependency += "@" + versionRange;
             declaration.dependencies = declaration.dependencies == null || declaration.dependencies.isBlank()
                     ? dependency : declaration.dependencies + ";" + dependency;

@@ -224,7 +224,7 @@ public class Chunk implements legacyconnector.v1_7_10.com.falsepattern.endlessid
         if (!c.mcc$ofWorld()) c.mcc$built().lowest(lowest);
     }
 
-    public boolean isLit;
+    public static boolean isLit;
     public boolean sendUpdates;
     public boolean isGapLightingUpdated;
     public int queuedLightChecks = 4096;

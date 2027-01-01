@@ -504,6 +504,7 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
         return mcc$player().mayUseItemAt(new BlockPos(x, y, z), d, ItemStack.mcc$toModern(stack));
     }
 
+    /** What the held stack says, then the mods' harvest check. */
     public boolean canHarvestBlock(Block block) {
         return legacyconnector.v1_7_10.net.minecraftforge.event.ForgeEventFactory.doPlayerHarvestCheck(this, block, mcc$player().hasCorrectToolForDrops(BlockBridge.toModern(block, 0)));
     }
@@ -608,31 +609,22 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
         mcc$player().stopUsingItem();
     }
 
+    /** The sound and the crumbs of eating or drinking; the game makes its own for a use it counts itself, this is for one a mod counts. */
+    protected void updateItemUse(legacyconnector.v1_7_10.net.minecraft.item.ItemStack stack, int particles) {
+        if (stack != null) org.kylebeep.legacyconnector.core.entity.ItemUse.effects(mcc$player(), stack.mcc$modern(), particles);
+    }
+
     /**
      * Finishes using the held item now (eats the food, drinks the potion): the item's result replaces it in the hand,
      * after the use-finish event (which the bridge also posts as the legacy {@code PlayerUseItemEvent.Finish}).
      */
-    protected void updateItemUse(legacyconnector.v1_7_10.net.minecraft.item.ItemStack stack, int particles) {
-        // 1.6: the eating and drinking sound and item particles of a held use; the modern game plays them on its own while the item is in use
-    }
-
     protected void onItemUseFinish() {
-        var p = mcc$player();
-        if (!p.isUsingItem()) return;
-        var hand = p.getUsedItemHand();
-        var using = p.getUseItem();
-        if (!net.minecraft.world.item.ItemStack.isSameItemSameComponents(using, p.getItemInHand(hand))) {
-            p.releaseUsingItem();
-            return;
-        }
-        var copy = using.copy();
-        var result = net.neoforged.neoforge.event.EventHooks.onItemUseFinish(p, copy, p.getUseItemRemainingTicks(), using.finishUsingItem(p.level(), p));
-        if (result != using) p.setItemInHand(hand, result);
-        p.stopUsingItem();
+        org.kylebeep.legacyconnector.core.entity.ItemUse.complete(mcc$player());
     }
 
     public boolean isBlocking() {
-        return mcc$player().isBlocking();
+        var p = mcc$player();
+        return p.isBlocking() || org.kylebeep.legacyconnector.v1_7_10.bridge.EventBridge1710.legacyBlocking(p); // a mod's sword held up, no shield to the game
     }
 
     /** Whether this player may hurt {@code other}: the server's player-versus-player setting, then the teams (friendly fire); never for a fake player. */

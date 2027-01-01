@@ -170,13 +170,13 @@ public abstract class PathNavigate {
         var nav = mcc$nav();
         // accuracy 0: 1.12 pathed to the target's own block. With the modern default of 1 a mob stops a block short, outside a small
         // mob's melee reach, and stands there staring
-        return nav == null || pos == null ? null : Path.mcc$of(mcc$game(() -> nav.createPath(pos.mcc$modern(), 0)));
+        return nav == null || pos == null ? null : Path.mcc$of(org.kylebeep.legacyconnector.core.entity.OldPaths.orNoneThere(mcc$game(() -> nav.createPath(pos.mcc$modern(), 0))));
     }
 
     public Path getPathToEntityLiving(Entity target) {
         if (target != null && mcc$customPathing()) return mcc$findCustom(null, target);
         var nav = mcc$nav();
-        return nav == null || target == null || target.mcc$entity == null ? null : Path.mcc$of(mcc$game(() -> nav.createPath(target.mcc$entity, 0)));
+        return nav == null || target == null || target.mcc$entity == null ? null : Path.mcc$of(org.kylebeep.legacyconnector.core.entity.OldPaths.orNoneThere(mcc$game(() -> nav.createPath(target.mcc$entity, 0))));
     }
 
     public boolean tryMoveToXYZ(double x, double y, double z, double speed) {

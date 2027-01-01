@@ -53,21 +53,6 @@ public final class ModernViews1710 {
         }
     }
 
-    /** NeoForge's list of mods, for a coremod that hooks FML's. */
-    public static final class ModList extends legacyconnector.v1_7_10.cpw.mods.fml.client.GuiModList implements View {
-        private final Screen modern;
-
-        ModList(Screen modern) {
-            super(null);
-            this.modern = modern;
-        }
-
-        @Override
-        public Screen modern() {
-            return modern;
-        }
-    }
-
     public static final class MainMenu extends GuiMainMenu implements View {
         private final Screen modern;
 
@@ -564,6 +549,32 @@ public final class ModernViews1710 {
         }
     }
 
+    /** FML's list of mods, which is NeoForge's; a coremod's hook at the end of its initGui gets it too. */
+    public static final class ModList extends legacyconnector.v1_7_10.cpw.mods.fml.client.GuiModList implements View {
+        private final Screen modern;
+
+        ModList(net.neoforged.neoforge.client.gui.ModListScreen modern) {
+            super(parentOf(modern));
+            this.modern = modern;
+        }
+
+        @Override
+        public Screen modern() {
+            return modern;
+        }
+    }
+
+    /** The screen the list of mods goes back to. */
+    private static GuiScreen parentOf(net.neoforged.neoforge.client.gui.ModListScreen list) {
+        try {
+            var f = net.neoforged.neoforge.client.gui.ModListScreen.class.getDeclaredField("parentScreen");
+            f.setAccessible(true);
+            return f.get(list) instanceof Screen parent ? viewOf(parent) : null;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return null;
+        }
+    }
+
     public static final class Sounds extends GuiScreenOptionsSounds implements View {
         private final Screen modern;
 
@@ -615,6 +626,7 @@ public final class ModernViews1710 {
             else if (s instanceof net.minecraft.client.gui.screens.options.SoundOptionsScreen) named = new GuiScreenOptionsSounds(null, settings);
             else if (s instanceof net.minecraft.client.gui.screens.worldselection.SelectWorldScreen) named = new legacyconnector.v1_7_10.net.minecraft.client.gui.GuiSelectWorld(null);
             else if (s instanceof net.minecraft.client.gui.screens.inventory.SignEditScreen editor) named = signEditor(editor);
+            else if (s instanceof net.neoforged.neoforge.client.gui.ModListScreen list) named = new legacyconnector.v1_7_10.cpw.mods.fml.client.GuiModList(parentOf(list));
             else if (s instanceof net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen) named = new legacyconnector.v1_7_10.net.minecraft.client.gui.GuiMultiplayer(null);
         } catch (RuntimeException | LinkageError e) {
             LoggerFactory.getLogger("LegacyConnector/Gui").debug("No 1.7.10 screen for {}: {}", s.getClass().getName(), e.toString());
@@ -829,10 +841,9 @@ public final class ModernViews1710 {
         }
     }
 
-    private static GuiScreen viewOf(Screen s) {
+    static GuiScreen viewOf(Screen s) {
         try {
             if (s instanceof net.minecraft.client.gui.screens.TitleScreen) return new MainMenu(s);
-            if (modList(s)) return new ModList(s);
             if (s instanceof net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen cs && Minecraft.mcc$get$thePlayer(Minecraft.getMinecraft()) != null) return new Creative(cs);
             if (s instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen inv && Minecraft.mcc$get$thePlayer(Minecraft.getMinecraft()) != null) return new Inventory(inv);
             if (s instanceof net.minecraft.client.gui.screens.worldselection.CreateWorldScreen create) return createWorld(create);
@@ -841,6 +852,7 @@ public final class ModernViews1710 {
             if (s instanceof net.minecraft.client.gui.screens.options.VideoSettingsScreen) return new Video(s);
             if (s instanceof net.minecraft.client.gui.screens.options.controls.ControlsScreen) return new Controls(s);
             if (s instanceof net.minecraft.client.gui.screens.options.SoundOptionsScreen) return new Sounds(s);
+            if (s instanceof net.neoforged.neoforge.client.gui.ModListScreen list) return new ModList(list);
             if (s instanceof AbstractContainerScreen<?> window && inventory() != null) return windowOf(window);
         } catch (RuntimeException | LinkageError e) {
             LoggerFactory.getLogger("LegacyConnector/Gui").debug("No typed legacy view of {}: {}", s.getClass().getName(), e.toString());
@@ -848,7 +860,7 @@ public final class ModernViews1710 {
         return new Plain(s);
     }
 
-    /** The list of mods, when a coremod hooks FML's (else it is a screen like any other). */
+    /** The list of mods, when a coremod hooks the end of FML's initGui: that hook runs although no mod listens to the events. */
     private static boolean modList(Screen s) {
         return org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesEdits.Client.MOD_LIST.listed() && s instanceof net.neoforged.neoforge.client.gui.ModListScreen;
     }
