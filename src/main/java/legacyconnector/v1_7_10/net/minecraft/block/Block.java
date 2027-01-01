@@ -732,6 +732,19 @@ public class Block {
         return mcc$entityBlock;
     }
 
+    /**
+     * Forge's {@code Block.getTileEntity(metadata)} of 1.2.5: a new tile entity for a block that stands nowhere. RedPower's moving frame asks the block it
+     * carries for one on the client; with none the frame, and everything drawn from its tile entity, was invisible while it moved (#312).
+     */
+    public TileEntity getTileEntity(int metadata) {
+        if (!hasTileEntity(metadata)) return null;
+        try {
+            return createTileEntity(null, metadata);
+        } catch (RuntimeException e) {
+            return null; // a factory of a later version that reads its world
+        }
+    }
+
     public TileEntity createTileEntity(World world, int metadata) {
         if (!(this instanceof ITileEntityProvider provider)) return null;
         try {
@@ -1838,11 +1851,16 @@ public class Block {
         if (world == null || !mcc$vanillaShell()) return null;
         try {
             var state = world.mcc$modernState(x, y, z);
+            // a mod's own view of the world (the block a RedPower frame carries) has no modern state: its block and metadata say which one it shows,
+            // else a button asked there for its box kept the full cube
+            if (state == null && !(world instanceof World) && world.getBlock(x, y, z) == this) {
+                return org.kylebeep.legacyconnector.v1_7_10.bridge.BlockBridge.toModern(this, world.getBlockMetadata(x, y, z));
+            }
             // 1.7.10's classes answered for themselves wherever they were asked: a mod asking stone's box for an empty cell it is about to fill
             // (a placement check) got the cube, not the air's nothing. A cell that holds another block answers with this block's own default state.
             if (state != null && org.kylebeep.legacyconnector.v1_7_10.bridge.BlockBridge.legacyBlock(state) != this) state = mcc$plainVanillaState();
             return state;
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | AbstractMethodError e) {
             return null;
         }
     }
