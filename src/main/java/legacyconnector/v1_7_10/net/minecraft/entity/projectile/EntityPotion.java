@@ -71,6 +71,12 @@ public class EntityPotion extends EntityThrowable {
     }
 
     public void setPotionDamage(int damage) {
+        var t = mcc$games();
+        if (t != null && (t.getItem().is(net.minecraft.world.item.Items.POTION) || t.getItem().is(net.minecraft.world.item.Items.SPLASH_POTION))) {
+            t.setItem(org.kylebeep.legacyconnector.v1_7_10.bridge.ItemBridge.withLegacyDamage(legacyconnector.v1_7_10.net.minecraft.init.Items.potionitem,
+                    t.getItem().copy(), damage));
+            return;
+        }
         ItemStack thrown = mcc$thrown();
         if (thrown == null) thrown = new ItemStack(legacyconnector.v1_7_10.net.minecraft.init.Items.potionitem, 1, 0);
         thrown.setItemDamage(damage);
