@@ -71,6 +71,8 @@ public class LegacyBlockEntity extends BlockEntity implements org.kylebeep.legac
                         createFailed = true;
                         return null;
                     }
+                    // nobody here knows its id: the old game dropped it. It is saved as it was, for the day its mod or a repair of ours knows it again
+                    if (legacy == null && !pending.getString("id").isEmpty()) unknown = pending;
                     pending = null;
                 }
                 if (legacy == null && (level != null || fallback != null)) {
@@ -510,11 +512,17 @@ public class LegacyBlockEntity extends BlockEntity implements org.kylebeep.legac
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
+        unknown = tag.contains(UNKNOWN) ? tag.getCompound(UNKNOWN) : null;
         // the game's own block entity stood here (a furnace of a world from before the mod): 1.7.10 saved both in one shape
         CompoundTag game = tag.contains("legacy") ? null : org.kylebeep.legacyconnector.core.GameTileData.read(this, tag, registries,
                 stack -> legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(stack).writeToNBT(new NBTTagCompound()).mcc$modern());
         if (game != null || tag.contains("legacy")) {
-            CompoundTag data = atThisPosition(game != null ? game : tag.getCompound("legacy"));
+            CompoundTag saved = game != null ? game : tag.getCompound("legacy");
+            if (unknown != null && TileEntityBridge.knows(unknown.getString("id")) && TileEntityBridge.untouched(saved)) {
+                saved = unknown;
+                unknown = null;
+            }
+            CompoundTag data = atThisPosition(saved);
             lastGood = data;
             if (legacy != null) {
                 try {
@@ -570,12 +578,20 @@ public class LegacyBlockEntity extends BlockEntity implements org.kylebeep.legac
             if (lastGood != null) tag.put("legacy", lastGood);
             // saved from a chunk still generating (no level yet): the object keeps what its NBT does not carry (GenerationTiles)
             if (level == null) GenerationTiles.keep(worldPosition, te);
+            if (unknown != null) tag.put(UNKNOWN, unknown);
         } else if (pending != null) {
             tag.put("legacy", pending);
+        } else if (unknown != null) {
+            tag.put("legacy", unknown);
         }
     }
 
+    /** Beside the data of a tile entity the block made anew: those it had before, whose id nobody knew. */
+    private static final String UNKNOWN = "mcc$unknown";
+    private CompoundTag unknown;
+
     private CompoundTag written(TileEntity te) {
+        if (lastGood != null && TileEntityBridge.holdsDataOnly(te, lastGood.getString("id"))) return lastGood;
         NBTTagCompound out = new NBTTagCompound();
         // the tile reads its own block (BuildCraft's engine saves its kind from the metadata) although the saving chunk is not "loaded"
         Object[] previous = World.mcc$enterOwnState(getBlockPos(), getBlockState());
