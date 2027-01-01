@@ -3,7 +3,7 @@ package legacyconnector.v1_20_1.net.minecraftforge.network;
 import net.neoforged.fml.LogicalSide;
 
 /** Forge 1.20.1's packet directions. */
-public enum NetworkDirection {
+public enum NetworkDirection implements INetworkDirection<NetworkDirection> {
     PLAY_TO_SERVER(LogicalSide.SERVER),
     PLAY_TO_CLIENT(LogicalSide.CLIENT),
     LOGIN_TO_SERVER(LogicalSide.SERVER),

@@ -44,12 +44,8 @@ any code: they fit easily and say little.
 
 ## What does not work yet
 
-| Missing | Releases | Order |
-|---|---|---|
-| NeoForge's 1.20.4 networking (`RegisterPayloadHandlerEvent`, `IPayloadRegistrar`, `PlayPayloadContext`, the old `PacketDistributor` targets) | 1.20.3, 1.20.4 NeoForge | next: the largest single gap |
-| Forge's new networking (`ChannelBuilder`, `SimpleChannel`, `CustomPayloadEvent`) | 1.20.2 to 1.20.6 Forge | second |
-| NeoForge 20.2, which still has Forge's API under NeoForge names (`SimpleChannel`, capabilities, `ForgeRegistries`) | 1.20.2 NeoForge | third: probably a reverse package map onto the Forge 1.20.1 layer |
-| `ITeleporter`, `IPlantable`/`PlantType`, `GameRenderer.cycleEffect`, data generator constructors | several | rare; data generators do not run in a game |
+The networking of these releases (NeoForge 20.4's payloads, Forge 48 to 50's channels, NeoForge 20.2's `SimpleChannel`) and `ITeleporter`,
+`IPlantable`/`PlantType` and `GameRenderer.cycleEffect` are translated; none of it has run in a game. Data generators do not run in a game.
 
 Also not checked: data packs of these releases (recipe, loot and component formats of 1.20.5 and 1.20.6 against the 1.21.1 formats, folder names),
 mixins, and network protocols between client and server.
