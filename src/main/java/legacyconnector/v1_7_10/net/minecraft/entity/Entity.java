@@ -218,6 +218,19 @@ public abstract class Entity implements ICommandSender, org.kylebeep.legacyconne
      */
     protected double mcc$posYShift;
 
+    /** Added to the modern yaw in {@code rotationYaw}/{@code prevRotationYaw}: -90 for a boat of the game, whose bow 1.7.10 had at its side; 0 for all others. */
+    protected float mcc$yawShift;
+
+    /** The old yaw this entity has when the game's entity is turned by {@code games}. */
+    public float mcc$oldYaw(float games) {
+        return games + mcc$yawShift;
+    }
+
+    /** The yaw the game's entity (or the one drawn in its place) has when this one is turned by {@code old}. */
+    public float mcc$gamesYaw(float old) {
+        return old - mcc$yawShift;
+    }
+
     /** {@link #mcc$posYShift} for shim code outside the subclasses (renderers, hosts). */
     public double mcc$yShift() {
         if (mcc$posYShift != 0) return mcc$posYShift;
@@ -994,13 +1007,13 @@ public abstract class Entity implements ICommandSender, org.kylebeep.legacyconne
 
     public static float mcc$get$rotationYaw(Entity e) {
         var m = e.mcc$entity;
-        return m != null ? m.getYRot() : e.mcc$local_rotationYaw;
+        return m != null ? m.getYRot() + e.mcc$yawShift : e.mcc$local_rotationYaw;
     }
 
     public static void mcc$set$rotationYaw(Entity e, float v) {
         var m = e.mcc$entity;
         if (m != null) {
-            m.setYRot(v);
+            m.setYRot(v - e.mcc$yawShift);
             if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) ClientYaw.syncHead(m, v);
         } else {
             e.mcc$local_rotationYaw = v;
@@ -1023,13 +1036,13 @@ public abstract class Entity implements ICommandSender, org.kylebeep.legacyconne
 
     public static float mcc$get$prevRotationYaw(Entity e) {
         var m = e.mcc$entity;
-        return m != null ? m.yRotO : e.mcc$local_prevRotationYaw;
+        return m != null ? m.yRotO + e.mcc$yawShift : e.mcc$local_prevRotationYaw;
     }
 
     public static void mcc$set$prevRotationYaw(Entity e, float v) {
         var m = e.mcc$entity;
         if (m != null) {
-            m.yRotO = v;
+            m.yRotO = v - e.mcc$yawShift;
             if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) ClientYaw.syncPrevHead(m, v);
         } else {
             e.mcc$local_prevRotationYaw = v;
@@ -1771,7 +1784,7 @@ public abstract class Entity implements ICommandSender, org.kylebeep.legacyconne
     public void setLocationAndAngles(double x, double y, double z, float yaw, float pitch) {
         if (mcc$entity != null) {
             mcc$placeShift();
-            mcc$entity.moveTo(x, y, z, yaw, pitch);
+            mcc$entity.moveTo(x, y, z, yaw - mcc$yawShift, pitch);
             mcc$rememberPrev(x, y, z); // 1.7.10 set prevPos with the position here
         } else {
             setPosition(x, y + mcc$yShift(), z);
@@ -1784,7 +1797,7 @@ public abstract class Entity implements ICommandSender, org.kylebeep.legacyconne
     public void setPositionAndRotation(double x, double y, double z, float yaw, float pitch) {
         if (mcc$entity != null) {
             double feet = y - mcc$placeShift();
-            mcc$entity.moveTo(x, feet, z, yaw, pitch);
+            mcc$entity.moveTo(x, feet, z, yaw - mcc$yawShift, pitch);
             mcc$rememberPrev(x, feet, z);
         } else {
             setPosition(x, y, z);
@@ -3005,7 +3018,7 @@ public abstract class Entity implements ICommandSender, org.kylebeep.legacyconne
         if (host != null) {
             host.mcc$superLerpTo(x, y - mcc$yShift(), z, yaw, pitch, increments);
         } else if (mcc$entity != null) {
-            mcc$entity.lerpTo(x, y - mcc$yShift(), z, yaw, pitch, increments);
+            mcc$entity.lerpTo(x, y - mcc$yShift(), z, yaw - mcc$yawShift, pitch, increments);
         } else {
             setPosition(x, y, z);
             setRotation(yaw, pitch);
