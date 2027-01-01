@@ -1,6 +1,7 @@
 <!-- The biggest changes since the last stable release, as bullets. Both the nightly and the Release workflow print this file at the top of the release notes, -->
 <!-- in a section "Biggest changes", above the full commit list. Add a bullet when something big lands; empty the list (keep these comments) after a stable release. -->
 
+- **Mods made only for Minecraft 1.20.2 to 1.20.6 (Forge and NeoForge) are translated** (alpha, started): put them into `mods/` or `mods/1.20.4/` and so on. Many mods with their own networking do not fit yet.
 - **Please read if you converted a world of the original 1.7.10 or 1.12.2 with nightly 793 or 794:** what mods had saved for the whole world, such as networks, teams, quests or ore veins, was lost, because the mods started with empty data. This version reads it. To get it back, unpack the zip file that was made before the conversion and open that copy with this version. What you built since is not in it, so keep the converted world too. In 1.7.10 worlds, creatures also keep their weapons in their hands and their armor on now.
 - **Please back up your world: flowing water washes away old mods' cables and conveyors again** (1.7.10 and 1.12.2), those that the original game washed away too. It happens as soon as water beside them flows
   or gets a block update, so move such blocks away from water first. Not yet seen in a game together with the other changes of this version.
