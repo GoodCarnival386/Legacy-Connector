@@ -159,8 +159,8 @@ public class MapStorage {
         WorldSavedData known = known(name);
         if (known != null) return known;
         if (files != null) return ofHandler(type, name);
-        org.kylebeep.legacyconnector.core.SavedDataFiles.adoptOriginal(storage, name);
         org.kylebeep.legacyconnector.core.SavedDataFiles.adoptOlder(storage, name, org.kylebeep.legacyconnector.compat.jdk.LegacyPrefixes.API_1710);
+        org.kylebeep.legacyconnector.core.SavedDataFiles.adoptOriginal(storage, name);
         Adapter adapter = (Adapter) org.kylebeep.legacyconnector.core.LayerSavedData.load(storage, file(name), VERSION, tag -> Adapter.load(create(type, name), tag));
         if (adapter == null || adapter.legacy == null) return ofGame(type, name);
         joinRead(name, adapter.legacy);

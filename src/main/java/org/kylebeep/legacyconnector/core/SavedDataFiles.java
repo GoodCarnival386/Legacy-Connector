@@ -378,7 +378,9 @@ public final class SavedDataFiles {
 
     /**
      * A mod that names its data after a class of the game asked for it under the relocated name until mods were told the original ones
-     * ({@code SavedNameKeys}): that file gets the name asked for now, if there is none of it yet.
+     * ({@code SavedNameKeys}): that file gets the name asked for now, if there is none of it yet. The original game's file of that name is no reason to stop:
+     * in a world that came from it, it is from before the first start here, and the other has all that was played since. It is kept beside it
+     * ({@code <name>.dat.original-<n>}). To be asked before {@link #adoptOriginal}, which puts the original's file in place where there is no other.
      */
     public static void adoptOlder(DimensionDataStorage storage, String name, String[] roots) {
         if (storage == null) return;
@@ -387,15 +389,48 @@ public final class SavedDataFiles {
                 Path folder = folder(storage);
                 if (folder == null) return;
                 Path source = folder.resolve(file(storage, older) + ".dat"), target = folder.resolve(file(storage, name) + ".dat");
-                if (Files.exists(target)) return;
                 if (!Files.isRegularFile(source)) continue;
-                Files.move(source, target);
+                if (Files.exists(target)) {
+                    if (NEWER.contains(target)) return; // mods ask for data they do not take every tick
+                    if (!ofOriginal(target)) {
+                        NEWER.add(target);
+                        return;
+                    }
+                    keepOriginal(target);
+                }
+                // in one step: after a crash there is the one or the other under the name, never nothing
+                Files.move(source, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
                 LOG.info("Legacy saved data {} is {} now", source.getFileName(), target.getFileName());
                 return;
             } catch (Exception e) {
                 LOG.error("Could not look for the saved data {} under its older name", name, e);
             }
         }
+    }
+
+    /** Files that are no original game's, though there is one of the older name too. */
+    private static final Set<Path> NEWER = ConcurrentHashMap.newKeySet();
+
+    /** Whether the original game wrote the file: it put no {@code DataVersion} in. */
+    private static boolean ofOriginal(Path file) {
+        try {
+            var root = net.minecraft.nbt.NbtIo.readCompressed(file, net.minecraft.nbt.NbtAccounter.unlimitedHeap());
+            return !root.contains("DataVersion") && root.contains("data", net.minecraft.nbt.Tag.TAG_COMPOUND);
+        } catch (java.io.IOException | RuntimeException e) {
+            return false; // it cannot be told: it stays where it is
+        }
+    }
+
+    /** Puts a copy of an original game's file beside it; one that is there already, from a start that was cut off, is enough. */
+    private static void keepOriginal(Path file) throws java.io.IOException {
+        int n = 1;
+        for (Path copy; Files.exists(copy = file.resolveSibling(file.getFileName() + ".original-" + n)); n++) {
+            if (Files.mismatch(file, copy) == -1) return;
+        }
+        Path part = file.resolveSibling(file.getFileName() + ".original.part"); // half a copy must not stand for the file
+        Files.copy(file, part, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        Files.move(part, file.resolveSibling(file.getFileName() + ".original-" + n));
+        LOG.info("The original game's {} is kept as {}.original-{}: a later one is used", file, file.getFileName(), n);
     }
 
     /**
