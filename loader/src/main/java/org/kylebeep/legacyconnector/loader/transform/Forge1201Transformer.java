@@ -2317,7 +2317,7 @@ public final class Forge1201Transformer {
             // other kind, the call is corrected (the opcode only: the stack, and so the frames, stay the same)
             // (a native class of the other kind that the soft link stands in for, kindChanged, is left to it)
             // a method reference rewritten to a helper captures the helper's parameter type, not the mod's subclass (the stack is the same)
-            boolean captured = CapturedArguments.apply(node) > 0;
+            CapturedArguments.apply(node);
             interfaceFlagsFixed += InterfaceFlags.apply(node, n -> kindChanged.contains(n) ? null : hierarchy.exactInterface(n));
             byte[] bytes;
             if (migrated.get(node) > 0 || softened == 2 || datagen.reframed.contains(node.name)) {
@@ -2338,7 +2338,9 @@ public final class Forge1201Transformer {
             } else {
                 ClassWriter writer = MethodMaximums.writer(node);
                 node.accept(soft == null ? writer : soft.writeView(node, writer));
-                bytes = captured ? ClientClassLinks1201.free(writer.toByteArray(), clientLinks, result.notes::add) : writer.toByteArray();
+                // an untouched class too: a check the mod's own code asks for ({@code Minecraft.level} passed as a Level in a tooltip) fails the whole class
+                // on a dedicated server, and with it the item or entity it is
+                bytes = ClientClassLinks1201.free(writer.toByteArray(), clientLinks, result.notes::add);
             }
             // a class of the jar that a table renames onto a class of the layer (Architectury's EventBuses): the layer's own copy is used, and a second one in this
             // jar would put the same package in two modules
