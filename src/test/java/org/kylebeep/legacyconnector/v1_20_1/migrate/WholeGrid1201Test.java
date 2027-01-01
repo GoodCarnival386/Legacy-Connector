@@ -129,8 +129,12 @@ class WholeGrid1201Test {
         assertEquals(1, ((CraftingInput) asked).ingredientCount());
         assertSame(outer, BridgeHelpers.container(asked));
         assertTrue(outer.getItem(0).isEmpty(), "the first recipe's own writing stays");
+        BridgeHelpers.container(asked).setItem(4, new ItemStack(Items.GOLD_INGOT));
+        assertSame(Items.GOLD_INGOT, outer.getItem(4).getItem(), "what the second one writes is seen by the first, as in the table's own container");
         outer.setItem(0, input.getItem(0));
+        outer.setItem(4, input.getItem(4));
         assertSame(input, BridgeHelpers.input(outer), "put back: the input it was given");
+        assertSame(outer, BridgeHelpers.container(BridgeHelpers.input(outer)));
         outer.setItem(8, new ItemStack(Items.STONE));
         assertTrue(BridgeHelpers.container(input).getItem(8).isEmpty(), "the next recipe of the lookup sees none of it");
     }
