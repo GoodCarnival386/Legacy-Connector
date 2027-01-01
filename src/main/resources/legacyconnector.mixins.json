@@ -1187,6 +1187,7 @@
     "FakePlayers1201Mixin",
     "BonemealEventAsksLater1201Mixin",
     "FluidHandlerItemTag1201Mixin",
+    "FluidTypeEarlyExtensions1201Mixin",
     "FluidHandlerItemTagSimple1201Mixin"
   ],
   "injectors": {
