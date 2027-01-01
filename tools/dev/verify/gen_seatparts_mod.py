@@ -53,7 +53,7 @@ STUBS = {
                                       "public static Minecraft func_71410_x() { return null; } }",
     "net/minecraft/client/renderer/RenderGlobal": "package net.minecraft.client.renderer; public class RenderGlobal { "
                                                   "public static void func_147590_a(net.minecraft.util.AxisAlignedBB box, int color) {} }",
-    "net/minecraft/util/MovingObjectPosition": "package net.minecraft.util; public class MovingObjectPosition { public int field_72311_b, field_72312_c, field_72309_d; }",
+    "net/minecraft/util/MovingObjectPosition": "package net.minecraft.util; public class MovingObjectPosition { public int field_72311_b, field_72312_c, field_72309_d; public net.minecraft.entity.Entity field_72308_g; }",
     "net/minecraft/util/AxisAlignedBB": "package net.minecraft.util; public class AxisAlignedBB { "
                                         "public static AxisAlignedBB func_72330_a(double a, double b, double c, double d, double e, double f) { return null; } "
                                         "public AxisAlignedBB func_72314_b(double x, double y, double z) { return null; } "
@@ -128,12 +128,19 @@ import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import org.lwjgl.opengl.GL11;
 
 public class SeatHud {
-    private boolean saidOutline, saidHud;
+    private boolean saidOutline, saidHud, saidEntity;
 
     @SubscribeEvent
     public void highlight(DrawBlockHighlightEvent event) {
         EntityPlayer p = event.player;
         MovingObjectPosition hit = event.target;
+        if (hit.field_72308_g != null) {
+            if (!saidEntity) {
+                saidEntity = true;
+                System.out.println("lctestseat highlight for an entity " + hit.field_72308_g.getClass().getSimpleName());
+            }
+            return;
+        }
         double t = event.partialTicks;
         double x = p.field_70142_S + (p.field_70165_t - p.field_70142_S) * t;
         double y = p.field_70137_T + (p.field_70163_u - p.field_70137_T) * t;
