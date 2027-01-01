@@ -121,11 +121,11 @@ js mc.options.setCameraType(Java.type('net.minecraft.client.CameraType').THIRD_P
 wait 20
 js 'CAM mark21 third person ' + Java.type('org.kylebeep.legacyconnector.v1_7_10.client.CameraCheck').describe()
 shot camera103-mark21
-holdkey thrusters 2
+holdkey key.legends.keyz.desc 2
 wait 10
 jump 40
 wait 20
-holdkey thrusters 2
+holdkey key.legends.keyz.desc 2
 wait 140
 js mc.options.setCameraType(Java.type('net.minecraft.client.CameraType').FIRST_PERSON); 'first'
 wait 40
