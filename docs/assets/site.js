@@ -509,6 +509,7 @@
     var inMc = function (x) { return !state.mc || x.m.mc === state.mc; };
     var inSt = function (x) { return inStatus(x.m.status, state.status); };
     var shown = base.filter(function (x) { return inMc(x) && inSt(x); });
+    renderAutoSummary();
     renderVersionCards(base.filter(inSt));
     renderStatusChips(base.filter(inMc));
     versionNote($("vnote-mods"), state.mc);
@@ -614,7 +615,7 @@
     box.appendChild(allBtn);
     versions.forEach(function (v) {
       box.appendChild(card(v, shown(v), VERSION_STAGE[v] || "", byMc[v] || 0, (totalByMc[v] ? Math.round(100 * (runByMc[v] || 0) / totalByMc[v]) + "% translate without missing parts" : (nativeByMc[v] || engineByMc[v] ? "no rated mods" : "no reports yet")) + (goodByMc[v] ? " · " + goodByMc[v] + " confirmed working" : "") +
-        (nativeByMc[v] ? " · " + nativeByMc[v] + " have a native 1.21.1 version" : "") + (engineByMc[v] ? " · " + engineByMc[v] + " mods not needed" : ""), statBar(statByMc[v] || {})));
+        (engineByMc[v] ? " · " + engineByMc[v] + " mods not needed" : ""), statBar(statByMc[v] || {})));
     });
   }
 
@@ -811,6 +812,45 @@
   }
 
   // ---------- automated view ----------
+  // the newest run of every version in a few lines, above the version cards of the landing page; out of the way while somebody searches
+  function renderAutoSummary() {
+    var box = $("autosum"), mcs = probeVersions();
+    box.textContent = "";
+    box.hidden = !mcs.length || !!state.q.trim() || state.status !== "all";
+    if (box.hidden) return;
+    var sum = {};
+    mcs.forEach(function (mc) { var c = runsOf(mc)[0].counts; Object.keys(c).forEach(function (k) { sum[k] = (sum[k] || 0) + (c[k] || 0); }); });
+    var head = el("div", "ashead");
+    head.appendChild(el("h2", null, "Automated checks"));
+    head.appendChild(el("b", "aspct", pct((sum.links || 0) + (sum.soft || 0), applicable(sum))));
+    head.appendChild(el("span", "small", "of " + applicable(sum) + " checked mods are ready to test"));
+    var all = el("a", "asall", "All results"); all.href = "#/automated"; head.appendChild(all);
+    box.appendChild(head);
+    box.appendChild(stackBar(sum));
+    var key = el("div", "askey");
+    KINDS.forEach(function (k) {
+      if (!sum[k.key]) return;
+      var s = el("span", "small"), dot = el("span", "dot"); dot.style.background = k.color;
+      s.title = k.hint;
+      s.appendChild(dot); s.appendChild(document.createTextNode(k.label + " " + sum[k.key]));
+      key.appendChild(s);
+    });
+    box.appendChild(key);
+    var list = el("div", "aslist");
+    mcs.forEach(function (mc) {
+      var c = runsOf(mc)[0].counts, a = el("a", "asver");
+      a.href = "#/automated/" + encodeURIComponent(mc);
+      a.title = ((c.links || 0) + (c.soft || 0)) + " of " + applicable(c) + " mods ready to test";
+      var top = el("span", "astop");
+      top.appendChild(el("span", null, shown(mc))); top.appendChild(el("b", null, applicable(c) ? Math.round(rate(c)) + "%" : "n/a"));
+      a.appendChild(top);
+      var bar = stackBar(c); bar.removeAttribute("role"); bar.removeAttribute("aria-label"); bar.setAttribute("aria-hidden", "true");
+      a.appendChild(bar);
+      list.appendChild(a);
+    });
+    box.appendChild(list);
+  }
+
   function renderCompare() {
     var box = $("compare");
     box.textContent = "";
@@ -824,7 +864,7 @@
       var ready = (c.links || 0) + (c.soft || 0);
       var big = el("div", "big", pct(ready, applicable(c)));
       card.appendChild(big);
-      var sub = el("div", "sub", ready + " of " + applicable(c) + " applicable mods ready to test · " + t + " checked" + (c.engine ? " (not counted: " + c.engine + " not needed)" : ""));
+      var sub = el("div", "sub", ready + " of " + applicable(c) + " mods ready to test" + (c.engine ? " (not counted: " + c.engine + " not needed)" : ""));
       card.appendChild(sub);
       var foot = el("div", "foot");
       foot.appendChild(stackBar(c));
