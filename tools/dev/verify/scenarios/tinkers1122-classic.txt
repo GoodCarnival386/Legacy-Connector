@@ -16,3 +16,5 @@ shot tinkers1122-classic
 logabsent Could not register the 1.12.2 add-ons
 logabsent does not have the classes the 1.12.2 add-ons
 logabsent Exception in legacy event handler
+logabsent The melting table of the Tinkers.* misses entries
+logabsent are told that its modules do not run
