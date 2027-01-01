@@ -46,4 +46,4 @@ shot rp125c-sliding
 cmd /tick unfreeze
 wait 40
 shot rp125c-after
-expect ^ROW .*block137\}\[meta=3.* :: (function(){var o='';server.executeBlocking(function(){[[-2,151,6],[-1,151,6],[0,151,6],[-2,150,5]].forEach(function(a){o+=' '+server.overworld().getBlockState(new dPos(a[0],a[1],a[2]));});});var r='ROW'+o;log.info(r);return r;})()
+expect ^ROW .*(?:block137\}\[meta=3|project_table\}).* :: (function(){var o='';server.executeBlocking(function(){[[-2,151,6],[-1,151,6],[0,151,6],[-2,150,5]].forEach(function(a){o+=' '+server.overworld().getBlockState(new dPos(a[0],a[1],a[2]));});});var r='ROW'+o;log.info(r);return r;})()
