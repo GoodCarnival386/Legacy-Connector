@@ -1,5 +1,0 @@
-{"suite": "dragonapi1710-start",
- "jars": [
-  {"line": ["1.7.10", "DragonAPI"], "file": "DragonAPI 1.7.10 V33b.jar", "project": "curseforge", "version": "4722480", "size": 4115101, "sha1": "ef8a543e5e66f6fee96090076dccad8976c49914", "sha512": "0d85bd4b038b0cc1ac03a957af729f0ca85e75ee65a31eb39127db6d7c232ce5bf72b05f98f7472ce71b7eae7a5952734b0b11a4be73b222fa677c93c8f1efee", "url": "https://mediafilez.forgecdn.net/files/4722/480/DragonAPI%201.7.10%20V33b.jar"}
- ],
- "missing": []}

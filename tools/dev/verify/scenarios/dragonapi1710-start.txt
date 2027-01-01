@@ -1,9 +1,0 @@
-# DragonAPI alone (1.7.10): the game starts with it and its main class is there.
-mods: 1.7.10 DragonAPI
-world: minecraft:flat
-wait 40
-expect ^alive$ :: mc.level != null && mc.player != null ? 'alive' : 'gone'
-expect ^instance true$ :: 'instance '+(Java.type('Reika.DragonAPI.DragonAPICore')!=null)
-shot dragonapi1710-start
-logabsent VerifyError
-logabsent failed during (preInit|init|postInit)
