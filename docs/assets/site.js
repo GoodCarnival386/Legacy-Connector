@@ -267,7 +267,7 @@
     return runs;
   }
   function withoutPackResults(mods) {
-    return mods.filter(function (m) { return !(m.mc === "1.20.1" && m.source === "probe" && (m.date || "") < "2026-12-09"); });
+    return mods.filter(function (m) { return !(m.mc === "1.20.1" && m.source === "probe" && m.status !== "native" && (m.date || "") < "2026-12-09"); });
   }
   function runsOfSource(mc, src) {
     return state.runs.filter(function (r) { return r.mc === mc && sourceOf(r) === src; })
