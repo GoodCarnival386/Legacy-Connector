@@ -529,6 +529,11 @@ public final class Platform1122 implements LegacyPlatform {
         step("the Baubles capabilities", () -> {
             if (org.kylebeep.legacyconnector.core.NativeMods.isLoaded("curios")) legacyconnector.v1_12_2.baubles.api.cap.BaublesCapabilities.mcc$init();
         });
+        step("Baubles' place at a death", () -> {
+            if (org.kylebeep.legacyconnector.core.NativeMods.isLoaded("curios") && LegacyMods.isBridged("Baubles", "1.12.2")) {
+                org.kylebeep.legacyconnector.compat.curios.CuriosBaubles1122.beforeMods();
+            }
+        });
         // Patchouli's guide book is a modern item 1.12 recipes and loot name
         step("the guide book", () -> {
             if (org.kylebeep.legacyconnector.compat.patchouli.PatchouliBooks1122.active()) org.kylebeep.legacyconnector.compat.patchouli.PatchouliBooks1122.registerBridge();

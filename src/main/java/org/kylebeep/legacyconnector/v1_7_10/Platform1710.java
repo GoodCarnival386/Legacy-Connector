@@ -494,6 +494,11 @@ public final class Platform1710 implements LegacyPlatform {
         step("the replaced libraries", org.kylebeep.legacyconnector.compat.Compat1710::beforePreInit);
         step("the vanilla structures", org.kylebeep.legacyconnector.v1_7_10.bridge.MapGenStructures1710::provide);
         step("the version bridges", org.kylebeep.legacyconnector.v1_7_10.bridge.VersionBridges1710::beforePreInit); // declared bridges' old names (findItem/findBlock)
+        step("Baubles' place at a death", () -> {
+            if (org.kylebeep.legacyconnector.core.NativeMods.isLoaded("curios") && org.kylebeep.legacyconnector.core.LegacyMods.isBridged("Baubles", "1.7.10")) {
+                org.kylebeep.legacyconnector.compat.curios.CuriosBaubles.beforeMods();
+            }
+        });
     }
 
     @Override
