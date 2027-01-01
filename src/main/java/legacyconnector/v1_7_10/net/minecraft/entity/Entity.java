@@ -1402,6 +1402,7 @@ public abstract class Entity implements ICommandSender {
 
     public static void mcc$set$worldObj(Entity e, World w) {
         var m = e.mcc$entity;
+        if (m == null) e.mcc$world = w; // nothing of the game stands for it: the field is all there is
         if (w == null || m == null) {
             e.mcc$worldProxy = null;
             return;

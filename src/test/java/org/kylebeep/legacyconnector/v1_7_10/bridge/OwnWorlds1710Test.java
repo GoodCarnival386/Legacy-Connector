@@ -407,6 +407,9 @@ class OwnWorlds1710Test {
         legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$set$posY(entity, 64);
         legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$set$posZ(entity, -2.25);
         assertEquals(String.format("Rider['%s'/%d, l='Dummy', x=%.2f, y=%.2f, z=%.2f]", entity.getCommandSenderName(), entity.getEntityId(), 1.5, 64.0, -2.25), entity.toString());
+        var other = new OwnWorld1710.Fake();
+        legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$set$worldObj(entity, other);
+        assertSame(other, legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$worldObj(entity));
         legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$set$worldObj(entity, null);
         assertTrue(entity.toString().contains("l='~NULL~'"));
     }
