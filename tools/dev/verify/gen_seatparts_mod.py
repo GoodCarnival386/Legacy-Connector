@@ -137,6 +137,7 @@ public class SeatHud {
         if (hit.field_72308_g != null) {
             if (!saidEntity) {
                 saidEntity = true;
+                System.setProperty("lctest.seat.entity", hit.field_72308_g.getClass().getSimpleName());
                 System.out.println("lctestseat highlight for an entity " + hit.field_72308_g.getClass().getSimpleName());
             }
             return;
@@ -158,6 +159,7 @@ public class SeatHud {
         event.setCanceled(true);
         if (!saidOutline) {
             saidOutline = true;
+            System.setProperty("lctest.seat.outline", hit.field_72311_b + "," + hit.field_72312_c + "," + hit.field_72309_d);
             System.out.println("lctestseat outline drawn at " + hit.field_72311_b + " " + hit.field_72312_c + " " + hit.field_72309_d);
         }
     }
@@ -167,6 +169,7 @@ public class SeatHud {
         GuiIngameForge forge = (GuiIngameForge) Minecraft.func_71410_x().field_71456_v;
         if (!saidHud && forge != null) {
             saidHud = true;
+            System.setProperty("lctest.seat.hud", forge.getClass().getName());
             System.out.println("lctestseat hud is a GuiIngameForge");
         }
     }
