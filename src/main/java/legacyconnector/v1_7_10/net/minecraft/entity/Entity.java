@@ -221,6 +221,16 @@ public abstract class Entity implements ICommandSender {
     /** Added to the modern yaw in {@code rotationYaw}/{@code prevRotationYaw}: -90 for a boat of the game, whose bow 1.7.10 had at its side; 0 for all others. */
     protected float mcc$yawShift;
 
+    /** The old yaw this entity has when the game's entity is turned by {@code games}. */
+    public float mcc$oldYaw(float games) {
+        return games + mcc$yawShift;
+    }
+
+    /** The yaw the game's entity (or the one drawn in its place) has when this one is turned by {@code old}. */
+    public float mcc$gamesYaw(float old) {
+        return old - mcc$yawShift;
+    }
+
     /** {@link #mcc$posYShift} for shim code outside the subclasses (renderers, hosts). */
     public double mcc$yShift() {
         if (mcc$posYShift != 0) return mcc$posYShift;

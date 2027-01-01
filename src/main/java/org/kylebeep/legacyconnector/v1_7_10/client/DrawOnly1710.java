@@ -64,14 +64,18 @@ public final class DrawOnly1710 {
     public static net.minecraft.world.entity.Entity of(Entity legacy) {
         var e = DrawOnlyEntities.of(legacy, typeOf(legacy));
         if (e == null) return null;
-        DrawOnlyEntities.place(e, Entity.mcc$get$posX(legacy), Entity.mcc$get$posY(legacy), Entity.mcc$get$posZ(legacy), Entity.mcc$get$rotationYaw(legacy),
-                Entity.mcc$get$prevRotationYaw(legacy), Entity.mcc$get$rotationPitch(legacy), Entity.mcc$get$prevRotationPitch(legacy), Entity.mcc$get$ticksExisted(legacy));
+        place(legacy, e);
         if (e instanceof LivingEntity l && legacy instanceof EntityLivingBase b) {
             DrawOnlyEntities.turn(l, EntityLivingBase.mcc$get$rotationYawHead(b), EntityLivingBase.mcc$get$prevRotationYawHead(b),
                     EntityLivingBase.mcc$get$renderYawOffset(b), EntityLivingBase.mcc$get$prevRenderYawOffset(b));
         }
         copy(legacy, e);
         return e;
+    }
+
+    static void place(Entity legacy, net.minecraft.world.entity.Entity e) {
+        DrawOnlyEntities.place(e, Entity.mcc$get$posX(legacy), Entity.mcc$get$posY(legacy), Entity.mcc$get$posZ(legacy), legacy.mcc$gamesYaw(Entity.mcc$get$rotationYaw(legacy)),
+                legacy.mcc$gamesYaw(Entity.mcc$get$prevRotationYaw(legacy)), Entity.mcc$get$rotationPitch(legacy), Entity.mcc$get$prevRotationPitch(legacy), Entity.mcc$get$ticksExisted(legacy));
     }
 
     /** What a renderer shows beyond place and look. */

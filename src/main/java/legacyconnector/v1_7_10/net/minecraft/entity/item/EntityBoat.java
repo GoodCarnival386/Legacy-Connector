@@ -63,6 +63,12 @@ public class EntityBoat extends Entity {
         mcc$yawShift = MCC$BOW;
     }
 
+    /** One made without a world has the old bow too, when a boat of the game is drawn for it. */
+    @Override
+    public float mcc$gamesYaw(float old) {
+        return mcc$entity == null ? old - MCC$BOW : super.mcc$gamesYaw(old);
+    }
+
     /** A mod's boat keeps its legacy posY {@code yOffset} above its bottom, as 1.7.10 did. */
     @Override
     public double mcc$yShift() {

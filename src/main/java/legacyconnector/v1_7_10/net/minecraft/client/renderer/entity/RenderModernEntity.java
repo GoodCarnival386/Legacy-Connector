@@ -14,6 +14,20 @@ public class RenderModernEntity extends Render {
     public static final RenderModernEntity INSTANCE = new RenderModernEntity();
     private static final java.util.Set<net.minecraft.world.entity.EntityType<?>> FAILED = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
+    /** Draws with the game's renderers; a unit test has none. */
+    interface Games {
+        void draw(net.minecraft.world.entity.Entity modern, double x, double y, double z, float yaw, float partialTicks, com.mojang.blaze3d.vertex.PoseStack pose);
+    }
+
+    static Games games = (modern, x, y, z, yaw, partialTicks, pose) ->
+            Minecraft.getInstance().getEntityRenderDispatcher().render(modern, x, y, z, yaw, partialTicks, pose, RenderContext.buffers(), RenderContext.light());
+
+    /** How far the point 1.7.10 drew a boat, a cart or a lit TNT around is above its bottom, where the game draws from. */
+    private static double above(Entity entity) {
+        if (entity instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase) return 0.0D;
+        return entity.mcc$entity != null ? entity.mcc$yShift() : entity.yOffset;
+    }
+
     @Override
     public void doRender(Entity entity, double x, double y, double z, float yaw, float partialTicks) {
         var pose = RenderContext.pose();
@@ -33,8 +47,10 @@ public class RenderModernEntity extends Render {
         }
         // a hosted legacy entity is drawn by its own legacy renderer or not at all (drawing the host would come back here)
         if (pose == null || modern == null || modern instanceof org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHost) return;
+        y -= above(entity);
+        yaw = entity.mcc$gamesYaw(yaw);
         try {
-            Minecraft.getInstance().getEntityRenderDispatcher().render(modern, x, y, z, yaw, partialTicks, pose, RenderContext.buffers(), RenderContext.light());
+            games.draw(modern, x, y, z, yaw, partialTicks, pose);
         } catch (RuntimeException e) {
             // an entity a mod built only for drawing may lack what its modern renderer reads; draw nothing, as before (logged once per type)
             if (FAILED.add(modern.getType())) {
