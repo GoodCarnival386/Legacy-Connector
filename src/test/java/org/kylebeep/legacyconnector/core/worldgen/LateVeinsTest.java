@@ -148,6 +148,25 @@ class LateVeinsTest {
         leavesWhatIsThere(() -> vein1122(null));
     }
 
+    /** The chunk's own late work comes before the part that waited: each place has one ore, and what is there already stays. */
+    @Test
+    void theChunksOwnWorkMayComeFirst() throws Exception {
+        for (Runnable vein : new Runnable[] {this::vein1710, () -> vein1122(null)}) {
+            Set<BlockPos> expected = whenLoaded(vein);
+            vein.run();
+            LevelChunk chunk = chunks.isRead();
+            chunks.isNeeded();
+            LateVeins.arrived(level, new ChunkPos(ReadChunk.X, ReadChunk.Z));
+            BlockPos own = expected.iterator().next();
+            put(chunk, own, Blocks.GOLD_ORE);
+            LateVeins.place(level);
+            assertTrue(chunk.getBlockState(own).is(Blocks.GOLD_ORE), "the chunk's own ore");
+            assertEquals(expected.size() - 1, ores(chunk).size());
+            assertEquals(0, veins.blocks());
+            fresh();
+        }
+    }
+
     private void savedAndRead() {
         var written = veins.save(new net.minecraft.nbt.CompoundTag(), null).copy();
         int before = veins.blocks();
