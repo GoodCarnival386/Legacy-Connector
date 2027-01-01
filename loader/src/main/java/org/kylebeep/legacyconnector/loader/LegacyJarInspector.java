@@ -488,7 +488,12 @@ public final class LegacyJarInspector {
                         : org.kylebeep.legacyconnector.loader.transform.NeighbourNames.pick(zip, jar.version.id(), declaredVersions(jar, infoById));
                 if (jar.neighbour != null) jar.versionEvidence = "Minecraft " + jar.neighbour + " names (read as " + jar.version.id() + " after a name rewrite; " + jar.versionEvidence + ")";
             }
-            if (jar.version == LegacyVersion.V1_12_2) {
+            // code that only 1.8.x can run decides before any declaration: a jar that says 1.10.2 or 1.11.2 and uses what 1.9 removed is a 1.8.9 jar
+            if (jar.version == LegacyVersion.V1_12_2 && Mc189Jars.codeIs18(zip)) {
+                jar.sourceVersion = LegacyVersion.V1_8_9;
+                jar.versionEvidence = "Minecraft 1.8.9, uses classes 1.9 removed and none it brought (hosted as 1.12.2 through the 1.8.9 to 1.12.2 forward tables)";
+            }
+            if (jar.version == LegacyVersion.V1_12_2 && jar.sourceVersion == null) {
                 // a Minecraft 1.9.x jar says so (mods/1.9.4/ or a declared 1.9 version, Mc194Jars); the folder beats a declared newer version
                 String evidence194 = Mc194Jars.evidence(zip, jar, infoById);
                 // the versions a jar accepts span several: the one its mcmod.info or its folder names is the one it was built for

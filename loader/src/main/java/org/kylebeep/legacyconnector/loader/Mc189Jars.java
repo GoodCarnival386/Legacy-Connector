@@ -4,10 +4,16 @@ import com.google.gson.JsonObject;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.Enumeration;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Properties;
+import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
+import org.objectweb.asm.ClassReader;
+import org.objectweb.asm.commons.ClassRemapper;
+import org.objectweb.asm.commons.Remapper;
+import org.objectweb.asm.tree.ClassNode;
 
 /**
  * Minecraft 1.8.9 (Forge 11.15.x; jars for 1.8 and 1.8.8 too, they share the code shape) jars: recognised among the jars the inspector files under 1.12.2 and
@@ -96,10 +102,22 @@ public final class Mc189Jars {
      * others) mean 1.8 or older; {@code EnumHand}, {@code SoundEvent}, {@code util/math/BlockPos} and anything of 1.12 ({@code RegistryEvent$Register}) mean 1.9 or newer.
      */
     private static String classEvidence(ZipFile zip) {
-        byte[][] old = {bytes("net/minecraft/util/BlockPos"), bytes("net/minecraft/util/IChatComponent"), bytes("net/minecraft/util/MovingObjectPosition"),
-                bytes("net/minecraft/util/AxisAlignedBB"), bytes("net/minecraft/util/EnumWorldBlockLayer")};
-        byte[][] newer = {bytes("net/minecraft/util/EnumHand"), bytes("net/minecraft/util/SoundEvent"), bytes("net/minecraft/util/math/BlockPos"),
-                bytes("RegistryEvent$Register"), bytes("net/minecraft/util/text/ITextComponent")};
+        return codeIs18(zip) ? "uses the 1.8 API names (net.minecraft.util.BlockPos, IChatComponent, MovingObjectPosition, ...) and no 1.9 ones" : null;
+    }
+
+    private static final String[] OLD = {"net/minecraft/util/BlockPos", "net/minecraft/util/IChatComponent", "net/minecraft/util/ChatComponentText",
+            "net/minecraft/util/EnumChatFormatting", "net/minecraft/util/MovingObjectPosition", "net/minecraft/util/AxisAlignedBB",
+            "net/minecraft/util/EnumWorldBlockLayer"};
+    private static final String[] NEWER = {"net/minecraft/util/EnumHand", "net/minecraft/util/SoundEvent", "net/minecraft/util/math/BlockPos",
+            "net/minecraftforge/event/RegistryEvent$Register", "net/minecraft/util/text/ITextComponent"};
+
+    /**
+     * Whether the code can only be 1.8.x: it uses classes that 1.9 removed or renamed and none that 1.9 brought. Such a jar cannot run on a later version
+     * whatever it declares (some say 1.11.2 or 1.10.2 and are 1.8.9 code). Only classes the code really refers to count: a name inside a string, as a
+     * mixin's target selector has it, says nothing.
+     */
+    static boolean codeIs18(ZipFile zip) {
+        if (!enabled()) return false;
         boolean hit = false;
         try {
             Enumeration<? extends ZipEntry> en = zip.entries();
@@ -110,16 +128,37 @@ public final class Mc189Jars {
                 try (var in = zip.getInputStream(e)) {
                     b = in.readAllBytes();
                 }
-                for (byte[] t : newer) if (indexOf(b, t)) return null;
-                if (!hit) for (byte[] t : old) if (indexOf(b, t)) {
+                boolean newer = anyIn(b, NEWER), old = !hit && anyIn(b, OLD);
+                if (!newer && !old) continue;
+                Set<String> used = referenced(b);
+                if (newer) for (String n : NEWER) if (used.contains(n)) return false;
+                if (old) for (String n : OLD) if (used.contains(n)) {
                     hit = true;
                     break;
                 }
             }
         } catch (java.io.IOException | RuntimeException e) {
-            return null;
+            return false;
         }
-        return hit ? "uses the 1.8 API names (net.minecraft.util.BlockPos, IChatComponent, MovingObjectPosition, ...) and no 1.9 ones" : null;
+        return hit;
+    }
+
+    private static boolean anyIn(byte[] b, String[] names) {
+        for (String n : names) if (indexOf(b, bytes(n))) return true;
+        return false;
+    }
+
+    /** The classes a class refers to by type: in signatures, instructions and class constants, not in strings. */
+    private static Set<String> referenced(byte[] b) {
+        Set<String> out = new HashSet<>();
+        new ClassReader(b).accept(new ClassRemapper(new ClassNode(), new Remapper() {
+            @Override
+            public String map(String name) {
+                out.add(name);
+                return name;
+            }
+        }), ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+        return out;
     }
 
     private static byte[] bytes(String s) {
