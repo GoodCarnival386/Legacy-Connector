@@ -470,6 +470,7 @@ public final class LegacyConnector {
         org.kylebeep.legacyconnector.compat.LibraryCompat.init(modBus);
         org.kylebeep.legacyconnector.v1_7_10.bridge.Achievements1710.register();
         org.kylebeep.legacyconnector.core.worldgen.LegacyStructureIndex.register();
+        org.kylebeep.legacyconnector.core.worldgen.KnownStarts.register();
         GeneratedPack.addRecipeContributor((type, out) -> {
             if (type == net.minecraft.server.packs.PackType.SERVER_DATA) org.kylebeep.legacyconnector.v1_12_2.bridge.RecipeBridge1122.generate(out);
         });
