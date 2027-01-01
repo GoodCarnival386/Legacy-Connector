@@ -134,7 +134,7 @@ class TriggerCalls1201Test {
                 .getAsJsonObject();
         var player = EntityPredicate.wrap(pig);
         var read = (InventoryChangeTrigger.TriggerInstance) DroppedMembers1201.createInstance(CriteriaTriggers.INVENTORY_CHANGED, json, player, context);
-        assertEquals(Optional.of(player), read.player());
+        assertEquals(CritCompat.toJson(player), CritCompat.toJson(read.player().orElseThrow()));
         assertEquals(1, read.items().size());
         assertTrue(read.items().get(0).items().orElseThrow().contains(net.minecraft.world.item.Items.DIAMOND.builtInRegistryHolder()));
         assertFalse(read.items().get(0).equals(ItemPredicate.Builder.item().of(net.minecraft.world.item.Items.DIAMOND).build()), "the nbt is asked too");
@@ -189,6 +189,6 @@ class TriggerCalls1201Test {
     @Test
     void hoverTextWritten() {
         var event = new net.minecraft.network.chat.HoverEvent(net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT, net.minecraft.network.chat.Component.literal("a"));
-        assertEquals("{\"action\":\"show_text\",\"contents\":\"a\"}", DroppedMembers1201.hoverToJson(event).toString());
+        assertEquals(com.google.gson.JsonParser.parseString("{\"action\":\"show_text\",\"contents\":\"a\"}"), DroppedMembers1201.hoverToJson(event));
     }
 }

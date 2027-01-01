@@ -106,7 +106,7 @@ class RareCalls1165Test {
                     if (c.length < 5 || !c[3].endsWith("/RareCalls1165") && !c[3].endsWith("/ObjReader1165")) continue;
                     rows++;
                     String owner = "L" + c[0] + ";";
-                    Set<String> forms = Set.of(c[4] + c[2], c[4] + "(" + owner + c[2].substring(1), c[4] + c[2].substring(0, c[2].lastIndexOf(')') + 1) + owner);
+                    List<String> forms = List.of(c[4] + c[2], c[4] + "(" + owner + c[2].substring(1), c[4] + (c.length > 5 ? c[5] : ""), c[4] + c[2].substring(0, c[2].lastIndexOf(')') + 1) + owner);
                     boolean found = false;
                     for (var m : Class.forName(c[3].replace('/', '.')).getDeclaredMethods()) {
                         found |= forms.contains(m.getName() + org.objectweb.asm.Type.getMethodDescriptor(m));
@@ -116,6 +116,17 @@ class RareCalls1165Test {
                 }
             }
         }
-        assertEquals(15, rows);
+        assertEquals(19, rows);
+    }
+
+    @Test
+    void stylesReadAndFluidsAsked() {
+        var adapter = org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyComponentSerializer.createStyle();
+        var style = RareCalls1165.readStyle(adapter, com.google.gson.JsonParser.parseString("{\"color\":\"red\",\"bold\":true}"), net.minecraft.network.chat.Style.class, null);
+        assertTrue(style.isBold());
+        assertEquals(net.minecraft.network.chat.TextColor.fromLegacyFormat(net.minecraft.ChatFormatting.RED), style.getColor());
+        // a reader that is no world asks nobody
+        assertTrue(RareCalls1165.canCreateFluidSource(null, net.minecraft.core.BlockPos.ZERO, Blocks.WATER.defaultBlockState(), true));
+        assertFalse(RareCalls1165.canCreateFluidSource(null, net.minecraft.core.BlockPos.ZERO, Blocks.WATER.defaultBlockState(), false));
     }
 }
