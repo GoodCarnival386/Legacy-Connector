@@ -100,6 +100,7 @@ public final class Structures1171 {
 
     /** A structure set per 1.17 configured structure registered in code whose feature has a placement grid (1.17 placed no structure without one). */
     private static void structureSets(Map<String, Supplier<byte[]>> out) {
+        UnregisteredStructures1171.name();
         for (Map.Entry<ResourceLocation, Object> e : WorldgenData1192.recorded(Registries.STRUCTURE).entrySet()) {
             if (!(e.getValue() instanceof ConfiguredStructureFeature1171<?> c)) continue;
             // a structure of a vanilla feature: the world's own sets place that feature (the defaults are for generators that place structures themselves)
@@ -313,6 +314,7 @@ public final class Structures1171 {
     /** The biome loads for another world: what mods did to it for the last one is asked again. */
     public static void loadsAgain(ResourceLocation biome) {
         for (Set<ResourceLocation> s : TAKEN_OUT.values()) s.remove(biome);
+        UnregisteredStructures1171.loadsAgain(biome);
         Set<StructureFeature1171<?>> added = LOADED.remove(biome);
         if (added != null) for (StructureFeature1171<?> f : added) if (BIOMES.get(f) != null) BIOMES.get(f).remove(biome);
         RESOLVED.clear();
@@ -326,6 +328,7 @@ public final class Structures1171 {
             org.kylebeep.legacyconnector.v1_16_5.world.BiomeStarts1165.change(vanilla, biome, in);
             return;
         }
+        UnregisteredStructures1171.inBiome(c, biome, in);
         if (in) {
             if (BIOMES.computeIfAbsent(f, k -> ConcurrentHashMap.newKeySet()).add(biome)) LOADED.computeIfAbsent(biome, k -> ConcurrentHashMap.newKeySet()).add(f);
             Set<ResourceLocation> out = TAKEN_OUT.get(c);
@@ -359,6 +362,7 @@ public final class Structures1171 {
             org.kylebeep.legacyconnector.v1_16_5.world.StructureFeatures1165.addBiome(vanilla, biome);
             return;
         }
+        UnregisteredStructures1171.inBiome(c, biome, true);
         BIOMES.computeIfAbsent(f, k -> ConcurrentHashMap.newKeySet()).add(biome);
         RESOLVED.clear();
     }
@@ -369,7 +373,6 @@ public final class Structures1171 {
      * {@code <mod>:has_structure/<name>}, the name of the configured structure).
      */
     static HolderSet<Biome> biomes(StructureFeature1171<?> feature, ConfiguredStructureFeature1171<?> structure) {
-        Set<ResourceLocation> ids = BIOMES.get(feature);
         var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
         if (server == null) return null;
         RegistryAccess access = server.registryAccess();
@@ -386,6 +389,7 @@ public final class Structures1171 {
         HolderSet<Biome> known = RESOLVED.get(structure);
         if (known != null) return known;
         ResourceLocation key = access.registryOrThrow(Registries.STRUCTURE).getKey(structure);
+        Set<ResourceLocation> ids = UnregisteredStructures1171.biomes(key, BIOMES.get(feature));
         java.util.Optional<HolderSet.Named<Biome>> started = key == null ? java.util.Optional.empty()
                 : registry.getTag(net.minecraft.tags.TagKey.create(Registries.BIOME, key.withPrefix("has_structure/")));
         if (ids == null && started.isEmpty()) return null;
