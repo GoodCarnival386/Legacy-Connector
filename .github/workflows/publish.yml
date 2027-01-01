@@ -52,17 +52,21 @@ jobs:
           chmod +x gradlew
           ./gradlew bundleJar -Pmod_version=${{ steps.ver.outputs.version }}
 
-      # with the tag's own script; a tag from before it is checked with the one of the workflow's commit
+      # with the tag's own list; a tag from before there was one (v0.6.3 and older) must carry every table of the jar released under it
       - name: Check the name tables
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
         run: |
-          check=tools/release/check_tables.py
-          if [ ! -f "$check" ]; then
+          if [ -f tools/release/check_tables.py ]; then
+            python3 tools/release/check_tables.py build/dist/legacyconnector-*.jar
+          else
             git fetch -q --depth=1 origin "$GITHUB_WORKFLOW_SHA"
             mkdir -p "$RUNNER_TEMP/check"
             for f in check_tables.py name-tables.txt; do git show "FETCH_HEAD:tools/release/$f" > "$RUNNER_TEMP/check/$f"; done
-            check=$RUNNER_TEMP/check/check_tables.py
+            gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "legacyconnector-${TAG#v}.jar" -O "$RUNNER_TEMP/check/released.jar"
+            python3 "$RUNNER_TEMP/check/check_tables.py" build/dist/legacyconnector-*.jar --released "$RUNNER_TEMP/check/released.jar"
           fi
-          python3 "$check" build/dist/legacyconnector-*.jar
 
       # The upload action only finds the notes by itself on a "release published" event. release.yml starts this workflow by dispatch,
       # so without this the store pages get an empty changelog.
