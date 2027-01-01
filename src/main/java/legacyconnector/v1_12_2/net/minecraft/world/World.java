@@ -1349,7 +1349,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         modernState = joinChest(p, modernState, flags);
         modernState = joinDoor(p, modernState, flags);
         modernState = joinPlant(p, modernState);
-        if (modernState.hasBlockEntity() || org.kylebeep.legacyconnector.core.flatten.ToldByTile.alone(modernState)) {
+        if (org.kylebeep.legacyconnector.core.flatten.ToldByTile.several(modernState)) {
             modernState = org.kylebeep.legacyconnector.core.flatten.ToldByTile.stays(acc().getBlockState(p), modernState);
         }
         if (!org.kylebeep.legacyconnector.core.worldgen.InPlaceStructureGuard.allowWrite(acc(), p, modernState)) {

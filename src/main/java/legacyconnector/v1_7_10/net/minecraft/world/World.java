@@ -1841,7 +1841,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         state = mcc$turnFromWalls(p, state);
         state = mcc$pairChests(p, state, flags);
         // the same old block written again keeps its tile entity (Chunk.func_150807_a), and with it the plant, the head's kind, the pitch
-        if (state.hasBlockEntity() || org.kylebeep.legacyconnector.core.flatten.ToldByTile.alone(state)) {
+        if (org.kylebeep.legacyconnector.core.flatten.ToldByTile.several(state)) {
             state = org.kylebeep.legacyconnector.core.flatten.ToldByTile.stays(genLevel.getBlockState(p), state);
         }
         if (meta == 0) state = mcc$attachTorch(p, state);
