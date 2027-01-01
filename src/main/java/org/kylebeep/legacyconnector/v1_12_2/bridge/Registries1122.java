@@ -1129,6 +1129,12 @@ public final class Registries1122 {
             }
             if (!replacesStandIn && byName.containsKey(name)) {
                 V first = byName.get(name);
+                if (first != value && this == ENTITIES && "minecraft".equals(name.getNamespace())) {
+                    // a mod's class under the name of one of 1.12.2's mobs: the game's keeps the name, and the mod's mobs get a type they are saved with
+                    LOG.info("{} {} stays the game's; the one a mod registers under the name has a type of its own", type.getSimpleName(), name);
+                    onRegister.accept(value);
+                    return;
+                }
                 // the same object registered again (a mod that fills the event from two paths) is a no-op, as in Forge
                 if (first != value) LOG.warn("{} {} registered twice; keeping the first (other instance of {}, first was {})", type.getSimpleName(), name, value.getClass().getName(), first.getClass().getName());
                 return;
