@@ -296,7 +296,7 @@ class OwnWorlds1710Test {
         assertEquals(9, world.isBlockProvidingPowerTo(5, 64, 5, 4));
         assertEquals(12, world.getIndirectPowerLevelTo(5, 64, 5, 4));
         assertTrue(world.getIndirectPowerOutput(5, 64, 5, 4));
-        assertEquals(java.util.List.of(4, 4), lamp.sides);
+        assertEquals(java.util.List.of(4, 4, 4), lamp.sides);
         world.setBlock(6, 64, 5, Blocks.stone, 0, 2);
         assertEquals(9, world.getBlockPowerInput(6, 64, 5));
         assertEquals(12, world.getStrongestIndirectPower(6, 64, 5));
@@ -407,7 +407,7 @@ class OwnWorlds1710Test {
         legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$set$posY(entity, 64);
         legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$set$posZ(entity, -2.25);
         assertEquals(String.format("Rider['%s'/%d, l='Dummy', x=%.2f, y=%.2f, z=%.2f]", entity.getCommandSenderName(), entity.getEntityId(), 1.5, 64.0, -2.25), entity.toString());
-        entity.worldObj = null;
+        legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$set$worldObj(entity, null);
         assertTrue(entity.toString().contains("l='~NULL~'"));
     }
 
