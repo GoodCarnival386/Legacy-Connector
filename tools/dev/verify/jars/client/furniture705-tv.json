@@ -1,0 +1,5 @@
+{"suite": "furniture705-tv",
+ "jars": [
+  {"line": ["1.8.9", "cfm-4.0.1"], "file": "cfm-4.0.1-mc1.8.9.zip", "project": "github", "version": "36867717", "size": 9038171, "sha1": "39a19c3fd3ef7e0f6f3c25bddd4d4ddaca14f87c", "sha512": "6c16a08e7d7baae11915186c22278d401c4c1ba3451dbfa01a21e2938c2371f890c5b4efb9e3340444c037e2f1c7ed399291a608e54f1e1e20f3686782fff756", "url": "https://github.com/user-attachments/files/36867717/cfm-4.0.1-mc1.8.9.zip"}
+ ],
+ "missing": []}
