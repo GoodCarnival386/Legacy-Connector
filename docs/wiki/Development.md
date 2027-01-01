@@ -646,7 +646,11 @@ of `tools/dev/verify/scenarios` under Xvfb with Mesa's software OpenGL, OpenAL's
 - The original servers of the `original:` scenarios are installed first, with three tries per download, and kept in the Actions cache (key: Forge
   versions and installer hashes; no mod, no world, never an artifact). "original server could not be downloaded" (result `NO-SERVER`) means nothing was tested.
 - Jars are pinned as for the suites, in `tools/dev/verify/jars/client/<scenario>.json` (`suite_jars.py pin-client <list>`; `ci_client.py --check [<scenario>]` tells offline
-  whether they fit and can run there). Up to six scenarios with the same jars and world type share a job and a client, each in a new world (as in "One client per group").
+  whether they fit and can run there). Up to six scenarios with the same jars and world type share a client, each in a new world (as in "One client per group").
+  Scenarios with different jars never share one: a scenario's jars are part of what it proves.
+- One job plays up to three clients one after the other, each with its own jars and game folder (`ci_client.py`, `pack`), because a job's setup and build took longer (about
+  2.7 minutes) than a client (about 2). Such a job is named after its first scenario "and N more"; the verdict stays per scenario (`result.json`, `report.md`), a scenario
+  that was not reached is a failure, and re-running a failed job plays all of its scenarios again. Original worlds and dedicated servers keep a job of their own.
 - Scenarios with `server:` or `script:` lines run there too (the server's EULA line is the one of the server smoke job); those with `data:` do not, their archives have
   no public source. A header line `prop: legacyconnector.<name>=<value>` sets a system property for the game (and the server), and such a scenario gets a client of its own.
   Fabric jars go in `mods: fabric-1.20.1 <fragment>` (`client.py` then builds with `-PvanillaClean`, see [Fabric 1.20.1](Fabric-1.20.1.md)), native NeoForge jars in `mods: . <fragment>`.
@@ -1555,6 +1559,10 @@ methods that mods override on the shim's classes and the layer never calls, by n
 
 `python3 tools/dev/audit_stage_rows.py` compares the call, field and bridge rows with the member lists of every source version and lists those whose member a later
 version still had (`--apply` moves them up; then run the dedup tool). Run it after adding rows to a stage older than 1.20.1.
+
+`audit_row_names.py` (the game's members), `audit_forge_row_names.py` (Forge's) and `audit_old_row_names.py` (1.8.9 to 1.11.2) in the same folder ask the other question: does a row name
+a member that some version reading it really had? A row that names none is never met. They read the original jars from a folder outside the repository; a line they
+print is a candidate to read, not a verdict.
 
 **Unbounded world scans.** `tools/dev/ScanUnboundedScans.java` lists loops in legacy mod jars that step a coordinate by one, read the
 world there (1.7.10 and 1.12.2 block getters) and end only on what the world answers, with no counter bound: they relied on 1.7.10's

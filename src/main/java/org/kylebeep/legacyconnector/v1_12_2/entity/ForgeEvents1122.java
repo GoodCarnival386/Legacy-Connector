@@ -107,6 +107,27 @@ public final class ForgeEvents1122 {
         }
     }
 
+    /** The bow an old bow's own code shoots with: the event hands the mods that object, not another view of it. */
+    private record Bow(net.minecraft.world.item.ItemStack modern, legacyconnector.v1_12_2.net.minecraft.item.ItemStack held) {}
+
+    private static final ThreadLocal<Bow> SHOOTING = new ThreadLocal<>();
+
+    public static int shooting(net.minecraft.world.item.ItemStack modern, legacyconnector.v1_12_2.net.minecraft.item.ItemStack held, java.util.function.IntSupplier event) {
+        Bow outer = SHOOTING.get();
+        SHOOTING.set(new Bow(modern, held));
+        try {
+            return event.getAsInt();
+        } finally {
+            if (outer == null) SHOOTING.remove();
+            else SHOOTING.set(outer);
+        }
+    }
+
+    private static legacyconnector.v1_12_2.net.minecraft.item.ItemStack bow(net.minecraft.world.item.ItemStack modern) {
+        Bow shot = SHOOTING.get();
+        return shot != null && shot.modern == modern ? shot.held : Stacks1122.view(modern);
+    }
+
     private static EntityPlayer player(net.minecraft.world.entity.player.Player p) {
         return p != null && EntityBridge1122.wrap(p) instanceof EntityPlayer ep ? ep : null;
     }
@@ -130,6 +151,7 @@ public final class ForgeEvents1122 {
         org.kylebeep.legacyconnector.v1_12_2.dimension.DimensionBeds1122.register(game);
         EnteringChunk1122.register(game);
         org.kylebeep.legacyconnector.v1_11_2.bridge.Achievements1112.register(game);
+        org.kylebeep.legacyconnector.core.commands.OldGameRules.add("1.12.2", new legacyconnector.v1_12_2.net.minecraft.command.CommandGameRule.Mcc$Table());
         org.kylebeep.legacyconnector.core.GameRuleChanges.add((server, rule) -> legacyconnector.v1_12_2.net.minecraft.command.CommandGameRule.mcc$changed(
                 legacyconnector.v1_12_2.net.minecraft.world.GameRules.mcc$of(server.getGameRules(), server), rule,
                 legacyconnector.v1_12_2.net.minecraft.server.MinecraftServer.mcc$instance()));
@@ -214,7 +236,7 @@ public final class ForgeEvents1122 {
         game.addListener((net.neoforged.neoforge.event.entity.player.ArrowLooseEvent e) -> {
             EntityPlayer p = player(e.getEntity());
             if (p == null) return;
-            var event = new ArrowLooseEvent(p, Stacks1122.view(e.getBow()), WorldBridge1122.wrap(e.getLevel()), e.getCharge(), e.hasAmmo());
+            var event = new ArrowLooseEvent(p, bow(e.getBow()), WorldBridge1122.wrap(e.getLevel()), e.getCharge(), e.hasAmmo());
             if (post(event)) e.setCanceled(true);
             else e.setCharge(event.getCharge());
         });
@@ -252,7 +274,8 @@ public final class ForgeEvents1122 {
             if (hook == null || hook.getAngler() == null) return;
             var event = new ItemFishedEvent(drops, e.getRodDamage(), hook);
             if (post(event)) e.setCanceled(true);
-            else if (event.getRodDamage() != e.getRodDamage()) e.damageRodBy(Math.max(0, event.getRodDamage()));
+            // a cancelled catch wears the rod by what the event says too
+            if (event.getRodDamage() != e.getRodDamage()) e.damageRodBy(Math.max(0, event.getRodDamage()));
         });
         game.addListener((net.neoforged.neoforge.event.entity.player.CriticalHitEvent e) -> {
             EntityPlayer p = player(e.getEntity());
@@ -396,17 +419,37 @@ public final class ForgeEvents1122 {
         return true;
     }
 
+    private static Event.Result checkSpawn(net.minecraft.world.entity.Entity modern, net.minecraft.world.level.LevelAccessor level, double x, double y, double z,
+            net.minecraft.world.level.BaseSpawner spawner) {
+        if (!(entity(modern) instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving mob)) return Event.Result.DEFAULT;
+        var event = new legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.LivingSpawnEvent.CheckSpawn(mob, WorldBridge1122.wrap(level),
+                (float) x, (float) y, (float) z, Spawners1122.logic(spawner));
+        post(event);
+        return event.getResult();
+    }
+
+    /** {@code MobSpawnerBaseLogic.updateSpawner} asked about every mob it had made, also where the mob's own rule says no. */
+    static final org.kylebeep.legacyconnector.core.SpawnerRules.Question SPAWNER = new org.kylebeep.legacyconnector.core.SpawnerRules.Question() {
+        @Override
+        public boolean listens() {
+            return wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.LivingSpawnEvent.CheckSpawn.class);
+        }
+
+        @Override
+        public boolean allows(net.minecraft.world.entity.Mob mob, net.minecraft.server.level.ServerLevel level, net.minecraft.world.level.BaseSpawner spawner) {
+            return checkSpawn(mob, level, mob.getX(), mob.getY(), mob.getZ(), spawner) == Event.Result.ALLOW;
+        }
+    };
+
     /** Entity, spawn, sound, container, dimension, taming, sleeping, minecart and save-file events (only built when a mod listens). */
     private static void registerEntityEvents(net.neoforged.bus.api.IEventBus game) {
         game.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, ForgeEvents1122::groundRefuses);
+        org.kylebeep.legacyconnector.core.SpawnerRules.ask(SPAWNER);
         game.addListener((net.neoforged.neoforge.event.entity.living.MobSpawnEvent.PositionCheck e) -> {
             if (!org.kylebeep.legacyconnector.core.SpawnAsk.due(e.getSpawnType()) || !wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.LivingSpawnEvent.CheckSpawn.class)) return;
-            if (!(entity(e.getEntity()) instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving mob)) return;
-            var event = new legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.LivingSpawnEvent.CheckSpawn(mob, WorldBridge1122.wrap(e.getLevel()),
-                    (float) e.getX(), (float) e.getY(), (float) e.getZ(), Spawners1122.logic(e.getSpawner()));
-            post(event);
-            if (event.getResult() == Event.Result.ALLOW) e.setResult(net.neoforged.neoforge.event.entity.living.MobSpawnEvent.PositionCheck.Result.SUCCEED);
-            else if (event.getResult() == Event.Result.DENY) e.setResult(net.neoforged.neoforge.event.entity.living.MobSpawnEvent.PositionCheck.Result.FAIL);
+            Event.Result result = checkSpawn(e.getEntity(), e.getLevel(), e.getX(), e.getY(), e.getZ(), e.getSpawner());
+            if (result == Event.Result.ALLOW) e.setResult(net.neoforged.neoforge.event.entity.living.MobSpawnEvent.PositionCheck.Result.SUCCEED);
+            else if (result == Event.Result.DENY) e.setResult(net.neoforged.neoforge.event.entity.living.MobSpawnEvent.PositionCheck.Result.FAIL);
         });
         game.addListener((net.neoforged.neoforge.event.entity.living.SpawnClusterSizeEvent e) -> {
             if (!wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.LivingPackSizeEvent.class)) return;

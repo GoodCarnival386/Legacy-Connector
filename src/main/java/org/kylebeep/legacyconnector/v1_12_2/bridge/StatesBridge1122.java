@@ -27,7 +27,7 @@ public final class StatesBridge1122 {
     public static Block legacyBlock(BlockState state) {
         state = org.kylebeep.legacyconnector.api.internal.BlockReadAs.as1122(state); // an addon's read-as pairing (LegacyBlocks.readAs)
         // a vanilla block a mod replaced in the registry (VanillaSwap1122) reads as the mod's block
-        var swap = VanillaSwap1122.swapOf(state.getBlock());
+        var swap = VanillaSwap1122.swapOf(state.getBlock(), state);
         if (swap != null) return swap.replacement();
         if (state.getBlock() instanceof Legacy1122Block b) return b.legacy();
         IBlockState legacy = vanillaToLegacy(state);
@@ -60,7 +60,7 @@ public final class StatesBridge1122 {
             net.minecraft.core.BlockPos p, int shift) {
         if (state.isAir()) return false;
         // read-as pairings and replaced blocks are looked at every time: both may come later than the first question
-        boolean own = org.kylebeep.legacyconnector.api.internal.BlockReadAs.as1122(state) == state && VanillaSwap1122.swapOf(state.getBlock()) == null
+        boolean own = org.kylebeep.legacyconnector.api.internal.BlockReadAs.as1122(state) == state && VanillaSwap1122.swapOf(state.getBlock(), state) == null
                 && !(state.getBlock() instanceof Legacy1122Block);
         Object known = own ? DIMS_LIGHT.get(state) : ASK;
         if (known instanceof Boolean b) return b;
@@ -109,7 +109,7 @@ public final class StatesBridge1122 {
     public static IBlockState toLegacy(BlockState state) {
         state = org.kylebeep.legacyconnector.api.internal.BlockReadAs.as1122(state); // an addon's read-as pairing (LegacyBlocks.readAs)
         // a vanilla block a mod replaced in the registry (VanillaSwap1122): the mod's block's state of the same metadata
-        var swap = VanillaSwap1122.swapOf(state.getBlock());
+        var swap = VanillaSwap1122.swapOf(state.getBlock(), state);
         return swap != null ? VanillaSwap1122.read(swap, toLegacyRead(state)) : toLegacyRead(state);
     }
 
@@ -172,7 +172,9 @@ public final class StatesBridge1122 {
                 Block block = Registries1122.BLOCKS.find(new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(name));
                 // only a block of its own class has the properties of the metadata (a plain wrapper keeps the old answer)
                 if (block != null && (!block.getBlockState().getProperties().isEmpty() || block.mcc$modern == state.getBlock())) {
-                    out = block.getStateFromMeta(savedMeta(name, key, state));
+                    // a block of today that only reads as the old one and says nothing of its state (a pumpkin has no face): as the old game first placed it
+                    out = state.getValues().isEmpty() && VanillaFlattening.standIn(state.getBlock()) != null ? block.getDefaultState()
+                            : block.getStateFromMeta(savedMeta(name, key, state));
                 }
             }
         } catch (RuntimeException | LinkageError e) {

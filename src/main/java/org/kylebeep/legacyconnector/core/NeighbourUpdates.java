@@ -53,8 +53,17 @@ public final class NeighbourUpdates {
     }
 
     private static boolean write(LevelAccessor level, BlockPos pos, BlockState state, int flags) {
-        if (UnloadingChunk.writing()) UnloadingChunk.wrote(level, pos);
         int how = level instanceof ServerLevel ? quiet(flags) : flags;
+        if (UnloadingChunk.writing()) {
+            if (UnloadingChunk.keeps(level, pos, state, flags)) return true;
+            if (UnloadingChunk.leavingTile() && level instanceof ServerLevel server) {
+                // the blocks around may stand in the chunk that goes: they hear of it when that is done
+                boolean changed = level.setBlock(pos, state, how & ~Block.UPDATE_NEIGHBORS | Block.UPDATE_KNOWN_SHAPE);
+                if (changed && (flags & Block.UPDATE_NEIGHBORS) != 0) UnloadingChunk.tellLater(server, pos, state);
+                return changed;
+            }
+            UnloadingChunk.wrote(level, pos);
+        }
         if (!enter(level, pos)) return level.setBlock(pos, state, how);
         try {
             return level.setBlock(pos, state, how);
@@ -87,7 +96,9 @@ public final class NeighbourUpdates {
     public static void checkLater(LevelAccessor level, BlockPos pos) {
         if (level.isClientSide() || !level.hasChunksAt(pos.offset(-1, 0, -1), pos.offset(1, 0, 1))) return;
         BlockState state = level.getBlockState(pos);
-        if (!checksItself(state) || !lacksUpperHalf(state, level, pos) && state.canSurvive(level, pos)) return;
+        if (!checksItself(state)) return;
+        // where the chunk beside it cannot be waited for the tick looks again
+        if (LegacyChunkRead.asked(level, pos, () -> !lacksUpperHalf(state, level, pos) && state.canSurvive(level, pos), false)) return;
         int speed = level instanceof net.minecraft.world.level.ServerLevelAccessor in
                 ? in.getLevel().getGameRules().getInt(net.minecraft.world.level.GameRules.RULE_RANDOMTICKING) : 0;
         if (speed > 0) level.scheduleTick(pos, state.getBlock(), delay(pos, speed));
@@ -247,6 +258,31 @@ public final class NeighbourUpdates {
     }
 
     /**
+     * {@code markDirty} of an old tile entity, which tells the comparators beside it. A mod that does so while the chunk of the tile entity arrives (Forge's
+     * ChunkEvent.Load) would wait for the chunk beside it, whose arrival waits for this one: the world never opened.
+     */
+    public static void changed(net.minecraft.world.level.block.entity.BlockEntity entity) {
+        notifying(entity.getLevel(), entity.getBlockPos(), entity::setChanged);
+    }
+
+    /**
+     * Hands a chunk that arrives to old mods (Forge's ChunkEvent.Load). Whatever they change there, through the game's own methods too (an item put into a
+     * chest), tells no neighbour in a chunk that is not there yet: none of those can arrive before these handlers are done.
+     */
+    public static void arriving(LevelAccessor access, Runnable handlers) {
+        if (!(access instanceof ServerLevel level) || !level.getServer().isSameThread()) {
+            handlers.run();
+            return;
+        }
+        atEdge++;
+        try {
+            ArrivingChunks.telling(level, handlers);
+        } finally {
+            atEdge--;
+        }
+    }
+
+    /**
      * Tells one block of the game that something beside it changed, for a legacy mod that called the block's own hook ({@code onNeighborBlockChange},
      * {@code neighborChanged}) instead of the world's notification: redstone mods run through the blocks around a wire themselves. As there, the block
      * answers before the call returns.
@@ -256,6 +292,29 @@ public final class NeighbourUpdates {
             state.handleNeighborChanged(level, pos, neighbor, from, false);
             dropIfUnsupported(level, pos);
         });
+    }
+
+    /**
+     * The other thing a change of a block entity told the blocks around it ({@code onNeighborChange}, with the place of the block entity): right beside it all of
+     * them, behind a solid block those that ask for it, as comparators do. For an update that waited, which knows the block that changed and not where it is.
+     */
+    public static void changedBeside(ServerLevel level, BlockPos pos, BlockState source) {
+        if (!source.hasBlockEntity()) return;
+        BlockState told = level.getBlockState(pos);
+        for (Direction side : Direction.values()) {
+            BlockPos from = pos.relative(side);
+            if (!readable(level, from)) continue;
+            BlockState beside = level.getBlockState(from);
+            if (!beside.is(source.getBlock())) {
+                if (!told.getWeakChanges(level, pos) || !beside.isRedstoneConductor(level, from) || !readable(level, from = from.relative(side))
+                        || !level.getBlockState(from).is(source.getBlock())) continue;
+            }
+            told.onNeighborChange(level, pos, from);
+        }
+    }
+
+    private static boolean readable(ServerLevel level, BlockPos pos) {
+        return !level.isOutsideBuildHeight(pos) && ReadyChunks.ready(level, pos.getX() >> 4, pos.getZ() >> 4);
     }
 
     private static boolean enter(LevelAccessor access, BlockPos pos) {

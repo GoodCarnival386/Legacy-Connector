@@ -576,8 +576,7 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
         if (this instanceof org.kylebeep.legacyconnector.v1_12_2.bridge.Vanilla1122.VanillaBlock // the stand-ins of blocks without a class of their own here
                 || this instanceof org.kylebeep.legacyconnector.v1_12_2.bridge.Vanilla1122.VanillaStairs
                 || getClass().getName().startsWith("legacyconnector.v1_12_2.net.minecraft.")) return true;
-        var swap = org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaSwap1122.swapOf(modern);
-        return swap != null && swap.replacement() == this;
+        return org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaSwap1122.runsIn(modern, this);
     }
 
     /**
@@ -588,6 +587,16 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
         if (world == null || pos == null || !mcc$ofTheGame()) return null;
         var level = world.mcc$liveLevel();
         return org.kylebeep.legacyconnector.core.GameBlockCalls.reachable(level) && world.getBlockState(pos).getBlock() == this ? level : null;
+    }
+
+    /**
+     * Whether this is the game's own plant and the game lets it stand where it does. An old mod may tick such a plant itself (a growth accelerator), and the old
+     * code then drops it from every ground the old game did not know; what a player planted on one of those stays, as it does at the game's own updates.
+     */
+    protected final boolean mcc$standsToday(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
+        if (world == null || pos == null || mcc$vanilla == null || !getClass().getName().startsWith("legacyconnector.v1_12_2.net.minecraft.") || world.getBlockState(pos).getBlock() != this) return false;
+        var at = pos.mcc$modern();
+        return org.kylebeep.legacyconnector.core.worldgen.StandsToday.at(world.mcc$access(), null, at);
     }
 
     public void neighborChanged(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, Block block, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos fromPos) {
@@ -801,6 +810,20 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
                 }
             };
 
+    /**
+     * What Forge asked a block when it was registered ({@code GameData.BlockCallbacks.onAdd}): the metadata of each of its states, then the state of each
+     * metadata in use. Mods fill their own tables in these two. An error is told and the block stays; Forge stopped the game.
+     */
+    public static void mcc$askStates(Block block) {
+        try {
+            boolean[] used = new boolean[16];
+            for (var state : block.getBlockState().getValidStates()) used[block.getMetaFromState(state)] = true;
+            for (int meta = 0; meta < used.length; meta++) if (used[meta]) block.getStateFromMeta(meta);
+        } catch (RuntimeException | LinkageError e) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Blocks").warn("The states of {} could not be numbered when it was registered: {}", block.getRegistryName(), e.toString());
+        }
+    }
+
     /** Snapshot the canonical state for each registered block and used metadata, in numeric-id order. */
     private static java.util.List<legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState> mcc$stateSnapshot() {
         var states = new java.util.TreeMap<Integer, legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState>();
@@ -995,23 +1018,30 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
     protected java.util.List<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> mcc$drops(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, int fortune) {
         if (mcc$modern instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Block b) return b.legacyDrops(world, pos, state, fortune);
         if (org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaSwap1122.ownDrops(this)) return getDrops(world, pos, state, fortune);
-        return mcc$defaultDrops(state, fortune);
+        return mcc$ofToday(mcc$defaultDrops(state, fortune), world, pos);
     }
 
     /** Drops a stack as an item entity with 1.12's random offset in the block. */
     public static void spawnAsEntity(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.item.ItemStack stack) {
         if (world == null || world.isRemote || stack == null || stack.isEmpty()) return;
+        if (!world.getGameRules().getBoolean("doTileDrops") || legacyconnector.v1_12_2.net.minecraft.world.World.mcc$get$restoringBlockSnapshots(world)) return;
         if (captureDrops.get()) {
             capturedDrops.get().add(stack);
             return;
         }
         var level = world.mcc$levelObject(); // only to construct the entity: drops happen during generation too
-        if (!(level instanceof net.minecraft.server.level.ServerLevel)) return;
+        if (level != null && !(level instanceof net.minecraft.server.level.ServerLevel)) return;
         // the legacy world's own random, as 1.12 (worldIn.rand): drops happen during generation too, and the level's random throws when a
         // generation thread and the server thread draw from it together
         double dx = world.rand.nextFloat() * 0.5F + 0.25D;
         double dy = world.rand.nextFloat() * 0.5F + 0.25D;
         double dz = world.rand.nextFloat() * 0.5F + 0.25D;
+        if (level == null) { // a world of a mod's own
+            var item = new legacyconnector.v1_12_2.net.minecraft.entity.item.EntityItem(world, pos.getX() + dx, pos.getY() + dy, pos.getZ() + dz, stack);
+            item.setDefaultPickupDelay();
+            world.spawnEntity(item);
+            return;
+        }
         var entity = org.kylebeep.legacyconnector.core.worldgen.GenerationSafe.itemEntity(level, pos.getX() + dx, pos.getY() + dy, pos.getZ() + dz,
                 org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.dropped(stack));
         entity.setDefaultPickUpDelay();
@@ -1118,6 +1148,8 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
 
     /** The stack the pick-block key gives (no IBlockAccess form here: world blocks only). */
     public legacyconnector.v1_12_2.net.minecraft.item.ItemStack getItem(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {
+        var there = mcc$itemThere(world, pos);
+        if (there != null) return new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(there);
         legacyconnector.v1_12_2.net.minecraft.item.Item item = legacyconnector.v1_12_2.net.minecraft.item.Item.getItemFromBlock(this);
         return item == null || item == legacyconnector.v1_12_2.net.minecraft.init.Items.AIR ? legacyconnector.v1_12_2.net.minecraft.item.ItemStack.EMPTY : new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(item, 1, damageDropped(state));
     }
@@ -1873,7 +1905,33 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
         java.util.List<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> own = mcc$defaultDrops(state, fortune);
         if (mcc$modern instanceof net.minecraft.world.level.block.Block ore && world instanceof legacyconnector.v1_12_2.net.minecraft.world.World w && pos != null)
             mcc$ofDeepslate(own, ore, w.mcc$stateAtLegacy(pos));
-        drops.addAll(own);
+        drops.addAll(mcc$ofToday(own, world, pos));
+    }
+
+    /**
+     * A block that drops itself, asked at a position where another block of today stands that only reads as it: the drop is that one (a pumpkin off a field
+     * has no face). An ore's deepslate form has a mark of its own, and what a tile entity told is in its drop.
+     */
+    private java.util.List<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> mcc$ofToday(java.util.List<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> drops,
+            legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
+        var item = mcc$itemThere(world, pos);
+        if (item == null) return drops;
+        var self = legacyconnector.v1_12_2.net.minecraft.item.Item.getItemFromBlock(this);
+        java.util.List<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> out = new java.util.ArrayList<>();
+        for (var drop : drops) out.add(drop.getItem() == self ? new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(item, drop.getCount()) : drop);
+        return out;
+    }
+
+    /** The item of the block that stands there and only reads as this one, or null. */
+    private legacyconnector.v1_12_2.net.minecraft.item.Item mcc$itemThere(legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world,
+            legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
+        if (pos == null || !(world instanceof legacyconnector.v1_12_2.net.minecraft.world.World w) || !(mcc$modern instanceof net.minecraft.world.level.block.Block modern)
+                || !org.kylebeep.legacyconnector.core.flatten.VanillaFlattening.standsForOthers(modern)) return null;
+        var there = w.mcc$stateAtLegacy(pos);
+        if (there == null || there.hasBlockEntity() || org.kylebeep.legacyconnector.core.flatten.VanillaFlattening.standIn(there.getBlock()) != modern) return null;
+        var item = there.getBlock().asItem();
+        return item == net.minecraft.world.item.Items.AIR || org.kylebeep.legacyconnector.core.flatten.VanillaFlattening.stoneOreItem(item) != null ? null
+                : org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.fromModern(new net.minecraft.world.item.ItemStack(item)).getItem();
     }
 
     /** An ore that drops itself, asked at a position where its deepslate form stands: the drop is that form, which legacy code reads as the ore. */

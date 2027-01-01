@@ -117,7 +117,8 @@ public class GameRegistry {
     }
 
     public static Item registerItem(Item item, String name, String modId) {
-        ItemBridge.register(item, name, modId);
+        ItemBridge.register(item, name, BlockBridge.givenModId(modId));
+        BlockBridge.aliasGivenModId(item, null, modId);
         return item;
     }
 
@@ -130,7 +131,8 @@ public class GameRegistry {
     }
 
     public static Block registerBlock(Block block, Class<? extends ItemBlock> itemclass, String name, String modId, Object... itemCtorArgs) {
-        BlockBridge.register(block, itemclass, name, modId, itemCtorArgs);
+        BlockBridge.register(block, itemclass, name, BlockBridge.givenModId(modId), itemCtorArgs);
+        BlockBridge.aliasGivenModId(null, block, modId);
         return block;
     }
 
@@ -226,7 +228,7 @@ public class GameRegistry {
         if (itemName == null) throw new IllegalArgumentException("The itemName cannot be null");
         Item item = ItemBridge.byName(itemName);
         if (item == null) return null;
-        ItemStack stack = new ItemStack(item, stackSize, meta);
+        ItemStack stack = new ItemStack(item, 1, meta); // FML never used the size it was given
         if (nbtString != null && !nbtString.isEmpty()) {
             legacyconnector.v1_7_10.net.minecraft.nbt.NBTBase tag;
             try {
