@@ -360,6 +360,9 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
     protected final ThreadLocal<legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer> harvesters = HARVESTERS;
 
     public String getLocalizedName() {
+        // a later block has no name in the old language files: the key showed ("tile.null.name") where a mod names the block it copies
+        var later = org.kylebeep.legacyconnector.v1_12_2.bridge.LaterAnswers1122.of(this);
+        if (later != null) return later.getName().getString();
         return legacyconnector.v1_12_2.net.minecraft.util.text.translation.I18n.translateToLocal(getTranslationKey() + ".name");
     }
 

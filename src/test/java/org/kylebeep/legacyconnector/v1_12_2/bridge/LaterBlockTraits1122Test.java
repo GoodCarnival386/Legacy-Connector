@@ -31,6 +31,13 @@ class LaterBlockTraits1122Test {
         assertEquals(Blocks.BLUE_ICE.getFriction(), ice.getSlipperiness(ice.getDefaultState(), null, null, null));
     }
 
+    @Test
+    void aLaterBlockHasItsName() {
+        String name = Vanilla1122.standInBlock(Blocks.CHERRY_PLANKS).getLocalizedName();
+        assertEquals(Blocks.CHERRY_PLANKS.getName().getString(), name);
+        assertFalse(name.startsWith("tile."), name);
+    }
+
     /** Hammers, vein miners and tree fellers of old mods ask the block for its tool. */
     @Test
     void aLaterOreNamesItsToolAndLevel() throws Exception {
