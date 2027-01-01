@@ -27,7 +27,7 @@ js mc.setScreen(null); "closed"
 wait 10
 button 1 2
 wait 30
-expect ^screen .*GuiMerchant :: aScreen()
+expect ^screen MerchantScreen :: aScreen()
 shot tf2stuff1122-hale-trades
 js (function(){if(mc.screen!=null)mc.player.closeContainer();return 'closed';})()
 wait 10
