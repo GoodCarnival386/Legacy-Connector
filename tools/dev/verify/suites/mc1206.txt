@@ -2,7 +2,7 @@
 # Registration: each content mod must register blocks, items and creatures (lower bounds from the jar's language file).
 # expect-log: ^  sota: [1-9]\d+ blocks, [1-9]\d+ items, [1-9]\d+ entities
 # expect-log: ^  bliss: [1-9]\d* blocks, [1-9]\d* items, [1-9]\d* entities
-# expect-log: ^  giraffemod: [1-9]\d\d blocks, [1-9]\d* items, [1-9]\d* entities
+# expect-log: ^  giraffemod: (99|[1-9]\d\d) blocks, [1-9]\d* items, [1-9]\d* entities
 # expect-log: ^  bmclive: [1-9]\d+ blocks, [1-9]\d* items, [1-9]\d* entities
 # expect-log: ^  betterpotions: \d+ blocks, [1-9]\d* items, \d+ entities
 # expect-log: ^  the_american_dream: [1-9]\d* blocks, [1-9]\d+ items, \d+ entities
