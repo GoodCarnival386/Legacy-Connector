@@ -287,6 +287,157 @@ class OwnWorlds1710Test {
         assertNull(world.getClosestPlayer(5, 64, 5, -1));
     }
 
+    /** Full cubes pass on the strong power they get, other blocks their own. */
+    @Test
+    void powerGoesThroughItsBlocks() {
+        var world = new OwnWorld1710.Building();
+        var lamp = new OwnWorld1710.Source();
+        world.setBlock(5, 64, 5, lamp, 0, 2);
+        assertEquals(9, world.isBlockProvidingPowerTo(5, 64, 5, 4));
+        assertEquals(12, world.getIndirectPowerLevelTo(5, 64, 5, 4));
+        assertTrue(world.getIndirectPowerOutput(5, 64, 5, 4));
+        assertEquals(java.util.List.of(4, 4, 4), lamp.sides);
+        world.setBlock(6, 64, 5, Blocks.stone, 0, 2);
+        assertEquals(9, world.getBlockPowerInput(6, 64, 5));
+        assertEquals(12, world.getStrongestIndirectPower(6, 64, 5));
+        assertEquals(9, world.getIndirectPowerLevelTo(6, 64, 5, 4));
+        assertEquals(9, world.getStrongestIndirectPower(7, 64, 5));
+        assertTrue(world.isBlockIndirectlyGettingPowered(7, 64, 5));
+        assertFalse(world.isBlockIndirectlyGettingPowered(9, 64, 5));
+        assertFalse(new OwnWorld1710.Fake().isBlockIndirectlyGettingPowered(5, 64, 5));
+    }
+
+    /** The game's own blocks too: a block of redstone and a wire that lies beside it. */
+    @Test
+    void theGamesBlocksGivePower() {
+        var world = new OwnWorld1710.Building();
+        world.setBlock(5, 64, 5, Blocks.redstone_block, 0, 2);
+        assertEquals(15, world.getIndirectPowerLevelTo(5, 64, 5, 4));
+        assertEquals(0, world.isBlockProvidingPowerTo(5, 64, 5, 4));
+        world.setBlock(6, 64, 5, Blocks.redstone_wire, 14, 2);
+        assertEquals(14, Blocks.redstone_wire.isProvidingWeakPower(world, 6, 64, 5, 4));
+        assertEquals(0, Blocks.redstone_wire.isProvidingWeakPower(world, 6, 64, 5, 2), "the wire runs along x");
+    }
+
+    private static OwnWorld1710.Building floor() {
+        var world = new OwnWorld1710.Building();
+        for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) world.setBlock(x * 16 + 8, 1, z * 16 + 8, Blocks.stone, 0, 2);
+        for (int x = 0; x < 16; x++) for (int z = 0; z < 16; z++) world.setBlock(x, 64, z, Blocks.stone, 0, 2);
+        return world;
+    }
+
+    private static OwnWorld1710.Crate crate(World world, double x, double y, double z) {
+        var crate = new OwnWorld1710.Crate(world);
+        crate.setPosition(x, y, z);
+        return crate;
+    }
+
+    /** It falls on the floor, and the world ticks it, finds it and lets it go. */
+    @Test
+    void itsEntitiesLive() {
+        var world = floor();
+        var crate = crate(world, 5.5, 68, 5.5);
+        assertTrue(world.spawnEntityInWorld(crate));
+        assertEquals(java.util.List.of(crate), World.mcc$get$loadedEntityList(world));
+        for (int i = 0; i < 20; i++) world.updateEntities();
+        assertEquals(20, crate.ticks);
+        assertEquals(20, legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$ticksExisted(crate));
+        assertEquals(65.0D, legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$posY(crate), 1.0E-9);
+        assertTrue(legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$onGround(crate));
+        assertEquals(2.8F, crate.fell, 1.0E-4F, "the last piece, which ends on the floor, was not counted");
+        var box = legacyconnector.v1_7_10.net.minecraft.util.AxisAlignedBB.getBoundingBox(5, 65, 5, 6, 66, 6);
+        assertEquals(java.util.List.of(crate), world.getEntitiesWithinAABB(OwnWorld1710.Crate.class, box));
+        assertEquals(java.util.List.of(), world.getEntitiesWithinAABB(OwnWorld1710.Rider.class, box));
+        assertEquals(java.util.List.of(crate), world.getEntitiesWithinAABBExcludingEntity(null, box));
+        assertEquals(java.util.List.of(), world.getEntitiesWithinAABBExcludingEntity(crate, box));
+        assertEquals(java.util.List.of(), world.getEntitiesWithinAABB(OwnWorld1710.Crate.class, box.getOffsetBoundingBox(3, 0, 0)));
+        crate.setDead();
+        world.updateEntities();
+        assertEquals(20, crate.ticks);
+        assertEquals(java.util.List.of(), World.mcc$get$loadedEntityList(world));
+        assertEquals(java.util.List.of(), world.getEntitiesWithinAABBExcludingEntity(null, box));
+    }
+
+    /** It goes along with the chunk lists, stops at a wall and steps up where it can. */
+    @Test
+    void itsEntitiesMove() {
+        var world = floor();
+        for (int x = 16; x < 32; x++) world.setBlock(x, 64, 5, Blocks.stone, 0, 2);
+        var crate = crate(world, 15.5, 65, 5.5);
+        assertTrue(world.spawnEntityInWorld(crate));
+        legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$set$motionX(crate, 1);
+        world.updateEntities();
+        assertEquals(16.5D, legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$posX(crate), 1.0E-9);
+        var in = new java.util.ArrayList<Object>();
+        var all = legacyconnector.v1_7_10.net.minecraft.util.AxisAlignedBB.getBoundingBox(-100, 0, -100, 100, 255, 100);
+        world.getChunkFromChunkCoords(0, 0).getEntitiesWithinAABBForEntity(null, all, in, null);
+        assertEquals(java.util.List.of(), in);
+        world.getChunkFromChunkCoords(1, 0).getEntitiesWithinAABBForEntity(null, all, in, null);
+        assertEquals(java.util.List.of(crate), in);
+        world.setBlock(18, 65, 5, Blocks.stone, 0, 2);
+        legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$set$motionX(crate, 3);
+        crate.moveEntity(3, 0, 0);
+        assertEquals(17.75D, legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$posX(crate), 1.0E-9);
+        assertEquals(0.0D, legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$motionX(crate));
+        assertTrue(legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$isCollidedHorizontally(crate));
+        legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$set$stepHeight(crate, 1);
+        crate.moveEntity(1, -0.1, 0);
+        assertEquals(18.75D, legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$posX(crate), 1.0E-9);
+        assertEquals(66.0D, legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$posY(crate), 1.0E-9);
+    }
+
+    /** Where the world has no chunk nothing is spawned, and where the chunks around are missing nothing moves. */
+    @Test
+    void itsEntitiesNeedTheirChunks() {
+        var world = new OwnWorld1710.Building();
+        assertFalse(world.spawnEntityInWorld(crate(world, 5.5, 68, 5.5)));
+        assertFalse(new OwnWorld1710.Fake().spawnEntityInWorld(crate(world, 5.5, 68, 5.5)));
+        world.setBlock(5, 64, 5, Blocks.stone, 0, 2);
+        var crate = crate(world, 5.5, 68, 5.5);
+        assertTrue(world.spawnEntityInWorld(crate));
+        world.updateEntities();
+        assertEquals(0, crate.ticks);
+    }
+
+    @Test
+    void anEntityNamesItsWorld() {
+        var world = new OwnWorld1710.Building();
+        var entity = new OwnWorld1710.Rider(world);
+        legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$set$posX(entity, 1.5);
+        legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$set$posY(entity, 64);
+        legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$set$posZ(entity, -2.25);
+        assertEquals(String.format("Rider['%s'/%d, l='Dummy', x=%.2f, y=%.2f, z=%.2f]", entity.getCommandSenderName(), entity.getEntityId(), 1.5, 64.0, -2.25), entity.toString());
+        var other = new OwnWorld1710.Fake();
+        legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$set$worldObj(entity, other);
+        assertSame(other, legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$worldObj(entity));
+        legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$set$worldObj(entity, null);
+        assertTrue(entity.toString().contains("l='~NULL~'"));
+    }
+
+    /** 1.7.10 worked out a chunk's sky light when a block above the land opened a new section, and only then. */
+    @Test
+    void aNewSectionAsksForTheSkyLight() {
+        var world = new OwnWorld1710.Building();
+        var asked = new int[1];
+        var chunk = new legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk(world, 0, 0) {
+            @Override
+            public void generateSkylightMap() {
+                asked[0]++;
+                super.generateSkylightMap();
+            }
+        };
+        asked[0] = 0;
+        assertTrue(chunk.func_150807_a(5, 64, 5, Blocks.stone, 0));
+        assertEquals(1, asked[0]);
+        assertEquals(65, chunk.getHeightValue(5, 5));
+        assertTrue(chunk.func_150807_a(5, 70, 5, Blocks.stone, 0));
+        assertEquals(1, asked[0], "the section was there");
+        assertEquals(71, chunk.getHeightValue(5, 5));
+        assertTrue(chunk.func_150807_a(5, 20, 5, Blocks.stone, 0));
+        assertEquals(1, asked[0], "below the top block");
+        assertEquals(71, chunk.getHeightValue(5, 5));
+    }
+
     /** Particles and sounds are for its listeners; nothing of the game hears them. */
     @Test
     void itsListenersAreTold() {
