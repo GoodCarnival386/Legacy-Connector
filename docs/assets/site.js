@@ -36,12 +36,10 @@
     { key: "gap_mod", label: "Needs another mod", color: "var(--gap-mod)", hint: "depends on another mod's code that is not available or does not match" },
     { key: "gap_lib", label: "Needs removed code", color: "var(--gap-lib)", hint: "uses old Java/library code that no longer exists" },
     { key: "gap_version", label: "Built for another Minecraft version", color: "var(--gap-version)", hint: "built for a Minecraft release the layer has no obfuscation table for (for example 1.6.2/1.6.3)" },
-    { key: "unresolved", label: "Has missing pieces", color: "var(--unresolved)", hint: "something it needs is missing (older runs, cause not split)" },
-    { key: "obsolete", label: "Not needed", color: "var(--obsolete)", hint: "libraries replaced by their native 1.21.1 build (older runs) and jars the layer leaves to another build of the mod" }
+    { key: "unresolved", label: "Has missing pieces", color: "var(--unresolved)", hint: "something it needs is missing (older runs, cause not split)" }
   ];
   // not slices of the pie: in no percentage (shown under it, still filterable)
   var UNCOUNTED = [
-    { key: "native", label: "Use the native 1.21.1 version", color: "var(--native)", hint: "a NeoForge 1.21.1 version of this mod exists (Modrinth)" },
     { key: "engine", label: "Not needed on 1.21.1", color: "var(--engine)", hint: "performance, renderer and patch mods the layer never hosts by design, and back-ports of features 1.21.1 has itself" }
   ];
   var RESLABEL = { links: "Ready", soft: "Optional parts off", native: "Native 1.21.1", engine: "Not needed", stubs: "Placeholder", gap_shim: "Game features", gap_mod: "Other mod", gap_lib: "Old code", gap_version: "Other version", unresolved: "Missing", obsolete: "Not needed" };
@@ -257,6 +255,16 @@
     var top = {};
     runs.forEach(function (r) { if (r.source === "modrinth") top[r.mc] = true; });
     return runs.filter(function (r) { return r.source !== "atm9" && !(sourceOf(r) === "local" && top[r.mc]); });
+  }
+  // Maintainer, 2027-01-01: what the layer leaves alone (a library or mod with a native 1.21.1 build, a jar or data pack it does not translate) is no result of
+  // the check, so the automated page does not have it: no grey slice, no count, no row.
+  function withoutSkipped(runs) {
+    var skip = { obsolete: true, native: true };
+    runs.forEach(function (r) {
+      if (r.counts) Object.keys(skip).forEach(function (k) { delete r.counts[k]; });
+      if (r.mods) r.mods = r.mods.filter(function (m) { return !skip[m[2]]; });
+    });
+    return runs;
   }
   function withoutPackResults(mods) {
     return mods.filter(function (m) { return !(m.mc === "1.20.1" && m.source === "probe" && (m.date || "") < "2026-12-09"); });
@@ -816,7 +824,7 @@
       var ready = (c.links || 0) + (c.soft || 0);
       var big = el("div", "big", pct(ready, applicable(c)));
       card.appendChild(big);
-      var sub = el("div", "sub", ready + " of " + applicable(c) + " applicable mods ready to test · " + t + " checked" + ((c.native || c.engine) ? " (not counted: " + [c.native ? c.native + " native 1.21.1" : "", c.engine ? c.engine + " not needed" : ""].filter(Boolean).join(", ") + ")" : ""));
+      var sub = el("div", "sub", ready + " of " + applicable(c) + " applicable mods ready to test · " + t + " checked" + (c.engine ? " (not counted: " + c.engine + " not needed)" : ""));
       card.appendChild(sub);
       var foot = el("div", "foot");
       foot.appendChild(stackBar(c));
@@ -936,7 +944,7 @@
       box.appendChild(row);
     });
     host.appendChild(box);
-    // native and engine mods are in no slice and no percentage; they stay listed (and filterable) here
+    // engine mods are in no slice and no percentage; they stay listed (and filterable) here
     var extra = UNCOUNTED.filter(function (k) { return c[k.key]; });
     if (extra.length) {
       var ub = el("div", "legendbox uncounted");
@@ -990,12 +998,12 @@
     if (runs.length > 1) host.appendChild(sparkline(runs.slice().reverse()));
     var table = el("table");
     var thead = el("thead"), head = el("tr");
-    ["Date", "Connector", "Mods", "Ready", "Placeholder", "Missing", "Not needed", "Ready share", ""].forEach(function (h, i) { head.appendChild(el("th", i >= 2 && i <= 7 ? "num" : "", h)); });
+    ["Date", "Connector", "Mods", "Ready", "Placeholder", "Missing", "Ready share", ""].forEach(function (h, i) { head.appendChild(el("th", i >= 2 && i <= 6 ? "num" : "", h)); });
     thead.appendChild(head); table.appendChild(thead);
     var tb = el("tbody");
     (state.histAll ? runs : runs.slice(0, HISTORY_SHOWN)).forEach(function (r) {
       var c = r.counts, t = total(c), tr = el("tr");
-      [r.date, r.version || "-", t, (c.links || 0) + (c.soft || 0), c.stubs || 0, missingCount(c), c.obsolete || 0, rate(c).toFixed(1) + "%"].forEach(function (v, i) {
+      [r.date, r.version || "-", t, (c.links || 0) + (c.soft || 0), c.stubs || 0, missingCount(c), rate(c).toFixed(1) + "%"].forEach(function (v, i) {
         tr.appendChild(el("td", i >= 2 ? "num" : "", String(v)));
       });
       var td = el("td"); td.appendChild(stackBar(c)); tr.appendChild(td);
@@ -1261,7 +1269,7 @@
   function boot(res) {
     state.all = merge(withoutPackResults(res[0].mods || []), res[1].reports || []);
     state.all.forEach(function (m) { m.nn = norm(m.name); m.low = m.name.toLowerCase(); });
-    state.runs = withoutLocalRuns(res[2].runs || []);
+    state.runs = withoutSkipped(withoutLocalRuns(res[2].runs || []));
     // 1.7.2 has no section of its own: its jars run on the 1.7.10 layer, so its probe runs show under 1.7.10 as a separate jar population
     state.runs.forEach(function (r) { if (r.mc === "1.7.2") { r.mc = "1.7.10"; r.source = (r.source || "local") + "-1.7.2"; } });
     state.res = (res[3] && res[3].runs) || {};
@@ -1277,6 +1285,6 @@
     renderRoute();
   }
 
-  if (window.LC_TEST) { window.LC_TEST.merge = merge; window.LC_TEST.state = state; window.LC_TEST.sourcesOf = sourcesOf; window.LC_TEST.withoutLocalRuns = withoutLocalRuns; window.LC_TEST.withoutPackResults = withoutPackResults; } // tools/compat/test_site_merge.js
+  if (window.LC_TEST) { window.LC_TEST.merge = merge; window.LC_TEST.state = state; window.LC_TEST.sourcesOf = sourcesOf; window.LC_TEST.withoutLocalRuns = withoutLocalRuns; window.LC_TEST.withoutPackResults = withoutPackResults; window.LC_TEST.withoutSkipped = withoutSkipped; } // tools/compat/test_site_merge.js
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();
