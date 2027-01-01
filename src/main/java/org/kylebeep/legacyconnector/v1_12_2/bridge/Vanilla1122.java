@@ -1768,9 +1768,10 @@ public final class Vanilla1122 {
 
     /** A vanilla item as a legacy object. */
     public static final class VanillaItem extends Item {
+        /** An item that came later answers as today; one 1.12.2 had keeps its answer (horse armor was not enchantable then). */
         @Override
         public int getItemEnchantability() {
-            return mcc$modern instanceof net.minecraft.world.item.Item m ? new net.minecraft.world.item.ItemStack(m).getEnchantmentValue() : 0;
+            return mcc$modern instanceof net.minecraft.world.item.Item m && oldName(m) == null ? new net.minecraft.world.item.ItemStack(m).getEnchantmentValue() : 0;
         }
     }
 
