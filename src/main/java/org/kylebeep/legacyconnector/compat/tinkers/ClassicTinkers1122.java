@@ -146,7 +146,7 @@ public final class ClassicTinkers1122 {
 
     private void report() {
         StringBuilder sb = new StringBuilder();
-        counts.forEach((k, v) -> sb.append("\n  ").append(k).append(": ").append(v[0]));
+        counts.forEach((k, v) -> sb.append(k).append(": ").append(v[0]).append(", "));
         Collection<?> tools = List.of();
         try {
             tools = FoundryTinkers1122.declaredCollection(registry, "tools");
@@ -157,7 +157,8 @@ public final class ClassicTinkers1122 {
         } catch (ReflectiveOperationException ignored) {
             // no tool list
         }
-        LOG.info("Tinkers' Construct 1.12.2 add-on registrations made in Tinkers' Classic:{}\n  not mapped: {} tool types, entity melting, "
+        // one line: log readers keep only the lines that start with a time stamp
+        LOG.info("Tinkers' Construct 1.12.2 add-on registrations made in Tinkers' Classic: {}not mapped: {} tool types, entity melting, "
                 + "drying rack recipes", sb, tools.size());
     }
 
