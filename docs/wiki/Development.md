@@ -1219,6 +1219,11 @@ install it (`native`, not in `probe.json`). `--all-builds` probes everything in 
 - **Wanted dependencies.** `docs/data/probe-wanted.json` (kept on `site-data` with the other data) lists per Minecraft version the missing mod ids and packages, who
   needs them, since when and in how many runs. With `--resolve-deps` the next run downloads them before its first pass. Dependencies the Modrinth search does not
   find by name go into `tools/compat/probe-deps.tsv` (version, id or package root, project slug or https URL with SHA-256). An entry goes when the dependency is found.
+- **Another version of another mod** (`other_builds.py`, with `--resolve-deps`). The set holds the newest build of every mod, and a mod rated `gap_mod` because the
+  newest build lacks what it uses is probed again in a small group: the mod, the other build and the jars its classes name, never two jars with the same classes.
+  The other build is a pin of `probe-builds.tsv` (URL and SHA-256), else up to two older Modrinth builds of the same project that declare the missing members; a set
+  with two copies of one package is tried without the copy that lacks the member. The better result counts and its note names the build; without one the row says
+  `needs <mod> in another version; none found`. At most four groups per version, none after `PROBE_OTHER_BUILDS_UNTIL` (epoch seconds).
 - **Cleaning published data** from before these rules: `python tools/compat/clean_site_data.py [--data DIR] [--write]` (local-pack runs, native and obsolete rows and
   counts; dry run by default). A local pack run (`atm9_run.py`) is no site data: `--write` records it in `tools/dev/atm9-probe.json`, which `gen_suites_1201.py` reads.
 - `links` (every reference resolves; missing legacy API is synthesized) becomes status `loads`, `unresolved` becomes `fails` with the first
