@@ -1,5 +1,6 @@
 package org.kylebeep.legacyconnector.core;
 
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
 
@@ -17,11 +18,14 @@ public final class AttackTargets {
             post.run();
             return;
         }
+        LivingEntity before = mob.target;
         mob.target = event.getNewAboutToBeSetTarget();
         try {
             post.run();
         } finally {
             event.setNewAboutToBeSetTarget(mob.target);
+            // the game stores the answer itself, and only when no later listener cancels
+            mob.target = before;
         }
     }
 }

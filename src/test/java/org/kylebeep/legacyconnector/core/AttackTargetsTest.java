@@ -45,4 +45,22 @@ class AttackTargetsTest {
         assertSame(prey, after(null, prey, () -> assertSame(prey, zombie.getTarget())));
         assertNull(after(prey, null, () -> assertNull(zombie.getTarget())));
     }
+
+    @Test
+    void aLaterListenerThatCancelsKeepsTheOldTarget() {
+        after(other, prey, () -> {});
+        assertSame(other, zombie.target, "the game does not write a cancelled change, so the old target has to be there");
+        after(null, prey, () -> {});
+        assertNull(zombie.target);
+    }
+
+    @Test
+    void theSecondHandlerSeesWhatTheFirstLeft() {
+        zombie.target = other;
+        var event = new LivingChangeTargetEvent(zombie, prey, LivingChangeTargetEvent.LivingTargetType.MOB_TARGET);
+        AttackTargets.tell(event, () -> zombie.setTarget(null));
+        AttackTargets.tell(event, () -> assertNull(zombie.getTarget()));
+        assertNull(event.getNewAboutToBeSetTarget());
+        assertSame(other, zombie.target);
+    }
 }
