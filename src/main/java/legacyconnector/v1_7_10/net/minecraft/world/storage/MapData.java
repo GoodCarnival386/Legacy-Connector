@@ -13,27 +13,67 @@ import legacyconnector.v1_7_10.net.minecraft.world.WorldSavedData;
  * (they subclass it and call {@code super.readFromNBT/writeToNBT}). Vanilla maps are the modern ones.
  */
 public class MapData extends WorldSavedData {
-    public int xCenter;
-    public int zCenter;
+    // read and written through the accessors below: those of a modern map are the map's own
+    private int mcc$xCenter;
+    private int mcc$zCenter;
     /** Forge widened it to an int (dimension ids above 127). */
-    public int dimension;
-    public byte scale;
+    private int mcc$dimension;
+    private byte mcc$scale;
     public byte[] colors = new byte[16384];
     public List playersArrayList = new ArrayList();
     public Map playersHashMap = new HashMap();
     public Map playersVisibleOnMap = new LinkedHashMap();
 
+    /** The modern map this is a view of; null for a map a mod keeps itself. */
+    public net.minecraft.world.level.saveddata.maps.MapItemSavedData mcc$live;
+
     public MapData(String name) {
         super(name);
+    }
+
+    public static int mcc$get$xCenter(MapData d) {
+        return d.mcc$live == null ? d.mcc$xCenter : d.mcc$live.centerX;
+    }
+
+    public static void mcc$set$xCenter(MapData d, int v) {
+        d.mcc$xCenter = v;
+        if (d.mcc$live != null) d.mcc$live.centerX = v;
+    }
+
+    public static int mcc$get$zCenter(MapData d) {
+        return d.mcc$live == null ? d.mcc$zCenter : d.mcc$live.centerZ;
+    }
+
+    public static void mcc$set$zCenter(MapData d, int v) {
+        d.mcc$zCenter = v;
+        if (d.mcc$live != null) d.mcc$live.centerZ = v;
+    }
+
+    public static int mcc$get$dimension(MapData d) {
+        return d.mcc$live == null ? d.mcc$dimension : legacyconnector.v1_7_10.net.minecraft.world.WorldProvider.dimensionId(d.mcc$live.dimension);
+    }
+
+    public static void mcc$set$dimension(MapData d, int v) {
+        d.mcc$dimension = v;
+        if (d.mcc$live != null) d.mcc$live.dimension = org.kylebeep.legacyconnector.v1_7_10.dimension.LegacyDimensions.anyLevelKey(v);
+    }
+
+    public static byte mcc$get$scale(MapData d) {
+        return d.mcc$live == null ? d.mcc$scale : d.mcc$live.scale;
+    }
+
+    public static void mcc$set$scale(MapData d, byte v) {
+        d.mcc$scale = v;
+        if (d.mcc$live != null) d.mcc$live.scale = v;
     }
 
     @Override
     public void readFromNBT(NBTTagCompound tag) {
         // saved by vanilla as a byte, by Forge as an int
-        dimension = tag.getTagId("dimension") == 1 ? tag.getByte("dimension") : tag.getInteger("dimension");
-        xCenter = tag.getInteger("xCenter");
-        zCenter = tag.getInteger("zCenter");
-        scale = (byte) Math.max(0, Math.min(4, tag.getByte("scale")));
+        mcc$set$dimension(this, tag.getTagId("dimension") == 1 ? tag.getByte("dimension") : tag.getInteger("dimension"));
+        mcc$set$xCenter(this, tag.getInteger("xCenter"));
+        mcc$set$zCenter(this, tag.getInteger("zCenter"));
+        mcc$set$scale(this, (byte) Math.max(0, Math.min(4, tag.getByte("scale"))));
         int width = tag.getShort("width");
         int height = tag.getShort("height");
         byte[] saved = tag.getByteArray("colors");
@@ -57,10 +97,10 @@ public class MapData extends WorldSavedData {
 
     @Override
     public void writeToNBT(NBTTagCompound tag) {
-        tag.setInteger("dimension", dimension);
-        tag.setInteger("xCenter", xCenter);
-        tag.setInteger("zCenter", zCenter);
-        tag.setByte("scale", scale);
+        tag.setInteger("dimension", mcc$get$dimension(this));
+        tag.setInteger("xCenter", mcc$get$xCenter(this));
+        tag.setInteger("zCenter", mcc$get$zCenter(this));
+        tag.setByte("scale", mcc$get$scale(this));
         tag.setShort("width", (short) 128);
         tag.setShort("height", (short) 128);
         tag.setByteArray("colors", colors);
@@ -98,7 +138,7 @@ public class MapData extends WorldSavedData {
             var holder = info.entityplayerObj;
             boolean onFrame = stack != null && stack.isOnItemFrame();
             if (!legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$isDead(holder) && (holder == player || holder.inventory.hasItemStack(stack) || onFrame)) {
-                if (!onFrame && legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$dimension(holder) == dimension) {
+                if (!onFrame && legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$dimension(holder) == mcc$get$dimension(this)) {
                     mcc$marker(0, legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$worldObj(holder), holder.getCommandSenderName(), holder.mcc$x(), holder.mcc$z(),
                             legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$rotationYaw(holder));
                 }
@@ -113,9 +153,9 @@ public class MapData extends WorldSavedData {
     /** Places (or moves) a marker; off the map it becomes a small edge marker, far off it is dropped. In the nether it spins. */
     @SuppressWarnings("unchecked")
     private void mcc$marker(int type, legacyconnector.v1_7_10.net.minecraft.world.World world, String name, double x, double z, double rotation) {
-        int step = 1 << scale;
-        float fx = (float) (x - xCenter) / step;
-        float fz = (float) (z - zCenter) / step;
+        int step = 1 << mcc$get$scale(this);
+        float fx = (float) (x - mcc$get$xCenter(this)) / step;
+        float fz = (float) (z - mcc$get$zCenter(this)) / step;
         byte px = (byte) (int) (fx * 2.0F + 0.5D);
         byte pz = (byte) (int) (fz * 2.0F + 0.5D);
         final byte edge = 63;
@@ -123,7 +163,7 @@ public class MapData extends WorldSavedData {
         if (fx >= -edge && fz >= -edge && fx <= edge && fz <= edge) {
             rotation += rotation < 0.0D ? -8.0D : 8.0D;
             rot = (byte) (int) (rotation * 16.0D / 360.0D);
-            if (dimension < 0 && world != null) {
+            if (mcc$get$dimension(this) < 0 && world != null) {
                 int k = (int) (world.getWorldInfo().getWorldTime() / 10L);
                 rot = (byte) (k * k * 34187121 + k * 121 >> 15 & 15);
             }
@@ -171,7 +211,7 @@ public class MapData extends WorldSavedData {
                 playersVisibleOnMap.put("icon-" + i, new MapCoord(size, cx, cz, rot));
             }
         } else if (data[0] == 2 && data.length >= 2) {
-            scale = data[1];
+            mcc$set$scale(this, data[1]);
         }
     }
 
@@ -213,7 +253,7 @@ public class MapData extends WorldSavedData {
         public byte[] getPlayersOnMap(legacyconnector.v1_7_10.net.minecraft.item.ItemStack stack) {
             if (!field_82570_i) {
                 field_82570_i = true;
-                return new byte[] {2, scale};
+                return new byte[] {2, mcc$get$scale(MapData.this)};
             }
             if (--ticksUntilPlayerLocationMapUpdate < 0) {
                 ticksUntilPlayerLocationMapUpdate = 4;

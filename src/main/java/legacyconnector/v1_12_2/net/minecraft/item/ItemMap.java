@@ -136,8 +136,8 @@ public class ItemMap extends ItemMapBase {
         if (!flagIn.isAdvanced()) return;
         MapData data = worldIn == null ? null : getMapData(stack, worldIn);
         if (data != null) {
-            tooltip.add(I18n.translateToLocalFormatted("filled_map.scale", 1 << data.scale));
-            tooltip.add(I18n.translateToLocalFormatted("filled_map.level", data.scale, 4));
+            tooltip.add(I18n.translateToLocalFormatted("filled_map.scale", 1 << MapData.mcc$get$scale(data)));
+            tooltip.add(I18n.translateToLocalFormatted("filled_map.level", MapData.mcc$get$scale(data), 4));
         } else {
             tooltip.add(I18n.translateToLocal("filled_map.unknown"));
         }
@@ -162,10 +162,10 @@ public class ItemMap extends ItemMapBase {
         MapData own = mcc$setByMod(stack, worldIn);
         if (own != null) {
             MapData made = mcc$renumber(stack, worldIn);
-            made.scale = (byte) Math.max(0, Math.min(4, own.scale + scale));
-            made.trackingPosition = own.trackingPosition;
-            made.calculateMapCenter(own.xCenter, own.zCenter, made.scale);
-            made.dimension = own.dimension;
+            MapData.mcc$set$scale(made, (byte) Math.max(0, Math.min(4, MapData.mcc$get$scale(own) + scale)));
+            MapData.mcc$set$trackingPosition(made, MapData.mcc$get$trackingPosition(own));
+            made.calculateMapCenter(MapData.mcc$get$xCenter(own), MapData.mcc$get$zCenter(own), MapData.mcc$get$scale(made));
+            MapData.mcc$set$dimension(made, MapData.mcc$get$dimension(own));
             made.markDirty();
             worldIn.setData(made.mapName, made);
             return;
@@ -182,11 +182,11 @@ public class ItemMap extends ItemMapBase {
         MapData own = mcc$setByMod(stack, worldIn);
         if (own != null) {
             MapData made = mcc$renumber(stack, worldIn);
-            made.trackingPosition = true;
-            made.xCenter = own.xCenter;
-            made.zCenter = own.zCenter;
-            made.scale = own.scale;
-            made.dimension = own.dimension;
+            MapData.mcc$set$trackingPosition(made, true);
+            MapData.mcc$set$xCenter(made, MapData.mcc$get$xCenter(own));
+            MapData.mcc$set$zCenter(made, MapData.mcc$get$zCenter(own));
+            MapData.mcc$set$scale(made, MapData.mcc$get$scale(own));
+            MapData.mcc$set$dimension(made, MapData.mcc$get$dimension(own));
             made.markDirty();
             worldIn.setData(made.mapName, made);
             return;

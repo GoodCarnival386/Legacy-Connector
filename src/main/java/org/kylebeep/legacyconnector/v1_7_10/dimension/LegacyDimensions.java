@@ -219,6 +219,13 @@ public final class LegacyDimensions {
         return dimension == 0 ? Level.OVERWORLD : dimension == -1 ? Level.NETHER : dimension == 1 ? Level.END : levelKey(dimension);
     }
 
+    /** The level a number stands for, whoever made it: the game's own, a loaded one of today's mods, else a mod dimension of 1.7.10. */
+    public static ResourceKey<Level> anyLevelKey(int dimension) {
+        var server = dimension >= -1 && dimension <= 1 ? null : net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        var loaded = server == null ? null : org.kylebeep.legacyconnector.v1_7_10.bridge.DimensionBridge.loaded(server, dimension);
+        return loaded == null ? generatedKey(dimension) : loaded.dimension();
+    }
+
     /** The provider of a mod dimension's level (null before the level exists). */
     public static WorldProvider provider(int dimension) {
         var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
