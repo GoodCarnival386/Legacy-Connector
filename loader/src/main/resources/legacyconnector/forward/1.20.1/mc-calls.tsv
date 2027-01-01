@@ -3676,3 +3676,6 @@ net/minecraft/world/level/block/entity/PotDecorations	sorted	()Ljava/util/stream
 net/minecraft/network/chat/HoverEvent	serialize	()Lcom/google/gson/JsonObject;	DroppedMembers1201	hoverToJson	-
 # 1.21 removed the "super secret settings" shader cycle
 net/minecraft/client/renderer/GameRenderer	cycleEffect	()V	SuperSecretClient1201	cycleEffect	-
+# advancement progress as a mod reads and fills it itself
+net/minecraft/advancements/AdvancementProgress	update	(Ljava/util/Map;[[Ljava/lang/String;)V	AdvancementCompat	updateProgress	-
+net/minecraft/advancements/CriterionProgress	getObtained	()Ljava/util/Date;	AdvancementCompat	obtained	-
