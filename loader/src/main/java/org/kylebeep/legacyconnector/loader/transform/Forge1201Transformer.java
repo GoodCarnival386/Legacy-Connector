@@ -1822,6 +1822,8 @@ public final class Forge1201Transformer {
             viaCalls += CommandLines1201Pass.apply(node);
             // 1.20.2 to 1.20.4: payloads with an id and a write method
             if (org.kylebeep.legacyconnector.loader.Mc120xJars.isRelease(source) && source.compareTo("1.20.5") < 0) viaCalls += Payload120Pass.apply(node);
+            // 1.20.2 to 1.20.4: interfaces whose methods take a registry provider or a map codec today
+            if (org.kylebeep.legacyconnector.loader.Mc120xJars.isRelease(source) && source.compareTo("1.20.5") < 0) viaCalls += Shapes120Pass.apply(node, hierarchy, neoForgeJar);
             // 1.13.2: a recipe class that names no type is a crafting recipe
             if (olderSource() && ForwardStage.chainFrom(source).contains(ForwardStage.Y0_1132)) viaCalls += CraftingRecipe1132Pass.apply(node, hierarchy);
             Mc1201Migration.Counts changed = Mc1201Migration.apply(node, hierarchy, tables());
