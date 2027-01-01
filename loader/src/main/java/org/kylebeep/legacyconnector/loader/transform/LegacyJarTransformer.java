@@ -363,6 +363,14 @@ public final class LegacyJarTransformer {
         public final List<String> mixinsInPlace = new ArrayList<>();
         /** 1.20.1 pipeline: what became of the jar's mixins, for the offline survey ({@link Mixin1201Survey}); null when the jar went another way. */
         Mixin1201.Stats mixins;
+
+        /** The mixin classes, injection targets and accessors the translation dropped because 1.21.1 has no place for them, one line each. */
+        public List<String> mixinDropped() {
+            if (mixins == null) return List.of();
+            List<String> out = new ArrayList<>(mixins.dropped);
+            mixins.repair.droppedTargets.forEach(t -> out.add(t.replace('\t', ' ')));
+            return out;
+        }
         public int classes;
         public int compatRedirects;
         public int virtualFieldRedirects;

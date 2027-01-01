@@ -387,6 +387,7 @@ public final class CheckJar {
                 rec.add("missingDependencies", deps);
                 rec.addProperty("reason", missingDeps.get(jar).get(0));
             }
+            leftOut(rec, result);
             records.add(rec);
             recordsByOutJar.put(outJar, rec);
             // -Dlegacyconnector.check.keep=<dir>: keep the translated jars (for ./gradlew textureReport)
@@ -585,6 +586,22 @@ public final class CheckJar {
         } catch (IOException | RuntimeException e) {
             System.out.println(jar.fileName() + ": access check failed: " + e);
         }
+    }
+
+    /**
+     * What "result" does not count on the in-place lanes: the references replaced by stand-ins ("links" with them is not "everything exists"; mixin
+     * handler bodies included) and, as their own kind, the mixin targets and members the translation dropped. Neither changes the result.
+     */
+    static void leftOut(JsonObject rec, org.kylebeep.legacyconnector.loader.transform.LegacyJarTransformer.Result result) {
+        add(rec, "softSymbols", result.softSymbols);
+        add(rec, "mixinDropped", result.mixinDropped());
+    }
+
+    private static void add(JsonObject rec, String key, List<String> values) {
+        if (values.isEmpty()) return;
+        JsonArray a = new JsonArray();
+        values.forEach(v -> a.add(v.replace('/', '.')));
+        rec.add(key, a);
     }
 
     /** The stubbed methods the jar only reaches as {@code super.x()} from its own override of x ({@code tools/compat/copy_survey.py}). */
