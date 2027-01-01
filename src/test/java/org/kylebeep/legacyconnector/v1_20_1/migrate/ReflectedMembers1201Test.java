@@ -330,6 +330,31 @@ class ReflectedMembers1201Test {
         assertNull(ContainerHandlers1201.given(chest, Direction.DOWN));
     }
 
+    /** A furnace and a brewing stand keep one handler for the top, one for the bottom and one for the sides; a mod changes an entry of the field's list. */
+    @Test
+    void theSidedHandlersOfAFurnaceAreReplacedOneByOne() throws Exception {
+        for (net.minecraft.world.level.block.entity.BaseContainerBlockEntity container : List.of(new FurnaceBlockEntity(BlockPos.ZERO, Blocks.FURNACE.defaultBlockState()),
+                new net.minecraft.world.level.block.entity.BrewingStandBlockEntity(BlockPos.ZERO, Blocks.BREWING_STAND.defaultBlockState()))) {
+            Class<?> owner = container instanceof FurnaceBlockEntity ? net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity.class : container.getClass();
+            LazyOptional<?>[] handlers = (LazyOptional<?>[]) read(owner, "handlers", container);
+            assertEquals(3, handlers.length);
+            assertSame(handlers, read(owner, "handlers", container));
+            LazyOptional<ItemStackHandler> closed = LazyOptional.of(() -> new ItemStackHandler(0));
+            LazyOptional<?> top = handlers[0];
+            handlers[1] = closed;
+            assertSame(top, Caps1201.getCapability(container, ForgeCapabilities.ITEM_HANDLER, Direction.UP));
+            assertSame(closed, Caps1201.getCapability(container, ForgeCapabilities.ITEM_HANDLER, Direction.DOWN));
+            assertSame(handlers[2], Caps1201.getCapability(container, ForgeCapabilities.ITEM_HANDLER, Direction.EAST));
+            assertEquals(0, ContainerHandlers1201.forNeoForge(container, Direction.DOWN).getSlots());
+            assertNull(ContainerHandlers1201.given(container, null), "the question without a side goes by itemHandler");
+            write(owner, "handlers", container, new LazyOptional<?>[] {closed, top, top});
+            assertSame(closed, Caps1201.getCapability(container, ForgeCapabilities.ITEM_HANDLER, Direction.UP));
+            Caps1201.invalidate(container);
+            assertEquals(false, closed.isPresent() || top.isPresent(), "they end with the container");
+            assertNull(ContainerHandlers1201.given(container, Direction.UP));
+        }
+    }
+
     // ---- Forge's own classes
 
     private static PackResources pack(String name, String... namespaces) {
@@ -506,7 +531,11 @@ class ReflectedMembers1201Test {
         // No Chat Reports 1.19.2: the ServerData the server list's listener captured, under the parameter name of Forge's own game
         Class<?> listener = Class.forName("net.minecraft.client.multiplayer.ServerStatusPinger$1", false, loader);
         var captured = Early1201.classGetDeclaredField(listener, "val$p_105460_");
-        assertEquals("val$serverData", captured.getName());
+        // the one captured ServerData: val$data in the game players run, val$serverData in a recompiled development game
+        assertEquals(List.of(captured), java.util.Arrays.stream(listener.getDeclaredFields())
+                .filter(f -> f.isSynthetic() && f.getType() == net.minecraft.client.multiplayer.ServerData.class).toList());
+        assertTrue(java.util.Set.of("val$data", "val$serverData").contains(captured.getName()), captured.getName());
+        assertEquals(captured, Early1201.classGetDeclaredField(listener, "val$data"));
         assertEquals("net.minecraft.client.multiplayer.ServerData", captured.getType().getName());
         assertEquals(captured, Round7Compat.lookup(listener, "val$p_105460_"));
         assertEquals("serverViewDistance", Early1201.classGetDeclaredField(net.minecraft.server.level.ChunkMap.class, "viewDistance").getName());
