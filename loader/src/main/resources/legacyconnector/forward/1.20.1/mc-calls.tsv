@@ -646,6 +646,22 @@ com/google/gson/JsonSerializationContext	serialize	(Ljava/lang/Object;Ljava/lang
 com/google/gson/Gson	toJsonTree	(Ljava/lang/Object;)Lcom/google/gson/JsonElement;@virtual	GsonTags1201	toJsonTree	-
 com/google/gson/Gson	toJson	(Ljava/lang/Object;)Ljava/lang/String;@virtual	GsonTags1201	toJson	-
 java/lang/Object	toString	()Ljava/lang/String;@virtual	ObjectNames1201	objectName	-
+# java.util's own text of a list, set, map or Optional asks its items and stacks where no row reaches
+java/util/AbstractCollection	toString	()Ljava/lang/String;@virtual	ObjectNames1201	objectName	(Ljava/lang/Object;)Ljava/lang/String;
+java/util/AbstractList	toString	()Ljava/lang/String;@virtual	ObjectNames1201	objectName	(Ljava/lang/Object;)Ljava/lang/String;
+java/util/AbstractMap	toString	()Ljava/lang/String;@virtual	ObjectNames1201	objectName	(Ljava/lang/Object;)Ljava/lang/String;
+java/util/AbstractSet	toString	()Ljava/lang/String;@virtual	ObjectNames1201	objectName	(Ljava/lang/Object;)Ljava/lang/String;
+java/util/ArrayDeque	toString	()Ljava/lang/String;@virtual	ObjectNames1201	objectName	(Ljava/lang/Object;)Ljava/lang/String;
+java/util/ArrayList	toString	()Ljava/lang/String;@virtual	ObjectNames1201	objectName	(Ljava/lang/Object;)Ljava/lang/String;
+java/util/HashMap	toString	()Ljava/lang/String;@virtual	ObjectNames1201	objectName	(Ljava/lang/Object;)Ljava/lang/String;
+java/util/HashSet	toString	()Ljava/lang/String;@virtual	ObjectNames1201	objectName	(Ljava/lang/Object;)Ljava/lang/String;
+java/util/LinkedHashMap	toString	()Ljava/lang/String;@virtual	ObjectNames1201	objectName	(Ljava/lang/Object;)Ljava/lang/String;
+java/util/LinkedHashSet	toString	()Ljava/lang/String;@virtual	ObjectNames1201	objectName	(Ljava/lang/Object;)Ljava/lang/String;
+java/util/LinkedList	toString	()Ljava/lang/String;@virtual	ObjectNames1201	objectName	(Ljava/lang/Object;)Ljava/lang/String;
+java/util/Optional	toString	()Ljava/lang/String;@virtual	ObjectNames1201	objectName	(Ljava/lang/Object;)Ljava/lang/String;
+java/util/TreeMap	toString	()Ljava/lang/String;@virtual	ObjectNames1201	objectName	(Ljava/lang/Object;)Ljava/lang/String;
+java/util/TreeSet	toString	()Ljava/lang/String;@virtual	ObjectNames1201	objectName	(Ljava/lang/Object;)Ljava/lang/String;
+net/minecraft/core/NonNullList	toString	()Ljava/lang/String;@virtual	ObjectNames1201	objectName	(Ljava/lang/Object;)Ljava/lang/String;
 java/lang/String	valueOf	(Ljava/lang/Object;)Ljava/lang/String;	ObjectNames1201	stringOf	-
 # the same text through Java 8's string concatenation (jars up to 1.16.5) and through the other ways of making text of an object
 java/lang/StringBuilder	append	(Ljava/lang/Object;)Ljava/lang/StringBuilder;@virtual	ObjectNames1201	append	-
