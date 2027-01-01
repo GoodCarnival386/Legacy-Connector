@@ -404,6 +404,7 @@ public final class LegacyConnector {
             org.kylebeep.legacyconnector.core.client.LegacyGuiIcons.register();
             org.kylebeep.legacyconnector.core.client.LegacySplitSheets.register();
             org.kylebeep.legacyconnector.core.client.LegacySoundFileNames.register();
+            org.kylebeep.legacyconnector.core.client.ForgeOwnTextures.register();
         }
         // LOWEST: legacy loading runs after every modern mod registered its own entries for that registry.
         modBus.addListener(EventPriority.LOWEST, LegacyLifecycle::onRegister);
