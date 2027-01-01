@@ -959,6 +959,22 @@ public final class LegacyBlockCore {
         }
     }
 
+    /** The version the mod was written for, empty when unknown; null until asked. */
+    private String writtenFor;
+
+    /** The mod's answer to a block of the game that 1.7.10 had ({@code BlockAskers1710}). */
+    Boolean mcc$holds(org.kylebeep.legacyconnector.core.SolidFaces.Asker asker, BlockGetter getter, BlockPos pos, Direction face) {
+        if (face == null) return null;
+        if (writtenFor == null) writtenFor = org.kylebeep.legacyconnector.util.LegacyCallers.writtenFor(legacy.getClass());
+        if (!writtenFor.isEmpty() && !writtenFor.equals("1.7.10")) return null;
+        try {
+            return org.kylebeep.legacyconnector.v1_7_10.bridge.BlockAskers1710.holds(asker, legacy, getter, pos, face);
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("isSideSolid", legacy, e, null);
+            return null;
+        }
+    }
+
     /** Whether the mod's own {@code canPlaceTorchOnTop} lets a torch stand here (1.7.10 asked it with a world only). */
     boolean mcc$torchOnTop(BlockGetter getter, BlockPos pos) {
         if (!bound.torchTop || !(getter instanceof LevelAccessor level)) return false;
