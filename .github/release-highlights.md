@@ -1,2 +1,7 @@
 <!-- The biggest changes since the last stable release, as bullets. Both the nightly and the Release workflow print this file at the top of the release notes, -->
 <!-- in a section "Biggest changes", above the full commit list. Add a bullet when something big lands; empty the list (keep these comments) after a stable release. -->
+
+- **What old mods write about errors is in `latest.log` now:** messages and error reports that a mod for an older version printed itself went to the console only, so logs attached to reports lacked them.
+- **Suits of the Legends mod (1.7.10) cover the whole player in the inventory,** and other armor with a shape of its own does too.
+- **Game folders with a plus sign in their name** no longer cost old mods their biomes and advancements.
+- **Wolf Armor and Storage (1.12.2):** the storage of a wolf opens, its armor wears down, and a dead wolf drops both.
