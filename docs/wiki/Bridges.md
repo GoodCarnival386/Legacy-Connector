@@ -1836,6 +1836,8 @@ the Twitch screens are left out.
 - **Own content on a copy's switch:** with Biomes O' Plenty or Witchery the switches of stripped logs, fences, doors, signs, boats and so on also add the
   mod's forms of those woods, and the barrel's adds the cooper's mallet and, with Iron Chest, metal barrels. There the loader leaves the switch on
   (`backport-own.tsv`) and the mod's copies stand for the game's blocks. Mallet and barrel upgrade work on the game's barrel (`BackportBarrels`).
+- The thirteen blocks 1.12.2 made of its class `Block` itself (gold block, cobblestone, end stone...) have one state without a property (`Vanilla1122.PLAIN`), so a state's text is the
+  bare name (`minecraft:gold_block`), as mods save it and packs write it. Forge Multipart's parts saved with the former text are read on (`MultipartSaves1122`).
 - **Server and client** compare the key while connecting; when it differs the player reads which key it is and the server's value.
 
 Limits:
