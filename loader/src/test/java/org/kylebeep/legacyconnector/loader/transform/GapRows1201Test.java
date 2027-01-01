@@ -55,4 +55,12 @@ class GapRows1201Test {
         String desc = "(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/platform/Window;)V";
         assertEquals(helper + ".bossBarRenderPost" + desc, translated("1.18.2", Opcodes.INVOKESTATIC, hooks, "renderBossEventPost", desc));
     }
+
+    @Test
+    void theBiomesOfAnAreaIn113() {
+        String source = "net/minecraft/world/level/biome/BiomeSource", biome = "Lnet/minecraft/world/level/biome/Biome;";
+        String helpers = "org/kylebeep/legacyconnector/v1_13_2/migrate/";
+        assertEquals(helpers + "Biomes1132.biomes(L" + source + ";IIII)[" + biome,
+                translated("1.13.2", Opcodes.INVOKEVIRTUAL, source, "func_201535_a", "(IIII)[" + biome));
+    }
 }
