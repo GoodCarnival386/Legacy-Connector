@@ -39,7 +39,9 @@ jobs:
           fetch-depth: 0
 
       - name: Newest data
-        run: bash tools/compat/site_data.sh pull
+        run: |
+          bash tools/compat/site_data.sh pull
+          python3 tools/compat/clean_site_data.py --write   # no local pack runs, no skipped jars: see the tool
 
       - uses: actions/setup-java@v6
         with:
@@ -169,7 +171,9 @@ jobs:
           fetch-depth: 0
 
       - name: Newest data
-        run: bash tools/compat/site_data.sh pull
+        run: |
+          bash tools/compat/site_data.sh pull
+          python3 tools/compat/clean_site_data.py --write   # no local pack runs, no skipped jars: see the tool
 
       - uses: actions/setup-java@v6
         with:

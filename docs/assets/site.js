@@ -33,7 +33,7 @@
     { key: "soft", label: "Starts, optional parts off", color: "var(--soft)", hint: "unresolved references only in code nothing runs at startup (optional integrations that are off)" },
     { key: "stubs", label: "Partly placeholder", color: "var(--stubs)", hint: "translates, but 10+ of its features are empty placeholders" },
     { key: "gap_shim", label: "Missing game features", color: "var(--gap-shim)", hint: "needs old Minecraft/Forge features we have not built yet" },
-    { key: "gap_mod", label: "Needs another mod", color: "var(--gap-mod)", hint: "depends on another mod's code that is not available or does not match" },
+    { key: "gap_mod", label: "Needs another mod", color: "var(--gap-mod)", hint: "uses another mod that is there, but in a version without what it needs" },
     { key: "gap_lib", label: "Needs removed code", color: "var(--gap-lib)", hint: "uses old Java/library code that no longer exists" },
     { key: "gap_version", label: "Built for another Minecraft version", color: "var(--gap-version)", hint: "built for a Minecraft release the layer has no obfuscation table for (for example 1.6.2/1.6.3)" },
     { key: "unresolved", label: "Has missing pieces", color: "var(--unresolved)", hint: "something it needs is missing (older runs, cause not split)" }
@@ -253,7 +253,7 @@
   // version that has Modrinth runs, and the 1.20.1 mod results only those runs wrote (the last is of 2026-12-08, the first kept one of 2026-12-23).
   function withoutLocalRuns(runs) {
     var top = {};
-    runs.forEach(function (r) { if (r.source === "modrinth") top[r.mc] = true; });
+    runs.forEach(function (r) { if (r.source === "modrinth" || r.source === "mcarchive") top[r.mc] = true; });
     return runs.filter(function (r) { return r.source !== "atm9" && !(sourceOf(r) === "local" && top[r.mc]); });
   }
   // Maintainer, 2027-01-01: what the layer leaves alone (a library or mod with a native 1.21.1 build, a jar or data pack it does not translate) is no result of
@@ -267,7 +267,7 @@
     return runs;
   }
   function withoutPackResults(mods) {
-    return mods.filter(function (m) { return !(m.mc === "1.20.1" && m.source === "probe" && (m.date || "") < "2026-12-09"); });
+    return mods.filter(function (m) { return !(m.mc === "1.20.1" && m.source === "probe" && m.status !== "native" && (m.date || "") < "2026-12-09"); });
   }
   function runsOfSource(mc, src) {
     return state.runs.filter(function (r) { return r.mc === mc && sourceOf(r) === src; })
