@@ -3679,3 +3679,9 @@ net/minecraft/client/renderer/GameRenderer	cycleEffect	()V	SuperSecretClient1201
 # advancement progress as a mod reads and fills it itself
 net/minecraft/advancements/AdvancementProgress	update	(Ljava/util/Map;[[Ljava/lang/String;)V	AdvancementCompat	updateProgress	-
 net/minecraft/advancements/CriterionProgress	getObtained	()Ljava/util/Date;	AdvancementCompat	obtained	-
+# equipment, fishing hook and player predicates read from a mod's own json, and matched with the entity alone (1.16 to 1.18)
+net/minecraft/advancements/critereon/EntityEquipmentPredicate	fromJson	(Lcom/google/gson/JsonElement;)Lnet/minecraft/advancements/critereon/EntityEquipmentPredicate;	CritCompat	equipmentFromJson	-
+net/minecraft/advancements/critereon/FishingHookPredicate	fromJson	(Lcom/google/gson/JsonElement;)Lnet/minecraft/advancements/critereon/FishingHookPredicate;	CritCompat	fishingHookFromJson	-
+net/minecraft/advancements/critereon/PlayerPredicate	fromJson	(Lcom/google/gson/JsonElement;)Lnet/minecraft/advancements/critereon/PlayerPredicate;	CritCompat	playerFromJson	-
+net/minecraft/advancements/critereon/FishingHookPredicate	matches	(Lnet/minecraft/world/entity/Entity;)Z	CritCompat	fishingHookMatches	-
+net/minecraft/advancements/critereon/PlayerPredicate	matches	(Lnet/minecraft/world/entity/Entity;)Z	CritCompat	playerMatches	-
