@@ -1644,6 +1644,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     private boolean mcc$writeLevel(net.minecraft.core.BlockPos p, BlockState modernState, int flags) {
         var level = acc();
+        modernState = org.kylebeep.legacyconnector.core.NeighbourUpdates.drawn(modernState, level, p);
         legacyconnector.v1_12_2.net.minecraft.block.BlockFalling.mcc$wrote(level, p);
         boolean placed = org.kylebeep.legacyconnector.core.NeighbourUpdates.setBlock(level, p, modernState, flags, 0);
         if (placed) org.kylebeep.legacyconnector.core.ClickAim.wrote(level, p, flags);
