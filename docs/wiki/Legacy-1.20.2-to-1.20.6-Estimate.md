@@ -102,6 +102,9 @@ A class built for 1.20.2 to 1.20.4 implements the methods its release had, so it
 `IAttachmentCopyHandler`, `IEntityWithComplexSpawn`, the `codec()` of conditions, loot, biome and structure modifiers and recipe serializers, the serializer's
 network form, and `AbstractArrow.getDefaultPickupItem`. The offline check lists what is still open (`abstractOpen`).
 
+NeoForge's event bus also registers `private static` `@SubscribeEvent` handlers, which Forge's did not: a NeoForge jar's are made public, so that the layer's
+registration of its subscriber classes takes them (menu screens are commonly registered that way).
+
 ## What does not work yet
 
 - Data generators do not run in a game.
