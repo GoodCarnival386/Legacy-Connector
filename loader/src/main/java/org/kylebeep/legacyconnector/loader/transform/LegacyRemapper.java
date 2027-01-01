@@ -145,8 +145,7 @@ public final class LegacyRemapper extends Remapper {
             String mcpName = notch.mcpClass(name);
             if (mcpName != null) return mcpName;
         }
-        // a rebuilt 1.5.2 or 1.6.4 jar's net/minecraft/src/<Name>; 1.4.7's flat names are the ones its hierarchy data lists
-        return version.flatNames() ? name : ForwardRenames.flat(version, name);
+        return name;
     }
 
     /** Supertypes of a class the 1.6.4 hierarchy data does not know: the jar's own classes. */
@@ -161,7 +160,7 @@ public final class LegacyRemapper extends Remapper {
     /** A descriptor with notch class names replaced by MCP names, the form the forward tables use. */
     private String legacyDesc(String desc) {
         String d = notchDesc(desc);
-        return ForwardRenames.mayNameFlat(version) && d.contains("net/minecraft/src/") ? flatDesc(d) : d;
+        return version.flatNames() && d.contains("net/minecraft/src/") ? flatDesc(d) : d;
     }
 
     private String notchDesc(String desc) {
