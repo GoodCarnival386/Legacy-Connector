@@ -184,7 +184,7 @@ class KnownStartsTest {
     }
 
     private static class OfAMod extends MapGenScatteredFeature {
-        @Override protected boolean canSpawnStructureAtCoords(int x, int z) { return false; }
+        @Override public boolean canSpawnStructureAtCoords(int x, int z) { return false; }
     }
 
     @Test
