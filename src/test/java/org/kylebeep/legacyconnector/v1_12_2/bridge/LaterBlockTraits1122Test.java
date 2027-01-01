@@ -49,6 +49,19 @@ class LaterBlockTraits1122Test {
         assertFalse(Vanilla1122.standInBlock(Blocks.CHERRY_PLANKS).hasComparatorInputOverride(null));
     }
 
+    /** Old mods' movement, ray and room checks ask the block for its box. */
+    @Test
+    void aLaterBlockHasItsOwnBox() {
+        Block lantern = Vanilla1122.standInBlock(Blocks.LANTERN);
+        var box = lantern.getCollisionBoundingBox(lantern.getDefaultState(), null, null);
+        assertTrue(box.maxX < 1.0 && box.minX > 0.0 && box.maxY < 1.0, box.toString());
+        assertTrue(lantern.getBoundingBox(lantern.getDefaultState(), null, null).maxX < 1.0);
+        Block planks = Vanilla1122.standInBlock(Blocks.CHERRY_PLANKS);
+        assertEquals(1.0, planks.getCollisionBoundingBox(planks.getDefaultState(), null, null).maxY);
+        Block roots = Vanilla1122.standInBlock(Blocks.GLOW_LICHEN);
+        assertNull(roots.getCollisionBoundingBox(roots.getDefaultState(), null, null));
+    }
+
     /** Hammers, vein miners and tree fellers of old mods ask the block for its tool. */
     @Test
     void aLaterOreNamesItsToolAndLevel() throws Exception {

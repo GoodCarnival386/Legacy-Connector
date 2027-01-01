@@ -1766,6 +1766,11 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
             var v = org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaGeometry1122.bounds(this, state, source, pos, false);
             if (v != null) return v.orElse(FULL_BLOCK_AABB);
         }
+        var later = org.kylebeep.legacyconnector.v1_12_2.bridge.LaterAnswers1122.of(this);
+        if (later != null) { // a later lantern or chain is not a full cube
+            var v = org.kylebeep.legacyconnector.v1_12_2.bridge.LaterAnswers1122.box(later, source, pos, false);
+            if (v != null) return v.orElse(FULL_BLOCK_AABB);
+        }
         setBlockBoundsBasedOnState(source, pos);
         if (mcc$bounds18 != null) {
             double[] v = mcc$bounds18;
@@ -1784,6 +1789,11 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
             // these have no other box to run into here than the one that shows (the fence's height is in addCollisionBoxToList)
             if (this instanceof BlockDoor || this instanceof BlockFence || this instanceof BlockPane) return getBoundingBox(state, world, pos);
             var v = org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaGeometry1122.bounds(this, state, world, pos, true);
+            if (v != null) return v.orElse(NULL_AABB);
+        }
+        var later = org.kylebeep.legacyconnector.v1_12_2.bridge.LaterAnswers1122.of(this);
+        if (later != null) {
+            var v = org.kylebeep.legacyconnector.v1_12_2.bridge.LaterAnswers1122.box(later, world, pos, true);
             if (v != null) return v.orElse(NULL_AABB);
         }
         if (MCC_COLLISION18.get(getClass()) && world instanceof legacyconnector.v1_12_2.net.minecraft.world.World w) {

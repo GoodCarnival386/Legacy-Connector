@@ -1,6 +1,8 @@
 package org.kylebeep.legacyconnector.v1_12_2.bridge;
 
+import java.util.Optional;
 import legacyconnector.v1_12_2.net.minecraft.block.Block;
+import legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB;
 import legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos;
 import legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess;
 import legacyconnector.v1_12_2.net.minecraft.world.World;
@@ -65,6 +67,25 @@ public final class LaterAnswers1122 {
     private static BlockState at(net.minecraft.world.level.block.Block modern, net.minecraft.world.level.BlockGetter world, net.minecraft.core.BlockPos pos) {
         BlockState there = world == null ? null : world.getBlockState(pos);
         return there != null && there.is(modern) ? there : modern.defaultBlockState();
+    }
+
+    /**
+     * The box of the state at the position, relative to the block: the outline, or what one runs into. Empty when there is none; null when the
+     * shape could not be asked.
+     */
+    public static Optional<AxisAlignedBB> box(net.minecraft.world.level.block.Block modern, IBlockAccess world, BlockPos pos, boolean collision) {
+        try {
+            var p = modern(pos);
+            var access = access(world, p);
+            BlockState state = at(modern, access, p);
+            var getter = access == null ? net.minecraft.world.level.EmptyBlockGetter.INSTANCE : access;
+            var shape = collision ? state.getCollisionShape(getter, p) : state.getShape(getter, p);
+            if (shape.isEmpty()) return Optional.empty();
+            var b = shape.bounds();
+            return Optional.of(new AxisAlignedBB(b.minX, b.minY, b.minZ, b.maxX, b.maxY, b.maxZ));
+        } catch (RuntimeException | LinkageError e) {
+            return null;
+        }
     }
 
     /** {@code pickaxe}, {@code axe} or {@code shovel} by the block's mineable tag, else null. */
