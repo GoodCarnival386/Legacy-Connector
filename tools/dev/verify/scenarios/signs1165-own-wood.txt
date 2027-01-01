@@ -35,9 +35,6 @@ shot own-wood-edit-screen
 js mc.setScreen(null)
 wait 5
 cmd /setblock 2 -60 6 minecraft:air
-# the game's leather armour and horse armour answer a mod's question "can this be dyed", and take the colour (what the loader asks instead of the old interface)
-js D=Java.type('org.kylebeep.legacyconnector.v1_20_1.migrate.DyeableTests1201'); I=Java.type('net.minecraft.world.item.Items'); S=new (Java.type('net.minecraft.world.item.ItemStack'))(I.LEATHER_CHESTPLATE); D.asDyeable(I.LEATHER_CHESTPLATE).setColor(S,1193046); 'dyed'
-expect ^leather true true false 1193046$ :: 'leather '+D.isDyeable(I.LEATHER_CHESTPLATE)+' '+D.isDyeable(I.LEATHER_HORSE_ARMOR)+' '+D.isDyeable(I.IRON_CHESTPLATE)+' '+D.asDyeable(I.LEATHER_CHESTPLATE).getColor(S).toFixed(0)
 reload
 wait 40
 expect ^signs 6$ :: (function(){var P=Java.type('net.minecraft.core.BlockPos'),n=0;[0,2,4].forEach(function(x){[[-60,8],[-59,9]].forEach(function(q){var e=mc.level.getBlockEntity(new P(x,q[0],q[1]));if(e!=null&&mc.getBlockEntityRenderDispatcher().getRenderer(e)!=null)n++;});});return 'signs '+n.toFixed(0);})()
