@@ -1237,7 +1237,7 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
         if (a.isEmpty() || b.isEmpty()) return false;
         if (!mcc$sameVariant(a, b)) return false;
         if (!(a.stackTagCompound == null ? b.stackTagCompound == null : a.stackTagCompound.equals(b.stackTagCompound))) return false;
-        return mcc$sameCaps(a, b);
+        return mcc$sameCaps(a, b) && org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.sameUnsaid(a, b);
     }
 
     /**
