@@ -25,6 +25,8 @@ class UnregisteredItemPacketTest {
         var never = new legacyconnector.v1_7_10.net.minecraft.item.Item() {};
         var buffer = new legacyconnector.v1_7_10.net.minecraft.network.PacketBuffer(Unpooled.buffer());
         buffer.writeItemStackToBuffer(new legacyconnector.v1_7_10.net.minecraft.item.ItemStack(never, 2, 3));
+        assertEquals(2, buffer.readableBytes());
+        assertEquals(-1, buffer.getShort(0));
         buffer.writeInt(1234);
         assertNull(buffer.readItemStackFromBuffer());
         assertEquals(1234, buffer.readInt());
@@ -36,6 +38,8 @@ class UnregisteredItemPacketTest {
         var never = new legacyconnector.v1_12_2.net.minecraft.item.Item() {};
         var buffer = new legacyconnector.v1_12_2.net.minecraft.network.PacketBuffer(Unpooled.buffer());
         buffer.writeItemStack(new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(never, 2, 3));
+        assertEquals(2, buffer.readableBytes());
+        assertEquals(-1, buffer.getShort(0));
         buffer.writeInt(1234);
         assertTrue(buffer.readItemStack().isEmpty());
         assertEquals(1234, buffer.readInt());
