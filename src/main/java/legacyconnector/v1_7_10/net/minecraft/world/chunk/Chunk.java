@@ -655,6 +655,21 @@ public class Chunk implements legacyconnector.v1_7_10.com.falsepattern.endlessid
         return World.mcc$ownSetBlock(worldObj, wx(x), y, wz(z), block, meta, 2);
     }
 
+    /** The sections 1.7.10 had made so far, of a chunk in a mod's own world: one is made by the first block put in it. */
+    private int mcc$opened;
+
+    private boolean mcc$opens(int section) {
+        if ((mcc$opened & 1 << section) != 0) return false;
+        mcc$opened |= 1 << section;
+        for (int y = section << 4; y < (section + 1) << 4; y++) {
+            for (int i = 0; i < 256; i++) {
+                Block there = mcc$blocks[index(i & 15, y, i >> 4)];
+                if (there != null && there != legacyconnector.v1_7_10.net.minecraft.init.Blocks.air) return false; // the mod filled it itself
+            }
+        }
+        return true;
+    }
+
     /** 1.7.10's whole write: in a mod's own world nobody else tells the blocks that they go and come, or makes their tile entities. */
     private boolean mcc$setAlone(int x, int y, int z, Block block, int meta) {
         mcc$storage();
@@ -662,6 +677,7 @@ public class Chunk implements legacyconnector.v1_7_10.com.falsepattern.endlessid
         Block old = getBlock(x, y, z);
         int oldMeta = getBlockMetadata(x, y, z);
         if (old == block && oldMeta == meta) return false;
+        boolean opens = mcc$opens(y >> 4), above = opens && y >= getHeightValue(x, z);
         int gx = wx(x), gz = wz(z);
         boolean remote = worldObj.isRemote;
         if (!remote) old.onBlockPreDestroy(worldObj, gx, y, gz, oldMeta);
@@ -677,6 +693,7 @@ public class Chunk implements legacyconnector.v1_7_10.com.falsepattern.endlessid
         }
         if (getBlock(x, y, z) != block) return false; // the old block put something else here
         setBlockMetadata(x, y, z, meta);
+        if (above) generateSkylightMap();
         if (!remote) block.onBlockAdded(worldObj, gx, y, gz);
         if (block.hasTileEntity(meta)) {
             TileEntity te = func_150806_e(x, y, z);
@@ -1008,6 +1025,10 @@ public class Chunk implements legacyconnector.v1_7_10.com.falsepattern.endlessid
     public void getEntitiesOfTypeWithinAAAB(Class type, legacyconnector.v1_7_10.net.minecraft.util.AxisAlignedBB box, List out,
             legacyconnector.v1_7_10.net.minecraft.command.IEntitySelector selector) {
         if (worldObj == null || out == null) return;
+        if (mcc$alone()) {
+            org.kylebeep.legacyconnector.v1_7_10.bridge.OwnWorldEntities1710.inChunk(mcc$ownEntities, type, null, box, out, selector);
+            return;
+        }
         for (Object o : worldObj.selectEntitiesWithinAABB(type, box, selector)) {
             legacyconnector.v1_7_10.net.minecraft.entity.Entity e = (legacyconnector.v1_7_10.net.minecraft.entity.Entity) o;
             if (legacyconnector.v1_7_10.net.minecraft.util.MathHelper.floor_double(legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$posX(e)) >> 4 == xPosition
@@ -1021,6 +1042,10 @@ public class Chunk implements legacyconnector.v1_7_10.com.falsepattern.endlessid
     public void getEntitiesWithinAABBForEntity(legacyconnector.v1_7_10.net.minecraft.entity.Entity except,
             legacyconnector.v1_7_10.net.minecraft.util.AxisAlignedBB box, List out, legacyconnector.v1_7_10.net.minecraft.command.IEntitySelector selector) {
         if (worldObj == null || out == null) return;
+        if (mcc$alone()) {
+            org.kylebeep.legacyconnector.v1_7_10.bridge.OwnWorldEntities1710.inChunk(mcc$ownEntities, null, except, box, out, selector);
+            return;
+        }
         for (Object o : worldObj.getEntitiesWithinAABBExcludingEntity(except, box, selector)) {
             legacyconnector.v1_7_10.net.minecraft.entity.Entity e = (legacyconnector.v1_7_10.net.minecraft.entity.Entity) o;
             if (legacyconnector.v1_7_10.net.minecraft.util.MathHelper.floor_double(legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$posX(e)) >> 4 == xPosition

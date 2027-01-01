@@ -1215,6 +1215,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
     public static List<Entity> mcc$entitiesNow(World w) {
         Level level = w.mcc$levelObject();
         if (!(level instanceof ServerLevel s)) {
+            if (w.mcc$level == null) return w.mcc$entityList != null ? w.mcc$entityList : (w.mcc$entityList = new ArrayList<>()); // the mod's own world
             if (level == null || !level.isClientSide()) return new ArrayList<>();
             // the client's world held its entities too: Traincraft finds the train of its GUI (openGui x = entity id) in it
             int clientTick = (int) level.getGameTime();
@@ -2972,10 +2973,12 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
     }
 
     public boolean isBlockIndirectlyGettingPowered(int x, int y, int z) {
+        if (mcc$level == null) return org.kylebeep.legacyconnector.v1_7_10.bridge.OwnWorldReads1710.strongestPower(this, x, y, z) > 0;
         return lvl() instanceof SignalGetter s && org.kylebeep.legacyconnector.core.LegacyChunkRead.asked(s, pos(x, y, z), () -> s.hasNeighborSignal(pos(x, y, z)), false);
     }
 
     public int getStrongestIndirectPower(int x, int y, int z) {
+        if (mcc$level == null) return org.kylebeep.legacyconnector.v1_7_10.bridge.OwnWorldReads1710.strongestPower(this, x, y, z);
         return lvl() instanceof SignalGetter s ? org.kylebeep.legacyconnector.core.LegacyChunkRead.asked(s, pos(x, y, z), () -> s.getBestNeighborSignal(pos(x, y, z)), 0) : 0;
     }
 
@@ -2984,11 +2987,13 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
     }
 
     public int getIndirectPowerLevelTo(int x, int y, int z, int side) {
+        if (mcc$level == null) return org.kylebeep.legacyconnector.v1_7_10.bridge.OwnWorldReads1710.powerTo(this, x, y, z, side);
         return org.kylebeep.legacyconnector.core.LegacyChunkRead.asked(lvl(), pos(x, y, z), () -> lvl() != null && org.kylebeep.legacyconnector.core.worldgen.KeptLand.at(lvl(), pos(x, y, z)) instanceof SignalGetter s
                 ? s.getSignal(pos(x, y, z), Direction.from3DDataValue(side)) : 0, 0);
     }
 
     public int getBlockPowerInput(int x, int y, int z) {
+        if (mcc$level == null) return org.kylebeep.legacyconnector.v1_7_10.bridge.OwnWorldReads1710.powerInto(this, x, y, z);
         return org.kylebeep.legacyconnector.core.LegacyChunkRead.asked(lvl(), pos(x, y, z), () -> lvl() != null && org.kylebeep.legacyconnector.core.worldgen.KeptLand.at(lvl(), pos(x, y, z)) instanceof SignalGetter s
                 ? s.getDirectSignalTo(pos(x, y, z)) : 0, 0);
     }
@@ -3011,6 +3016,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
 
     @Override
     public int mcc$weakSignal(int x, int y, int z, int side) {
+        if (mcc$level == null) return org.kylebeep.legacyconnector.v1_7_10.bridge.OwnWorldReads1710.signal(this, x, y, z, side, false);
         BlockPos p = pos(x, y, z);
         var land = mcc$land(p);
         return land == null ? 0 : land.getBlockState(p).getSignal(land, p, Direction.from3DDataValue(side));
@@ -3029,6 +3035,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
 
     @Override
     public int isBlockProvidingPowerTo(int x, int y, int z, int side) {
+        if (mcc$level == null) return org.kylebeep.legacyconnector.v1_7_10.bridge.OwnWorldReads1710.strongPower(this, x, y, z, side);
         BlockPos p = pos(x, y, z);
         var land = mcc$land(p);
         return land == null ? 0 : land.getBlockState(p).getDirectSignal(land, p, Direction.from3DDataValue(side));
@@ -3200,6 +3207,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
     }
 
     private boolean mcc$spawn(Entity entity, boolean event) {
+        if (mcc$level == null) return org.kylebeep.legacyconnector.v1_7_10.bridge.OwnWorldEntities1710.spawn(this, entity, event);
         if (inDeepPass()) return false; // entity positions are not shifted; entities come from the normal pass (so no refusal to report)
         if (entity instanceof legacyconnector.v1_7_10.net.minecraft.entity.effect.EntityLightningBolt) return addWeatherEffect(entity);
         // an entity made for the client's own level stays there
@@ -3813,7 +3821,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
 
     public List selectEntitiesWithinAABB(Class type, AxisAlignedBB box, legacyconnector.v1_7_10.net.minecraft.command.IEntitySelector selector) {
         List<Object> out = new ArrayList<>();
-        if (mcc$level == null) return out; // as getEntitiesWithinAABBExcludingEntity
+        if (mcc$level == null) return org.kylebeep.legacyconnector.v1_7_10.bridge.OwnWorldEntities1710.ofType(this, type, box, selector);
         // only the query below knew the parts of multi-part entities
         var wanted = box.mcc$modern();
         var search = org.kylebeep.legacyconnector.core.EntityReach.search(wanted, MAX_ENTITY_RADIUS);
@@ -3831,7 +3839,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
 
     public List getEntitiesWithinAABBExcludingEntity(Entity except, AxisAlignedBB box) {
         List<Entity> out = new ArrayList<>();
-        if (lvl() == null) return out; // a mod's own world without a level
+        if (mcc$level == null) return org.kylebeep.legacyconnector.v1_7_10.bridge.OwnWorldEntities1710.excluding(this, except, box, null);
         var exceptModern = except == null ? null : except.mcc$entity();
         var wanted = box.mcc$modern();
         var search = org.kylebeep.legacyconnector.core.EntityReach.search(wanted, MAX_ENTITY_RADIUS);
@@ -4679,7 +4687,10 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
 
     /** Entities and tile entities are ticked by the modern level. */
     public void updateEntities() {
-        if (mcc$level == null) org.kylebeep.legacyconnector.v1_7_10.bridge.OwnWorldReads1710.tickTiles(this);
+        if (mcc$level == null) {
+            org.kylebeep.legacyconnector.v1_7_10.bridge.OwnWorldEntities1710.tick(this);
+            org.kylebeep.legacyconnector.v1_7_10.bridge.OwnWorldReads1710.tickTiles(this);
+        }
         mcc$dropMarked();
     }
 
@@ -4753,6 +4764,10 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
     /** Entities joining the world in bulk (moved in from another dimension or a saved area): each is spawned if not yet in it. */
     public void addLoadedEntities(List entities) {
         if (entities == null) return;
+        if (mcc$level == null) {
+            org.kylebeep.legacyconnector.v1_7_10.bridge.OwnWorldEntities1710.load(this, entities);
+            return;
+        }
         for (Object o : new ArrayList<>(entities)) {
             if (o instanceof Entity e) joinEntityInSurroundings(e);
         }
@@ -4761,6 +4776,10 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
     /** Entities leaving the world without dying (moved elsewhere): removed from the level. Players are left to the server. */
     public void unloadEntities(List entities) {
         if (entities == null) return;
+        if (mcc$level == null) {
+            org.kylebeep.legacyconnector.v1_7_10.bridge.OwnWorldEntities1710.unload(this, entities);
+            return;
+        }
         for (Object o : new ArrayList<>(entities)) {
             if (o instanceof Entity e && e.mcc$entity != null && !(e.mcc$entity instanceof net.minecraft.world.entity.player.Player)) {
                 e.mcc$entity.remove(net.minecraft.world.entity.Entity.RemovalReason.CHANGED_DIMENSION);
@@ -4781,6 +4800,10 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
     /** Removes the entity at once (vanilla: without the end-of-tick cleanup). Players stay: the server removes them when they leave. */
     public void removePlayerEntityDangerously(Entity entity) {
         if (entity == null) return;
+        if (mcc$level == null) {
+            org.kylebeep.legacyconnector.v1_7_10.bridge.OwnWorldEntities1710.removeNow(this, entity);
+            return;
+        }
         if (entity.mcc$entity != null && entity.mcc$entity instanceof net.minecraft.world.entity.player.Player) return;
         entity.setDead();
     }
@@ -4788,6 +4811,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
     /** How many entities of the spawn category the world holds ({@code forSpawnCount}: only those that count against the mob cap). */
     public int countEntities(legacyconnector.v1_7_10.net.minecraft.entity.EnumCreatureType type, boolean forSpawnCount) {
         // the server thread only (see mcc$get$loadedEntityList): a generator's spawn checks count nothing rather than race the entity storage
+        if (type != null && mcc$level == null) return mcc$count(mcc$get$loadedEntityList(this), type, forSpawnCount);
         if (type == null || !(mcc$levelObject() instanceof ServerLevel s) || !s.getServer().isSameThread()) return 0;
         return mcc$count(mcc$get$loadedEntityList(this), type, forSpawnCount);
     }
@@ -5077,7 +5101,9 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
 
     /** The legacy entity update; see {@link org.kylebeep.legacyconnector.core.EntityUpdates}. */
     public void updateEntityWithOptionalForce(Entity entity, boolean force) {
-        if (entity != null) org.kylebeep.legacyconnector.core.EntityUpdates.tick(entity.mcc$entity, force);
+        if (entity == null) return;
+        if (mcc$level == null && entity.mcc$entity == null) org.kylebeep.legacyconnector.v1_7_10.bridge.OwnWorldEntities1710.update(this, entity, force);
+        else org.kylebeep.legacyconnector.core.EntityUpdates.tick(entity.mcc$entity, force);
     }
 
     /** The server counts its sleepers again (a mod that puts a player to bed or wakes him itself calls this for the night to pass); empty on a client. */

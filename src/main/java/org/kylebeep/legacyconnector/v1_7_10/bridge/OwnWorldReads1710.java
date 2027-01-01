@@ -8,6 +8,7 @@ import legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer;
 import legacyconnector.v1_7_10.net.minecraft.init.Blocks;
 import legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntity;
 import legacyconnector.v1_7_10.net.minecraft.util.AxisAlignedBB;
+import legacyconnector.v1_7_10.net.minecraft.util.Facing;
 import legacyconnector.v1_7_10.net.minecraft.util.MathHelper;
 import legacyconnector.v1_7_10.net.minecraft.util.MovingObjectPosition;
 import legacyconnector.v1_7_10.net.minecraft.util.Vec3;
@@ -237,5 +238,71 @@ public final class OwnWorldReads1710 {
 
     private static boolean nan(Vec3 at) {
         return Double.isNaN(at.xCoord) || Double.isNaN(at.yCoord) || Double.isNaN(at.zCoord);
+    }
+
+    /** The strong power of the block there, as the block itself answers it. */
+    public static int strongPower(World world, int x, int y, int z, int side) {
+        Block block = world.getBlock(x, y, z);
+        // a block of the game answers through the world: from its state here, or it would ask back
+        return block.mcc$vanilla != null ? signal(world, x, y, z, side, true) : block.isProvidingStrongPower(world, x, y, z, side);
+    }
+
+    /** What the block there passes on to its neighbour at the side: a full cube the strong power it gets, any other block its own. */
+    public static int powerTo(World world, int x, int y, int z, int side) {
+        Block block = world.getBlock(x, y, z);
+        return block.shouldCheckWeakPower(world, x, y, z, side) ? world.getBlockPowerInput(x, y, z) : block.isProvidingWeakPower(world, x, y, z, side);
+    }
+
+    /** The strongest strong power the six blocks around give into the place. */
+    public static int powerInto(World world, int x, int y, int z) {
+        int power = 0;
+        for (int side = 0; side < 6 && power < 15; side++)
+            power = Math.max(power, world.isBlockProvidingPowerTo(x + Facing.offsetsXForSide[side], y + Facing.offsetsYForSide[side], z + Facing.offsetsZForSide[side], side));
+        return power;
+    }
+
+    public static int strongestPower(World world, int x, int y, int z) {
+        int power = 0;
+        for (int side = 0; side < 6 && power < 15; side++)
+            power = Math.max(power, world.getIndirectPowerLevelTo(x + Facing.offsetsXForSide[side], y + Facing.offsetsYForSide[side], z + Facing.offsetsZForSide[side], side));
+        return Math.min(power, 15);
+    }
+
+    /** The signal of a block of the game, from the state its number and metadata stand for and the blocks around it. */
+    public static int signal(World world, int x, int y, int z, int side, boolean strong) {
+        var land = new States(world);
+        var at = new net.minecraft.core.BlockPos(x, y, z);
+        var state = land.getBlockState(at);
+        var from = net.minecraft.core.Direction.from3DDataValue(side);
+        return strong ? state.getDirectSignal(land, at, from) : state.getSignal(land, at, from);
+    }
+
+    /** The blocks of a mod's own world as the game's states. */
+    private record States(World world) implements net.minecraft.world.level.BlockGetter {
+        @Override
+        public net.minecraft.world.level.block.entity.BlockEntity getBlockEntity(net.minecraft.core.BlockPos pos) {
+            return null;
+        }
+
+        @Override
+        public net.minecraft.world.level.block.state.BlockState getBlockState(net.minecraft.core.BlockPos pos) {
+            var state = BlockBridge.toModern(world.getBlock(pos.getX(), pos.getY(), pos.getZ()), world.getBlockMetadata(pos.getX(), pos.getY(), pos.getZ()));
+            return state == null ? net.minecraft.world.level.block.Blocks.AIR.defaultBlockState() : state;
+        }
+
+        @Override
+        public net.minecraft.world.level.material.FluidState getFluidState(net.minecraft.core.BlockPos pos) {
+            return getBlockState(pos).getFluidState();
+        }
+
+        @Override
+        public int getHeight() {
+            return 256;
+        }
+
+        @Override
+        public int getMinBuildHeight() {
+            return 0;
+        }
     }
 }
