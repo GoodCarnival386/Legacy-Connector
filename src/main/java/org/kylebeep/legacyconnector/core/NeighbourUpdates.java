@@ -249,6 +249,14 @@ public final class NeighbourUpdates {
     }
 
     /**
+     * {@code markDirty} of an old tile entity, which tells the comparators beside it. A mod that does so while the chunk of the tile entity arrives (Forge's
+     * ChunkEvent.Load) would wait for the chunk beside it, whose arrival waits for this one: the world never opened.
+     */
+    public static void changed(net.minecraft.world.level.block.entity.BlockEntity entity) {
+        notifying(entity.getLevel(), entity.getBlockPos(), entity::setChanged);
+    }
+
+    /**
      * Tells one block of the game that something beside it changed, for a legacy mod that called the block's own hook ({@code onNeighborBlockChange},
      * {@code neighborChanged}) instead of the world's notification: redstone mods run through the blocks around a wire themselves. As there, the block
      * answers before the call returns.
