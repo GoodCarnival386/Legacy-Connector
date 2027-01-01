@@ -41,6 +41,16 @@ js gOn(function(p){var t=gTile(server.overworld()),o="";for(var i=0;i<5;i++){var
 # an iron ore becomes two of its crushed kind
 expect within 90 ^out 2 :: gOn(function(p){var t=gTile(server.overworld()),o="";for(var i=1;i<5;i++){var s=t.getStackInSlot(i);if(s!=null&&o=="")o=gL.mcc$get$stackSize(s)+" "+s.getUnlocalizedName()+" in "+i;}return "out "+(o==""?gSay(gOpen(p)):o);})
 close
+# the world closed and opened again: the machine has what it made and the energy it had left, and its window opens again and says so
+js gLeft=gOn(function(p){var t=gTile(server.overworld()),n=0;for(var i=1;i<5;i++){var s=t.getStackInSlot(i);if(s!=null)n+=gL.mcc$get$stackSize(s);}return n+" made, "+t.getStoredEU()+" left";}); gLeft
+reload
+wait 200
+expect ^kept true, 2 made, [1-9]\d* left$ :: (function(){var now=gOn(function(p){var t=gTile(server.overworld()),n=0;for(var i=1;i<5;i++){var s=t.getStackInSlot(i);if(s!=null)n+=gL.mcc$get$stackSize(s);}return n+" made, "+t.getStoredEU()+" left";});return "kept "+(now==gLeft)+", "+now;})()
+useat 0 200 0
+wait 40
+expect within 10 ^again energy ([1-9]\d*) of ([1-9]\d*), .* server energy \1 of \2, :: "again "+gSay(gOpen(mc.player))+" server "+gOn(function(p){return gSay(gOpen(p));})
+shot gregtech1710-reopened
+close
 js gAll={chunks:0,row:0,ores:{}}; gScan=function(){var s=gAll;if(s.row>10)return s;var l=server.overworld();for(var i=-5;i<=5;i++){var ss=l.getChunk(i,s.row-5).getSections();for(var k=0;k<ss.length;k++)if(!ss[k].hasOnlyAir())ss[k].getStates().count(function(st,n){var b=String(gR.BLOCK.getKey(st.getBlock()));if(b.indexOf("gregtech_addon:ore")==0){b=String(st).replace(/^Block\{|\}/g,"").replace("gregtech_addon:","");s.ores[b]=(s.ores[b]||0)+n;}});s.chunks++;}s.row++;return s.row>10?s:null;}; "ready"
 expect within 300 ^ores in 121 chunks: \d+ kinds, [1-9]\d+ blocks :: gOn(function(p){var s=gScan();if(s==null)return "counting";var n=0,k=0,o=[];for(var b in s.ores){n+=s.ores[b];k++;o.push(b+" "+s.ores[b]);}return "ores in "+s.chunks+" chunks: "+k+" kinds, "+n+" blocks: "+o.sort().join("; ");})
 # one of them, with the stone around it taken away
