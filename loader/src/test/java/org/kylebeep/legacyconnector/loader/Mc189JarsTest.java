@@ -105,7 +105,7 @@ class Mc189JarsTest {
 
     private static boolean codeIs18(java.nio.file.Path jar) throws java.io.IOException {
         try (var zip = new java.util.zip.ZipFile(jar.toFile())) {
-            return Mc189Jars.codeIs18(zip);
+            return !Mc189Jars.only18(zip).isEmpty();
         }
     }
 
@@ -118,6 +118,10 @@ class Mc189JarsTest {
                 "a mixin's target for another version, as a string");
         assertFalse(codeIs18(jar(dir, "both.jar", "(Lnet/minecraft/util/IChatComponent;Lnet/minecraft/util/math/BlockPos;)V", "none")), "a jar for several versions");
         assertFalse(codeIs18(jar(dir, "text.jar", "()V", "net/minecraft/util/IChatComponent")));
+        assertFalse(codeIs18(jar(dir, "text19.jar", "(Lnet/minecraft/util/IChatComponent;Lnet/minecraft/util/text/TextFormatting;)V", "none")), "1.9 text classes");
+        for (String folder : new String[] {"1.9.4", "1.10.2", "1.11.2", "1.12.2"}) assertTrue(Mc189Jars.chosenLaterFolder(dir.resolve(folder).resolve("a.jar")), folder);
+        assertFalse(Mc189Jars.chosenLaterFolder(dir.resolve("1.8.9").resolve("a.jar")));
+        assertFalse(Mc189Jars.chosenLaterFolder(dir.resolve("mods").resolve("a.jar")));
         System.setProperty(Mc189Jars.PROPERTY, "false");
         assertFalse(codeIs18(jar(dir, "off.jar", chat, "none")));
     }

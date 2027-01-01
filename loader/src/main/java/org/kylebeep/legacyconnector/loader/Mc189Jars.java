@@ -5,9 +5,11 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.Enumeration;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import org.objectweb.asm.ClassReader;
@@ -102,23 +104,26 @@ public final class Mc189Jars {
      * others) mean 1.8 or older; {@code EnumHand}, {@code SoundEvent}, {@code util/math/BlockPos} and anything of 1.12 ({@code RegistryEvent$Register}) mean 1.9 or newer.
      */
     private static String classEvidence(ZipFile zip) {
-        return codeIs18(zip) ? "uses the 1.8 API names (net.minecraft.util.BlockPos, IChatComponent, MovingObjectPosition, ...) and no 1.9 ones" : null;
+        List<String> old = only18(zip);
+        return old.isEmpty() ? null : "uses the 1.8 classes " + named(old) + " and none that 1.9 brought";
     }
 
+    /** Classes 1.9 removed or renamed. */
     private static final String[] OLD = {"net/minecraft/util/BlockPos", "net/minecraft/util/IChatComponent", "net/minecraft/util/ChatComponentText",
             "net/minecraft/util/EnumChatFormatting", "net/minecraft/util/MovingObjectPosition", "net/minecraft/util/AxisAlignedBB",
             "net/minecraft/util/EnumWorldBlockLayer"};
-    private static final String[] NEWER = {"net/minecraft/util/EnumHand", "net/minecraft/util/SoundEvent", "net/minecraft/util/math/BlockPos",
-            "net/minecraftforge/event/RegistryEvent$Register", "net/minecraft/util/text/ITextComponent"};
+    /** Classes, and packages, 1.9 or newer brought. */
+    private static final String[] NEWER = {"net/minecraft/util/EnumHand", "net/minecraft/util/SoundEvent", "net/minecraft/util/math/",
+            "net/minecraft/util/text/", "net/minecraftforge/event/RegistryEvent$Register"};
 
     /**
-     * Whether the code can only be 1.8.x: it uses classes that 1.9 removed or renamed and none that 1.9 brought. Such a jar cannot run on a later version
-     * whatever it declares (some say 1.11.2 or 1.10.2 and are 1.8.9 code). Only classes the code really refers to count: a name inside a string, as a
-     * mixin's target selector has it, says nothing.
+     * The classes that show the code can only be 1.8.x, or none: it uses classes 1.9 removed or renamed and none that 1.9 or newer brought, so it cannot run
+     * on a later version whatever it declares. Only classes the code really refers to count: a name inside a string, as a mixin's target selector has it,
+     * says nothing.
      */
-    static boolean codeIs18(ZipFile zip) {
-        if (!enabled()) return false;
-        boolean hit = false;
+    static List<String> only18(ZipFile zip) {
+        if (!enabled()) return List.of();
+        Set<String> hits = new TreeSet<>();
         try {
             Enumeration<? extends ZipEntry> en = zip.entries();
             while (en.hasMoreElements()) {
@@ -128,19 +133,28 @@ public final class Mc189Jars {
                 try (var in = zip.getInputStream(e)) {
                     b = in.readAllBytes();
                 }
-                boolean newer = anyIn(b, NEWER), old = !hit && anyIn(b, OLD);
-                if (!newer && !old) continue;
-                Set<String> used = referenced(b);
-                if (newer) for (String n : NEWER) if (used.contains(n)) return false;
-                if (old) for (String n : OLD) if (used.contains(n)) {
-                    hit = true;
-                    break;
+                if (!anyIn(b, NEWER) && !anyIn(b, OLD)) continue;
+                for (String used : referenced(b)) {
+                    for (String n : NEWER) if (n.endsWith("/") ? used.startsWith(n) : used.equals(n)) return List.of();
+                    for (String n : OLD) if (used.equals(n)) hits.add(n);
                 }
             }
         } catch (java.io.IOException | RuntimeException e) {
-            return false;
+            return List.of();
         }
-        return hit;
+        return List.copyOf(hits);
+    }
+
+    /** The first few of the classes, by their dotted names. */
+    static String named(List<String> classes) {
+        List<String> first = classes.subList(0, Math.min(3, classes.size()));
+        return String.join(", ", first).replace('/', '.') + (classes.size() > 3 ? ", ..." : "");
+    }
+
+    /** True for a {@code mods/} sub-folder that names a Minecraft version from 1.9 to 1.12: the player's choice stands over what the classes say. */
+    static boolean chosenLaterFolder(Path jar) {
+        Path folder = jar == null || jar.getParent() == null ? null : jar.getParent().getFileName();
+        return folder != null && folder.toString().matches("1\\.(9|10|11|12)(\\.\\d+)?");
     }
 
     private static boolean anyIn(byte[] b, String[] names) {
