@@ -10,13 +10,16 @@ import org.kylebeep.legacyconnector.core.ChunkReadGuard;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/** A hosted mod that throws when a chunk was read does not cost the chunk ({@link ChunkReadGuard}). */
-@Mixin(ChunkSerializer.class)
+/**
+ * A hosted mod that throws when a chunk was read does not cost the chunk ({@link ChunkReadGuard}). Innermost: C2ME wraps the same call and makes it later, on
+ * the server's thread, and what a listener throws there never comes back here.
+ */
+@Mixin(value = ChunkSerializer.class, priority = 500)
 abstract class ChunkReadListenersMixin {
     @WrapOperation(method = "read", at = @At(value = "INVOKE",
             target = "Lnet/neoforged/bus/api/IEventBus;post(Lnet/neoforged/bus/api/Event;)Lnet/neoforged/bus/api/Event;"))
     private static Event legacyconnector$keepTheChunk(IEventBus bus, Event event, Operation<Event> post) {
-        if (event instanceof ChunkDataEvent.Load load) ChunkReadGuard.post(load, () -> post.call(bus, event));
+        if (event instanceof ChunkDataEvent.Load load) ChunkReadGuard.post(bus, load);
         else post.call(bus, event);
         return event;
     }

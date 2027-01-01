@@ -29,7 +29,7 @@ public final class CapsSave1201 {
         active = true;
         org.kylebeep.legacyconnector.core.OldForgeStacks.enable();
         gameBus.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, CapsSave1201::onLevelLoad);
-        // before every mod's listener: Forge read them while it read the chunk, and a listener that throws ends the event
+        // before every mod's listener: Forge read them while it read the chunk
         gameBus.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, CapsSave1201::onChunkLoad);
         gameBus.addListener(CapsSave1201::onChunkSave);
     }
