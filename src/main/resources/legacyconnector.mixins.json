@@ -947,6 +947,7 @@
     "EntityRenderDispatcherRender1122Mixin",
     "EntityShadowAndFireMixin",
     "GuiGraphicsRender1122Mixin",
+    "ItemEntityRendererBob1201Mixin",
     "ItemEntityRendererDrop1710Mixin",
     "ItemEntityRendererRender1122Mixin",
     "ItemRendererRender1122Mixin",

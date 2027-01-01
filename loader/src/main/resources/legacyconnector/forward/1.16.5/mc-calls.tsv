@@ -9,6 +9,8 @@ net/minecraft/world/level/block/entity/BlockEntity	setLevelAndPosition	(Lnet/min
 net/minecraft/world/level/block/entity/BlockEntity	getUpdateTag	()Lnet/minecraft/nbt/CompoundTag;@special	org/kylebeep/legacyconnector/v1_16_5/migrate/BlockEntity1165	updateTagSuper	(Lnet/minecraft/world/level/block/entity/BlockEntity;)Lnet/minecraft/nbt/CompoundTag;
 net/minecraft/world/level/block/entity/BlockEntity	load	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/nbt/CompoundTag;)V@special	=args:loadAdditional	1,org/kylebeep/legacyconnector/v1_16_5/migrate/BlockEntity1165.provider@this:net/minecraft/world/level/block/entity/BlockEntity	(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/core/HolderLookup$Provider;)V
 net/minecraft/world/level/block/entity/BlockEntity	load	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/nbt/CompoundTag;)V	org/kylebeep/legacyconnector/v1_16_5/migrate/BlockEntity1165	load	-
+# Forge 36's IForgeTileEntity.deserializeNBT(state, tag) loaded the block entity
+net/minecraft/world/level/block/entity/BlockEntity	deserializeNBT	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/nbt/CompoundTag;)V	org/kylebeep/legacyconnector/v1_16_5/migrate/BlockEntity1165	load	-
 
 # fixed-function OpenGL (1.17 moved to core shaders): color, model-view matrix and bound texture become shader state; the rest is gone
 net/minecraft/client/renderer/texture/TextureManager	bind	(Lnet/minecraft/resources/ResourceLocation;)V	org/kylebeep/legacyconnector/v1_16_5/migrate/Render1165	bind	-
@@ -2855,7 +2857,6 @@ net/minecraft/world/entity/monster/Shulker	setAttachPosition	(Lnet/minecraft/cor
 net/minecraft/world/entity/monster/Endermite	setPlayerSpawned	(Z)V	org/kylebeep/legacyconnector/v1_16_5/migrate/EntityAi1165	setPlayerSpawned	-
 net/minecraft/world/level/block/entity/TheEndGatewayBlockEntity	teleportEntity	(Lnet/minecraft/world/entity/Entity;)V	org/kylebeep/legacyconnector/v1_16_5/migrate/EntityAi1165	teleportEntity	-
 net/minecraft/world/inventory/CraftingMenu	slotChangedCraftingGrid	(ILnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/inventory/CraftingContainer;Lnet/minecraft/world/inventory/ResultContainer;)V	org/kylebeep/legacyconnector/v1_16_5/migrate/EntityAi1165	slotChangedCraftingGrid	(ILnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/inventory/CraftingContainer;Lnet/minecraft/world/inventory/ResultContainer;)V
-net/minecraft/world/entity/Mob	tickLeash	()V	org/kylebeep/legacyconnector/v1_16_5/migrate/EntityAi1165	tickLeash	-
 net/minecraft/world/entity/animal/Animal	usePlayerItem	(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;)V	org/kylebeep/legacyconnector/v1_16_5/migrate/EntityAi1165	usePlayerItem	-
 net/minecraft/world/entity/animal/Animal	usePlayerItem	(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;)V@special	org/kylebeep/legacyconnector/v1_16_5/migrate/EntityAi1165	usePlayerItemSuper	-
 net/minecraft/world/entity/player/Player	setGameMode	(Lnet/minecraft/world/level/GameType;)V	org/kylebeep/legacyconnector/v1_16_5/migrate/EntityAi1165	setGameMode	-
@@ -3240,3 +3241,15 @@ net/minecraft/world/level/block/entity/SignBlockEntity	getPlayerWhoMayEdit	()Lne
 legacyconnector/v1_20_1/net/minecraftforge/common/capabilities/Capability	getName	()Ljava/lang/String;	org/kylebeep/legacyconnector/v1_16_5/migrate/CapabilityInject1165	name	-
 # LootPool's own constructor (Forge's, with the pool's name): the bonus rolls were a value range, a UniformGenerator here; mods read pools of their own files through it
 net/minecraft/world/level/storage/loot/LootPool	<init>	([Lnet/minecraft/world/level/storage/loot/entries/LootPoolEntryContainer;[Lnet/minecraft/world/level/storage/loot/predicates/LootItemCondition;[Lnet/minecraft/world/level/storage/loot/functions/LootItemFunction;Lnet/minecraft/world/level/storage/loot/providers/number/NumberProvider;Lnet/minecraft/world/level/storage/loot/providers/number/UniformGenerator;Ljava/lang/String;)V	org/kylebeep/legacyconnector/v1_20_1/migrate/Round11Compat	newPool	([Lnet/minecraft/world/level/storage/loot/entries/LootPoolEntryContainer;[Lnet/minecraft/world/level/storage/loot/predicates/LootItemCondition;[Lnet/minecraft/world/level/storage/loot/functions/LootItemFunction;Lnet/minecraft/world/level/storage/loot/providers/number/NumberProvider;Lnet/minecraft/world/level/storage/loot/providers/number/NumberProvider;Ljava/lang/String;)Lnet/minecraft/world/level/storage/loot/LootPool;
+# 1.16's questions about an animation's frames (1.17: forEachFrame) and a sprite's own animation step (1.17: AnimatedTexture)
+net/minecraft/client/resources/metadata/animation/AnimationMetadataSection	getFrameCount	()I	org/kylebeep/legacyconnector/v1_16_5/client/Sprites1165	frameCount	-
+net/minecraft/client/resources/metadata/animation/AnimationMetadataSection	getFrameIndex	(I)I	org/kylebeep/legacyconnector/v1_16_5/client/Sprites1165	frameIndex	-
+net/minecraft/client/resources/metadata/animation/AnimationMetadataSection	getFrameTime	(I)I	org/kylebeep/legacyconnector/v1_16_5/client/Sprites1165	frameTime	-
+net/minecraft/client/renderer/texture/TextureAtlasSprite	isAnimation	()Z	org/kylebeep/legacyconnector/v1_16_5/client/Sprites1165	isAnimation	-
+net/minecraft/client/renderer/texture/TextureAtlasSprite	isAnimation	()Z@special	org/kylebeep/legacyconnector/v1_16_5/client/Sprites1165	hasFrames	-
+net/minecraft/client/renderer/texture/TextureAtlasSprite	cycleFrames	()V	org/kylebeep/legacyconnector/v1_16_5/client/Sprites1165	cycleFrames	-
+net/minecraft/client/renderer/texture/TextureAtlasSprite	cycleFrames	()V@special	org/kylebeep/legacyconnector/v1_16_5/client/Sprites1165	nextTick	-
+# 1.16's IntLimiter was an IntUnaryOperator
+net/minecraft/world/level/storage/loot/IntRange	applyAsInt	(I)I	org/kylebeep/legacyconnector/v1_16_5/migrate/Items1165	limit	-
+# the region a chunk is drawn from holds the block entities that were there: 1.16 could also be told what to do when one was missing
+net/minecraft/client/renderer/chunk/RenderChunkRegion	getBlockEntity	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/chunk/LevelChunk$EntityCreationType;)Lnet/minecraft/world/level/block/entity/BlockEntity;	=args	0	(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/entity/BlockEntity;

@@ -288,12 +288,11 @@ public final class Mc1201Tables {
                 String renamed = e.getValue();
                 String at = owner;
                 for (int j = i + 1; j < stages.size(); j++) {
-                    at = st.classes.getOrDefault(at, at);
+                    at = stages.get(j - 1).classes.getOrDefault(at, at);
                     Mc1201Tables later = stages.get(j);
                     String next = later.members.get(at + "." + renamed + desc);
                     if (next == null) next = later.members.get(at + "." + renamed + (desc.startsWith(":") ? ":*" : "*"));
                     if (next != null) renamed = next;
-                    st = later;
                 }
                 out.putIfAbsent(key, renamed);
             }

@@ -2558,6 +2558,7 @@ net/minecraft/world/level/gameevent/GameEvent	is	(Lnet/minecraft/tags/TagKey;)Z	
 net/minecraft/world/level/block/PressurePlateBlock	$get$sensitivity	()Lorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacySensitivity;	org/kylebeep/legacyconnector/v1_19_2/migrate/LinkGaps1192	plateSensitivity	(Lnet/minecraft/world/level/block/PressurePlateBlock;)Lorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacySensitivity;
 net/minecraft/world/level/block/SaplingBlock	$get$treeGrower	()Lorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacyTreeGrower;	org/kylebeep/legacyconnector/v1_16_5/migrate/BlockItem1165	saplingGrower	-
 net/minecraft/world/level/block/entity/BeehiveBlockEntity	addOccupantWithPresetTicks	(Lnet/minecraft/world/entity/Entity;ZI)V	org/kylebeep/legacyconnector/v1_16_5/migrate/EntityAi1165	addOccupantWithPresetTicks	-
+net/minecraft/world/level/block/entity/BeehiveBlockEntity	addOccupant	(Lnet/minecraft/world/entity/Entity;Z)V	org/kylebeep/legacyconnector/v1_16_5/migrate/EntityAi1165	addOccupant	-
 net/minecraft/world/entity/raid/Raid	getLeaderBannerInstance	()Lnet/minecraft/world/item/ItemStack;	org/kylebeep/legacyconnector/v1_16_5/migrate/LinkGaps1165	leaderBanner	-
 net/minecraft/world/item/trading/MerchantOffer	$set$baseCostA	(Lnet/minecraft/world/item/ItemStack;)V	org/kylebeep/legacyconnector/v1_16_5/migrate/BlockItem1165	setOfferCostA	-
 net/minecraft/world/entity/ai/goal/TemptGoal	$set$items	(Lnet/minecraft/world/item/crafting/Ingredient;)V	MiscCompat	setTemptItems	-
@@ -2605,6 +2606,7 @@ net/minecraft/client/gui/components/ImageWidget	<init>	(IILnet/minecraft/resourc
 net/minecraft/client/gui/components/ImageWidget	<init>	(IIIILnet/minecraft/resources/ResourceLocation;)V	CallGapsClient1201	imageWidget	-
 # super.tickLeash() of a mod mob (the mark row above in mc-bridges): 1.21.1's leash tick
 net/minecraft/world/entity/Mob	tickLeash	()V@special	CallGaps1201	superTickLeash	(Lnet/minecraft/world/entity/Mob;)V
+net/minecraft/world/entity/Mob	tickLeash	()V	org/kylebeep/legacyconnector/v1_16_5/migrate/EntityAi1165	tickLeash	-
 net/minecraft/world/entity/Mob	$get$leashHolder	()Lnet/minecraft/world/entity/Entity;	CallGaps1201	leashHolder	-
 net/minecraft/world/entity/Mob	$get$leashInfoTag	()Lnet/minecraft/nbt/CompoundTag;	CallGaps1201	leashInfoTag	-
 net/minecraft/world/entity/Mob	restoreLeashFromSave	()V	CallGaps1201	restoreLeashFromSave	(Lnet/minecraft/world/entity/Mob;)V
@@ -3327,6 +3329,7 @@ net/minecraft/world/level/block/state/BlockState	getExplosionResistance	(Lnet/mi
 net/minecraft/world/level/chunk/ChunkGenerator	<init>	(Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/world/level/biome/BiomeSource;)V	=args	1	(Lnet/minecraft/world/level/biome/BiomeSource;)V
 net/minecraft/world/level/chunk/LevelChunkSection	<init>	(ILnet/minecraft/core/Registry;)V	=args	1	(Lnet/minecraft/core/Registry;)V
 net/minecraft/world/level/lighting/LevelLightEngine	queueSectionData	(Lnet/minecraft/world/level/LightLayer;Lnet/minecraft/core/SectionPos;Lnet/minecraft/world/level/chunk/DataLayer;Z)V	=args	0,1,2	(Lnet/minecraft/world/level/LightLayer;Lnet/minecraft/core/SectionPos;Lnet/minecraft/world/level/chunk/DataLayer;)V
+net/neoforged/neoforge/event/level/block/CreateFluidSourceEvent	getLevel	()Lnet/minecraft/world/level/LevelReader;	=	getLevel	()Lnet/minecraft/world/level/Level;
 net/neoforged/neoforge/event/EventHooks	canCreateFluidSource	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Z)Z	=args	0,1,2	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Z
 net/neoforged/neoforge/event/EventHooks	getEntitySizeForge	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/Pose;Lnet/minecraft/world/entity/EntityDimensions;Lnet/minecraft/world/entity/EntityDimensions;F)Lnet/neoforged/neoforge/event/entity/EntityEvent$Size;	=args	0,1,2,3	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/Pose;Lnet/minecraft/world/entity/EntityDimensions;Lnet/minecraft/world/entity/EntityDimensions;)Lnet/neoforged/neoforge/event/entity/EntityEvent$Size;
 net/minecraft/world/entity/ai/goal/target/HurtByTargetGoal	<init>	(Lnet/minecraft/world/entity/PathfinderMob;Z[Ljava/lang/Class;)V	MiscCompat	hurtByTarget	(Lnet/minecraft/world/entity/PathfinderMob;Z[Ljava/lang/Class;)Lnet/minecraft/world/entity/ai/goal/target/HurtByTargetGoal;
@@ -3505,3 +3508,10 @@ net/minecraft/world/level/block/entity/ChestBlockEntity	$get$chestHandler	()Lleg
 net/minecraft/world/level/block/entity/ChestBlockEntity	$set$chestHandler	(Llegacyconnector/v1_20_1/net/minecraftforge/common/util/LazyOptional;)V	ContainerHandlers1201	setChestHandler	-
 # the skin settings and the first page of the controls were grids of buttons up to 1.20.1: a button a mod puts there becomes a row of the list
 net/neoforged/neoforge/client/event/ScreenEvent$Init	addListener	(Lnet/minecraft/client/gui/components/events/GuiEventListener;)V	org/kylebeep/legacyconnector/client/InPlaceOptionRows	addUpTo1201	(Lnet/neoforged/neoforge/client/event/ScreenEvent$Init;Lnet/minecraft/client/gui/components/events/GuiEventListener;)V
+# a trim pattern had no decal flag before 1.20.2; a player who joins by a mod's hand has no cookie of the configuration phase
+net/minecraft/world/item/armortrim/TrimPattern	<init>	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/core/Holder;Lnet/minecraft/network/chat/Component;)V	=args	0,1,2,CallGaps1201.noDecal@2	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/core/Holder;Lnet/minecraft/network/chat/Component;Z)V
+net/minecraft/server/players/PlayerList	placeNewPlayer	(Lnet/minecraft/network/Connection;Lnet/minecraft/server/level/ServerPlayer;)V	=args	0,1,CallGaps1201.joinCookie@1	(Lnet/minecraft/network/Connection;Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/server/network/CommonListenerCookie;)V
+net/neoforged/neoforge/event/LootTableLoadEvent	<init>	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/world/level/storage/loot/LootTable;)V	=args	org/kylebeep/legacyconnector/v1_20_1/migrate/MigrateContext.provider@,0,1	(Lnet/minecraft/core/HolderLookup$Provider;Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/world/level/storage/loot/LootTable;)V
+# Forge's two questions of the dropped item renderer (NeoForge asks the item's client extensions; an override of shouldBob: DroppedItemLook1201)
+net/minecraft/client/renderer/entity/ItemEntityRenderer	shouldBob	()Z	org/kylebeep/legacyconnector/v1_20_1/migrate/DroppedItemLook1201	shouldBob	-
+net/minecraft/client/renderer/entity/ItemEntityRenderer	shouldSpreadItems	()Z	org/kylebeep/legacyconnector/v1_20_1/migrate/DroppedItemLook1201	shouldSpreadItems	-
