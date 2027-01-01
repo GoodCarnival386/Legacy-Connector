@@ -467,6 +467,12 @@ public class EntityDragon extends EntityLiving implements IBossDisplayData, IEnt
         return dragonPartArray;
     }
 
+    /** Nothing hits the dragon itself, only its parts. */
+    @Override
+    public boolean canBeCollidedWith() {
+        return false;
+    }
+
     @Override
     public World func_82194_d() {
         return mcc$world();
@@ -489,7 +495,7 @@ public class EntityDragon extends EntityLiving implements IBossDisplayData, IEnt
     @Override
     public boolean attackEntityFrom(DamageSource source, float damage) {
         if (mcc$games() != null) return super.attackEntityFrom(source, damage); // it takes the hit on its body itself
-        return attackEntityFromPart(dragonPartBody, source, damage);
+        return false; // only its parts are hit
     }
 
     /** The plain living-entity damage (what the parts' hits end in). */

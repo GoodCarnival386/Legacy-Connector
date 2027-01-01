@@ -325,6 +325,19 @@ class OldDragon1710Test {
         same("client");
     }
 
+    /** Only the parts are hit; the dragon itself takes nothing. */
+    @Test
+    void onlyItsPartsAreHit() throws ReflectiveOperationException {
+        Land land = land();
+        Dragon dragon = dragon(land, 23, 100);
+        assertFalse(dragon.canBeCollidedWith());
+        assertFalse(dragon.attackEntityFrom(DamageSource.setExplosionSource(null), 20));
+        assertEquals(List.of(), land.events);
+        dragon.dragonPartHead.attackEntityFrom(DamageSource.setExplosionSource(null), 20);
+        dragon.dragonPartBody.attackEntityFrom(DamageSource.setExplosionSource(null), 20);
+        assertEquals(List.of("hurt 20.0", "hurt 6.0"), land.events);
+    }
+
     /** What a mod makes with {@code new EntityDragon(world)} is saved and comes back as the same class; a class nothing registered is still not saved. */
     @Test
     @SuppressWarnings("unchecked")
