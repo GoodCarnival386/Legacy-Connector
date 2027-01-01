@@ -77,4 +77,12 @@ class GapRows1201Test {
         assertEquals(helpers + "World1132.saveAllWorlds(Lnet/minecraft/server/MinecraftServer;Z)V",
                 translated("1.13.2", Opcodes.INVOKEVIRTUAL, "net/minecraft/server/MinecraftServer", "func_71267_a", "(Z)V"));
     }
+
+    @Test
+    void theFieldOfViewHooksBefore118() {
+        for (String source : List.of("1.14.4", "1.15.2", "1.16.5", "1.17.1")) {
+            assertEquals("getFieldOfView", Forge1201Transformer.forgeMembers(source).get("net/minecraftforge/client/ForgeHooksClient.getFOVModifier"), source);
+            assertEquals("getFieldOfViewModifier", Forge1201Transformer.forgeMembers(source).get("net/minecraftforge/client/ForgeHooksClient.getOffsetFOV"), source);
+        }
+    }
 }
