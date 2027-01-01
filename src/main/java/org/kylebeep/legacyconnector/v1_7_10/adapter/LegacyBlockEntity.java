@@ -57,6 +57,10 @@ public class LegacyBlockEntity extends BlockEntity implements org.kylebeep.legac
 
     /** As {@link #legacy()}; {@code fallback} is the world to create the tile entity in while this block entity has no level yet (world generation). */
     public TileEntity legacy(World fallback) {
+        if (arrivesWith != null && arrivesWith.loaded) {
+            arrivesWith = null;
+            if (legacy != null) validate(legacy);
+        }
         if (legacy == null && !createFailed) {
             try {
                 if (pending != null) {
@@ -224,6 +228,24 @@ public class LegacyBlockEntity extends BlockEntity implements org.kylebeep.legac
             }
         }
         if (mcc$viewOnly) return;
+        // asked for while its chunk was read: many such chunks only border on the world for now, and a machine that is told it is in the world sets to work
+        arrivesWith = org.kylebeep.legacyconnector.core.ArrivingChunks.readAt(level, worldPosition);
+        if (arrivesWith == null) validate(te);
+    }
+
+    /** The chunk whose arrival the tile entity waits for to be told that it is in the world. */
+    private net.minecraft.world.level.chunk.LevelChunk arrivesWith;
+
+    /** What a mod put in the place of this tile entity into the table of a chunk that is being read: the old games kept the object and told neither of the two. */
+    public void arriveWith(TileEntity te) {
+        legacy = te;
+        pending = null;
+        createFailed = false;
+        attach(te);
+        arrivesWith = null;
+    }
+
+    private void validate(TileEntity te) {
         try {
             te.validate();
         } catch (RuntimeException | LinkageError e) {
@@ -489,7 +511,7 @@ public class LegacyBlockEntity extends BlockEntity implements org.kylebeep.legac
     public void setRemoved() {
         // Forge never invalidated a tile entity whose chunk unloaded (only onChunkUnload): BuildCraft's quarry releases its chunk loading ticket in invalidate()
         // and the ticket would be gone from the world's save.
-        if (legacy != null && !chunkUnloading) invalidateLegacy(legacy);
+        if (legacy != null && !chunkUnloading && arrivesWith == null) invalidateLegacy(legacy);
         HOSTS.remove(level, this);
         super.setRemoved();
     }
