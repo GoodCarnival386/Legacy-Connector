@@ -35,4 +35,15 @@ class ForeignLoaderAnnotations1201Test {
         org.junit.jupiter.api.Assertions.assertFalse(ForeignLoaderAnnotations1201.declaresForgeMod(java.util.List.of(neo)));
         org.junit.jupiter.api.Assertions.assertTrue(ForeignLoaderAnnotations1201.declaresForgeMod(java.util.List.of(neo, forge)));
     }
+
+    /** The report of a jar whose last {@code @Mod} class translation took away: nothing else says that such a mod registers nothing. */
+    @Test
+    void aModClassLostInTranslationIsNoticed() {
+        byte[] neo = "Lnet/neoforged/fml/common/Mod;".getBytes(java.nio.charset.StandardCharsets.ISO_8859_1);
+        org.junit.jupiter.api.Assertions.assertTrue(ForeignLoaderAnnotations1201.declaresMod(java.util.List.of(neo)));
+        ClassNode node = new ClassNode();
+        org.junit.jupiter.api.Assertions.assertFalse(ForeignLoaderAnnotations1201.hasMod(java.util.List.of(node)));
+        node.visibleAnnotations = java.util.List.of(new org.objectweb.asm.tree.AnnotationNode("Lnet/neoforged/fml/common/Mod;"));
+        org.junit.jupiter.api.Assertions.assertTrue(ForeignLoaderAnnotations1201.hasMod(java.util.List.of(node)));
+    }
 }

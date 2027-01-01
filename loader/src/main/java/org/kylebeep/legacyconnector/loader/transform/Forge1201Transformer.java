@@ -2279,6 +2279,10 @@ public final class Forge1201Transformer {
             nodes.add(entry);
             migrated.put(entry, 1);
         }
+        // NeoForge constructs a jar without a @Mod class without a word and the mod registers nothing: say it when translation took the last one away
+        if (unnamed.isEmpty() && ForeignLoaderAnnotations1201.declaresMod(classes.values()) && !ForeignLoaderAnnotations1201.hasMod(nodes)) {
+            result.notes.add("Loss: no @Mod class is left after translation: the mod is not constructed and registers nothing");
+        }
         org.kylebeep.legacyconnector.loader.transform.compat.BalmConfigAnnotation1201.annotateListFields(nodes);
         // the soft link runs when every class of the jar has been migrated: references to the mod's own members are judged by their final declarations
         if (soft != null) soft.track(nodes);
