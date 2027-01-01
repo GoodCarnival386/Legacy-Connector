@@ -27,4 +27,14 @@ class ChatPlace1182Test {
         GuiEvents1182.chatPlace(moved, old -> old.setPosY(old.getPosY() - 20));
         assertEquals(240 - 60, moved.getPosY());
     }
+
+    /** 1.19.2's event is read and written by the mod itself. */
+    @Test
+    void aHandlerOf1192SeesTheOldPlaceToo() throws Exception {
+        var chat = chat();
+        int y = org.kylebeep.legacyconnector.v1_19_2.migrate.Gui1192.chatPosY(chat);
+        assertEquals(240 - 48, y);
+        org.kylebeep.legacyconnector.v1_19_2.migrate.Gui1192.setChatPosY(chat, y);
+        assertEquals(240 - 40, chat.getPosY());
+    }
 }

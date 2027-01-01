@@ -2307,3 +2307,7 @@ net/minecraft/server/packs/repository/FolderRepositorySource	$get$folder	()Ljava
 net/minecraft/world/level/chunk/ChunkGenerator	$get$placementsForStructure	()Ljava/util/Map;	org/kylebeep/legacyconnector/v1_19_2/migrate/LinkGaps1192	placementsByStructure	(Lnet/minecraft/world/level/chunk/ChunkGenerator;)Ljava/util/Map;
 # a waterlogged block takes no more water (to 1.19.2); super calls keep the later stage's row
 net/minecraft/world/level/block/LiquidBlockContainer	canPlaceLiquid	(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/material/Fluid;)Z@virtual	org/kylebeep/legacyconnector/v1_19_2/migrate/Blocks1192	canPlaceLiquid	-
+
+# Forge 43 posted the chat 48 above the bottom edge, 1.20.1 and NeoForge post it at 40
+net/neoforged/neoforge/client/event/CustomizeGuiOverlayEvent$Chat	getPosY	()I	org/kylebeep/legacyconnector/v1_19_2/migrate/Gui1192	chatPosY	(Lnet/neoforged/neoforge/client/event/CustomizeGuiOverlayEvent$Chat;)I
+net/neoforged/neoforge/client/event/CustomizeGuiOverlayEvent$Chat	setPosY	(I)V	org/kylebeep/legacyconnector/v1_19_2/migrate/Gui1192	setChatPosY	(Lnet/neoforged/neoforge/client/event/CustomizeGuiOverlayEvent$Chat;I)V
