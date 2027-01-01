@@ -62,7 +62,8 @@ The old Forge and MCP archives, Mojang's published names and the Ornithe, Babric
 with its SHA-256 and the servers that have those very bytes. `gradle/pinned-downloads.gradle` fetches a file when a task first needs it (four rounds over its
 servers, with pauses), checks it and keeps it in `<Gradle user home>/legacyconnector-downloads`, shared by all checkouts; `-PdownloadsDir=<dir>` or
 `LEGACYCONNECTOR_DOWNLOADS` names another folder. One file that cannot be had does not keep the others from being fetched, and the error names each one and
-what its servers answered. They are not Gradle dependencies because Gradle remembers a "not found" for 24 hours, also in a cache saved by a CI job.
+what its servers answered. They are not Gradle dependencies because Gradle keeps a "not found" for a file of a module it knows for 24 hours
+(`DEFAULT_MISSING_ARTIFACT_RULE` in `DefaultCachePolicy`, Gradle 9.9.0), also in a cache saved by a CI job.
 `./gradlew :loader:fetchPinnedDownloads` fetches all of them. On GitHub the action `.github/actions/pinned-downloads` keeps them in a cache of their own,
 whose key is the list. They are never committed or published.
 
