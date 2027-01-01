@@ -308,7 +308,7 @@ class OwnWorlds1710Test {
         assertEquals(java.util.List.of("smoke 1.5", "random.click 0.5"), told);
     }
 
-    private static final class Ticking extends legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntity {
+    private static class Ticking extends legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntity {
         int ticks;
 
         @Override
@@ -377,5 +377,45 @@ class OwnWorlds1710Test {
         zombie.setPosition(50.5, 65, 5.5);
         assertEquals(0.0F, zombie.getBrightness(1), "no chunk there");
         assertNull(world.findClosestStructure("Stronghold", 0, 0, 0));
+    }
+
+    /** A provider may hand over a chunk's tile entities while it still makes the chunk: 1.7.10 put them into the ticking list and asked for nothing. */
+    @Test
+    void addedTileEntitiesOnlyTick() {
+        int[] asked = {0};
+        var world = new World(null, "Loading", new legacyconnector.v1_7_10.net.minecraft.world.WorldSettings(), provider(), null) {
+            @Override
+            public legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk getChunkFromChunkCoords(int x, int z) {
+                asked[0]++;
+                return super.getChunkFromChunkCoords(x, z);
+            }
+
+            @Override
+            public legacyconnector.v1_7_10.net.minecraft.world.chunk.IChunkProvider createChunkProvider() {
+                return new OwnWorld1710.Chunks(this);
+            }
+        };
+        world.setBlock(1, 5, 1, new OwnWorld1710.Machine(), 0, 2);
+        var there = world.getTileEntity(1, 5, 1);
+        var tile = new Ticking();
+        tile.setWorldObj(world);
+        tile.xCoord = 1;
+        tile.yCoord = 5;
+        tile.zCoord = 1;
+        var still = new Ticking() {
+            @Override
+            public boolean canUpdate() {
+                return false;
+            }
+        };
+        asked[0] = 0;
+        world.func_147448_a(java.util.List.of(tile, still));
+        assertEquals(0, asked[0]);
+        assertTrue(World.mcc$get$loadedTileEntityList(world).contains(tile));
+        assertFalse(World.mcc$get$loadedTileEntityList(world).contains(still));
+        assertSame(there, world.getTileEntity(1, 5, 1));
+        assertFalse(there.isInvalid());
+        world.updateEntities();
+        assertEquals(1, tile.ticks);
     }
 }

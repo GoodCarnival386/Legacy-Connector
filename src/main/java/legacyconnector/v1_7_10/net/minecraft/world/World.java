@@ -5212,12 +5212,12 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
      * a tile entity of its own class there (a fresh copy), and so is also the one saved. A tile entity of another class there is kept.
      */
     public void addTileEntity(legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntity tile) {
-        if (tile == null || tile.isInvalid()) return;
-        BlockPos p = pos(tile.xCoord, tile.yCoord, tile.zCoord);
-        if (mcc$level == null) {
-            setTileEntity(tile.xCoord, tile.yCoord, tile.zCoord, tile);
+        if (tile != null && mcc$level == null) { // a world of a mod's own: into the ticking list, its chunk is not asked, as in 1.7.10
+            if (tile.canUpdate()) mcc$get$loadedTileEntityList(this).add(tile);
             return;
         }
+        if (tile == null || tile.isInvalid()) return;
+        BlockPos p = pos(tile.xCoord, tile.yCoord, tile.zCoord);
         if (outsideRegion(p) || lvl().isOutsideBuildHeight(p)) return;
         if (tile.worldObj == null) tile.worldObj = this;
         legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntity there = TileEntityBridge.legacyAt(this, p);
