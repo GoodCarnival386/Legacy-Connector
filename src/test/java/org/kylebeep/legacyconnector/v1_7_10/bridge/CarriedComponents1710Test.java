@@ -103,6 +103,21 @@ class CarriedComponents1710Test {
         assertFalse(ItemStack.areItemStackTagsEqual(a, ItemStack.mcc$wrap(new net.minecraft.world.item.ItemStack(modern.getItem()))));
     }
 
+    /** A storage of a world whose mod is gone, or a value the registries do not know: the rest is kept. */
+    @Test
+    void oneThatCannotBeKeptDoesNotTakeTheOthers() {
+        var modern = with(Items.GOAT_HORN, DataComponents.INSTRUMENT,
+                net.minecraft.core.Holder.Reference.createStandAlone(new net.minecraft.core.HolderOwner<net.minecraft.world.item.Instrument>() {}, Instruments.SING_GOAT_HORN));
+        modern.set(DataComponents.MAX_STACK_SIZE, 16);
+        ItemStack kept = ItemStack.mcc$wrap(modern);
+        NBTTagCompound tag = (NBTTagCompound) kept.getTagCompound().copy();
+        assertTrue(tag.hasKey(ComponentCarrier.KEY));
+        tag.mcc$modern().getCompound(ComponentCarrier.KEY).putInt("gone:component", 1);
+        ItemStack again = new ItemStack(kept.getItem(), 1, 0);
+        again.setTagCompound(tag);
+        assertEquals(16, again.mcc$modern().get(DataComponents.MAX_STACK_SIZE));
+    }
+
     @Test
     void whatWasTakenAwayStaysAway() {
         var apple = new net.minecraft.world.item.ItemStack(Items.APPLE);
