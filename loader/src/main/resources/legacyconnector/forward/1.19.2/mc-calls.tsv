@@ -2317,3 +2317,7 @@ net/neoforged/neoforge/client/event/ScreenEvent$Init	addListener	(Lnet/minecraft
 org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyDyeableArmorItem	getSlot	()Lnet/minecraft/world/entity/EquipmentSlot;	org/kylebeep/legacyconnector/v1_20_1/migrate/ArmorCompat	slotOf	(Lnet/minecraft/world/item/ArmorItem;)Lnet/minecraft/world/entity/EquipmentSlot;
 # a mod that posts the event itself: Forge's took the loot tables too
 net/neoforged/neoforge/event/LootTableLoadEvent	<init>	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/world/level/storage/loot/LootTable;Lorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacyLootData;)V	=args	org/kylebeep/legacyconnector/v1_20_1/migrate/MigrateContext.provider@,0,1	(Lnet/minecraft/core/HolderLookup$Provider;Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/world/level/storage/loot/LootTable;)V
+
+# Forge 43 posted the chat 48 above the bottom edge, 1.20.1 and NeoForge post it at 40
+net/neoforged/neoforge/client/event/CustomizeGuiOverlayEvent$Chat	getPosY	()I	org/kylebeep/legacyconnector/v1_19_2/migrate/Gui1192	chatPosY	(Lnet/neoforged/neoforge/client/event/CustomizeGuiOverlayEvent$Chat;)I
+net/neoforged/neoforge/client/event/CustomizeGuiOverlayEvent$Chat	setPosY	(I)V	org/kylebeep/legacyconnector/v1_19_2/migrate/Gui1192	setChatPosY	(Lnet/neoforged/neoforge/client/event/CustomizeGuiOverlayEvent$Chat;I)V

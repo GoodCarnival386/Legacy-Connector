@@ -283,6 +283,10 @@ public final class BridgeHelpers {
         if (type == net.minecraft.world.item.crafting.RecipeType.SMITHING && container.getContainerSize() >= 3) {
             return new net.minecraft.world.item.crafting.SmithingRecipeInput(container.getItem(0), container.getItem(1), container.getItem(2));
         }
+        // up to 1.19.3 the smithing table had no template: the item, then what is added to it
+        if (type == net.minecraft.world.item.crafting.RecipeType.SMITHING && container.getContainerSize() == 2) {
+            return new net.minecraft.world.item.crafting.SmithingRecipeInput(ItemStack.EMPTY, container.getItem(0), container.getItem(1));
+        }
         // a crafting container used for another recipe type (a mod's machine inventory built on the vanilla grid) stays itself: the mod's recipe gets it back
         if (container instanceof CraftingContainer) return type == net.minecraft.world.item.crafting.RecipeType.CRAFTING ? input(container) : new ContainerInput(container);
         return input(container);
