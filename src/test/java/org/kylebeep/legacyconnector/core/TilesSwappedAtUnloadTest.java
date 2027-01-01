@@ -30,12 +30,15 @@ import net.minecraft.world.level.storage.loot.LootTable;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.kylebeep.legacyconnector.Allocated;
 import org.kylebeep.legacyconnector.BlocksLevel;
 import org.kylebeep.legacyconnector.GameForTests;
+import org.kylebeep.legacyconnector.NumberTablesReset;
 import org.kylebeep.legacyconnector.v1_7_10.bridge.DeferredGenWrites;
 
 /** A machine that swaps its own block while its chunk goes (a furnace that goes out) and puts its tile entity back keeps what it holds. */
+@ExtendWith(NumberTablesReset.class)
 class TilesSwappedAtUnloadTest {
     private static final BlockPos IN = new BlockPos(3, 70, 5);
     private static BlockState LIT, OUT;
