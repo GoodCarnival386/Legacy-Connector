@@ -1536,7 +1536,7 @@ public final class LegacyJarTransformer {
             // a mixin that is not applied is never loaded: what it references of the legacy API is not a placeholder in use
             result.links.forgetReferencesFrom(droppedMixins);
         }
-        byte[] additions = CoremodAdditionMixins.config(jar, nodes.keySet());
+        byte[] additions = CoremodAdditionMixins.config(jar, nodes);
         if (additions != null) {
             String config = CoremodAdditionMixins.configName(jar);
             outResources.put(config, additions);
