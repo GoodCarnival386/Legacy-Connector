@@ -2165,6 +2165,8 @@ public final class Forge1201Transformer {
                 }
             }
         }
+        Set<String> translated = nodes.stream().map(n -> n.name).collect(java.util.stream.Collectors.toSet());
+        for (ClassNode node : nodes) ConstructionRegisters1201.apply(node, translated);
         int attachedAtConstruction = attachCapabilitiesAtConstruction(nodes, hierarchy);
         if (attachedAtConstruction > 0) result.notes.add("Block entities: " + attachedAtConstruction + " constructor(s) attach Forge capabilities right after the superclass constructor, as Forge's BlockEntity constructor did");
         int legacySerializable = addLegacySerializable(nodes, hierarchy);
