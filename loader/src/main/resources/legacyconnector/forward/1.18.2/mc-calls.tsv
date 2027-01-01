@@ -1031,3 +1031,5 @@ net/minecraft/server/network/ServerGamePacketListenerImpl	send	(Lnet/minecraft/n
 net/minecraft/network/Connection	send	(Lnet/minecraft/network/protocol/Packet;Lio/netty/util/concurrent/GenericFutureListener;)V	org/kylebeep/legacyconnector/v1_18_2/migrate/PacketSending1182	send	(Lnet/minecraft/network/Connection;Lnet/minecraft/network/protocol/Packet;Lio/netty/util/concurrent/GenericFutureListener;)V
 net/neoforged/neoforge/client/event/ScreenEvent$Opening	getScreen	()Lnet/minecraft/client/gui/screens/Screen;	=	getNewScreen
 net/minecraft/client/searchtree/SearchTree	clear	()V	org/kylebeep/legacyconnector/v1_18_2/client/SearchTrees1182	clear	-
+net/neoforged/neoforge/client/model/obj/ObjTokenizer	<init>	(Lnet/minecraft/server/packs/resources/Resource;)V	org/kylebeep/legacyconnector/v1_16_5/client/model/obj/ObjReader1165	reader	-
+net/neoforged/neoforge/common/loot/IGlobalLootModifier	apply	(Ljava/util/List;Lnet/minecraft/world/level/storage/loot/LootContext;)Ljava/util/List;	org/kylebeep/legacyconnector/v1_16_5/migrate/RareCalls1165	applyModifier	-

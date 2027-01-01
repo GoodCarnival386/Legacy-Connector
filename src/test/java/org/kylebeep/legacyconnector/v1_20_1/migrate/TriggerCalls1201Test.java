@@ -125,4 +125,70 @@ class TriggerCalls1201Test {
         assertEquals(List.of(id), rewards.recipes());
         assertTrue(rewards.function().isEmpty());
     }
+
+    /** A mod reads the game's own conditions: 1.20.1's keys are understood, and the player handed in is the one that counts. */
+    @Test
+    void conditionsReadByAMod() {
+        var context = new LegacyDeserializationContext(ResourceLocation.withDefaultNamespace("x"));
+        var json = com.google.gson.JsonParser.parseString("{\"items\":[{\"items\":[\"minecraft:diamond\"],\"nbt\":\"{Damage:3}\"}],\"player\":\"not read again\"}")
+                .getAsJsonObject();
+        var player = EntityPredicate.wrap(pig);
+        var read = (InventoryChangeTrigger.TriggerInstance) DroppedMembers1201.createInstance(CriteriaTriggers.INVENTORY_CHANGED, json, player, context);
+        assertEquals(Optional.of(player), read.player());
+        assertEquals(1, read.items().size());
+        assertTrue(read.items().get(0).items().orElseThrow().contains(net.minecraft.world.item.Items.DIAMOND.builtInRegistryHolder()));
+        assertFalse(read.items().get(0).equals(ItemPredicate.Builder.item().of(net.minecraft.world.item.Items.DIAMOND).build()), "the nbt is asked too");
+        assertTrue(json.has("player"), "the mod's JSON is left as it was");
+        var tamed = com.google.gson.JsonParser.parseString("{}").getAsJsonObject();
+        assertTrue(((TameAnimalTrigger.TriggerInstance) DroppedMembers1201.createInstance(CriteriaTriggers.TAME_ANIMAL, tamed, null, context)).player().isEmpty());
+        var wrong = com.google.gson.JsonParser.parseString("{\"items\":7}").getAsJsonObject();
+        assertThrows(com.google.gson.JsonSyntaxException.class,
+                () -> DroppedMembers1201.createInstance(CriteriaTriggers.INVENTORY_CHANGED, wrong, null, context));
+    }
+
+    @Test
+    void criterionWritten() {
+        assertEquals("{\"trigger\":\"minecraft:tick\"}", DroppedMembers1201.criterionToJson(PlayerTrigger.TriggerInstance.tick()).toString());
+        var killed = DroppedMembers1201.criterionToJson(KilledTrigger.TriggerInstance.playerKilledEntity(Optional.of(pig))).getAsJsonObject();
+        assertEquals("minecraft:player_killed_entity", killed.get("trigger").getAsString());
+        assertTrue(killed.getAsJsonObject("conditions").has("entity"));
+    }
+
+    /** The rows of the triggers' readers name a helper that is there. */
+    @Test
+    void readersHaveTheirHelper() throws Exception {
+        var have = new java.util.HashSet<String>();
+        for (var m : DroppedMembers1201.class.getDeclaredMethods()) have.add(m.getName() + org.objectweb.asm.Type.getMethodDescriptor(m));
+        int rows = 0;
+        try (var in = new java.io.BufferedReader(new java.io.InputStreamReader(
+                TriggerCalls1201Test.class.getResourceAsStream("/legacyconnector/forward/1.20.1/mc-calls.tsv"), java.nio.charset.StandardCharsets.UTF_8))) {
+            for (String line; (line = in.readLine()) != null;) {
+                String[] c = line.split("\t");
+                if (c.length < 6 || !c[4].equals("createInstance")) continue;
+                rows++;
+                assertTrue(have.contains(c[4] + c[5]), line);
+                Class<?> trigger = Class.forName(c[0].replace('/', '.'), false, getClass().getClassLoader());
+                assertTrue(net.minecraft.advancements.CriterionTrigger.class.isAssignableFrom(trigger), line);
+            }
+        }
+        assertEquals(39, rows);
+    }
+
+    @Test
+    void aPotSideWithoutASherdIsTheBrick() {
+        var brick = net.minecraft.world.item.Items.BRICK;
+        var angler = net.minecraft.world.item.Items.ANGLER_POTTERY_SHERD;
+        var pot = new net.minecraft.world.level.block.entity.PotDecorations(brick, angler, brick, brick);
+        assertSame(brick, DroppedMembers1201.potBack(pot));
+        assertSame(angler, DroppedMembers1201.potLeft(pot));
+        assertSame(brick, DroppedMembers1201.potRight(pot));
+        assertSame(brick, DroppedMembers1201.potFront(pot));
+        assertEquals(List.of(brick, angler, brick, brick), DroppedMembers1201.potSides(pot).toList());
+    }
+
+    @Test
+    void hoverTextWritten() {
+        var event = new net.minecraft.network.chat.HoverEvent(net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT, net.minecraft.network.chat.Component.literal("a"));
+        assertEquals("{\"action\":\"show_text\",\"contents\":\"a\"}", DroppedMembers1201.hoverToJson(event).toString());
+    }
 }

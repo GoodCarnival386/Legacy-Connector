@@ -2327,11 +2327,16 @@ public final class DataConverter1201 {
         }
         itemPredicates(o, c);
         if (o.has("criteria")) {
-            advancementLocationPredicates(o.get("criteria"), c);
-            criterionPredicates(o.get("criteria"), c);
-            criterionConditions(o.get("criteria"), c);
-            statePredicateValues(o.get("criteria"), c);
+            criterionChecks(o.get("criteria"), c);
         }
+    }
+
+    /** What the criteria of an advancement test, apart from the item predicates. */
+    private static void criterionChecks(JsonElement criteria, Ctx c) {
+        advancementLocationPredicates(criteria, c);
+        criterionPredicates(criteria, c);
+        criterionConditions(criteria, c);
+        statePredicateValues(criteria, c);
     }
 
     /**
@@ -2775,6 +2780,13 @@ public final class DataConverter1201 {
             case "damage" -> {
                 damageSourcePredicate(o, c);
                 itemPredicates(o, c);
+            }
+            case "conditions" -> { // of a trigger, as in an advancement file
+                JsonObject criterion = new JsonObject(), criteria = new JsonObject();
+                criterion.add("conditions", o);
+                criteria.add("read", criterion);
+                itemPredicates(criteria, c);
+                criterionChecks(criteria, c);
             }
             default -> {
             }
