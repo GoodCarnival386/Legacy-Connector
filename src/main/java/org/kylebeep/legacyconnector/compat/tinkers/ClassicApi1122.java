@@ -56,7 +56,7 @@ final class ClassicApi1122 {
     }
 
     private Class<?> load(String name) throws ClassNotFoundException {
-        return Class.forName(P + name, true, loader);
+        return Class.forName(P + name, false, loader); // initialized on first use: some build their content then
     }
 
     // ---- materials -----------------------------------------------------------------------------------------------------------------
