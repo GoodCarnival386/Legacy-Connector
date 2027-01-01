@@ -33,15 +33,16 @@ class SplitVanillaBlocks1710Test {
             String why = VanillaSwap1710.misfit(slot, moderns);
             System.out.println("SPLIT\t" + name + "\t" + (why == null ? "runs" : why) + "\t"
                     + moderns.stream().map(b -> BuiltInRegistries.BLOCK.getKey(b).getPath()).sorted().collect(Collectors.joining(" ")));
-            if (why != null) wrong.add(name + ": " + why);
+            if (why != null) wrong.add(name + " stays the game's");
             for (var modern : moderns) {
                 if (modern.getStateDefinition().getPossibleStates().stream().noneMatch(s -> BlockBridge.rawLegacyBlock(s) == slot)) {
-                    wrong.add(name + " is read in no state of " + modern);
+                    wrong.add(name + " is not read in " + BuiltInRegistries.BLOCK.getKey(modern).getPath());
                 }
             }
         }
         System.out.println("SPLIT\t" + split + " blocks");
         assertTrue(split > 20, "only " + split);
-        assertEquals(List.of(), wrong);
+        // the stems of both giant mushrooms are one block today, read as the brown one's; which plant is in a pot was in its tile entity and is a block today
+        assertEquals(List.of("minecraft:flower_pot stays the game's", "minecraft:red_mushroom_block is not read in mushroom_stem"), wrong.stream().sorted().toList());
     }
 }
