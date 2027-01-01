@@ -36,6 +36,15 @@ public enum NetworkDirection {
         return values()[ordinal];
     }
 
+    /** Forge 48 (1.20.2) and later: the buffer holds the whole packet, a channel's message index first. */
+    @SuppressWarnings("unchecked")
+    public <T extends ICustomPacket<?>> T buildPacket(net.minecraft.network.FriendlyByteBuf data, net.minecraft.resources.ResourceLocation channelName) {
+        byte[] wire = new byte[data.readableBytes()];
+        data.getBytes(data.readerIndex(), wire);
+        var payload = RawChannels.fromWire(channelName, wire);
+        return (T) RawChannels.raw(payload == null ? null : RawChannels.wrap(this, payload), data, channelName);
+    }
+
     /**
      * Wraps data a mod encoded itself into the vanilla packet of a channel ({@code PLAY_TO_CLIENT.buildPacket(Pair.of(buffer, index), channelName).getThis()});
      * see {@link RawChannels}.
