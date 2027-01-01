@@ -7,3 +7,5 @@ net/minecraft/world/level/storage/loot/providers/nbt/LootNbtProviderType	<init>	
 net/minecraft/world/level/storage/loot/providers/number/LootNumberProviderType	<init>	(Lcom/mojang/serialization/Codec;)V	=args	RemovedAfter1204.mapCodec@0	(Lcom/mojang/serialization/MapCodec;)V
 net/minecraft/world/level/storage/loot/providers/score/LootScoreProviderType	<init>	(Lcom/mojang/serialization/Codec;)V	=args	RemovedAfter1204.mapCodec@0	(Lcom/mojang/serialization/MapCodec;)V
 net/neoforged/neoforge/event/EventHooks	onSleepingTimeCheck	(Lnet/minecraft/world/entity/player/Player;Ljava/util/Optional;)Z	RemovedAfter1204	onSleepingTimeCheck	-
+net/neoforged/neoforge/network/handling/IPayloadContext	packetHandler	()Llegacyconnector/v1_20_4/net/neoforged/neoforge/network/handling/IPacketHandler;	RemovedAfter1204	packetHandler	-
+net/neoforged/neoforge/network/handling/IPayloadContext	workHandler	()Llegacyconnector/v1_20_4/net/neoforged/neoforge/network/handling/ISynchronizedWorkHandler;	RemovedAfter1204	workHandler	-

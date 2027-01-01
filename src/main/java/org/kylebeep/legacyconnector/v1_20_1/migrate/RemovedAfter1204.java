@@ -4,11 +4,13 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import java.util.Optional;
 import legacyconnector.v1_20_1.ForgeApiTail1201;
+import legacyconnector.v1_20_4.net.neoforged.neoforge.network.handling.PlayPayloadContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.ShapedRecipePattern;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /** What jars of 1.20.2 to 1.20.4 call that later releases changed (mc-calls rows of the changed- folders). */
 public final class RemovedAfter1204 {
@@ -27,5 +29,14 @@ public final class RemovedAfter1204 {
     /** 1.20.2's shaped recipe took the size and ingredients that are the pattern since 1.20.3. */
     public static ShapedRecipePattern pattern(int width, int height, NonNullList<Ingredient> ingredients) {
         return new ShapedRecipePattern(width, height, ingredients, Optional.empty());
+    }
+
+    /** NeoForge 20.4 had the packet handler and the work handler on every payload context, not only the play one. */
+    public static legacyconnector.v1_20_4.net.neoforged.neoforge.network.handling.IPacketHandler packetHandler(IPayloadContext context) {
+        return new PlayPayloadContext(context).packetHandler();
+    }
+
+    public static legacyconnector.v1_20_4.net.neoforged.neoforge.network.handling.ISynchronizedWorkHandler workHandler(IPayloadContext context) {
+        return new PlayPayloadContext(context).workHandler();
     }
 }
