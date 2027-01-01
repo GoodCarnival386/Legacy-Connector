@@ -128,7 +128,7 @@ public class BlockBush extends legacyconnector.v1_7_10.net.minecraft.block.Block
     @Override
     public legacyconnector.v1_7_10.net.minecraftforge.common.EnumPlantType getPlantType(legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess world, int x, int y,
             int z) {
-        if (mcc$later()) return EnumPlantType.valueOf(org.kylebeep.legacyconnector.core.LaterBlocks.plantType(mcc$vanilla.modern()));
+        if (mcc$later()) return EnumPlantType.valueOf(org.kylebeep.legacyconnector.core.LaterBlocks.plantType((net.minecraft.world.level.block.Block) mcc$vanilla.modern()));
         // Forge asked which of the game's plants this is; every other plant, a mod's as well, is one of the plains
         if (this == Blocks.wheat || this == Blocks.carrots || this == Blocks.potatoes || this == Blocks.melon_stem || this == Blocks.pumpkin_stem) {
             return EnumPlantType.Crop;
