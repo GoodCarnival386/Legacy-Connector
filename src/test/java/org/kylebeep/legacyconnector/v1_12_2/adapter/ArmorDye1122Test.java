@@ -60,8 +60,8 @@ class ArmorDye1122Test {
         assertTrue(Robes1122.ASKED.contains("setColor"), Robes1122.ASKED.toString());
         int color = legacy.getColor(Stacks1122.view(out));
         assertTrue((color >> 16 & 255) > 150 && (color & 255) < 60, Integer.toHexString(color));
-        // dyed again: its own colour is part of the mix
-        ItemStack again = recipe.assemble(grid(out, new ItemStack(Items.BLUE_DYE)), null);
+        // dyed again, with 1.12.2's blue dye: its own colour is part of the mix
+        ItemStack again = recipe.assemble(grid(out, new ItemStack(Items.LAPIS_LAZULI)), null);
         int mixed = legacy.getColor(Stacks1122.view(again));
         assertTrue((mixed >> 16 & 255) > 60 && (mixed & 255) > 60, Integer.toHexString(mixed));
         assertEquals(color, legacy.getColor(Stacks1122.view(out)), "the stack in the grid stays as it is");

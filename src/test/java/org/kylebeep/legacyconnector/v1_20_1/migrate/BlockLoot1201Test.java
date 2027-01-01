@@ -37,11 +37,11 @@ class BlockLoot1201Test {
     }
 
     private static String json(LootItemCondition.Builder condition) {
-        return LootItemCondition.DIRECT_CODEC.encodeStart(BlockLoot1201.REGISTRIES.createSerializationContext(JsonOps.INSTANCE), condition.build()).getOrThrow().toString();
+        return LootItemCondition.DIRECT_CODEC.encodeStart(BlockLoot1201.registries().createSerializationContext(JsonOps.INSTANCE), condition.build()).getOrThrow().toString();
     }
 
     private static String json(LootTable.Builder table) {
-        return LootTable.DIRECT_CODEC.encodeStart(BlockLoot1201.REGISTRIES.createSerializationContext(JsonOps.INSTANCE), table.build()).getOrThrow().toString();
+        return LootTable.DIRECT_CODEC.encodeStart(BlockLoot1201.registries().createSerializationContext(JsonOps.INSTANCE), table.build()).getOrThrow().toString();
     }
 
     @Test
@@ -74,11 +74,11 @@ class BlockLoot1201Test {
         var mine = loadBegins(other.value());
         try {
             LootTableRegistries.parsed(); // tables built in code join after the parsing
-            assertSame(mine, BlockLoot1201.REGISTRIES.lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SILK_TOUCH));
+            assertSame(mine, BlockLoot1201.registries().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SILK_TOUCH));
         } finally {
             LootTableRegistries.loadEnds();
         }
-        assertSame(other, BlockLoot1201.REGISTRIES.lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SILK_TOUCH));
+        assertSame(other, BlockLoot1201.registries().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SILK_TOUCH));
     }
 
     /** A table that cannot be read fails the load before its last step: the next world does not get the registries of this one. */
@@ -92,14 +92,14 @@ class BlockLoot1201Test {
             assertTrue(LootTableRegistries.building() != null);
             failing.completeExceptionally(new IllegalStateException("a table"));
             assertSame(null, LootTableRegistries.building());
-            assertSame(other, BlockLoot1201.REGISTRIES.lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SILK_TOUCH));
+            assertSame(other, BlockLoot1201.registries().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SILK_TOUCH));
 
             loadBegins(other.value());
             var late = new java.util.concurrent.CompletableFuture<Object>();
             LootTableRegistries.endsWith(late);
             var mine = loadBegins(other.value());
             late.completeExceptionally(new IllegalStateException("a table"));
-            assertSame(mine, BlockLoot1201.REGISTRIES.lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SILK_TOUCH), "the load after it goes on");
+            assertSame(mine, BlockLoot1201.registries().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SILK_TOUCH), "the load after it goes on");
         } finally {
             LootTableRegistries.parsed();
             LootTableRegistries.loadEnds();
@@ -141,7 +141,7 @@ class BlockLoot1201Test {
     private static net.minecraft.core.Holder<Enchantment> loadBegins(Enchantment silkTouch) {
         var world = new MappedRegistry<Enchantment>(Registries.ENCHANTMENT, Lifecycle.stable());
         var mine = world.register(Enchantments.SILK_TOUCH, silkTouch, RegistrationInfo.BUILT_IN);
-        LayeredRegistryAccess<RegistryLayer> layers = RegistryLayer.createRegistryAccess().replaceFrom(RegistryLayer.WORLDGEN,
+        LayeredRegistryAccess<RegistryLayer> layers = new LayeredRegistryAccess<>(List.of(RegistryLayer.values())).replaceFrom(RegistryLayer.WORLDGEN,
                 new RegistryAccess.ImmutableRegistryAccess(Stream.<RegistryAccess.RegistryEntry<?>>of(new RegistryAccess.RegistryEntry<>(Registries.ENCHANTMENT, world))).freeze());
         LootTableRegistries.loadBegins(layers);
         return mine;

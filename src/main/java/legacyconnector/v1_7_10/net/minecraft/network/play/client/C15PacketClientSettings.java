@@ -8,76 +8,76 @@ import legacyconnector.v1_7_10.net.minecraft.world.EnumDifficulty;
 
 /** The client's settings a server knows: language, view distance, chat, cape. */
 public class C15PacketClientSettings extends Packet {
-    private String field_149530_a;
-    private int field_149528_b;
-    private EntityPlayer.EnumChatVisibility field_149529_c;
-    private boolean field_149526_d;
-    private EnumDifficulty field_149527_e;
-    private boolean field_149525_f;
+    private String lang;
+    private int view;
+    private EntityPlayer.EnumChatVisibility chatVisibility;
+    private boolean enableColors;
+    private EnumDifficulty difficulty;
+    private boolean showCape;
 
     public C15PacketClientSettings() {
     }
 
     public C15PacketClientSettings(String language, int view, EntityPlayer.EnumChatVisibility chat, boolean colours, EnumDifficulty difficulty, boolean cape) {
-        this.field_149530_a = language;
-        this.field_149528_b = view;
-        this.field_149529_c = chat;
-        this.field_149526_d = colours;
-        this.field_149527_e = difficulty;
-        this.field_149525_f = cape;
+        this.lang = language;
+        this.view = view;
+        this.chatVisibility = chat;
+        this.enableColors = colours;
+        this.difficulty = difficulty;
+        this.showCape = cape;
     }
 
     @Override
     public void readPacketData(PacketBuffer data) throws IOException {
-        field_149530_a = data.readStringFromBuffer(7);
-        field_149528_b = data.readByte();
-        field_149529_c = EntityPlayer.EnumChatVisibility.getEnumChatVisibility(data.readByte());
-        field_149526_d = data.readBoolean();
-        field_149527_e = EnumDifficulty.getDifficultyEnum(data.readByte());
-        field_149525_f = data.readBoolean();
+        lang = data.readStringFromBuffer(7);
+        view = data.readByte();
+        chatVisibility = EntityPlayer.EnumChatVisibility.getEnumChatVisibility(data.readByte());
+        enableColors = data.readBoolean();
+        difficulty = EnumDifficulty.getDifficultyEnum(data.readByte());
+        showCape = data.readBoolean();
     }
 
     @Override
     public void writePacketData(PacketBuffer data) throws IOException {
-        data.writeStringToBuffer(field_149530_a);
-        data.writeByte(field_149528_b);
-        data.writeByte(field_149529_c.getChatVisibility());
-        data.writeBoolean(field_149526_d);
-        data.writeByte(field_149527_e.getDifficultyId());
-        data.writeBoolean(field_149525_f);
+        data.writeStringToBuffer(lang);
+        data.writeByte(view);
+        data.writeByte(chatVisibility.getChatVisibility());
+        data.writeBoolean(enableColors);
+        data.writeByte(difficulty.getDifficultyId());
+        data.writeBoolean(showCape);
     }
 
     /** The language. */
-    public String func_149524_c() {
-        return field_149530_a;
+    public String getLang() {
+        return lang;
     }
 
     /** The view distance. */
-    public int func_149521_d() {
-        return field_149528_b;
+    public int getView() {
+        return view;
     }
 
-    public EntityPlayer.EnumChatVisibility func_149523_e() {
-        return field_149529_c;
+    public EntityPlayer.EnumChatVisibility getChatVisibility() {
+        return chatVisibility;
     }
 
     /** Whether the chat has colours. */
-    public boolean func_149520_f() {
-        return field_149526_d;
+    public boolean isColorsEnabled() {
+        return enableColors;
     }
 
-    public EnumDifficulty func_149518_g() {
-        return field_149527_e;
+    public EnumDifficulty getDifficulty() {
+        return difficulty;
     }
 
     /** Whether the cape is shown. */
-    public boolean func_149519_h() {
-        return field_149525_f;
+    public boolean isShowCape() {
+        return showCape;
     }
 
     /** Goes out as the game's own settings with this one's language, view distance and chat. */
     @Override
     public void mcc$sendToServer() {
-        org.kylebeep.legacyconnector.v1_7_10.client.ClientNetwork1710.settings(field_149530_a, field_149528_b, field_149529_c.getChatVisibility(), field_149526_d);
+        org.kylebeep.legacyconnector.v1_7_10.client.ClientNetwork1710.settings(lang, view, chatVisibility.getChatVisibility(), enableColors);
     }
 }

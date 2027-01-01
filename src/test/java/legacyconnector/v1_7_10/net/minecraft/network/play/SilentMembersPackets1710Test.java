@@ -49,11 +49,11 @@ class SilentMembersPackets1710Test {
         assertArrayEquals(new byte[] {5, 'e', 'n', '_', 'U', 'S', 12, 1, 1, 1, 0}, ByteBufUtil.getBytes(buf));
         var read = new C15PacketClientSettings();
         read.readPacketData(buf);
-        assertEquals("en_US", read.func_149524_c());
-        assertEquals(12, read.func_149521_d());
-        assertSame(EntityPlayer.EnumChatVisibility.SYSTEM, read.func_149523_e());
-        assertTrue(read.func_149520_f());
-        assertSame(EnumDifficulty.EASY, read.func_149518_g());
-        assertFalse(read.func_149519_h());
+        assertEquals("en_US", read.getLang());
+        assertEquals(12, read.getView());
+        assertSame(EntityPlayer.EnumChatVisibility.SYSTEM, read.getChatVisibility());
+        assertTrue(read.isColorsEnabled());
+        assertSame(EnumDifficulty.EASY, read.getDifficulty());
+        assertFalse(read.isShowCape());
     }
 }

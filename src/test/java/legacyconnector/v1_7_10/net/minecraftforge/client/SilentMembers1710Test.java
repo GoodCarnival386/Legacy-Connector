@@ -42,7 +42,7 @@ class SilentMembers1710Test {
 
     @Test
     void theChatKnowsWhichLinksItOpens() throws Exception {
-        var field = legacyconnector.v1_7_10.net.minecraft.client.gui.GuiChat.class.getDeclaredField("field_152175_f");
+        var field = legacyconnector.v1_7_10.net.minecraft.client.gui.GuiChat.class.getDeclaredField("supportedProtocols");
         field.setAccessible(true);
         assertEquals(Set.of("http", "https"), field.get(null));
     }

@@ -184,7 +184,7 @@ class WorldTypeDimensions1165Test {
                     Class<?> made = findLoadedClass(type);
                     if (made != null) return made;
                     if (type.equals("test.OwnSettings")) return defineClass(type, bytes, 0, bytes.length);
-                    if (!type.equals(WorldGenSettings.class.getName()) && !type.equals(Levels1165.class.getName())) return super.loadClass(type, resolve);
+                    if (!type.equals(WorldGenSettings.class.getName()) && !type.equals(Levels1165.class.getName()) && !type.startsWith(Levels1165.class.getName() + "$")) return super.loadClass(type, resolve);
                     try (var in = getParent().getResourceAsStream(type.replace('.', '/') + ".class")) {
                         var node = new org.objectweb.asm.tree.ClassNode();
                         new org.objectweb.asm.ClassReader(in).accept(node, 0);

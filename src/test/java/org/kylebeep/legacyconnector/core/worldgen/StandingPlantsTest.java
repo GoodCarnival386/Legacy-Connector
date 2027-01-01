@@ -143,9 +143,9 @@ class StandingPlantsTest {
     @Test
     void whileLandIsMadeOnlyTheRegionIsAsked() throws ReflectiveOperationException {
         var vine = Blocks.VINE.defaultBlockState().setValue(net.minecraft.world.level.block.VineBlock.EAST, true);
-        var region = org.kylebeep.legacyconnector.GenRegionForTests.readable();
+        var region = org.kylebeep.legacyconnector.GenRegionForTests.empty(); // its step reads the chunks beside the middle
         region.ends = true;
-        BlockPos edge = new BlockPos(47, 70, 5), inside = new BlockPos(20, 70, 5), flower = new BlockPos(47, 70, 9);
+        BlockPos edge = new BlockPos(31, 70, 5), inside = new BlockPos(20, 70, 5), flower = new BlockPos(31, 70, 9);
         region.setBlock(edge, vine, 2);
         region.setBlock(inside, vine, 2);
         region.setBlock(inside.east(), Blocks.STONE.defaultBlockState(), 2);
@@ -157,8 +157,8 @@ class StandingPlantsTest {
             assertTrue(stands(old, region, flower), version + ": a flower looks down only");
             assertFalse(stands(old, region, edge), version);
         }
-        assertFalse(StandsToday.at(region, null, new BlockPos(56, 70, 5)));
-        assertFalse(StandsToday.at(region, Blocks.DANDELION.defaultBlockState(), new BlockPos(56, 70, 5)));
+        assertFalse(StandsToday.at(region, null, new BlockPos(40, 70, 5)));
+        assertFalse(StandsToday.at(region, Blocks.DANDELION.defaultBlockState(), new BlockPos(40, 70, 5)));
     }
 
     /** What neither game lets stand is not kept, and a mod's own plant has the old rule alone. */

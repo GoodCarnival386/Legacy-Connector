@@ -170,5 +170,5 @@ public class GuiChat extends GuiScreen implements GuiYesNoCallback {
     }
 
     /** The kinds of links a click on the chat opens. */
-    private static final java.util.Set field_152175_f = com.google.common.collect.Sets.newHashSet("http", "https");
+    private static final java.util.Set supportedProtocols = com.google.common.collect.Sets.newHashSet("http", "https");
 }

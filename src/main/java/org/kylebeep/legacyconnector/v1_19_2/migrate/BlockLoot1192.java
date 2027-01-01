@@ -21,7 +21,7 @@ import net.minecraft.world.level.storage.loot.providers.number.NumberProvider;
  * {@code BlockLootSubProvider}. Run-time code builds tables with them (a library writing the loot tables of a dynamic resource pack); data generation is
  * removed before this matters ({@code Datagen1201}, which lets these calls through). Each helper asks one sub-provider that generates nothing. The
  * enchantment conditions (silk touch, fortune) look their enchantments up in the registries of the loot load or the server that is running
- * ({@code BlockLoot1201.REGISTRIES}).
+ * ({@code BlockLoot1201.registries()}).
  */
 public final class BlockLoot1192 {
     private BlockLoot1192() {}
@@ -164,7 +164,7 @@ public final class BlockLoot1192 {
     }
 
     private static final class One {
-        static final Helpers HELPERS = new Helpers(org.kylebeep.legacyconnector.v1_20_1.migrate.BlockLoot1201.REGISTRIES);
+        static final Helpers HELPERS = new Helpers(org.kylebeep.legacyconnector.v1_20_1.migrate.BlockLoot1201.registries());
     }
 
     private static Helpers helpers() {

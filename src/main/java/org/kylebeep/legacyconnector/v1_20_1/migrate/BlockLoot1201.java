@@ -26,23 +26,29 @@ public final class BlockLoot1201 {
      * running (the first one of a world runs before there is a server), else the running server's, else the vanilla ones. An enchantment of any other
      * registry is not the one on the player's tool, and the condition would never hold.
      */
-    public static final HolderLookup.Provider REGISTRIES = new HolderLookup.Provider() {
-        @Override
-        public Stream<ResourceKey<? extends Registry<?>>> listRegistries() {
-            return now().listRegistries();
-        }
+    public static HolderLookup.Provider registries() {
+        return Now.REGISTRIES;
+    }
 
-        @Override
-        public <T> Optional<HolderLookup.RegistryLookup<T>> lookup(ResourceKey<? extends Registry<? extends T>> key) {
-            return now().lookup(key);
-        }
+    private static final class Now {
+        static final HolderLookup.Provider REGISTRIES = new HolderLookup.Provider() {
+            @Override
+            public Stream<ResourceKey<? extends Registry<?>>> listRegistries() {
+                return now().listRegistries();
+            }
 
-        /** The vanilla ones write their entries only with their own. */
-        @Override
-        public <V> net.minecraft.resources.RegistryOps<V> createSerializationContext(com.mojang.serialization.DynamicOps<V> ops) {
-            return now().createSerializationContext(ops);
-        }
-    };
+            @Override
+            public <T> Optional<HolderLookup.RegistryLookup<T>> lookup(ResourceKey<? extends Registry<? extends T>> key) {
+                return now().lookup(key);
+            }
+
+            /** The vanilla ones write their entries only with their own. */
+            @Override
+            public <V> net.minecraft.resources.RegistryOps<V> createSerializationContext(com.mojang.serialization.DynamicOps<V> ops) {
+                return now().createSerializationContext(ops);
+            }
+        };
+    }
 
     private static final class Vanilla {
         static final HolderLookup.Provider LOOKUP = net.minecraft.data.registries.VanillaRegistries.createLookup();
@@ -57,7 +63,7 @@ public final class BlockLoot1201 {
 
     /** {@code new VanillaBlockLoot()}. */
     public static VanillaBlockLoot newVanilla() {
-        return new VanillaBlockLoot(REGISTRIES);
+        return new VanillaBlockLoot(registries());
     }
 
     /** Lends the conditions, which are protected. */
@@ -65,7 +71,7 @@ public final class BlockLoot1201 {
         static final Conditions ASK = new Conditions();
 
         Conditions() {
-            super(Set.of(), FeatureFlags.REGISTRY.allFlags(), REGISTRIES);
+            super(Set.of(), FeatureFlags.REGISTRY.allFlags(), registries());
         }
 
         @Override

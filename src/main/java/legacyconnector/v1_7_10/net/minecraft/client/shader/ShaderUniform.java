@@ -61,7 +61,7 @@ public class ShaderUniform {
     }
 
     /** The matrix row by row, in the order the sixteen numbers go into {@code set}. */
-    public void func_148088_a(javax.vecmath.Matrix4f m) {
+    public void set(javax.vecmath.Matrix4f m) {
         set(m.m00, m.m01, m.m02, m.m03, m.m10, m.m11, m.m12, m.m13, m.m20, m.m21, m.m22, m.m23, m.m30, m.m31, m.m32, m.m33);
     }
 }
