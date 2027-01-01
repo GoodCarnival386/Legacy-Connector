@@ -41,6 +41,19 @@ public final class UnreadHosted {
     /** Beside {@link #ENTITY_KEY} on a marker that stands for an entity whose mod was missing when its old chunk was upgraded ({@link EntityUpgrade}). */
     public static final String MISSING_KEY = "legacyconnector_missing_mod";
 
+    /** Beside {@link #ENTITY_KEY} on a marker that stands for an entity whose mod's class could not be constructed ({@link Unmade}). */
+    public static final String UNMADE_KEY = "legacyconnector_unmade_entity";
+
+    /** The host of an old mod's entity: it exists, and leaves the world with its first tick, also when the mod's own object could not be made. */
+    public interface Unmade {
+        /** Whether there is no object of the mod in it (on a client also until its spawn data arrived). */
+        boolean legacyconnector$unmade();
+    }
+
+    private static boolean unmade(Entity entity) {
+        return entity instanceof Unmade host && host.legacyconnector$unmade();
+    }
+
     /** A block entity (all of them, by mixin) and what is kept with it. */
     public interface Holder {
         /** @param original the data that could not be read (null: nothing), @param displaced shelved contents of stand-ins (null or empty: none) */
@@ -224,22 +237,24 @@ public final class UnreadHosted {
 
     /**
      * After an entity was loaded from {@code tag}: what failed is replaced by a marker (no tick, no model, no collision, so no code of the mod runs on a
-     * half-read object) that keeps the data, and a marker that keeps an entity which loads now is that entity again.
+     * half-read object) that keeps the data, and so is a host without the mod's object, which would be gone for good after a tick; a marker that keeps an entity which loads now is that entity again.
      */
     public static Optional<Entity> entity(Optional<Entity> loaded, CompoundTag tag, Level level, Predicate<String> isHosted) {
-        if (loaded.isPresent()) {
+        boolean unmade = loaded.isPresent() && unmade(loaded.get());
+        if (loaded.isPresent() && !unmade) {
             Entity entity = loaded.get();
             if (entity.getType() != EntityType.MARKER || !entity.getPersistentData().contains(ENTITY_KEY)) return loaded;
             CompoundTag kept = entity.getPersistentData().getCompound(ENTITY_KEY);
-            if (hosted(kept, isHosted) == null && !entity.getPersistentData().getBoolean(MISSING_KEY)) return loaded;
+            if (hosted(kept, isHosted) == null && !entity.getPersistentData().getBoolean(MISSING_KEY)
+                    && !entity.getPersistentData().getBoolean(UNMADE_KEY)) return loaded;
             try {
                 Optional<Entity> again = EntityType.create(kept.copy(), level);
-                return again.isPresent() ? again : loaded;
+                return again.isPresent() && !unmade(again.get()) ? again : loaded;
             } catch (RuntimeException | LinkageError e) {
                 return loaded;
             }
         }
-        ResourceLocation id = hosted(tag, isHosted);
+        ResourceLocation id = unmade ? ResourceLocation.tryParse(tag.getString("id")) : hosted(tag, isHosted);
         if (id == null || !net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.containsKey(id)) return loaded;
         Entity marker = EntityType.MARKER.create(level);
         if (marker == null) return loaded;
@@ -249,6 +264,7 @@ public final class UnreadHosted {
         CompoundTag kept = tag.copy();
         kept.remove("Passengers"); // the riders are loaded, and saved, as entities of their own
         marker.getPersistentData().put(ENTITY_KEY, kept);
+        if (unmade) marker.getPersistentData().putBoolean(UNMADE_KEY, true);
         report(id, marker.blockPosition().toShortString());
         return Optional.of(marker);
     }
