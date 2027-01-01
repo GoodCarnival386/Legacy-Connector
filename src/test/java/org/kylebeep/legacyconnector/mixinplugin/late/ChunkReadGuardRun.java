@@ -21,6 +21,7 @@ public final class ChunkReadGuardRun {
         CompoundTag saved = ChunkSerializer.write(level, source.isRead());
         saved.putInt("pipes", 5);
         NeoForge.EVENT_BUS.addListener(ChunkDataEvent.Load.class, e -> {
+            e.getData().getInt("pipes");
             var thrown = new IllegalStateException("cannot read");
             var trace = new java.util.ArrayList<>(java.util.List.of(thrown.getStackTrace()));
             trace.add(0, new StackTraceElement("TRANSFORMER", args[0], "1", "mod.Listener", "onLoad", "Listener.java", 1));
