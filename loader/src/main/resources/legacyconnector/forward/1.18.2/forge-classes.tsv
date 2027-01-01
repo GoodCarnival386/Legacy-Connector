@@ -262,3 +262,5 @@ net/minecraftforge/client/ItemModelMesherForge	net/minecraft/client/renderer/Ite
 net/minecraftforge/client/event/TextureStitchEvent$Pre	org/kylebeep/legacyconnector/v1_18_2/client/TextureStitchPre1182	hand
 net/minecraftforge/fluids/capability/TileFluidHandler	net/minecraftforge/fluids/capability/FluidHandlerBlockEntity	hand
 net/minecraftforge/event/RegistryEvent$NewRegistry	org/kylebeep/legacyconnector/v1_16_5/migrate/NewRegistry1165	hand
+# the colour of the fluid in a container item, layer 1 (Forge 25-40; Forge 41 moved it into the model's class, same rule)
+net/minecraftforge/client/FluidContainerColorer	net/minecraftforge/client/model/DynamicFluidContainerModel$Colors	hand

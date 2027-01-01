@@ -47,9 +47,11 @@ public final class VanillaSwap1122 {
 
     /** The swap of a vanilla modern block: the replacement and the hooks its own classes declare. */
     public static final class BlockSwap {
-        final Block replacement;
+        public final Block replacement;
+        /** The mod declares {@code onBlockAdded}. */
+        public final boolean added;
         final Block original;
-        final boolean collision, walk, fallen, landed, tick, randomTick, neighbor, added, broken, display;
+        final boolean collision, walk, fallen, landed, tick, randomTick, neighbor, broken, display;
         /** The replacement's tile entity is the mod's own, and the vanilla block holds it ({@link org.kylebeep.legacyconnector.core.SwappedTiles}). */
         final boolean tiles;
         /** The states of the modern block that were the replaced one (the lit furnace was a block of its own), or null for all of them. */

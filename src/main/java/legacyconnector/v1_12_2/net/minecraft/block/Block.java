@@ -1353,7 +1353,8 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
     /** Drops experience orbs worth the amount (ores). */
     public void dropXpOnBlockBreak(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, int amount) {
         if (world == null || world.isRemote || amount <= 0) return;
-        if (world.mcc$level() instanceof net.minecraft.server.level.ServerLevel level) {
+        if (world.mcc$level() instanceof net.minecraft.server.level.ServerLevel level
+                && level.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOBLOCKDROPS)) {
             net.minecraft.world.entity.ExperienceOrb.award(level, net.minecraft.world.phys.Vec3.atCenterOf(pos.mcc$modern()), amount);
         }
     }

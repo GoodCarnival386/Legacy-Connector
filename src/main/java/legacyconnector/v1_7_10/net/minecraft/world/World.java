@@ -2622,6 +2622,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
     public boolean canBlockSeeTheSky(int x, int y, int z) {
         if (inDeepPass() && !shiftedPass()) return false; // the deep layer is buried (see mcc$aboveDeepLayer)
         BlockPos p = pos(x, y, z);
+        if (lvl() == null) return getChunkFromChunkCoords(x >> 4, z >> 4).canBlockSeeTheSky(x & 15, y, z & 15);
         // a chunk a generator cannot reach is 1.7.10's EmptyChunk: no sky; asking its height would write a crash report first
         var land = org.kylebeep.legacyconnector.core.worldgen.KeptLand.or(lvl(), x >> 4, z >> 4);
         if (land == null) return false;
@@ -2640,17 +2641,28 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
 
     /** Brightness 0..1 (light level scaled by the dimension's ambient light curve). */
     public float getLightBrightness(int x, int y, int z) {
+        if (lvl() == null) return mcc$get$provider(this).lightBrightnessTable[Math.min(15, getBlockLightValue(x, y, z))];
         return lvl().getLightLevelDependentMagicValue(pos(x, y, z));
     }
 
     public int getBlockLightValue(int x, int y, int z) {
+        if (lvl() == null) return getBlockLightValue_do(x, y, z, true);
         if (lvl() instanceof net.minecraft.server.level.WorldGenRegion) return getFullBlockLightValue(x, y, z);
         mcc$awaitInTick(x, z);
         return lvl().getMaxLocalRawBrightness(pos(x, y, z));
     }
 
+    /** Whether 1.7.10 had no blocks there: beyond 30 million, light answers its default. */
+    private static boolean mcc$beyond(int x, int z) {
+        return x < -30000000 || z < -30000000 || x >= 30000000 || z >= 30000000;
+    }
+
     public int getSavedLightValue(EnumSkyBlock type, int x, int y, int z) {
-        if (mcc$level == null) return type.defaultLightValue; // nothing lights a world of a mod's own: open sky, no lamp
+        if (lvl() == null) {
+            y = y < 0 ? 0 : y >= 256 ? 255 : y;
+            if (mcc$beyond(x, z) || !chunkExists(x >> 4, z >> 4)) return type.defaultLightValue;
+            return getChunkFromChunkCoords(x >> 4, z >> 4).getSavedLightValue(type, x & 15, y, z & 15);
+        }
         if (type == EnumSkyBlock.Sky && lvl() instanceof net.minecraft.server.level.WorldGenRegion) return mcc$unlitSky(x, y, z);
         return lvl().getBrightness(type == EnumSkyBlock.Sky ? net.minecraft.world.level.LightLayer.SKY : net.minecraft.world.level.LightLayer.BLOCK, pos(x, y, z));
     }
@@ -2673,8 +2685,15 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         net.minecraft.server.MinecraftServer server = level instanceof ServerLevel s ? s.getServer() : null;
         // a client world in single player (1.2.5-1.6.4 mods read Minecraft.theWorld.saveHandler to find the save folder): the integrated server's
         if (server == null && level != null && level.isClientSide() && net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) server = ClientServers.integrated();
-        java.io.File dir = server != null ? server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT).toFile() : new java.io.File(".");
-        return new legacyconnector.v1_7_10.net.minecraft.world.storage.SaveHandler(dir, mcc$folderName(dir));
+        if (server == null) return new legacyconnector.v1_7_10.net.minecraft.world.storage.SaveHandler(new java.io.File("."), ".");
+        return mcc$anvil(server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT));
+    }
+
+    /** The game's own kind of handler (mods cast to it to find a dimension's folder), for a world folder whose path ends in "/." */
+    static legacyconnector.v1_7_10.net.minecraft.world.storage.SaveHandler mcc$anvil(java.nio.file.Path root) {
+        java.nio.file.Path world = root.normalize();
+        java.io.File saves = world.getParent() == null ? new java.io.File(".") : world.getParent().toFile();
+        return new legacyconnector.v1_7_10.net.minecraft.world.chunk.storage.AnvilSaveHandler(saves, world.getFileName() == null ? "" : world.getFileName().toString(), true);
     }
 
     /** Client-only lookup in its own class: a dedicated server must never load the client classes. */
@@ -2711,6 +2730,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
      * yet, it is what the legacy sky map had ({@link org.kylebeep.legacyconnector.core.worldgen.GenerationLight}).
      */
     public int getFullBlockLightValue(int x, int y, int z) {
+        if (lvl() == null) return y < 0 ? 0 : getChunkFromChunkCoords(x >> 4, z >> 4).getBlockLightValue(x & 15, Math.min(y, 255), z & 15, 0);
         var land = org.kylebeep.legacyconnector.core.worldgen.KeptLand.or(lvl(), x >> 4, z >> 4);
         if (land == null) return 0; // as 1.7.10's EmptyChunk
         mcc$awaitInTick(x, z);
@@ -2730,6 +2750,10 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
     public int getLightBrightnessForSkyBlocks(int x, int y, int z, int min) {
         BlockPos p = pos(x, y, z);
         var level = lvl();
+        if (level == null) { // a mod's own world (Gadomancy draws golem cores in one) answers from the blocks and the light it says it has
+            int above = getSkyBlockTypeBrightness(EnumSkyBlock.Sky, x, y, z);
+            return above << 20 | Math.max(min, getSkyBlockTypeBrightness(EnumSkyBlock.Block, x, y, z)) << 4;
+        }
         int sky = mcc$skyLightAt(y, level.getMaxBuildHeight(), level.dimensionType().hasSkyLight(),
                 level.getBrightness(net.minecraft.world.level.LightLayer.SKY, p));
         int block = Math.max(min, level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, p));
@@ -3133,6 +3157,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
             org.kylebeep.legacyconnector.v1_7_10.bridge.OwnWorlds1710.setTile(this, x, y, z, te);
             return;
         }
+        if (te == null) return; // the one there stays: removeTileEntity takes it away
         boolean waits = mcc$waitsInRegion(pos(x, y, z));
         if (waits || outsideRegion(pos(x, y, z))) {
             if (waits) deferredTile(pos(x, y, z)); // the stand-in to replace
@@ -3165,6 +3190,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         if (te != null) org.kylebeep.legacyconnector.core.worldgen.GenAudit.write(org.kylebeep.legacyconnector.core.worldgen.GenAudit.Outcome.TILE_ATTACHED);
         // client: the block may be drawn from its tile (a packet handler swaps in the tile that names the texture)
         if (isRemote) markBlockRangeForRenderUpdate(x, y, z, x, y, z);
+        func_147453_f(x, y, z, getBlock(x, y, z)); // the comparators beside it
     }
 
     public void removeTileEntity(int x, int y, int z) {
@@ -3174,6 +3200,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         }
         if (outsideRegion(pos(x, y, z)) || org.kylebeep.legacyconnector.core.LateWrites.removeTile(lvl(), pos(x, y, z))) return;
         lvl().getChunk(pos(x, y, z)).removeBlockEntity(pos(x, y, z));
+        func_147453_f(x, y, z, getBlock(x, y, z));
     }
 
     // ------------------------------------------------------------------ entities
@@ -3606,6 +3633,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
      * crash report, which reads the machine's hardware (seconds each). A generator that compares its chunk with a fixed place asks that way in every chunk.
      */
     private net.minecraft.world.level.chunk.ChunkAccess mcc$chunkAccess(int cx, int cz) {
+        if (lvl() == null) return null;
         if (lvl() instanceof net.minecraft.server.level.WorldGenRegion region && !org.kylebeep.legacyconnector.core.worldgen.RegionChunks.readable(region, cx, cz)) return null;
         try {
             return lvl().getChunk(cx, cz, net.minecraft.world.level.chunk.status.ChunkStatus.EMPTY, false);
@@ -3649,6 +3677,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         if (lvl() instanceof net.minecraft.server.level.WorldGenRegion region) {
             return org.kylebeep.legacyconnector.core.worldgen.RegionChunks.readable(region, cx, cz) && region.getChunk(cx, cz, net.minecraft.world.level.chunk.status.ChunkStatus.EMPTY, false) != null;
         }
+        if (lvl() == null) return false;
         return lvl() instanceof ServerLevel sl ? mcc$isThere(sl, cx, cz) : lvl().hasChunk(cx, cz);
     }
 
@@ -4541,7 +4570,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         return canBlockFreeze(x, y, z, true);
     }
 
-    /** Whether a snow layer may form here: a cold biome, dim light, air above a block snow can rest on. */
+    /** Whether a snow layer may form here: a cold biome and (with {@code checkLight}) dim light and air above a block snow can rest on. */
     public boolean canSnowAtBody(int x, int y, int z, boolean checkLight) {
         try {
             BlockPos p = pos(x, y, z);
@@ -4549,9 +4578,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
             if (land == null) return false;
             return org.kylebeep.legacyconnector.core.LegacyChunkRead.asked(land, p, () -> {
                 var biome = land.getBiome(p).value();
-                if (checkLight) return biome.shouldSnow(land, p);
-                return !biome.warmEnoughToRain(p) && land.getBlockState(p).isAir()
-                        && net.minecraft.world.level.block.Blocks.SNOW.defaultBlockState().canSurvive(land, p);
+                return checkLight ? biome.shouldSnow(land, p) : !biome.warmEnoughToRain(p); // without the light the old check ended here
             }, false);
         } catch (RuntimeException e) {
             return false;
@@ -4595,6 +4622,15 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
 
     /** The light level of the block (sky light less the time of day, or block light), as {@link #getBlockLightValue}. */
     public int getBlockLightValue_do(int x, int y, int z, boolean useNeighbours) {
+        if (lvl() == null) {
+            if (mcc$beyond(x, z)) return 15;
+            if (useNeighbours && getBlock(x, y, z).getUseNeighborBrightness()) {
+                int beside = Math.max(Math.max(getBlockLightValue_do(x + 1, y, z, false), getBlockLightValue_do(x - 1, y, z, false)),
+                        Math.max(getBlockLightValue_do(x, y, z + 1, false), getBlockLightValue_do(x, y, z - 1, false)));
+                return Math.max(getBlockLightValue_do(x, y + 1, z, false), beside);
+            }
+            return getFullBlockLightValue(x, y, z); // no level, no time of day
+        }
         if (y < mcc$buildBottom()) return 0;
         return getBlockLightValue(x, y, z);
     }
@@ -5034,12 +5070,20 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         return w.mcc$weatherEffects;
     }
 
-    /** Lightning a mod creates strikes as a modern lightning bolt (fire, damage, sound and flash included). */
+    /**
+     * Lightning a mod creates strikes as a modern lightning bolt (fire, damage, sound and flash included). Anything else (fireflies, a shield's glow) was
+     * ticked and drawn from the weather list of the side that added it: on a client it is an entity of that client alone, without the join event.
+     */
     public boolean addWeatherEffect(Entity entity) {
         if (isRemote && entity instanceof legacyconnector.v1_7_10.net.minecraft.entity.effect.EntityLightningBolt
                 && org.kylebeep.legacyconnector.v1_6_4.bridge.OneWorld125.change(this, w -> w.addWeatherEffect(entity))) return true;
         Level level = mcc$liveLevel();
-        if (!(entity instanceof legacyconnector.v1_7_10.net.minecraft.entity.effect.EntityLightningBolt) || level == null) return false;
+        if (entity == null || level == null) return false;
+        if (!(entity instanceof legacyconnector.v1_7_10.net.minecraft.entity.effect.EntityLightningBolt)) {
+            if (level.isClientSide()) return mcc$spawn(entity, false);
+            org.kylebeep.legacyconnector.v1_7_10.bridge.WeatherEffects1710.add(level, entity);
+            return true;
+        }
         var bolt = net.minecraft.world.entity.EntityType.LIGHTNING_BOLT.create(level);
         if (bolt == null) return false;
         bolt.moveTo(Entity.mcc$get$posX(entity), Entity.mcc$get$posY(entity), Entity.mcc$get$posZ(entity));
@@ -5120,7 +5164,8 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         if (host != null) host.mcc$searchWater(org.kylebeep.legacyconnector.core.LegacyMobRules.searchWaterCost(avoidWater, swim, host.isInWater()));
         net.minecraft.world.level.pathfinder.Path path;
         try {
-            path = navigation.mcc$find(legacyconnector.v1_7_10.net.minecraft.pathfinding.PathFinder.mcc$target(entity, x, y, z), distance);
+            path = org.kylebeep.legacyconnector.core.entity.OldPaths.orNone(
+                    navigation.mcc$find(legacyconnector.v1_7_10.net.minecraft.pathfinding.PathFinder.mcc$target(entity, x, y, z), distance));
         } finally {
             if (host != null) host.mcc$searchWater(null);
         }
@@ -5285,6 +5330,15 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
     }
 
     public int getSkyBlockTypeBrightness(EnumSkyBlock type, int x, int y, int z) {
+        if (lvl() == null) {
+            if (type == EnumSkyBlock.Sky && mcc$get$provider(this).hasNoSky) return 0;
+            y = Math.max(0, y);
+            if (y >= 256 || mcc$beyond(x, z) || !chunkExists(x >> 4, z >> 4)) return type.defaultLightValue;
+            if (!getBlock(x, y, z).getUseNeighborBrightness()) return getChunkFromChunkCoords(x >> 4, z >> 4).getSavedLightValue(type, x & 15, y, z & 15);
+            int beside = Math.max(Math.max(getSavedLightValue(type, x + 1, y, z), getSavedLightValue(type, x - 1, y, z)),
+                    Math.max(getSavedLightValue(type, x, y, z + 1), getSavedLightValue(type, x, y, z - 1)));
+            return Math.max(getSavedLightValue(type, x, y + 1, z), beside);
+        }
         if (type == EnumSkyBlock.Sky && lvl() instanceof net.minecraft.server.level.WorldGenRegion) {
             if (y < 0 || y >= 256 || !getBlock(x, y, z).getUseNeighborBrightness()) return mcc$unlitSky(x, y, z);
             // a slab, stairs or farmland: the brightest of the places above and beside it, not its own

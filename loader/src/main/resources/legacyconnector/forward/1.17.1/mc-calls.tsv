@@ -668,3 +668,6 @@ net/minecraft/world/level/block/entity/BlockEntity	getUpdateTag	()Lnet/minecraft
 
 # the stack whose tooltip is drawn: a private static field of Forge's GuiUtils up to 1.17.1, read by reflection
 net/neoforged/neoforge/client/gui/ScreenUtils	$get$cachedTooltipStack	()Lnet/minecraft/world/item/ItemStack;	org/kylebeep/legacyconnector/v1_16_5/migrate/Render1165	cachedTooltipStack	()Lnet/minecraft/world/item/ItemStack;
+# an override that calls the interface's own default (IForgeShearable.super.isShearable): Forge's or the old game's answer. The rows without @default ask the object, whose bridge asks the override again
+net/minecraft/world/level/LevelReader	getBiome	(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/biome/Biome;@default	org/kylebeep/legacyconnector/v1_20_1/migrate/InterfaceDefaults1201	biomeOf	(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/biome/Biome;
+net/minecraft/world/level/LevelReader	getNoiseBiome	(III)Lnet/minecraft/world/level/biome/Biome;@default	org/kylebeep/legacyconnector/v1_17_1/migrate/Levels1171	noiseBiomeByDefault	(Lnet/minecraft/world/level/LevelReader;III)Lnet/minecraft/world/level/biome/Biome;
