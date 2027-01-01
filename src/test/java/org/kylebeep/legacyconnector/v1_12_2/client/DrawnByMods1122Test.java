@@ -57,7 +57,7 @@ class DrawnByMods1122Test {
             if (args[1] != only) return List.of();
             int[] data = new int[28];
             for (int i = 0; i < 4; i++) data[i * 7 + 3] = -1;
-            return List.of(new BakedQuad(data, -1, only, null, shaded, DefaultVertexFormats.BLOCK));
+            return List.of(new BakedQuad(data, -1, only == null ? EnumFacing.UP : only, null, shaded, DefaultVertexFormats.BLOCK)); // also a quad of no side looks somewhere
         };
         return proxy(IBakedModel.class, java.util.Map.of("getQuads", quads, "isAmbientOcclusion", false));
     }
