@@ -177,6 +177,25 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
         return "tile." + unlocalizedName;
     }
 
+    /** A block that came after 1.12.2 (or a modern mod's): how it sounds and how slippery it is, which stone's values answered before. */
+    public final void mcc$laterTraits(net.minecraft.world.level.block.state.BlockState state) {
+        this.blockSoundType = switch (org.kylebeep.legacyconnector.core.NewerSounds.of(state)) {
+            case WOOD -> SoundType.WOOD;
+            case GRAVEL -> SoundType.GROUND;
+            case GRASS -> SoundType.PLANT;
+            case METAL -> SoundType.METAL;
+            case GLASS -> SoundType.GLASS;
+            case CLOTH -> SoundType.CLOTH;
+            case SAND -> SoundType.SAND;
+            case SNOW -> SoundType.SNOW;
+            case LADDER -> SoundType.LADDER;
+            case ANVIL -> SoundType.ANVIL;
+            case SLIME -> SoundType.SLIME;
+            case STONE -> SoundType.STONE;
+        };
+        this.slipperiness = state.getBlock().getFriction();
+    }
+
     protected Block setSoundType(SoundType type) {
         this.blockSoundType = type;
         return this;
