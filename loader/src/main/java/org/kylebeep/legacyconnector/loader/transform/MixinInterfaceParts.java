@@ -121,10 +121,11 @@ final class MixinInterfaceParts {
                 onTarget = onTargetBefore;
             }
         }
+        adding = null;
         boolean changing = false;
         for (MethodNode m : changes) changing |= keepIfFits(m);
         if (interfaces.isEmpty() && !changing) return false;
-        if (!interfaces.isEmpty()) for (MethodNode m : mixin.methods) if (extendsInherited(m)) keepIfFits(m);
+        for (MethodNode m : mixin.methods) if (extendsInherited(m)) keepIfFits(m);
         mixin.interfaces = interfaces;
         mixin.methods.removeIf(m -> !m.name.startsWith("<") && !kept.contains(m.name + m.desc));
         onTarget.forEach((insn, name) -> {
@@ -176,7 +177,7 @@ final class MixinInterfaceParts {
         return true;
     }
 
-    /** Keeps the method when its code finds all it uses; whether it does. */
+    /** Keeps the method and what it uses, or, where something is missing, nothing of it. */
     private boolean keepIfFits(MethodNode m) {
         Set<String> keptBefore = new LinkedHashSet<>(kept);
         Map<org.objectweb.asm.tree.AbstractInsnNode, String> onTargetBefore = new java.util.LinkedHashMap<>(onTarget);

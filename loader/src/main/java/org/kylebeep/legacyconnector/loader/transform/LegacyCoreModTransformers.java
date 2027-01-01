@@ -1310,6 +1310,17 @@ public final class LegacyCoreModTransformers {
         return out;
     }
 
+    /** The run time's stand-in of a class the game's own jar never had (its sound library's), under its old name; null without one. */
+    byte[] standIn(String internal) {
+        ShimLoader shim = shimClasses;
+        if (shim == null) return null;
+        try (InputStream in = shim.getResourceAsStream(internal + ".class")) {
+            return in == null ? null : in.readAllBytes();
+        } catch (java.io.IOException e) {
+            return null;
+        }
+    }
+
     /** What one transformer made of a Minecraft class it was shown. */
     public interface VanillaResult {
         void accept(String transformer, byte[] transformed);

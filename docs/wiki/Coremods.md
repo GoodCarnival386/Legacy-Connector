@@ -197,19 +197,24 @@ replays what the patch did instead. State: experimental; it is keyed by Minecraf
   - 1.12.2 methods every class of a family has, hooked at their start or end (`CoremodAsked1122`): the places are made from the hook list, one per class it
     names, and asked where the modern game asks its own object: `Container.canInteractWith` (where a player's tick or a click asks the menu),
     `Render.getEntityTexture` (`LivingEntityRenderer.getRenderType`, so the layers drawn over a mob keep their textures; a player's renderer is found by its skin model) and
-    `initGui` of the game's screens (around the building of their button list, before `InitGuiEvent.Post`; the hooks of the classes above run where the
+    `initGui` of the game's screens (around the building of their button list, before `InitGuiEvent.Post`, with the object a mod made when it opened the screen itself; the hooks of the classes above run where the
     screen's own `initGui` called theirs). `Biome.getTemperature(pos)` (`TEMPERATURE`, outside the game's cache) and
-    `NetHandlerPlayServer.processChatMessage` (`CHAT`: chat and commands, on the server thread before and after the message; it cannot stop one). The
+    `NetHandlerPlayServer.processChatMessage` (`CHAT`: chat and commands, before and after the message; its start also on the network thread, where 1.12.2 called the method first; it cannot stop one). The
     temperature and texture mixins are applied only with such a hook.
   - 1.12.2 starts and ends of methods many coremods patch (`CoremodSitesMore1122`): `World.setBlockState` (`BLOCK_CHANGING`, on `Level.setBlock`; blocks
     placed by world generation go through the generation region and do not ask it), `EntityPlayer.onUpdate` and `updateSize` (`PLAYER_TICK_START`,
     `PLAYER_SIZE_UPDATED`, `PLAYER_TICK_END`, on NeoForge's player tick events), `EntityPlayer.getEyeHeight` (`PLAYER_EYE_HEIGHT` for a hook that gives the
-    height or null, `PLAYER_EYE_HEIGHT_CHANGED` for one that changes it; the mixin on `Entity.getEyeHeight` and `getEyeY` is applied only with such a hook),
+    height or null, `PLAYER_EYE_HEIGHT_CHANGED` for one that changes it; the mixin on `Entity.getEyeHeight` and `getEyeY` is applied only with such a hook; a player that never joined a world is asked too),
     `EntityItem.attackEntityFrom` (`ITEM_ENTITY_HURT`, wherever at its start; the damage ends only when the method returned). `ModelBiped.setRotationAngles`: `BIPED_ANGLES` also takes hooks put before or
     inside the last statement; `RenderItem.renderItem` right after the quads: `ITEM_QUADS_DRAWN`.
    - 1.12.2 places: `CoremodSites1122` and `CoremodSitesMore1122` (declared with 1.12.2 types on the same lists and binding); 1.12.2 places that 1.21
      handles itself (performance replacements, fixes of 1.12.2 bugs) are in `CoremodNative1122`, the 1.12.2 half of the `NATIVE` map.
      Client places for Galacticraft's fog colour (`ViewportEvent.ComputeFogColor`, `ClientEvents1122`), sky colour (`ClientLevel.getSkyColor`), lightmap sun brightness (`LightTexture` redirect of `getSkyDarken`) and third-person distance (`Camera.getMaxZoom` argument); gated only, not seen in a client.
+   - The old game's sound library (`paulscode.sound`, 1.7.10 and 1.12.2): its stand-ins are shown to the transformers (`CoremodHookScan.libraryChanges`), and
+     code put at the start or the returns of a method runs in the stand-in's. A method changed inside is taken whole (`CoremodInPlaceSwaps.changedInside`): the transformer was shown the very class the run time has.
+     1.12.2 played every sound through `SourceLWJGLOpenAL`; when a coremod changed that class, each sound the modern engine starts gets such a source and its
+     `play` runs on the sound thread, just after the start, with the sound's OpenAL source (`SoundSources1122`; reverb for a dimension). Limits: no other method
+     of a game sound's source is called, and 1.7.10 has no stand-ins of the OpenAL classes (no mod in the local collection changes them there).
    - 1.7.10 starts and ends of whole methods (`CoremodSitesEdits`): `ItemStack.loadItemStackFromNBT` and `TileEntity.createAndLoadEntity` (`STACK_LOADING`,
      `TILE_LOADING`: told, or answering the tag to read), a player's own saved data (`PLAYER_WRITE`, `PLAYER_READ`), `EntityPlayer.damageEntity`
      (`PLAYER_HURT_*`, before `LivingHurtEvent`), `Explosion.doExplosionA` (`EXPLOSION`), the anvil's result (`ANVIL`), the enchanting table's levels
