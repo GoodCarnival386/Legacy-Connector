@@ -39,7 +39,7 @@ Maturity differs per version (table below), so back up your worlds before you tr
 
 | Legacy version | Folder | Maturity | Known to work (examples) |
 | --- | --- | --- | --- |
-| 1.20.2 – 1.20.6 | `mods/1.20.2/` to `mods/1.20.6/` | 🧪 Alpha (started) | Forge and NeoForge mods made only for these releases are translated; many mods with their own networking do not fit yet |
+| 1.20.2 – 1.20.6 | `mods/1.20.2/` to `mods/1.20.6/` | 🧪 Alpha (started) | Forge and NeoForge mods made only for these releases are translated, their networking included |
 | **Forge 1.20 – 1.20.1** | `mods/1.20.1/` | 🧪 Alpha (remapped in place) | An ATM9 pack reached a world in a real client; the pinned migration set still needs a gameplay smoke test |
 | 1.19.x | `mods/1.19.2/` (also for 1.19 to 1.19.4) | 🧪 Alpha | Forge 1.19.2 mods translated onto the 1.20.1 pipeline (registries, creative tabs, GUIs, loot, recipes, worldgen, mixins); server-tested on ATM 8 subsets |
 | 1.18.x | `mods/1.18.2/` (also for 1.18 and 1.18.1) | 🧪 Alpha | Forge 1.18.2 mods translated stage by stage up to 1.20.1; server-tested on ATM 7 subsets |

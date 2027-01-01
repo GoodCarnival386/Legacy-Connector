@@ -52,7 +52,7 @@ Old **Fabric** mods of 1.20.1, 1.19.2, 1.18.2 and 1.16.5 are an experimental add
 
 | Legacy version | Folder | Maturity | Known to work (examples) |
 |---|---|---|---|
-| 1.20.2 – 1.20.6 | `mods/1.20.2/` to `mods/1.20.6/` (or `mods/`) | Alpha (started) | Forge and NeoForge mods made only for these releases are translated. Many mods with their own networking do not fit yet ([status](docs/wiki/Legacy-1.20.2-to-1.20.6-Estimate.md)) |
+| 1.20.2 – 1.20.6 | `mods/1.20.2/` to `mods/1.20.6/` (or `mods/`) | Alpha (started) | Forge and NeoForge mods made only for these releases are translated, their networking included ([status and most downloaded mods](docs/wiki/Legacy-1.20.2-to-1.20.6-Estimate.md)) |
 | Forge 1.20 – 1.20.1 | `mods/1.20.1/` | Alpha | Remapped in place onto NeoForge 1.21.1. An ATM9 pack reached a world in a real client; the pinned migration set still needs a gameplay smoke test ([evidence](docs/wiki/Compatibility-and-Status.md#recent-evidence)) |
 | 1.19.x | `mods/1.19.2/` (or `mods/`; also for 1.19 to 1.19.4) | Alpha | Forge 1.19.2 mods are translated to 1.20.1 and then run on the 1.20.1 pipeline (registries, creative tabs, GUIs, loot, recipes, worldgen, mixins). Tested on dedicated servers with ATM 8 subsets ([status](docs/wiki/Legacy-1.19.2.md)) |
 | 1.18.x | `mods/1.18.2/` (or `mods/`; also for 1.18 and 1.18.1) | Alpha | Forge 1.18.2 mods are translated stage by stage up to 1.20.1 (1.19.2), then run on the 1.20.1 pipeline. Tested on servers with All the Mods 7 subsets (`RegistryEvent.Register`, fluids, side-by-side libraries, Architectury 4) ([status](docs/wiki/Legacy-1.18.2.md)) |

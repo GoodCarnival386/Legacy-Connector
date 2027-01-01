@@ -1,7 +1,7 @@
 # Minecraft 1.20.2 to 1.20.6 (Forge and NeoForge)
 
-Mods made only for one of these releases are translated since 1 January 2027 (alpha). **None of it has been run in a game**: the figures below come
-from offline checks. How 1.20.1 is translated: [Legacy 1.20.1 estimate](Legacy-1.20.1-Estimate.md).
+Alpha. Mods made only for one of these releases are translated onto NeoForge 1.21.1; put them in `mods/1.20.2/` to `mods/1.20.6/` (or in `mods/`).
+How 1.20.1 is translated: [Legacy 1.20.1 estimate](Legacy-1.20.1-Estimate.md).
 
 ## What differs
 
@@ -42,17 +42,66 @@ any code: they fit easily and say little.
   translated from `mods/1.20.N/`.
 - **Toggles**: `versions.minecraft1202` to `versions.minecraft1206`.
 
+## Most downloaded mods of these releases
+
+Modrinth, 1 January 2027: the most downloaded mods with code whose newest Forge or NeoForge build is for 1.20.2 to 1.20.6 and that have no build for
+1.20, 1.20.1 or 1.21 and later (255 such projects among 9376 with a build for these releases; data packs in a mod jar are left out). "Link check" is the
+offline check that every class, method and field a jar names exists after translation. It says nothing about how a mod behaves.
+
+| # | Mod | Release | Downloads | Link check |
+|---|---|---|---|---|
+| 1 | [Smooth Swapping 1.20.4 Port](https://modrinth.com/mod/smooth-swapping-1.20.4-port) | 1.20.4 NeoForge | 61646 | links, some features missing |
+| 2 | [More Ender Pearls](https://modrinth.com/mod/more-ender-pearls) | 1.20.6 NeoForge | 24652 | links |
+| 3 | [Elemental Odyssey](https://modrinth.com/mod/elemental-odyssey) | 1.20.6 NeoForge | 16495 | links |
+| 4 | [Starlight (NeoForge)](https://modrinth.com/mod/starlight-neoforge) | 1.20.4 NeoForge | 13925 | not needed on 1.21.1 |
+| 5 | [Lucky Pixelmon](https://modrinth.com/mod/lucky-pixelmon) | 1.20.2 Forge | 5070 | links; needs pixelmon |
+| 6 | [Better Leveling](https://modrinth.com/mod/better-leveling) | 1.20.4 Forge | 4150 | links |
+| 7 | [Pixel Loot](https://modrinth.com/mod/pixel-loot) | 1.20.4 Forge | 3794 | links; needs pixelmon |
+| 8 | [[Gems of Powah]](https://modrinth.com/mod/gop) | 1.20.6 NeoForge | 3440 | links |
+| 9 | [Breaking Minecraft Live 2024](https://modrinth.com/mod/breakingmclive2024) | 1.20.6 NeoForge | 2958 | links |
+| 10 | [FPS Display Doubler](https://modrinth.com/mod/fps-display-doubler) | 1.20.4 Forge | 2356 | links |
+| 11 | [The Vegan Option](https://modrinth.com/mod/the-vegan-option) | 1.20.4 NeoForge | 2301 | links, some features missing |
+| 12 | [Unified Storage](https://modrinth.com/mod/unifiedstorage) | 1.20.4 Forge | 2288 | links |
+| 13 | [Santa's Toys](https://modrinth.com/mod/santas-toys) | 1.20.4 NeoForge | 2259 | links |
+| 14 | [Melon Wireless Redstone](https://modrinth.com/mod/wireless-redstone) | 1.20.4 Forge | 2201 | links; needs architectury |
+| 15 | [Toycraft](https://modrinth.com/mod/toycraft) | 1.20.4 NeoForge | 2005 | links |
+| 16 | [Copyer](https://modrinth.com/mod/copyer) | 1.20.4 NeoForge | 1918 | not translated (loads as it is or not a mod for the layer) |
+| 17 | [JEChUnofficialEdition](https://modrinth.com/mod/jechunofficial) | 1.20.4 NeoForge | 1887 | links |
+| 18 | [Stones of the Ancients: The lost stories](https://modrinth.com/mod/stones-of-the-ancients) | 1.20.6 NeoForge | 1821 | links |
+| 19 | [Messy Mod](https://modrinth.com/mod/messy-mod) | 1.20.4 NeoForge | 1775 | links |
+| 20 | [Chest Inv Sort](https://modrinth.com/mod/chestinvsort) | 1.20.6 Forge | 1767 | links |
+| 21 | [Compact UI](https://modrinth.com/mod/compact-ui) | 1.20.4 Forge | 1734 | links; needs architectury |
+| 22 | [Random Items Mod](https://modrinth.com/mod/random-items-mod) | 1.20.4 Forge | 1530 | links |
+| 23 | [Tau](https://modrinth.com/mod/tau) | 1.20.6 NeoForge | 1483 | links |
+| 24 | [Astral](https://modrinth.com/mod/astral) | 1.20.4 NeoForge | 1381 | a call fails while loading |
+| 25 | [Pixelmon Photo Fix](https://modrinth.com/mod/pixelmon-photo-fix) | 1.20.4 Forge | 1294 | links |
+| 26 | [Ryoamium](https://modrinth.com/mod/ryoamium) | 1.20.6 NeoForge | 1293 | links |
+| 27 | [Ex Nihilo: Sequentia - JEI Addon](https://modrinth.com/mod/ex-nihilo-sequentia-jei-addon) | 1.20.4 NeoForge | 1292 | links |
+| 28 | [Fastbuild](https://modrinth.com/mod/fastbuild) | 1.20.4 Forge | 1284 | links |
+| 29 | [Ex Nihilo: Sequentia - Jade Addon](https://modrinth.com/mod/ex-nihilo-sequentia-jade-addon) | 1.20.4 NeoForge | 1168 | links |
+| 30 | [The American Dream](https://modrinth.com/mod/the-american-dream) | 1.20.6 NeoForge | 1120 | links |
+| 31 | [ColouredBundles](https://modrinth.com/mod/colouredbundles) | 1.20.6 NeoForge | 1113 | not translated (loads as it is or not a mod for the layer) |
+| 32 | [Nucleus](https://modrinth.com/mod/nucleus_pauljoda) | 1.20.4 NeoForge | 1036 | links |
+| 33 | [The Config Lib](https://modrinth.com/mod/tcl) | 1.20.4 NeoForge | 959 | links, some features missing |
+| 34 | [Nebulus Juice Trader](https://modrinth.com/mod/nebulus-juice-trader) | 1.20.4 Forge | 911 | links |
+| 35 | [Better Potions](https://modrinth.com/mod/better-potions) | 1.20.6 NeoForge | 909 | links |
+| 36 | [FudgeFix](https://modrinth.com/mod/fudgefix) | 1.20.4 Forge | 909 | links |
+| 37 | [Enchantment Requirements](https://modrinth.com/mod/enchantment-requirements) | 1.20.4 NeoForge | 861 | links |
+| 38 | [Cobalt Config](https://modrinth.com/mod/cobaltconfig) | 1.20.4 NeoForge | 843 | links, some features missing |
+| 39 | [Wiki Lookup](https://modrinth.com/mod/wiki-lookup) | 1.20.2 Forge | 826 | links; needs iceberg |
+| 40 | [BouncyBalls](https://modrinth.com/mod/bouncyballs) | 1.20.4 Forge | 806 | links; needs architectury |
+
+Not checked: [Pixelmon](https://modrinth.com/mod/pixelmon) 1.20.2 (335 MB; it has a 1.21.1 build and is not in the ranking). Several mods above need it
+or Architectury; a player installs the 1.21.1 build where there is one.
+
 ## What does not work yet
 
-The networking of these releases (NeoForge 20.4's payloads, Forge 48 to 50's channels, NeoForge 20.2's `SimpleChannel`) and `ITeleporter`,
-`IPlantable`/`PlantType` and `GameRenderer.cycleEffect` are translated; none of it has run in a game. Data generators do not run in a game.
+- Astral (1.20.4) calls NeoForge 20.4's `NBTIngredient.of` while it loads.
+- NeoForge 20.4's HUD overlays (`RegisterGuiOverlaysEvent`, `IGuiOverlay`) and `OnGameConfigurationEvent`.
+- Data generators do not run in a game.
+- Data packs of these releases (recipe, loot and component formats of 1.20.5 and 1.20.6 against the 1.21.1 formats, folder names), mixins, and network
+  protocols between client and server are not checked.
 
 Offline probe: `python tools/compat/probe.py <dir> --mc 1.20.N` (the 1.20.1 gap report; each jar's release is read from the jar). Mods to probe:
-`python tools/compat/fetch_probe_mods.py 1.20.N <dir> [--loader neoforge]`.
-
-Also not checked: data packs of these releases (recipe, loot and component formats of 1.20.5 and 1.20.6 against the 1.21.1 formats, folder names),
-mixins, and network protocols between client and server.
-
-## Order of work
-
-1.20.6 first (Mojang names, one step from 1.21), then 1.20.4 (the most used of these releases), then 1.20.2. 1.20.3 and 1.20.5 need little of their own.
+`python tools/compat/fetch_probe_mods.py 1.20.N <dir> --loader both`. The weekly probe (`.github/workflows/probe.yml`) runs all five. Server suites:
+`tools/dev/verify.sh mc1202 mc1202neo mc1204 mc1206`.
