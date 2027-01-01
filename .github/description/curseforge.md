@@ -65,13 +65,13 @@ Maturity differs per version (table below), so back up your worlds before you tr
 
 ## Fabric mods
 
-Old Fabric mods can be translated too. Legacy Connector turns them into Fabric mods for 1.21.1, and Sinytra Connector loads them. This is experimental. Fabric 1.20.1 and 1.16.5 are on by default, 1.19.2 and 1.18.2 are off until you switch them on.
+Old Fabric mods can be translated too. Legacy Connector turns them into Fabric mods for 1.21.1, and Sinytra Connector loads them. This is experimental. All four versions are on by default.
 
 | Fabric version | Folder | Setting | Maturity | State |
 | --- | --- | --- | --- | --- |
 | 1.20.1 | `mods/fabric-1.20.1/` | on by default (`versions.fabric1201=false` turns it off) | Alpha (started) | About 30 mods start in automatic server and client tests ([status](https://github.com/KyleBeep/Legacy-Connector/blob/master/docs/wiki/Fabric-1.20.1.md)) |
-| 1.19.2 | `mods/fabric-1.19.2/` | `versions.fabric1192=true` | Started | Four of the five test mods loaded in the one server test so far ([status](https://github.com/KyleBeep/Legacy-Connector/blob/master/docs/wiki/Fabric-1.19.2-Estimate.md)) |
-| 1.18.2 | `mods/fabric-1.18.2/` | `versions.fabric1182=true` | Started | A first small set of mods loads on a test server ([status](https://github.com/KyleBeep/Legacy-Connector/blob/master/docs/wiki/Fabric-1.18.2.md)) |
+| 1.19.2 | `mods/fabric-1.19.2/` | on by default (`versions.fabric1192=false` turns it off) | Started | Four of the five test mods loaded in the one server test so far ([status](https://github.com/KyleBeep/Legacy-Connector/blob/master/docs/wiki/Fabric-1.19.2-Estimate.md)) |
+| 1.18.2 | `mods/fabric-1.18.2/` | on by default (`versions.fabric1182=false` turns it off) | Started | A first small set of mods loads on a test server ([status](https://github.com/KyleBeep/Legacy-Connector/blob/master/docs/wiki/Fabric-1.18.2.md)) |
 | 1.16.5 | `mods/fabric-1.16.5/` | on by default (`versions.fabric1165=false` turns it off) | Alpha (started) | A first set of six mods loads on a test server and in a test client ([status](https://github.com/KyleBeep/Legacy-Connector/blob/master/docs/wiki/Fabric-1.16.5.md)) |
 
 To use them:
