@@ -454,7 +454,9 @@ def run(names, scs, limit=RUN_TIMEOUT):
         t.cancel()
     read = ci_suite.read
     output, answers = read(printed), read(results)
-    crashes = [c for g in games + servers for c in sorted(glob.glob(os.path.join(g, "crash-reports", "*.txt")))]
+    wanted = {g for n, g in zip(names, games) if scs[n].crashes_allowed}
+    wanted |= {g + "-server" for g in wanted}
+    crashes = [c for g in games + servers if g not in wanted for c in sorted(glob.glob(os.path.join(g, "crash-reports", "*.txt")))]
     summary, rows_out, logs = "", [], {}
     for n, g in zip(names, games):
         log = read(os.path.join(work, n, "latest.log")) or read(os.path.join(g, "logs", "latest.log"))

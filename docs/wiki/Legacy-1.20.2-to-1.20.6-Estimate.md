@@ -94,10 +94,16 @@ offline check that every class, method and field a jar names exists after transl
 Not checked: [Pixelmon](https://modrinth.com/mod/pixelmon) 1.20.2 (335 MB; it has a 1.21.1 build and is not in the ranking). Several mods above need it
 or Architectury; a player installs the 1.21.1 build where there is one.
 
+## Interfaces that changed shape
+
+A class built for 1.20.2 to 1.20.4 implements the methods its release had, so it loads and links, and the first call of a changed one is an
+`AbstractMethodError`. The translator adds today's method to each implementor (`Shapes120Pass`): NeoForge's `INBTSerializable` without a registry provider
+(every MCreator mod's player variables; also the overrides of `ItemStackHandler` and `EnergyStorage` saves), `IAttachmentSerializer`,
+`IAttachmentCopyHandler`, `IEntityWithComplexSpawn`, the `codec()` of conditions, loot, biome and structure modifiers and recipe serializers, the serializer's
+network form, and `AbstractArrow.getDefaultPickupItem`. The offline check lists what is still open (`abstractOpen`).
+
 ## What does not work yet
 
-- Astral (1.20.4) calls NeoForge 20.4's `NBTIngredient.of` while it loads.
-- NeoForge 20.4's HUD overlays (`RegisterGuiOverlaysEvent`, `IGuiOverlay`) and `OnGameConfigurationEvent`.
 - Data generators do not run in a game.
 - Data packs of these releases (recipe, loot and component formats of 1.20.5 and 1.20.6 against the 1.21.1 formats, folder names), mixins, and network
   protocols between client and server are not checked.

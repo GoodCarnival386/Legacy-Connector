@@ -798,6 +798,7 @@ shot tc4-book                         screenshot
 logabsent StackOverflowError          fails when logs/latest.log contains the pattern
 serverexpect ^1$ :: server.getPlayerCount()   an expect evaluated on the dedicated server's thread (binding `server`; needs server:)
 serverlogabsent Server thread/ERROR   the same for the dedicated server's logs/latest.log, of every start of it (needs server:)
+crashes: allowed                       the scenario wants a crash report; without this line one (game or server, also written on leaving) fails it
 serverrestart                         the client leaves, the dedicated server saves and stops, a new process opens the same world and the client joins again (needs server:); its earlier logs are server-start<n>*.log
 ```
 
@@ -1606,6 +1607,10 @@ as in 1.7.10); downward ones end at the floor the shim worlds emulate below the 
 a new hit is a bug only if it reads the world through a path that does not emulate that floor.
 
 ## Bytecode check (VerifyError smoke test without the game)
+
+`checkLegacyMod` also lists the abstract methods a translated jar's concrete classes and lambdas leave open (`OpenAbstracts`, `abstractOpen` in the
+`-PcheckJson` record): an interface of the game or a library changed shape, the references all link, and the first call is an `AbstractMethodError`. It does
+not change the jar's rating.
 
 `checkLegacyMod` also runs `loader/.../tools/BytecodeCheck` on every translated jar (on by default; `-Pverify=false` skips it): ASM's data-flow analyzer
 over each method of every class, client-only classes included, with type relations answered by `Hierarchy` from class files (nothing is loaded or
