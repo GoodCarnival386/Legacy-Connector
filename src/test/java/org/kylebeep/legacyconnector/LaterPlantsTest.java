@@ -22,13 +22,14 @@ import org.kylebeep.legacyconnector.v1_7_10.bridge.BlockBridge;
 /** Plants that came after 1.12.2 and 1.7.10 are plants to old mods: a mower takes them as it took the old ones. */
 class LaterPlantsTest {
     private static final BlockPos AT = new BlockPos(3, 70, -5);
-    private static final List<Block> PLANTS = List.of(Blocks.CRIMSON_ROOTS, Blocks.WARPED_FUNGUS, Blocks.NETHER_SPROUTS, Blocks.CORNFLOWER, Blocks.WITHER_ROSE,
-            Blocks.TORCHFLOWER, Blocks.PINK_PETALS, Blocks.SWEET_BERRY_BUSH, Blocks.CHERRY_SAPLING, Blocks.SEAGRASS, Blocks.PITCHER_PLANT);
+    private static List<Block> plants;
 
     @BeforeAll
     static void boot() throws Exception {
         GameForTests.boot();
         org.kylebeep.legacyconnector.core.data.TestComponents.bindLegacyMeta();
+        plants = List.of(Blocks.CRIMSON_ROOTS, Blocks.WARPED_FUNGUS, Blocks.NETHER_SPROUTS, Blocks.CORNFLOWER, Blocks.WITHER_ROSE,
+                Blocks.TORCHFLOWER, Blocks.PINK_PETALS, Blocks.SWEET_BERRY_BUSH, Blocks.CHERRY_SAPLING, Blocks.SEAGRASS, Blocks.PITCHER_PLANT);
     }
 
     private static legacyconnector.v1_12_2.net.minecraft.block.Block newer(Block block) {
