@@ -141,3 +141,4 @@ jojo1165-playeranim
 smithing934
 customoregen1122-choice-click
 tinkersenchants1201-native
+tinkers1211native-mending
