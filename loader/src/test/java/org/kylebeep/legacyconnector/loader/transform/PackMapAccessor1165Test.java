@@ -42,4 +42,12 @@ class PackMapAccessor1165Test {
         // the object the mod passes at server start is not a ReloadableResourceManager: the cast must be to the interface
         assertTrue(retyped.contains("target=net/minecraft/server/packs/resources/ResourceManager,"), retyped);
     }
+
+    /** Passable Foliage's block state mixin calls Forge's {@code IForgeBlockState.getBlockState()} on itself; the soft link answered null. */
+    @Test
+    void theForgeBlockStateExtensionAnswersItself() {
+        var call = Mc1201Tables.forSource("1.16.5").calls.get(
+                "net/neoforged/neoforge/common/extensions/IBlockStateExtension.getBlockState()Lnet/minecraft/world/level/block/state/BlockState;");
+        assertTrue(call != null && call.toString().contains("self"), String.valueOf(call));
+    }
 }
