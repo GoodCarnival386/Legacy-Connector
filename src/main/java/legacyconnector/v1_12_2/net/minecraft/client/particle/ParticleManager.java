@@ -213,6 +213,8 @@ public class ParticleManager {
         java.util.Map<Integer, IParticleFactory> made = new java.util.concurrent.ConcurrentHashMap<>();
         vanilla(made, legacyconnector.v1_12_2.net.minecraft.util.EnumParticleTypes.EXPLOSION_NORMAL, new ParticleExplosion.Factory());
         vanilla(made, legacyconnector.v1_12_2.net.minecraft.util.EnumParticleTypes.WATER_SPLASH, new ParticleSplash.Factory());
+        vanilla(made, legacyconnector.v1_12_2.net.minecraft.util.EnumParticleTypes.WATER_BUBBLE, new ParticleBubble.Factory());
+        vanilla(made, legacyconnector.v1_12_2.net.minecraft.util.EnumParticleTypes.WATER_WAKE, new ParticleWaterWake.Factory());
         vanilla(made, legacyconnector.v1_12_2.net.minecraft.util.EnumParticleTypes.WATER_DROP, new ParticleRain.Factory());
         vanilla(made, legacyconnector.v1_12_2.net.minecraft.util.EnumParticleTypes.SUSPENDED_DEPTH, new ParticleSuspendedTown.Factory());
         vanilla(made, legacyconnector.v1_12_2.net.minecraft.util.EnumParticleTypes.CRIT, new ParticleCrit.Factory());

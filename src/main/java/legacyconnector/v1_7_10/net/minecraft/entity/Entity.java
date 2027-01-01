@@ -3212,4 +3212,11 @@ public abstract class Entity implements ICommandSender, org.kylebeep.legacyconne
         if (e.mcc$entity == null) e.mcc$local_serverPosZ = v;
         else org.kylebeep.legacyconnector.core.SentPosition.set(e.mcc$entity, 2, 32, v);
     }
+
+    /** Gives the entity a new number of its own. */
+    public final void resetEntityId() {
+        int id = org.kylebeep.legacyconnector.core.EntityNumbers.next();
+        if (mcc$entity == null) mcc$localId = id;
+        else mcc$entity.setId(id);
+    }
 }
