@@ -105,7 +105,6 @@ net/minecraft/client/renderer/texture/TextureAtlasSprite$InterpolationData	org/k
 # 1.16's bounds of a loot function (1.17: IntRange, whose bounds may be number providers)
 net/minecraft/world/level/storage/loot/IntLimiter	net/minecraft/world/level/storage/loot/IntRange	hand
 # (not a copy of 1.18.2's row of this class: from 1.17 on the upload takes the animation, so the later stand-in has another constructor and method)
-net/minecraft/client/renderer/texture/TextureAtlasSprite$InterpolationData	org/kylebeep/legacyconnector/v1_16_5/client/InterpolationData1165	hand
 # rendering round 10 sprites: 1.16's Stitcher.ISpriteLoader (load(info, atlasWidth, atlasHeight, x, y); 1.19.3's loader takes an entry and a place)
 # round 10 worldgen: 1.16's badlands surface builder (a port of 1.16's, SurfaceBuilder.BADLANDS)
 # round 10 worldgen: 1.16 multi-noise climate point (1.18: Climate.ParameterPoint) and noise parameters (1.18: NormalNoise.NoiseParameters)
