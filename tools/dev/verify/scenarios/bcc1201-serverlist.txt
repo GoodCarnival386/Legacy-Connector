@@ -16,6 +16,11 @@ expect within 40 ^STATE (?!INITIAL|PINGING)\S+ DATA (?!before)\S+ :: (function()
 expect ^STATE (SUCCESSFUL|INCOMPATIBLE) DATA PLEASE_CHANGE_ME$ :: (function(){var b=SD.getBetterData();return 'STATE '+SD.state()+' DATA '+(b==null?'none':b.name());})()
 wait 20
 shot bcc1201-serverlist
+# its tooltip has Forge's placeholders ({0}), filled by Forge's own text helper
+expect Server: A[\s\S]*Client \(You\): B$ :: Java.type('legacyconnector.v1_20_1.net.minecraftforge.common.ForgeI18n').parseMessage('bcc.gui.tooltip.compatible_server','A','B')
+mouse 465 54
+wait 10
+shot bcc1201-serverlist-tooltip
 # the mark is cut from Forge's own sheet, which NeoForge ships under its own name (ForgeOwnTextures)
 logabsent forge:textures/gui/icons.png
 logabsent drawForgePingInfo failed

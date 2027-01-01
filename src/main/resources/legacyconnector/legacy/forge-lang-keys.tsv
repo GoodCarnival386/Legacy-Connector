@@ -1,4 +1,4 @@
-# key of Forge 1.14.4 to 1.20.1, TAB, NeoForge 21.1's key of the same text (same number of arguments in every version); read by ForgeLangKeys
+# key of Forge 1.14.4 to 1.20.1, TAB, NeoForge 21.1's key of the same text (same number of arguments in every version); read by ForgeLangKeys. =text: a dropped key mods still ask for, in words of this project
 attribute.name.forge.nametag_distance	neoforge.name_tag_distance
 attribute.name.forge.swim_speed	neoforge.swim_speed
 commands.forge.arguments.enum.invalid	commands.neoforge.arguments.enum.invalid
@@ -34,6 +34,7 @@ commands.forge.tracking.no_data	commands.neoforge.tracking.no_data
 commands.forge.tracking.timing_entry	commands.neoforge.tracking.timing_entry
 fluid.minecraft.flowing_milk	fluid_type.minecraft.milk
 fluid.minecraft.milk	fluid_type.minecraft.milk
+fml.menu.loadingmods	=%s mods loaded
 forge.chatType.system	neoforge.chatType.system
 forge.configgui.fullBoundingBoxLadders	neoforge.configgui.fullBoundingBoxLadders
 forge.configgui.fullBoundingBoxLadders.tooltip	neoforge.configgui.fullBoundingBoxLadders.tooltip
