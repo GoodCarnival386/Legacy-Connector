@@ -140,9 +140,10 @@ class Origins(unittest.TestCase):
             out, added, refreshed, _, removed = probe.merge(records, "1.20.1", "2027-01-01", "t")
         finally:
             probe.DATA = old
-        self.assertEqual([("Dep", "client", "1.20.1"), ("Dep", "probe", "1.7.10"), ("Engine", "probe", "1.20.1"), ("Kept", "probe", "1.20.1")],
-                         sorted((e["name"], e["source"], e["mc"]) for e in out["mods"]))
-        self.assertEqual((1, 1, 2), (added, refreshed, removed))
+        self.assertEqual([("Dep", "client", "1.20.1"), ("Dep", "probe", "1.7.10"), ("Engine", "probe", "1.20.1"), ("Kept", "probe", "1.20.1"),
+                          ("Lib", "probe", "1.20.1")], sorted((e["name"], e["source"], e["mc"]) for e in out["mods"]))
+        self.assertEqual("native", next(e for e in out["mods"] if e["name"] == "Lib")["status"])
+        self.assertEqual((1, 2, 1), (added, refreshed, removed))
         self.assertEqual("u", next(e for e in out["mods"] if e["name"] == "Kept")["nativeUrl"])
         h, counts, _ = probe.history(records, "1.20.1", "2027-01-01", "t")
         run = next(r for r in h["runs"] if r["version"] == "t")
@@ -151,6 +152,30 @@ class Origins(unittest.TestCase):
         before = {"date": "d", "mods": [["Dep", "1", "gap_mod", ""], ["Kept", "1", "gap_shim", ""]]}
         vs = probe.compare(before, run["mods"])
         self.assertEqual(([], [["Kept", "gap_shim", "links"]]), (vs["regressed"], vs["fixed"]))
+
+    def test_mandatory_dependencies_nobody_answers(self):
+        toml = lambda mod, *deps: (f'modLoader="javafml"\n[[mods]]\nmodId="{mod}"\n' + "".join(
+            f'[[dependencies.{mod}]]\n  modId = "{d}" # x\n  {how}\n' for d, how in deps)).encode()
+        inner = zipped({"META-INF/mods.toml": toml("inner", ("deeplib", 'type="required"'))})
+        user = self.tmp / "user.jar"
+        user.write_bytes(zipped({"META-INF/mods.toml": toml("user", ("forge", "mandatory=true"), ("geckolib", "mandatory=true"), ("inner", "mandatory=true"),
+                                 ("inset", "mandatory=true"), ("absent", "mandatory = true"), ("maybe", "mandatory=false"),
+                                 ("shaderlib", 'mandatory=true\n  side="CLIENT"'), ("aeroblender", "mandatory=true"), ("${mod_id}", "mandatory=true")),
+                                 "META-INF/jarjar/inner.jar": inner}))
+        other = self.tmp / "other.jar"
+        other.write_bytes(zipped({"META-INF/neoforge.mods.toml": b'[[mods]]\nmodId="renamed"\nprovides=["inset"]\n'}))
+        index = gap_origin.Index([user, other])
+        self.assertEqual(["absent", "aeroblender", "deeplib"], gap_origin.unmet_dependencies(user, index))
+
+    def test_a_forward_jar_that_links_and_misses_a_mandatory_mod_is_left_out(self):
+        jar = self.tmp / "needs.jar"
+        jar.write_bytes(zipped({"META-INF/mods.toml": b'[[mods]]\nmodId="needs"\n[[dependencies.needs]]\nmodId="absentlib"\nmandatory=true\n'}))
+        detail = self.tmp / "gap.txt.detail.tsv"
+        detail.write_text("needs.jar\trefs\t3\n", encoding="utf-8")
+        probe.records_1201([jar], detail, self.tmp / "out.json")
+        rec = json.loads((self.tmp / "out.json").read_text(encoding="utf-8"))[0]
+        self.assertEqual("gap_dep", probe.kind(rec))
+        self.assertEqual({("id", "absentlib")}, set(gap_origin.wanted([rec], "1.20.1")))
 
     def test_the_wanted_list(self):
         path = self.tmp / "probe-wanted.json"

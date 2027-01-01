@@ -21,6 +21,12 @@ LIB_PREFIXES = ("java.", "javax.", "sun.", "jdk.", "com.sun.", "com.google.", "o
                 "joptsimple.", "org.spongepowered.", "com.mojang.", "org.slf4j.", "gnu.", "paulscode.", "org.w3c.", "org.xml.")
 INTERMEDIARY = re.compile(r"net\.minecraft\.(.*\.)?class_\d+")
 WEAK_SEGMENTS = {"api", "common", "core", "lib", "util", "mod", "mods"}
+# dependency ids the game, the layer or the native mods a pack installs beside it answer (Forge1201Holdbacks' builtins and aliases; Fabric API for
+# Connector; a Scorge mod runs on the Java loader); the libraries of libraries.tsv with a 1.21.1 build come on top (library_ids)
+ANSWERED_IDS = frozenset({"forge", "neoforge", "minecraft", "minecraftforge", "fml", "mcp", "java", "javafml", "lowcodefml", "mixinextras", "mixin",
+                          "connector", "connectormod", "fabric", "fabric_api", "fabricloader", "scorge"})
+LIBRARIES = pathlib.Path(__file__).resolve().parents[2] / "loader/src/main/resources/legacyconnector/forward/1.20.1/libraries.tsv"
+TOMLS = ("META-INF/mods.toml", "META-INF/neoforge.mods.toml")
 MAX_DEPTH = 4   # jars in jars
 MAX_SYMBOLS = 40   # per origin in a record
 MAX_MEMBERS = 10   # per wanted entry
@@ -35,6 +41,72 @@ def mod_key(package):
     while end < len(segs) and segs[end - 1] in WEAK_SEGMENTS:
         end += 1
     return ".".join(segs[:end])
+
+
+def library_ids():
+    """Mod ids of the libraries the pack installs as their native 1.21.1 builds (libraries.tsv); not those whose build has other classes (otherApi)."""
+    out = set()
+    for line in LIBRARIES.read_text(encoding="utf-8").splitlines():
+        f = line.split("\t")
+        if len(f) >= 3 and not line.startswith("#") and "otherapi" not in (f[3].lower() if len(f) > 3 else ""):
+            out.add(f[0].lower())
+    return out
+
+
+def toml_tables(text):
+    """(ids a mods.toml declares or provides, ids it makes mandatory off the client alone), lower case; also for a file no TOML parser takes."""
+    declared, required = set(), set()
+    head, block = "", {}
+
+    def close():
+        mod_id = str(block.get("modid", "")).lower()
+        if head == "mods":
+            declared.update(x for x in [mod_id, *re.findall(r"[a-z0-9_.-]+", str(block.get("provides", "")).lower())] if x)
+        elif head.startswith("dependencies") and mod_id and "$" not in mod_id:
+            mandatory = str(block.get("mandatory", "")).lower() == "true" or str(block.get("type", "")).lower() == "required"
+            if mandatory and str(block.get("side", "BOTH")).upper() != "CLIENT":
+                required.add(mod_id)
+    for line in text.splitlines():
+        line = line.strip()
+        if line.startswith("[["):
+            close()
+            head, block = line[2:].split("]]", 1)[0].strip(), {}
+            continue
+        m = re.match(r"""(modId|mandatory|type|side|provides)\s*=\s*(\[[^\]]*\]|"[^"]*"|'[^']*'|[^#\s]+)""", line)
+        if m:
+            block[m.group(1).lower()] = m.group(2).strip("\"'")
+    close()
+    return declared, required
+
+
+def _mandatory(z, depth=0):
+    """(declared, mandatory) ids of an open jar and the mods in it (NeoForge loads a nested mod as its own, so its needs count too)."""
+    declared, required = set(), set()
+    names = z.namelist()
+    toml = next((n for n in TOMLS if n in names), None)
+    if toml:
+        declared, required = toml_tables(z.read(toml).decode("utf-8", "replace"))
+    for n in names:
+        if n.startswith("META-INF/jarjar/") and n.endswith(".jar") and depth < MAX_DEPTH:
+            try:
+                with zipfile.ZipFile(io.BytesIO(z.read(n))) as inner:
+                    d, r = _mandatory(inner, depth + 1)
+            except (KeyError, OSError, RuntimeError, zipfile.BadZipFile):
+                continue
+            declared |= d
+            required |= r
+    return declared, required
+
+
+def unmet_dependencies(jar, index, answered=None):
+    """The mandatory mods.toml dependencies of a jar that no jar of the set (index), the layer or a native mod beside it answers."""
+    try:
+        with zipfile.ZipFile(jar) as z:
+            declared, required = _mandatory(z)
+    except (OSError, zipfile.BadZipFile):
+        return []
+    answered = ANSWERED_IDS | library_ids() if answered is None else answered
+    return sorted(required - declared - index.ids - answered)
 
 
 def scala_is_forges(mc):
@@ -81,12 +153,8 @@ class Index:
                     continue
             elif n == "mcmod.info" or n.endswith("/mcmod.info"):
                 self.ids.update(i.lower() for i in deps.MCMOD_ID.findall(z.read(n).decode("utf-8", "replace")))
-            elif n in ("META-INF/mods.toml", "META-INF/neoforge.mods.toml"):
-                text = z.read(n).decode("utf-8", "replace")
-                for block in re.split(r"^\s*\[\[", text, flags=re.M)[1:]:
-                    m = deps.TOML_ID.search(block)
-                    if m and block.split("]]", 1)[0].strip() == "mods":
-                        self.ids.add(m.group(1).lower())
+            elif n in TOMLS:
+                self.ids |= toml_tables(z.read(n).decode("utf-8", "replace"))[0]
             elif n == "fabric.mod.json":
                 self.ids.update(i.lower() for i in fabric_probe._names(fabric_probe.metadata(z)))
 
@@ -258,11 +326,11 @@ def wanted(records, mc):
             entry["members"].add(member)
     fabric = fabric_probe.is_fabric(mc)
     for rec in records:
-        if rec.get("mc") != mc or rec.get("engine") or rec.get("soft"):
+        if rec.get("mc") != mc or rec.get("engine"):
             continue
         for dep in deps.wanted_ids([rec], fabric):
             add("id", dep, rec)
-        for symbol in (rec.get("gapOrigin") or {}).get("absent", []):
+        for symbol in [] if rec.get("soft") else (rec.get("gapOrigin") or {}).get("absent", []):   # soft: nothing reaches what is missing
             package = deps.package_of(symbol)
             if package.split(".")[0] in deps.LANGUAGES:
                 add("package", package.split(".")[0], rec, symbol)

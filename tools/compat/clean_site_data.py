@@ -3,7 +3,8 @@
 
   probe.json  runs of the source atm9; local runs (no source) of a Minecraft version that has Modrinth or MCArchive runs; the "obsolete" and
               "native" rows and counts of every run
-  mods.json   probe entries of 1.20.1 dated before 2026-12-09 (the local pack's), and probe entries with the status "native"
+  mods.json   probe entries of 1.20.1 dated before 2026-12-09 (the local pack's); "native" entries stay, the mod search answers
+              "use the native 1.21.1 version" with them
 
 The same rules as withoutLocalRuns, withoutPackResults and withoutSkipped of docs/assets/site.js (there a local run only yields to Modrinth runs).
 
@@ -51,10 +52,8 @@ def clean_mods(data):
     gone = collections.Counter()
     kept = []
     for e in data["mods"]:
-        if e.get("source") == "probe" and e.get("mc") == "1.20.1" and (e.get("date") or "") < PACK_UNTIL:
+        if e.get("source") == "probe" and e.get("mc") == "1.20.1" and (e.get("date") or "") < PACK_UNTIL and e.get("status") != "native":
             gone["1.20.1 pack entries"] += 1
-        elif e.get("source") == "probe" and e.get("status") == "native":
-            gone["native entries"] += 1
         else:
             kept.append(e)
     data["mods"] = kept

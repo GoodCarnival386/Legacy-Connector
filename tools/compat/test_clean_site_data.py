@@ -29,8 +29,9 @@ class Clean(unittest.TestCase):
     def test_mods(self):
         e = lambda mc, source, date, status="loads": {"mc": mc, "source": source, "date": date, "status": status}
         stay = [e("1.20.1", "probe", "2026-12-09"), e("1.20.1", "client", "2026-11-01"), e("1.7.10", "probe", "2026-11-01")]
-        d = {"mods": stay + [e("1.20.1", "probe", "2026-12-08"), e("1.16.5", "probe", "2027-01-01", "native")]}
-        self.assertEqual({"1.20.1 pack entries": 1, "native entries": 1}, dict(c.clean_mods(d)))
+        stay += [e("1.16.5", "probe", "2027-01-01", "native"), e("1.20.1", "probe", "2026-11-23", "native")]
+        d = {"mods": stay + [e("1.20.1", "probe", "2026-12-08")]}
+        self.assertEqual({"1.20.1 pack entries": 1}, dict(c.clean_mods(d)))
         self.assertEqual(stay, d["mods"])
 
 
