@@ -45,9 +45,9 @@ public final class BreakExperience {
     static boolean gameOre(net.minecraft.world.level.block.Block block) {
         if (!(block instanceof net.minecraft.world.level.block.DropExperienceBlock) && !(block instanceof net.minecraft.world.level.block.RedStoneOreBlock)) return false;
         try {
-            return block.getClass().getMethod("getExpDrop", net.minecraft.world.level.block.state.BlockState.class, net.minecraft.world.level.LevelAccessor.class, BlockPos.class,
+            return org.kylebeep.legacyconnector.util.Declared.publicOwner(block.getClass(), "getExpDrop", net.minecraft.world.level.block.state.BlockState.class, net.minecraft.world.level.LevelAccessor.class, BlockPos.class,
                     net.minecraft.world.level.block.entity.BlockEntity.class, net.minecraft.world.entity.Entity.class, net.minecraft.world.item.ItemStack.class)
-                    .getDeclaringClass().getName().startsWith("net.minecraft.");
+                    .getName().startsWith("net.minecraft.");
         } catch (ReflectiveOperationException | LinkageError e) {
             return false;
         }

@@ -106,6 +106,26 @@ public final class Misc1165 {
         cursorMenu(inventory.player).setCarried(stack);
     }
 
+    /**
+     * {@code player.containerMenu = menu} in a mod's code: the stack on the cursor goes along, as it did when it was the player's. The game's own opening and
+     * closing of menus does not come here.
+     */
+    public static void putMenu(Player player, net.minecraft.world.inventory.AbstractContainerMenu menu) {
+        net.minecraft.world.inventory.AbstractContainerMenu before = player.containerMenu;
+        player.containerMenu = menu;
+        if (before == null || menu == null || before == menu) return;
+        ItemStack carried = before.getCarried();
+        if (carried.isEmpty()) return;
+        before.setCarried(ItemStack.EMPTY);
+        menu.setCarried(carried);
+    }
+
+    /** {@code level.getEntity(id)}: on the server also a part of an entity ({@code PartEntity}), which 1.21.1 only answers through {@code getEntityOrPart}. */
+    public static Entity entityOrPart(Level level, int id) {
+        Entity entity = level.getEntity(id);
+        return entity == null && level instanceof net.minecraft.server.level.ServerLevel server ? server.getEntityOrPart(id) : entity;
+    }
+
     /** The menu an old mod clicks although another is open, and the player who does. */
     private record Clicked(net.minecraft.world.inventory.AbstractContainerMenu menu, Player player) {}
 
@@ -131,16 +151,19 @@ public final class Misc1165 {
     static void lend(net.minecraft.world.inventory.AbstractContainerMenu menu, net.minecraft.world.inventory.AbstractContainerMenu open, Player player, Runnable click) {
         Clicked outer = CLICKED.get();
         ItemStack own = menu.getCarried();
-        menu.setCarried(open.getCarried());
+        ItemStack carried = open.getCarried();
+        // in this order both times: a menu may pass its cursor on to another (the creative screen's to the inventory's), and then the two are one
         open.setCarried(ItemStack.EMPTY);
+        menu.setCarried(carried);
         CLICKED.set(new Clicked(menu, player));
         try {
             click.run();
         } finally {
             if (outer == null) CLICKED.remove();
             else CLICKED.set(outer);
-            open.setCarried(menu.getCarried());
+            ItemStack left = menu.getCarried();
             menu.setCarried(own);
+            open.setCarried(left);
         }
     }
 

@@ -54,4 +54,103 @@ class CursorOfThePlayer1165Test {
         }));
         assertEquals(5, Misc1165.getCarried(inventory).getCount());
     }
+
+    /** The creative screen's menu has no cursor of its own: it passes it on to the inventory's. */
+    private static final class Shared extends AbstractContainerMenu {
+        private final AbstractContainerMenu real;
+
+        Shared(AbstractContainerMenu real) {
+            super(null, 0);
+            this.real = real;
+        }
+
+        @Override
+        public ItemStack getCarried() {
+            return real.getCarried();
+        }
+
+        @Override
+        public void setCarried(ItemStack stack) {
+            real.setCarried(stack);
+        }
+
+        @Override
+        public ItemStack quickMoveStack(Player player, int slot) {
+            return ItemStack.EMPTY;
+        }
+
+        @Override
+        public boolean stillValid(Player player) {
+            return true;
+        }
+    }
+
+    @Test
+    void twoMenusOfOneCursorLoseNothing() throws Exception {
+        GameForTests.boot();
+        Player player = Allocated.of(net.minecraft.server.level.ServerPlayer.class);
+        Menu real = new Menu();
+        Shared shared = new Shared(real);
+        for (boolean sharedIsOpen : new boolean[] {true, false}) {
+            AbstractContainerMenu open = sharedIsOpen ? shared : real;
+            AbstractContainerMenu clicked = sharedIsOpen ? real : shared;
+            player.containerMenu = open;
+            open.setCarried(new ItemStack(Items.PAPER, 3));
+            Misc1165.lend(clicked, open, player, () -> assertEquals(3, clicked.getCarried().getCount()));
+            assertEquals(3, open.getCarried().getCount());
+            Misc1165.lend(clicked, open, player, () -> clicked.setCarried(new ItemStack(Items.DIRT, 5)));
+            assertEquals(5, open.getCarried().getCount());
+            Misc1165.lend(clicked, open, player, () -> clicked.setCarried(ItemStack.EMPTY));
+            assertTrue(open.getCarried().isEmpty());
+        }
+    }
+
+    @Test
+    void theStackGoesAlongWhenAModPutsAnotherMenu() throws Exception {
+        GameForTests.boot();
+        Player player = Allocated.of(net.minecraft.server.level.ServerPlayer.class);
+        Inventory inventory = new Inventory(player);
+        Menu open = new Menu();
+        Menu other = new Menu();
+        player.containerMenu = open;
+        Misc1165.setCarried(inventory, new ItemStack(Items.PAPER, 3));
+        Misc1165.putMenu(player, other);
+        assertSame(other, player.containerMenu);
+        assertEquals(3, Misc1165.getCarried(inventory).getCount());
+        assertTrue(open.getCarried().isEmpty());
+        Misc1165.setCarried(inventory, new ItemStack(Items.DIRT));
+        Misc1165.putMenu(player, open);
+        assertTrue(Misc1165.getCarried(inventory).is(Items.DIRT));
+        assertTrue(other.getCarried().isEmpty());
+        Misc1165.putMenu(player, new Shared(open));
+        assertTrue(Misc1165.getCarried(inventory).is(Items.DIRT), "the creative screen's menu passes its cursor on");
+    }
+
+    /** A server level that knows one part and no entity. */
+    private static final class Parts extends net.minecraft.server.level.ServerLevel {
+        net.minecraft.world.entity.Entity part;
+
+        private Parts() {
+            super(null, null, null, null, null, null, null, false, 0, null, false, null);
+        }
+
+        @Override
+        public net.minecraft.world.entity.Entity getEntity(int id) {
+            return null;
+        }
+
+        @Override
+        public net.minecraft.world.entity.Entity getEntityOrPart(int id) {
+            return id == 7 ? part : null;
+        }
+    }
+
+    @Test
+    void aPartIsFoundByItsId() throws Exception {
+        GameForTests.boot();
+        Parts level = Allocated.of(Parts.class);
+        level.part = Allocated.of(net.minecraft.world.entity.item.ItemEntity.class);
+        assertSame(level.part, Misc1165.entityOrPart(level, 7));
+        org.junit.jupiter.api.Assertions.assertNull(Misc1165.entityOrPart(level, 8));
+    }
 }
