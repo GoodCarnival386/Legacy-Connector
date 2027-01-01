@@ -47,6 +47,9 @@ any code: they fit easily and say little.
 The networking of these releases (NeoForge 20.4's payloads, Forge 48 to 50's channels, NeoForge 20.2's `SimpleChannel`) and `ITeleporter`,
 `IPlantable`/`PlantType` and `GameRenderer.cycleEffect` are translated; none of it has run in a game. Data generators do not run in a game.
 
+Offline probe: `python tools/compat/probe.py <dir> --mc 1.20.N` (the 1.20.1 gap report; each jar's release is read from the jar). Mods to probe:
+`python tools/compat/fetch_probe_mods.py 1.20.N <dir> [--loader neoforge]`.
+
 Also not checked: data packs of these releases (recipe, loot and component formats of 1.20.5 and 1.20.6 against the 1.21.1 formats, folder names),
 mixins, and network protocols between client and server.
 

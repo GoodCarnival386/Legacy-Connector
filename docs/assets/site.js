@@ -26,7 +26,7 @@
   var PLANNED = ["1.20.1", "1.19.2", "1.18.2", "1.17.1", "1.16.5", "1.15.2", "1.14.4", "1.13.2", "1.3.2", "1.1", "1.0", "1.11.2", "1.10.2", "1.9.4", "1.8.9", "1.6.4", "1.5.2", "1.4.7", "1.2.5", "b1.7.3",
                  "1.20.1 Fabric", "1.19.2 Fabric", "1.18.2 Fabric", "1.16.5 Fabric"];
   // display order everywhere: by version, newest first
-  var VERSION_ORDER = ["1.20.1", "1.20.1 Fabric", "1.19.2", "1.19.2 Fabric", "1.18.2", "1.18.2 Fabric", "1.17.1", "1.16.5", "1.16.5 Fabric", "1.15.2", "1.14.4", "1.13.2", "1.12.2", "1.11.2", "1.10.2", "1.9.4", "1.8.9", "1.7.10", "1.6.4", "1.5.2", "1.4.7", "1.3.2", "1.2.5", "1.1", "1.0", "b1.7.3"];
+  var VERSION_ORDER = ["1.20.6", "1.20.5", "1.20.4", "1.20.3", "1.20.2", "1.20.1", "1.20.1 Fabric", "1.19.2", "1.19.2 Fabric", "1.18.2", "1.18.2 Fabric", "1.17.1", "1.16.5", "1.16.5 Fabric", "1.15.2", "1.14.4", "1.13.2", "1.12.2", "1.11.2", "1.10.2", "1.9.4", "1.8.9", "1.7.10", "1.6.4", "1.5.2", "1.4.7", "1.3.2", "1.2.5", "1.1", "1.0", "b1.7.3"];
   // Plain-language result categories of the automated check (probe.py "kind"). "unresolved" is the older, unsplit cause of runs made before the split.
   var KINDS = [
     { key: "links", label: "Ready to test", color: "var(--links)", hint: "translates, and nothing it needs is missing" },
