@@ -202,6 +202,18 @@ class OpenedContainer1710Test {
         assertEquals(10, player.getInventory().getItem(3).getCount());
     }
 
+    /** The second round goes over the slots again and has to find those of the first one empty, the player's own too. */
+    @Test
+    void aDoubleClickEmptiesTheBagAndHasRoomLeft() {
+        fill(0, Items.coal, 10);
+        player.getInventory().setItem(3, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COAL, 30));
+        menu.setCarried(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COAL, 5));
+        menu.clicked(1, 0, ClickType.PICKUP_ALL, player);
+        assertEquals(45, menu.getCarried().getCount());
+        assertNull(box.inside.getStackInSlot(0));
+        assertEquals(0, player.getInventory().getItem(3).getCount());
+    }
+
     @Test
     void aShiftClickThatMovesNothingEnds() {
         fill(0, Items.coal, 10);
