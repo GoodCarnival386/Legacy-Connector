@@ -417,6 +417,7 @@ final class Mixin1201 {
     private static boolean libraryTargets(ClassNode node, List<String> targets, Mc1201Hierarchy h, Stats st) {
         LibraryMixinFit1201.pickOverloads(node, targets);
         for (String moved : LibraryMixinFit1201.followCalls(node, targets)) st.repair.notes.add("Mixin " + node.name + ": " + moved);
+        for (String saved : LibraryMixinFit1201.salvageOverwrites(node, targets)) st.repair.notes.add("Mixin " + node.name + ": " + saved);
         String misfit = LibraryMixinFit1201.misfit(node, targets);
         if (misfit != null) {
             st.dropped.add(node.name + " (" + misfit + ")");
