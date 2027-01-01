@@ -1,6 +1,6 @@
 # Forestry (1.12.2): the honey tank of an analyzer, sent in the mod's own packet, copied with /clone and read from the saved world twice.
 # The mod reads the list of tanks out of NBTTagList's private field as an ArrayList, and its packet handler does nothing when it is told it runs on the main thread.
-# Control: a build without the two repairs: tank 0 in the player's world, and "dead" machines after the copy and the reload.
+# Control: a build without the two repairs: tank 0 in the player's world and in the copy, on disk too, and "dead" machines after each reload (the first one's data stays on disk).
 mods: 1.12.2 forestry_1.12.2-5.8.2.427
 world: minecraft:flat
 failures: all
