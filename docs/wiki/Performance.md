@@ -495,4 +495,4 @@ writes a cached jar again even while SwiftBoot holds the one of the last start o
 does not take a menu frame that SwiftBoot throws away for a broken legacy screen. If a legacy mod misbehaves with it, these settings narrow it
 down, each set by the player (the layer changes none): `showMenuEarly=false` and `skipRepeatedCodeChecks=false` in `config/swiftboot.properties`,
 and the Java argument `-Dswiftboot.eagerModels=true` to keep ModernFix's dynamic resources as you set them. Client scenarios `swiftboot-legacy`
-and `swiftboot-inplace` start one game folder three times with it.
+and `swiftboot-inplace` start one game folder four times with it.
