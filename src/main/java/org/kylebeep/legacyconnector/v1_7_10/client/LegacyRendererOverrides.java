@@ -143,7 +143,8 @@ public final class LegacyRendererOverrides {
 
     /** How far a mod's {@code eyeHeight} moved the modern eye of the own player; 0 for every other entity. */
     public static float eyeChange(net.minecraft.world.entity.Entity entity) {
-        return entity != null && entity == net.minecraft.client.Minecraft.getInstance().player
+        if (entity == null || !present()) return 0.0F; // asked with every camera tick and frame: nothing is looked up without a mod of this version
+        return entity == net.minecraft.client.Minecraft.getInstance().player
                 && org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(entity) instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player
                 ? player.mcc$appliedEyeChange() : 0.0F;
     }
