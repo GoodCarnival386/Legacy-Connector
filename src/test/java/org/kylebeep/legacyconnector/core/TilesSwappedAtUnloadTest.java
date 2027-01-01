@@ -187,17 +187,30 @@ class TilesSwappedAtUnloadTest {
         return legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(level);
     }
 
+    /** The mod's {@code setBlock}; what it reads there next is the chunk that goes, as in the game. */
+    private void swapsToNorth() {
+        NeighbourUpdates.setBlock(level, IN, out(net.minecraft.core.Direction.NORTH), 3);
+        assertSame(out(net.minecraft.core.Direction.NORTH), going.getBlockState(IN));
+        level.put(IN, going.getBlockState(IN));
+    }
+
+    /** The chunk comes back as it was saved, with the block from before the swap. */
+    private void loadAsSaved(BlockState block) throws ReflectiveOperationException {
+        level.put(IN, block);
+        load(level);
+    }
+
     /** 1.7.10: {@code setBlock}, whose {@code onBlockAdded} picks a direction, then {@code setBlockMetadataWithNotify}, then the tile entity. */
     @Test
     void theMetadataWrittenAfterTheBlockCounts() throws Exception {
         turnsWhenAdded();
         leaving(() -> {
-            NeighbourUpdates.setBlock(level, IN, out(net.minecraft.core.Direction.NORTH), 3);
+            swapsToNorth();
             world1710().setBlockMetadataWithNotify(3, 70, 5, 4, 2);
             UnloadingChunk.tileSet(level, IN);
             tile.setLootTable(table("held"));
         });
-        load(level);
+        loadAsSaved(LIT);
         assertSame(out(net.minecraft.core.Direction.WEST), level.getBlockState(IN));
         assertEquals(table("held"), ((ChestBlockEntity) level.getBlockEntity(IN)).getLootTable());
     }
@@ -207,10 +220,10 @@ class TilesSwappedAtUnloadTest {
     void theSameMetadataWrittenAgainCounts() throws Exception {
         turnsWhenAdded();
         leaving(() -> {
-            NeighbourUpdates.setBlock(level, IN, out(net.minecraft.core.Direction.NORTH), 3);
+            swapsToNorth();
             world1710().setBlockMetadataWithNotify(3, 70, 5, 2, 2);
         });
-        load(level);
+        loadAsSaved(LIT);
         assertSame(out(net.minecraft.core.Direction.NORTH), level.getBlockState(IN));
     }
 
@@ -219,11 +232,11 @@ class TilesSwappedAtUnloadTest {
         turnsWhenAdded();
         leaving(() -> {
             tile.setLootTable(table("held"));
-            NeighbourUpdates.setBlock(level, IN, out(net.minecraft.core.Direction.NORTH), 3);
+            swapsToNorth();
             UnloadingChunk.tileSet(level, IN);
             world1710().setBlockMetadataWithNotify(3, 70, 5, 4, 2);
         });
-        load(level);
+        loadAsSaved(LIT);
         assertSame(out(net.minecraft.core.Direction.WEST), level.getBlockState(IN));
         assertEquals(table("held"), ((ChestBlockEntity) level.getBlockEntity(IN)).getLootTable());
     }
@@ -269,7 +282,8 @@ class TilesSwappedAtUnloadTest {
             leaving(() -> {
                 for (int i = 0; i < writes; i++) NeighbourUpdates.setBlock(level, IN, written, 3);
             });
-            load(level);
+            first[0] = true;
+            loadAsSaved(LIT);
             assertSame(times == 1 ? turned : written, level.getBlockState(IN));
         }
     }

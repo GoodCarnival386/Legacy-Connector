@@ -226,8 +226,9 @@ public final class UnloadingChunk {
                 || server.isOutsideBuildHeight(at)) return false;
         if (going.getBlockState(at) == state) {
             // 1.12.2's furnace writes the same state twice: its onBlockAdded had turned it after the first write
-            if (DeferredGenWrites.waits(server, at)) DeferredGenWrites.metadataWhenLoadedAgain(server, at, state);
-            return false;
+            if (!DeferredGenWrites.waits(server, at)) return false;
+            DeferredGenWrites.metadataWhenLoadedAgain(server, at, state);
+            return true;
         }
         if (replaced == null) replaced = new java.util.HashMap<>(2);
         replaced.putIfAbsent(at.immutable(), going.getBlockState(at));
