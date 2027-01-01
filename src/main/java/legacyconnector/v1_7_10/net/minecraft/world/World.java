@@ -2549,6 +2549,11 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
 
     public int getHeightValue(int x, int z) {
         if (x < -30000000 || z < -30000000 || x >= 30000000 || z >= 30000000) return 64;
+        // also while land is made: a chunk that is not loaded, or has no land yet, answered 0; it was not made for this
+        if (lvl() instanceof net.minecraft.server.level.WorldGenRegion region) {
+            var land = org.kylebeep.legacyconnector.core.worldgen.KeptLand.or(region, x >> 4, z >> 4);
+            if (land == null || land == region && !org.kylebeep.legacyconnector.core.worldgen.RegionChunks.hasLand(region, x >> 4, z >> 4)) return 0;
+        }
         if (lvl() instanceof ServerLevel sl && !mcc$isThere(sl, x >> 4, z >> 4) && org.kylebeep.legacyconnector.core.ReadyChunks.told(sl, x >> 4, z >> 4) == null && !mcc$loadedBefore(sl, x >> 4, z >> 4)) return 0;
         return mcc$lightHeight(x, z);
     }
