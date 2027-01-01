@@ -22,7 +22,9 @@ public final class EarlyClientExtensions1201 {
 
     /** At the end of the base class' constructor, where Forge asked. Whatever goes wrong here leaves NeoForge's own question as the only one. */
     public static void construct(Object target) {
-        if (!FMLEnvironment.dist.isClient() || LoadGuard1201.hostedModOf(target.getClass()) == null) return;
+        // The game's own objects are built during bootstrap, before there is a mod list to ask.
+        if (!FMLEnvironment.dist.isClient() || target.getClass().getName().startsWith("net.minecraft.")
+                || LoadGuard1201.hostedModOf(target.getClass()) == null) return;
         try {
             ask(target, answer -> {
                 synchronized (ANSWERS) {
