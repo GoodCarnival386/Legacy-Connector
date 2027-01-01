@@ -89,7 +89,8 @@ public final class CoremodHookDiscovery {
 
         /**
          * The arithmetic instruction the transformer put right after the call ({@code fmul}: the value on the stack is combined with the hook's result
-         * without a helper method), or "" when there is none.
+         * without a helper method), or "" when there is none. {@code fmul_own}: the transformer also pushed every argument of the call itself (a local of
+         * the patched method, say the partial tick), so the value on the stack is no argument of the hook, whatever its types say.
          */
         public String combineOp() {
             // an instance hook: the place calls the getter for the receiver
@@ -124,7 +125,12 @@ public final class CoremodHookDiscovery {
             // Only record the simple proven shape: DUP, reference-argument loads, hook, operation. Other stack edits are not inferred.
             boolean duplicate = !added.isEmpty() && added.getFirst().equals("dup")
                     && added.subList(1, at).stream().allMatch(s -> s.matches("aload \\d+"));
-            return duplicate ? next + "_dup" : next;
+            if (duplicate) return next + "_dup";
+            int params = org.objectweb.asm.Type.getArgumentTypes(desc).length;
+            // only where an argument could be mistaken for the value: one of the type the hook answers
+            boolean own = java.util.Arrays.asList(org.objectweb.asm.Type.getArgumentTypes(desc)).contains(org.objectweb.asm.Type.getReturnType(desc))
+                    && at >= params && added.subList(at - params, at).stream().allMatch(s -> s.matches("[ailfd]load \\d+") || isConstant(s));
+            return own ? next + "_own" : next;
         }
 
         /**
