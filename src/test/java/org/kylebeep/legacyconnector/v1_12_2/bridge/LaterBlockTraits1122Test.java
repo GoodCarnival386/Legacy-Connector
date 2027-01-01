@@ -30,4 +30,22 @@ class LaterBlockTraits1122Test {
         assertSame(SoundType.GLASS, ice.getSoundType());
         assertEquals(Blocks.BLUE_ICE.getFriction(), ice.getSlipperiness(ice.getDefaultState(), null, null, null));
     }
+
+    /** Hammers, vein miners and tree fellers of old mods ask the block for its tool. */
+    @Test
+    void aLaterOreNamesItsToolAndLevel() throws Exception {
+        var bind = net.minecraft.core.Holder.Reference.class.getDeclaredMethod("bindTags", java.util.Collection.class);
+        bind.setAccessible(true);
+        var holder = Blocks.DEEPSLATE_IRON_ORE.builtInRegistryHolder();
+        var before = holder.tags().toList();
+        bind.invoke(holder, List.of(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE, net.minecraft.tags.BlockTags.NEEDS_STONE_TOOL));
+        try {
+            Block ore = Vanilla1122.standInBlock(Blocks.DEEPSLATE_IRON_ORE);
+            assertEquals("pickaxe", ore.getHarvestTool(ore.getDefaultState()));
+            assertEquals(1, ore.getHarvestLevel(ore.getDefaultState()));
+            assertTrue(ore.isToolEffective("pickaxe", ore.getDefaultState()));
+        } finally {
+            bind.invoke(holder, before);
+        }
+    }
 }
