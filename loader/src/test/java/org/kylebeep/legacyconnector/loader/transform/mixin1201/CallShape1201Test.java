@@ -39,8 +39,9 @@ class CallShape1201Test {
         ClassNode node = new ClassNode();
         node.name = "mod/FillMixin";
         node.methods.add(h);
-        InjectionRepair.run(node, List.of("library/FillPacket"), new org.kylebeep.legacyconnector.loader.transform.McHostIndex1201(
-                new org.kylebeep.legacyconnector.loader.transform.Mc1201Hierarchy()), java.util.Map.of(), new InjectionRepair.Counts());
+        HostIndex noLibraries = (HostIndex) java.lang.reflect.Proxy.newProxyInstance(HostIndex.class.getClassLoader(), new Class<?>[] {HostIndex.class},
+                (proxy, method, args) -> method.getReturnType() == boolean.class ? false : null);
+        InjectionRepair.run(node, List.of("library/FillPacket"), noLibraries, java.util.Map.of(), new InjectionRepair.Counts());
         Object v = hook.values.get(3);
         List<String> out = new ArrayList<>();
         for (Object o : v instanceof List<?> l ? l : List.of(v)) out.add(InjectionRepair.string((AnnotationNode) o, "target"));
