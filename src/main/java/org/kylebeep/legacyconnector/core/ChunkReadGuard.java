@@ -50,14 +50,13 @@ public final class ChunkReadGuard {
     }
 
     static void post(ChunkDataEvent.Load event, Runnable post, Predicate<String> hosted) {
-        CompoundTag saved = event.getData();
-        CompoundTag before = saved.copy(); // a listener may take its part out before it fails
+        Map<String, Kept> before = ofMods(event.getData()); // now: a listener may take its part out before it fails
         try {
             post.run();
         } catch (RuntimeException | LinkageError e) {
             String mod = mod(e, hosted);
             if (mod == null) throw e;
-            keep(event.getChunk(), before);
+            if (!before.isEmpty()) KEPT.put(event.getChunk(), before);
             listen();
             report(mod, event.getChunk(), e);
         }
@@ -76,13 +75,15 @@ public final class ChunkReadGuard {
         return org.kylebeep.legacyconnector.v1_20_1.migrate.ModOwners1201.of(e);
     }
 
-    static void keep(ChunkAccess chunk, CompoundTag saved) {
+    /** What mods saved beside the game's own data: in most chunks nothing, and the rest is not copied. */
+    private static Map<String, Kept> ofMods(CompoundTag saved) {
         Map<String, Kept> kept = new HashMap<>();
         for (String key : saved.getAllKeys()) {
             // the capability data is read before any listener is asked (CapsSave1201)
-            if (!OldChunkFormat.TODAYS.contains(key) && !key.equals("ForgeCaps") && !key.toLowerCase(java.util.Locale.ROOT).startsWith("legacyconnector")) kept.put(key, new Kept(saved.get(key).copy()));
+            if (OldChunkFormat.TODAYS.contains(key) || key.equals("ForgeCaps") || key.toLowerCase(java.util.Locale.ROOT).startsWith("legacyconnector")) continue;
+            kept.put(key, new Kept(saved.get(key).copy()));
         }
-        if (!kept.isEmpty()) KEPT.put(chunk, kept);
+        return kept;
     }
 
     /** Waits for the first failure: a listener of the saving event makes other mods save chunks the slow way. */
