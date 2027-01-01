@@ -63,7 +63,7 @@ class CarriedComponents1710Test {
                 with(Items.COMPASS, DataComponents.LODESTONE_TRACKER,
                         new LodestoneTracker(Optional.of(GlobalPos.of(Level.NETHER, new BlockPos(1, 2, 3))), true)),
                 with(Items.OMINOUS_BOTTLE, DataComponents.OMINOUS_BOTTLE_AMPLIFIER, 3),
-                with(Items.DECORATED_POT, DataComponents.POT_DECORATIONS, new PotDecorations(List.of(Items.ANGLER_POTTERY_SHERD, Items.BRICK, Items.BRICK, Items.BRICK))),
+                with(Items.DECORATED_POT, DataComponents.POT_DECORATIONS, new PotDecorations(Items.ANGLER_POTTERY_SHERD, Items.BRICK, Items.BRICK, Items.BRICK)),
                 with(Items.TROPICAL_FISH_BUCKET, DataComponents.BUCKET_ENTITY_DATA, CustomData.of(fish)),
                 with(Items.COBBLESTONE, DataComponents.MAX_STACK_SIZE, 16),
                 with(Items.STICK, DataComponents.RARITY, Rarity.EPIC));
