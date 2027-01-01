@@ -1134,6 +1134,11 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         return mcc$state(modern(pos));
     }
 
+    /** What a mod took away from there in this tick, where it read an older block than stood there; or null. */
+    public BlockState mcc$takenAway(BlockPos pos) {
+        return org.kylebeep.legacyconnector.core.TakenAway.at(acc(), modern(pos));
+    }
+
     public BlockState mcc$state(net.minecraft.core.BlockPos p) {
         return mcc$stateInternal(p);
     }

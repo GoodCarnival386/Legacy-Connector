@@ -1929,7 +1929,9 @@ public class Block {
                 var pos = new net.minecraft.core.BlockPos(x, y, z);
                 var state = org.kylebeep.legacyconnector.v1_7_10.bridge.BlockBridge.toModern(this, metadata);
                 var current = serverLevel.getBlockState(pos);
+                var gone = org.kylebeep.legacyconnector.core.TakenAway.at(serverLevel, pos);
                 if (current.getBlock() == state.getBlock() || mcc$showsAs(current, metadata)) state = current;
+                else if (gone != null && mcc$showsAs(gone, metadata)) state = gone; // taken away first, asked afterwards
                 for (var drop : net.minecraft.world.level.block.Block.getDrops(state, serverLevel, pos, serverLevel.getBlockEntity(pos), null, tool)) {
                     var before = asBefore ? org.kylebeep.legacyconnector.core.OldOreDrops.asBefore(state, drop) : null;
                     ItemStack legacy = ItemStack.mcc$wrap(before != null ? before : drop);

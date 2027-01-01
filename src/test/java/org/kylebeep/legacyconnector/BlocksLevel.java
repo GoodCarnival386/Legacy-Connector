@@ -78,6 +78,9 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
 
     private boolean writable;
 
+    /** Every block it was asked to set, once a test puts a list here. */
+    public java.util.List<String> asked;
+
     /** Also takes the blocks that code puts into it, telling nothing about them. */
     public BlocksLevel writable() {
         writable = true;
@@ -86,11 +89,13 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
 
     @Override
     public boolean setBlock(BlockPos pos, BlockState state, int flags, int limit) {
+        if (asked != null) asked.add(pos.toShortString() + " flags " + (flags & 0xffff));
         if (writes) return writeAsAChunk(pos, state);
         if (!writable) return super.setBlock(pos, state, flags, limit);
         boolean changed = getBlockState(pos) != state;
         // as the game does while an item's use is recorded
         if (changed && captureBlockSnapshots) capturedBlockSnapshots.add(net.neoforged.neoforge.common.util.BlockSnapshot.create(dimension(), this, pos, flags));
+        if (changed) org.kylebeep.legacyconnector.core.TakenAway.before(this, pos, getBlockState(pos), state); // as its chunk does
         put(pos, state);
         return changed;
     }
@@ -500,6 +505,7 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
     private boolean writeAsAChunk(BlockPos pos, BlockState state) {
         BlockState old = getBlockState(pos);
         if (old == state) return false;
+        org.kylebeep.legacyconnector.core.TakenAway.before(this, pos, old, state);
         org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockCore.beforeWrite(this, pos, old, state, false);
         put(pos, state);
         old.onRemove(this, pos, state, false);
