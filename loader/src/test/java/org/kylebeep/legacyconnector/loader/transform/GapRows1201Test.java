@@ -1,0 +1,45 @@
+package org.kylebeep.legacyconnector.loader.transform;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.tree.AbstractInsnNode;
+import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.InsnNode;
+import org.objectweb.asm.tree.MethodInsnNode;
+import org.objectweb.asm.tree.MethodNode;
+
+/** Rows for members the offline check found soft-linked in mods: where each call goes. */
+class GapRows1201Test {
+    private static final String MOD = "x/Mod";
+
+    private static String translated(String source, int opcode, String owner, String name, String desc) {
+        ClassNode n = new ClassNode();
+        n.version = Opcodes.V17;
+        n.name = MOD;
+        n.superName = "java/lang/Object";
+        n.interfaces = new ArrayList<>();
+        MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "test", "()V", null, null);
+        m.instructions.add(new MethodInsnNode(opcode, owner, name, desc, false));
+        m.instructions.add(new InsnNode(Opcodes.RETURN));
+        m.maxStack = 8;
+        m.maxLocals = 1;
+        n.methods.add(m);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(n);
+        Mc1201Migration.apply(n, h, Mc1201Tables.forSource(source));
+        ForgeApiRewrites1201.apply(n, ForgeApiRewrites1201.table(source));
+        List<String> calls = new ArrayList<>();
+        for (AbstractInsnNode in : m.instructions) if (in instanceof MethodInsnNode c) calls.add(c.owner + "." + c.name + c.desc);
+        return String.join(", ", calls);
+    }
+
+    @Test
+    void theFieldOfViewHookAsksWithTheSetting() {
+        String hooks = "net/neoforged/neoforge/client/ClientHooks", args = "(Lnet/minecraft/client/renderer/GameRenderer;Lnet/minecraft/client/Camera;DD";
+        assertEquals(hooks + ".getFieldOfView" + args + "Z)D", translated("1.18.2", Opcodes.INVOKESTATIC, hooks, "getFieldOfView", args + ")D"));
+    }
+}

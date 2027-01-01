@@ -3676,3 +3676,6 @@ net/minecraft/world/level/block/entity/PotDecorations	sorted	()Ljava/util/stream
 net/minecraft/network/chat/HoverEvent	serialize	()Lcom/google/gson/JsonObject;	DroppedMembers1201	hoverToJson	-
 # 1.21 removed the "super secret settings" shader cycle
 net/minecraft/client/renderer/GameRenderer	cycleEffect	()V	SuperSecretClient1201	cycleEffect	-
+# Forge's field of view hook and event took no "was the fov setting used" (NeoForge 21.1 asks): yes, as for the world's view
+net/neoforged/neoforge/client/ClientHooks	getFieldOfView	(Lnet/minecraft/client/renderer/GameRenderer;Lnet/minecraft/client/Camera;DD)D	=args	0,1,2,3,true	(Lnet/minecraft/client/renderer/GameRenderer;Lnet/minecraft/client/Camera;DDZ)D
+net/neoforged/neoforge/client/event/ViewportEvent$ComputeFov	<init>	(Lnet/minecraft/client/renderer/GameRenderer;Lnet/minecraft/client/Camera;DD)V	=args	0,1,2,3,true	(Lnet/minecraft/client/renderer/GameRenderer;Lnet/minecraft/client/Camera;DDZ)V
