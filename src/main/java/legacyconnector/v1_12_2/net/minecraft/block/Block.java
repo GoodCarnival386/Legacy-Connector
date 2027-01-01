@@ -1345,10 +1345,13 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
             var v = mcc$vanilla.bool(mcc$vmeta(state), "cmp");
             if (v != null) return v;
         }
-        return false;
+        var later = org.kylebeep.legacyconnector.v1_12_2.bridge.LaterAnswers1122.of(this);
+        return later != null && later.defaultBlockState().hasAnalogOutputSignal();
     }
 
     public int getComparatorInputOverride(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState blockState, legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
+        var later = org.kylebeep.legacyconnector.v1_12_2.bridge.LaterAnswers1122.of(this);
+        if (later != null) return org.kylebeep.legacyconnector.v1_12_2.bridge.LaterAnswers1122.comparator(later, world, pos);
         return 0;
     }
 
@@ -2079,13 +2082,15 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
             legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing side) {
         // a vanilla block: the power of the modern state it stands for (a lever, a pressure plate, a button)
         if (mcc$vanilla != null) return org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaGeometry1122.power(this, state, world, pos, side, false);
-        return 0;
+        var later = org.kylebeep.legacyconnector.v1_12_2.bridge.LaterAnswers1122.of(this);
+        return later == null ? 0 : org.kylebeep.legacyconnector.v1_12_2.bridge.LaterAnswers1122.power(later, world, pos, side, false);
     }
 
     public int getStrongPower(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world,
             legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing side) {
         if (mcc$vanilla != null) return org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaGeometry1122.power(this, state, world, pos, side, true);
-        return 0;
+        var later = org.kylebeep.legacyconnector.v1_12_2.bridge.LaterAnswers1122.of(this);
+        return later == null ? 0 : org.kylebeep.legacyconnector.v1_12_2.bridge.LaterAnswers1122.power(later, world, pos, side, true);
     }
 
     /** Forge: whether redstone dust connects to the block from that side (power sources do). */

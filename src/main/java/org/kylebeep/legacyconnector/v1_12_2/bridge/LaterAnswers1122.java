@@ -22,6 +22,51 @@ public final class LaterAnswers1122 {
                 && legacy.mcc$modern instanceof net.minecraft.world.level.block.Block modern ? modern : null;
     }
 
+    /** The redstone power the state at the position gives out of the side (old and modern sides point the same way). */
+    public static int power(net.minecraft.world.level.block.Block modern, IBlockAccess world, BlockPos pos, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing side,
+            boolean strong) {
+        var direction = side == null ? null : net.minecraft.core.Direction.byName(side.getName());
+        if (direction == null) return 0;
+        try {
+            var p = modern(pos);
+            var access = access(world, p);
+            BlockState state = at(modern, access, p);
+            if (!state.isSignalSource()) return 0;
+            var getter = access == null ? net.minecraft.world.level.EmptyBlockGetter.INSTANCE : access;
+            return strong ? state.getDirectSignal(getter, p, direction) : state.getSignal(getter, p, direction);
+        } catch (RuntimeException | LinkageError e) {
+            return 0;
+        }
+    }
+
+    /** What a comparator reads of the block at the position. */
+    public static int comparator(net.minecraft.world.level.block.Block modern, World world, BlockPos pos) {
+        try {
+            var p = modern(pos);
+            if (!(access(world, p) instanceof net.minecraft.world.level.Level level)) return 0;
+            BlockState state = at(modern, level, p);
+            return state.hasAnalogOutputSignal() ? state.getAnalogOutputSignal(level, p) : 0;
+        } catch (RuntimeException | LinkageError e) {
+            return 0;
+        }
+    }
+
+    private static net.minecraft.core.BlockPos modern(BlockPos pos) {
+        return pos == null ? net.minecraft.core.BlockPos.ZERO : new net.minecraft.core.BlockPos(pos.getX(), pos.getY(), pos.getZ());
+    }
+
+    /** The world to ask at the position; null without one, or where generation has no chunk for it. */
+    private static net.minecraft.world.level.LevelAccessor access(IBlockAccess world, net.minecraft.core.BlockPos pos) {
+        var access = world instanceof World w ? w.mcc$access() : null;
+        return access == null || RegionChunks.outOfReach(access, pos.getX(), pos.getZ()) ? null : access;
+    }
+
+    /** The state at the position if the block stands there, else its usual one. */
+    private static BlockState at(net.minecraft.world.level.block.Block modern, net.minecraft.world.level.BlockGetter world, net.minecraft.core.BlockPos pos) {
+        BlockState there = world == null ? null : world.getBlockState(pos);
+        return there != null && there.is(modern) ? there : modern.defaultBlockState();
+    }
+
     /** {@code pickaxe}, {@code axe} or {@code shovel} by the block's mineable tag, else null. */
     public static String tool(net.minecraft.world.level.block.Block modern) {
         BlockState state = modern.defaultBlockState();

@@ -38,6 +38,17 @@ class LaterBlockTraits1122Test {
         assertFalse(name.startsWith("tile."), name);
     }
 
+    /** Wireless redstone and sensors of old mods ask the block for its power and its comparator reading. */
+    @Test
+    void aLaterBlockSaysItGivesRedstone() {
+        Block sensor = Vanilla1122.standInBlock(Blocks.SCULK_SENSOR);
+        assertTrue(sensor.hasComparatorInputOverride(sensor.getDefaultState()));
+        var side = legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.NORTH;
+        assertEquals(0, sensor.getWeakPower(sensor.getDefaultState(), null, null, side));
+        assertEquals(15, LaterAnswers1122.power(Blocks.REDSTONE_BLOCK, null, null, side, false));
+        assertFalse(Vanilla1122.standInBlock(Blocks.CHERRY_PLANKS).hasComparatorInputOverride(null));
+    }
+
     /** Hammers, vein miners and tree fellers of old mods ask the block for its tool. */
     @Test
     void aLaterOreNamesItsToolAndLevel() throws Exception {
