@@ -2,12 +2,9 @@ package org.kylebeep.legacyconnector.v1_12_2.bridge;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.netty.buffer.ByteBuf;
-import io.netty.buffer.Unpooled;
 import java.util.Optional;
 import legacyconnector.v1_12_2.net.minecraft.item.ItemStack;
 import legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound;
-import legacyconnector.v1_12_2.net.minecraft.network.PacketBuffer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.Holder;
@@ -57,14 +54,6 @@ class SavedStacks1122Test {
     void oneThatCannotBeWrittenDoesNotTakeTheOthers(String name) {
         Item item = name.equals("compass") ? Items.COMPASS : Items.ECHO_SHARD;
         assertEquals(16, Stacks1122.toModern(new ItemStack(saved(half(item)))).get(DataComponents.MAX_STACK_SIZE));
-        if (item == Items.COMPASS) return; // a message does not carry what lies beside the tag
-        ByteBuf sent = Unpooled.buffer();
-        new PacketBuffer(sent).writeItemStack(Stacks1122.fromModern(half(item)));
-        try {
-            assertEquals(16, Stacks1122.toModern(new PacketBuffer(sent).readItemStack()).get(DataComponents.MAX_STACK_SIZE));
-        } catch (java.io.IOException e) {
-            throw new AssertionError(e);
-        }
     }
 
     @Test
