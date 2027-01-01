@@ -42,4 +42,10 @@ class GapRows1201Test {
         String hooks = "net/neoforged/neoforge/client/ClientHooks", args = "(Lnet/minecraft/client/renderer/GameRenderer;Lnet/minecraft/client/Camera;DD";
         assertEquals(hooks + ".getFieldOfView" + args + "Z)D", translated("1.18.2", Opcodes.INVOKESTATIC, hooks, "getFieldOfView", args + ")D"));
     }
+
+    @Test
+    void updateBurnsBuildsTheFuelTableAgain() {
+        assertEquals("net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity.invalidateCache()V",
+                translated("1.18.2", Opcodes.INVOKESTATIC, "net/neoforged/neoforge/common/CommonHooks", "updateBurns", "()V"));
+    }
 }

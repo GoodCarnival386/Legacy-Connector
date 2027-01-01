@@ -3679,3 +3679,5 @@ net/minecraft/client/renderer/GameRenderer	cycleEffect	()V	SuperSecretClient1201
 # Forge's field of view hook and event took no "was the fov setting used" (NeoForge 21.1 asks): yes, as for the world's view
 net/neoforged/neoforge/client/ClientHooks	getFieldOfView	(Lnet/minecraft/client/renderer/GameRenderer;Lnet/minecraft/client/Camera;DD)D	=args	0,1,2,3,true	(Lnet/minecraft/client/renderer/GameRenderer;Lnet/minecraft/client/Camera;DDZ)D
 net/neoforged/neoforge/client/event/ViewportEvent$ComputeFov	<init>	(Lnet/minecraft/client/renderer/GameRenderer;Lnet/minecraft/client/Camera;DD)V	=args	0,1,2,3,true	(Lnet/minecraft/client/renderer/GameRenderer;Lnet/minecraft/client/Camera;DDZ)V
+# Forge's updateBurns() (a mod changed what burns, e.g. its config): the furnaces' fuel table is built again on the next ask
+net/neoforged/neoforge/common/CommonHooks	updateBurns	()V	net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	invalidateCache	-
