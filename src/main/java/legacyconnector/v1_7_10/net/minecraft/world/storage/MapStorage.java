@@ -159,8 +159,8 @@ public class MapStorage {
         WorldSavedData known = known(name);
         if (known != null) return known;
         if (files != null) return ofHandler(type, name);
-        org.kylebeep.legacyconnector.core.SavedDataFiles.adoptOriginal(storage, name);
         org.kylebeep.legacyconnector.core.SavedDataFiles.adoptOlder(storage, name, org.kylebeep.legacyconnector.compat.jdk.LegacyPrefixes.API_1710);
+        org.kylebeep.legacyconnector.core.SavedDataFiles.adoptOriginal(storage, name);
         Adapter adapter = (Adapter) org.kylebeep.legacyconnector.core.LayerSavedData.load(storage, file(name), VERSION, tag -> Adapter.load(create(type, name), tag));
         if (adapter == null || adapter.legacy == null) return ofGame(type, name);
         joinRead(name, adapter.legacy);
@@ -254,15 +254,25 @@ public class MapStorage {
         return files != null ? files.nextId(key) : turns.one("idcounts", () -> next(key));
     }
 
-    private int next(String key) {
+    /** The counters of the original game's file are this version's from now on, not only from the first number a mod asks for. */
+    public void mcc$countOn() {
+        turns.one("idcounts", this::counts);
+    }
+
+    private IdCounts counts() {
         WorldSavedData counts = loadData(IdCounts.class, "idcounts");
         if (counts == null) {
             IdCounts fresh = new IdCounts("idcounts");
             fresh.counts.putAll(org.kylebeep.legacyconnector.core.SavedDataFiles.originalCounts(storage));
+            if (!fresh.counts.isEmpty()) fresh.markDirty();
             counts = fresh;
             setData("idcounts", counts);
         }
-        IdCounts own = (IdCounts) counts;
+        return (IdCounts) counts;
+    }
+
+    private int next(String key) {
+        IdCounts own = counts();
         return storage != null && org.kylebeep.legacyconnector.core.MapNumbers.KEY.equals(key) ? own.nextMap(storage) : own.next(key);
     }
 

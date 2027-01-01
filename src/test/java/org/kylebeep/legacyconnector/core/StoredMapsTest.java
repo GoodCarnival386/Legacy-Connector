@@ -95,21 +95,21 @@ class StoredMapsTest {
         return new DimensionDataStorage(dir.toFile(), net.minecraft.util.datafix.DataFixers.getDataFixer(), net.minecraft.core.RegistryAccess.EMPTY);
     }
 
-    private static void save(DimensionDataStorage storage) {
+    static void save(DimensionDataStorage storage) {
         storage.save();
         net.neoforged.neoforge.common.IOUtilities.waitUntilIOWorkerComplete();
     }
 
-    private static legacyconnector.v1_12_2.net.minecraft.world.storage.MapStorage later(DimensionDataStorage s) {
+    static legacyconnector.v1_12_2.net.minecraft.world.storage.MapStorage later(DimensionDataStorage s) {
         return legacyconnector.v1_12_2.net.minecraft.world.storage.MapStorage.mcc$view(s);
     }
 
-    private static legacyconnector.v1_7_10.net.minecraft.world.storage.MapStorage old(DimensionDataStorage s) {
+    static legacyconnector.v1_7_10.net.minecraft.world.storage.MapStorage old(DimensionDataStorage s) {
         return legacyconnector.v1_7_10.net.minecraft.world.World.mcc$storage(s);
     }
 
     /** ServerLevel.getMapData with its hook. */
-    private static MapItemSavedData game(DimensionDataStorage s, int number) {
+    static MapItemSavedData game(DimensionDataStorage s, int number) {
         MapItemSavedData own = StoredMaps.game(s, "map_" + number);
         return own != null ? own : StoredMaps.find(s, number);
     }
@@ -122,7 +122,7 @@ class StoredMapsTest {
         return m == null ? "none" : m.centerX + " " + m.centerZ + " " + m.scale + " " + m.trackingPosition + " " + m.unlimitedTracking + " " + m.dimension.location().getPath();
     }
 
-    private static New laterMap(DimensionDataStorage s, int number, int x, int colour) {
+    static New laterMap(DimensionDataStorage s, int number, int x, int colour) {
         New map = new New("map_" + number);
         later(s).setData("map_" + number, map); // first stored, then filled in
         New.mcc$set$xCenter(map, x);
@@ -137,7 +137,7 @@ class StoredMapsTest {
         return map;
     }
 
-    private static Old oldMap(DimensionDataStorage s, int number, int x, int colour) {
+    static Old oldMap(DimensionDataStorage s, int number, int x, int colour) {
         Old map = new Old("map_" + number);
         old(s).setData("map_" + number, map);
         Old.mcc$set$xCenter(map, x);
@@ -150,7 +150,7 @@ class StoredMapsTest {
         return map;
     }
 
-    private static MapItemSavedData gameMap(DimensionDataStorage s, int number, int x, int colour) {
+    static MapItemSavedData gameMap(DimensionDataStorage s, int number, int x, int colour) {
         MapItemSavedData map = new MapItemSavedData(x, 5, (byte) 1, true, false, false, Level.OVERWORLD);
         map.colors[130] = (byte) colour;
         StoredMaps.set(s, "map_" + number, map);
@@ -217,6 +217,7 @@ class StoredMapsTest {
 
         var again = storage();
         StoredMaps.prepare(again);
+        StoredMaps.copies(again);
         MapItemSavedData map = game(again, 4), second = game(again, 5);
         New read = (New) later(again).getOrLoadData(New.class, "map_4");
         Old readOld = (Old) old(again).loadData(Old.class, "map_5");
@@ -260,6 +261,7 @@ class StoredMapsTest {
         for (int start = 0; start < 2; start++) {
             var again = storage();
             StoredMaps.prepare(again);
+            StoredMaps.copies(again);
             assertEquals("11 12", game(again, 4).centerX + " " + game(again, 5).centerX);
             assertEquals("70 71", game(again, 4).colors[130] + " " + game(again, 5).colors[130]);
             New mine = (New) later(again).getOrLoadData(New.class, "map_4");
@@ -483,12 +485,52 @@ class StoredMapsTest {
         assertEquals(9, next(again));
     }
 
+    /**
+     * The game replaces the original's file at the first start. Builds up to 0.6.3 know no copy of it and look for a mod's counters only in the layer's file:
+     * these are written at that start too, or the next backpack would get the number of an old one there.
+     */
+    @Test
+    void anEarlierBuildCountsOnAsWell() throws Exception {
+        for (String[] versions : new String[][] {{"1.12.2", "1.7.10"}, {"1.12.2"}, {"1.7.10"}}) {
+            LayerSavedData.installed = java.util.List.of(versions)::contains;
+            Files.deleteIfExists(dir.resolve("legacy_idcounts.dat"));
+            Files.deleteIfExists(dir.resolve(SavedDataFiles.ORIGINAL_COUNTS));
+            CompoundTag counts = new CompoundTag();
+            counts.putShort("map", (short) 5);
+            counts.putShort("backpack", (short) 4);
+            try (var out = new java.io.DataOutputStream(Files.newOutputStream(dir.resolve("idcounts.dat")))) {
+                NbtIo.write(counts, out);
+            }
+            var s = storage();
+            StoredMaps.prepare(s); // and no mod asks for a number
+            save(s);
+            Files.delete(dir.resolve(SavedDataFiles.ORIGINAL_COUNTS));
+            CompoundTag file = NbtIo.readCompressed(dir.resolve("legacy_idcounts.dat"), net.minecraft.nbt.NbtAccounter.unlimitedHeap()).getCompound("data");
+            assertEquals(versions[0], file.getString(LayerSavedData.OWNER));
+            assertEquals("5 4", file.getCompound("data").getInt("map") + " " + file.getCompound("data").getInt("backpack"));
+            assertEquals(versions.length - 1, file.getCompound(LayerSavedData.OTHERS).size());
+            var again = storage();
+            for (String version : versions) {
+                assertEquals(5, version.equals("1.12.2") ? later(again).getUniqueDataId("backpack") : old(again).getUniqueDataId("backpack"), version);
+            }
+            save(again);
+            // a counter that went on is not set back
+            var third = storage();
+            StoredMaps.prepare(third);
+            for (String version : versions) {
+                assertEquals(6, version.equals("1.12.2") ? later(third).getUniqueDataId("backpack") : old(third).getUniqueDataId("backpack"), version);
+            }
+            save(third);
+        }
+    }
+
     @Test
     void aFreshWorldCountsFromZero() {
         var s = storage();
         StoredMaps.prepare(s);
         assertEquals(0, next(s));
         save(s);
+        assertFalse(Files.exists(dir.resolve("legacy_idcounts.dat")), "no mod counted");
         var again = storage();
         StoredMaps.prepare(again);
         assertEquals(1, next(again));

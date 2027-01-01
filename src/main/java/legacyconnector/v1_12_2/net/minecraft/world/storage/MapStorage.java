@@ -188,8 +188,8 @@ public class MapStorage {
         WorldSavedData known = known(dataIdentifier);
         if (known != null) return known;
         if (files != null) return ofHandler(clazz, dataIdentifier);
-        org.kylebeep.legacyconnector.core.SavedDataFiles.adoptOriginal(storage, dataIdentifier);
         org.kylebeep.legacyconnector.core.SavedDataFiles.adoptOlder(storage, dataIdentifier, org.kylebeep.legacyconnector.compat.jdk.LegacyPrefixes.API_1122);
+        org.kylebeep.legacyconnector.core.SavedDataFiles.adoptOriginal(storage, dataIdentifier);
         Adapter adapter = (Adapter) org.kylebeep.legacyconnector.core.LayerSavedData.load(storage, file(dataIdentifier), VERSION, tag -> Adapter.load(create(clazz, dataIdentifier), tag));
         if (adapter == null || adapter.legacy == null) return ofGame(clazz, dataIdentifier);
         if (!clazz.isInstance(adapter.legacy)) return null;
@@ -319,15 +319,25 @@ public class MapStorage {
         return files != null ? files.nextId(key) : turns.one("idcounts", () -> next(key));
     }
 
-    private int next(String key) {
+    /** The counters of the original game's file are this version's from now on, not only from the first number a mod asks for. */
+    public void mcc$countOn() {
+        turns.one("idcounts", this::counts);
+    }
+
+    private IdCounts counts() {
         WorldSavedData counts = getOrLoadData(IdCounts.class, "idcounts");
         if (counts == null) {
             IdCounts fresh = new IdCounts("idcounts");
             org.kylebeep.legacyconnector.core.SavedDataFiles.originalCounts(storage).forEach((k, n) -> fresh.counts.put(k, n.shortValue()));
+            if (!fresh.counts.isEmpty()) fresh.markDirty();
             counts = fresh;
             setData("idcounts", counts);
         }
-        IdCounts own = (IdCounts) counts;
+        return (IdCounts) counts;
+    }
+
+    private int next(String key) {
+        IdCounts own = counts();
         return storage != null && org.kylebeep.legacyconnector.core.MapNumbers.KEY.equals(key) ? own.nextMap(storage) : own.next(key);
     }
 

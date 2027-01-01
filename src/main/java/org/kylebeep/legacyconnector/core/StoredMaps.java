@@ -32,7 +32,7 @@ import org.slf4j.LoggerFactory;
  *
  * <p>Which numbers are one map is kept with the world ({@link #shared}), since both files are there after a save: the game's has the picture of today,
  * the mod's what the mod adds to it. Without that note two files of one number are two maps. Builds that counted the mods' maps apart left such worlds;
- * {@link #prepare} deals with them.</p>
+ * {@link #copies} deals with them.</p>
  */
 public final class StoredMaps extends SavedData {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/SavedData");
@@ -201,37 +201,68 @@ public final class StoredMaps extends SavedData {
     }
 
     /**
-     * Before anything in the world asks for a map: the game's counter passes every number that is taken, and the mods' maps of earlier builds that have the
-     * number of one of the game's get a copy a map item can show. {@code storage} is the overworld's.
+     * Before anything in the world asks for a map: the game's counter passes every number that is taken. {@code storage} is the overworld's. In a world of the
+     * original game each installed version's counters are written at once, for the game replaces the file they were in: builds that do not know the copy of
+     * that file ({@link SavedDataFiles#keepOriginalCounts}) would give the numbers of backpacks and the like out a second time.
      */
     public static void prepare(DimensionDataStorage storage) {
         try {
             Path folder = SavedDataFiles.folder(storage);
             if (folder == null || !Files.isDirectory(folder)) return;
             SavedDataFiles.keepOriginalCounts(folder);
-            int most = SavedDataFiles.originalCounts(storage).getOrDefault(MapNumbers.KEY, -1);
+            Map<String, Integer> original = SavedDataFiles.originalCounts(storage);
+            int most = original.getOrDefault(MapNumbers.KEY, -1);
+            String file = SavedDataFiles.file(storage, "idcounts");
             for (String version : VERSIONS) {
-                CompoundTag counts = LayerSavedData.installed.test(version) ? LayerSavedData.peek(storage, SavedDataFiles.file(storage, "idcounts"), version) : null;
+                if (!LayerSavedData.installed.test(version)) continue;
+                if (!original.isEmpty() && !LayerSavedData.has(storage, file, version)) {
+                    if (version.equals(NEW)) legacyconnector.v1_12_2.net.minecraft.world.storage.MapStorage.mcc$view(storage).mcc$countOn();
+                    else legacyconnector.v1_7_10.net.minecraft.world.World.mcc$storage(storage).mcc$countOn();
+                }
+                CompoundTag counts = LayerSavedData.peek(storage, file, version);
                 if (counts != null && counts.contains(MapNumbers.KEY, Tag.TAG_ANY_NUMERIC)) most = Math.max(most, counts.getInt(MapNumbers.KEY));
             }
-            Set<Integer> game = new TreeSet<>(), mods = new TreeSet<>();
-            try (var files = Files.newDirectoryStream(folder, "*map_*.dat")) {
-                for (Path file : files) {
-                    String n = file.getFileName().toString(), name = n.substring(0, n.length() - 4);
-                    boolean own = name.startsWith("legacy_");
-                    int number = number(own ? name.substring("legacy_".length()) : name);
-                    if (number < 0) continue;
-                    (own ? mods : game).add(number);
-                    most = Math.max(most, number);
-                }
-            }
+            TreeSet<Integer> game = new TreeSet<>(), mods = new TreeSet<>();
+            numbers(folder, game, mods);
+            if (!game.isEmpty()) most = Math.max(most, game.last());
+            if (!mods.isEmpty()) most = Math.max(most, mods.last());
             MapNumbers.pass(storage, most);
+        } catch (Exception | LinkageError e) {
+            LOG.error("Could not look for the maps of old mods", e);
+        }
+    }
+
+    /** The numbers of the maps that have a file, the game's and the mods'. */
+    private static void numbers(Path folder, Set<Integer> game, Set<Integer> mods) throws java.io.IOException {
+        try (var files = Files.newDirectoryStream(folder, "*map_*.dat")) {
+            for (Path file : files) {
+                String n = file.getFileName().toString(), name = n.substring(0, n.length() - 4);
+                boolean own = name.startsWith("legacy_");
+                int number = number(own ? name.substring("legacy_".length()) : name);
+                if (number >= 0) (own ? mods : game).add(number);
+            }
+        }
+    }
+
+    /**
+     * The mods' maps of earlier builds that have the number of one of the game's get a copy a map item can show. Only once the server has all its levels: a map
+     * knows its dimension by the mods' number, and which level that is, is not known before the level is there. {@code storage} is the overworld's.
+     */
+    public static void copies(DimensionDataStorage storage) {
+        try {
+            Path folder = SavedDataFiles.folder(storage);
+            if (folder == null || !Files.isDirectory(folder)) return;
+            Set<Integer> game = new TreeSet<>(), mods = new TreeSet<>();
+            numbers(folder, game, mods);
             mods.retainAll(game);
+            if (mods.isEmpty()) return;
+            // a world of a build that did not remember them: today's dimensions get their numbers now, as when a mod asks for one
+            if (LayerSavedData.installed.test(NEW)) legacyconnector.v1_12_2.net.minecraftforge.common.DimensionManager.mcc$modernNumbers();
             for (int number : mods) {
                 for (String version : VERSIONS) if (LayerSavedData.installed.test(version)) copy(storage, version, number);
             }
         } catch (Exception | LinkageError e) {
-            LOG.error("Could not look for the maps of old mods", e);
+            LOG.error("Could not copy the maps of old mods", e);
         }
     }
 
