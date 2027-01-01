@@ -206,4 +206,23 @@ class WholeGrid1201Test {
         assertEquals(9, left.size());
         assertSame(Items.BOWL, left.get(8).getItem());
     }
+
+    /** A lookup asks each recipe of each hosted mod: what every one of them would make was made thousands of times for one craft. */
+    @Test
+    void askingOneMoreRecipeMakesNothing() {
+        Cut input = table(3, 3, 0, Items.SHEARS, 4, Items.IRON_INGOT);
+        ask(input, 20_000); // what the first questions load and make is not counted
+        var thread = (com.sun.management.ThreadMXBean) java.lang.management.ManagementFactory.getThreadMXBean();
+        long before = thread.getCurrentThreadAllocatedBytes();
+        ask(input, 20_000);
+        long made = thread.getCurrentThreadAllocatedBytes() - before;
+        assertTrue(made < 20_000 * 8L, made + " bytes for 20000 recipes");
+    }
+
+    private static void ask(Cut input, int recipes) {
+        for (int i = 0; i < recipes; i++) {
+            Container grid = BridgeHelpers.container(input);
+            if (grid.getContainerSize() != 9 || BridgeHelpers.input(grid) != input) throw new AssertionError("recipe " + i);
+        }
+    }
 }
