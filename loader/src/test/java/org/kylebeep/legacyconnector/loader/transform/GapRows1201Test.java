@@ -63,4 +63,11 @@ class GapRows1201Test {
         assertEquals(helpers + "Biomes1132.biomes(L" + source + ";IIII)[" + biome,
                 translated("1.13.2", Opcodes.INVOKEVIRTUAL, source, "func_201535_a", "(IIII)[" + biome));
     }
+
+    @Test
+    void moveRelativeIn113() {
+        String helpers = "org/kylebeep/legacyconnector/v1_13_2/migrate/";
+        assertEquals(helpers + "Entity1132.moveRelative(Lnet/minecraft/world/entity/Entity;FFFF)V",
+                translated("1.13.2", Opcodes.INVOKEVIRTUAL, "net/minecraft/world/entity/Entity", "func_191958_b", "(FFFF)V"));
+    }
 }
