@@ -238,6 +238,24 @@ public final class RecipeCompat {
         return player.resetRecipes(holders(player, recipes));
     }
 
+    /** {@code new ClientboundUpdateRecipesPacket(Collection<Recipe>)}: every recipe with its id, also one the server's recipe manager does not hold. */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static net.minecraft.network.protocol.game.ClientboundUpdateRecipesPacket updateRecipes(java.util.Collection recipes) {
+        List<RecipeHolder<?>> out = new java.util.ArrayList<>(recipes.size());
+        for (Object o : recipes) out.add(o instanceof RecipeHolder<?> h ? h : AbstractGaps1201.recipeHolder((Recipe) o));
+        return new net.minecraft.network.protocol.game.ClientboundUpdateRecipesPacket(out);
+    }
+
+    /** {@code ClientboundUpdateRecipesPacket.getRecipes()}: the recipes, not their holders. */
+    public static List<Recipe<?>> updatedRecipes(net.minecraft.network.protocol.game.ClientboundUpdateRecipesPacket packet) {
+        List<Recipe<?>> out = new java.util.ArrayList<>(packet.getRecipes().size());
+        for (RecipeHolder<?> h : packet.getRecipes()) {
+            rememberId(h.value(), h.id());
+            out.add(h.value());
+        }
+        return out;
+    }
+
     /** {@code ServerRecipeBook.addRecipes(Collection<Recipe>, player)}: the same conversion as {@link #awardRecipes}. */
     @SuppressWarnings("rawtypes")
     public static int addRecipes(net.minecraft.stats.ServerRecipeBook book, java.util.Collection recipes, net.minecraft.server.level.ServerPlayer player) {
