@@ -353,6 +353,7 @@
     "LootCodecLegacySerializerHooks1201Mixin",
     "LootConditionCodecLegacySerializerHooks1201Mixin",
     "ReloadableServerRegistriesLegacyTables1192Mixin",
+    "ReservedEmptyLootTableMixin",
     "BlockEntityTypeExtraBlocksMixin",
     "EntityTypeDimensionsAccessor",
     "PlayerPassengersSelfSyncMixin",
