@@ -83,7 +83,7 @@ Roadmap and order of versions: `CLAUDE.md`, "Roadmap and rules". Diagnostics pla
 
 ## 6. Where things stand (2027-01-01, evening; update this section)
 
-Stable 0.6.4 (2027-01-01), built from master `f6341bb730`. maxgamer134 works daily through pull requests, mostly with Claude Code too; agree on who takes what on the issue itself.
+Stable 0.6.5 (2027-01-01), built from master `8ac6d937b6`; 0.6.4 came out a few hours before it and had the fault with worlds of 0.6.3. maxgamer134 works daily through pull requests, mostly with Claude Code too; agree on who takes what on the issue itself.
 
 **After 0.6.4:** reporters are asked to confirm the fixes of that day (#138 #233 #247 #308 #315 #328 #659 #732 #787 #788 #903). The maintainer does not want a client scene run only to confirm a fix: write one where
 the cause is unknown without it, and let the reporter confirm the rest.
@@ -93,9 +93,8 @@ the cause is unknown without it, and let the reporter confirm the rest.
 
 **Rotation:** agents go through all open issues until none is left; their rules are in `.claude/lead-scripts/coding-only-0101.md` of the main checkout. Most issues wait for their reporters.
 
-**On master since 0.6.4** (rounds 8 to 17, nightly 901, `c12663e12e`): the fix for 0.6.4's fault with worlds of 0.6.3 (pull request 932, in nightlies from 898 on), all Fabric versions on by default, support for
-1.20.2 to 1.20.6 tried in a client (player data, looks, screens), moving RedPower contraptions (#312), the TV's sounds (#705), the head after a flight (#103). 0.6.5 waits for the maintainer's yes; after it, change the
-note on the 0.6.4 release page to name 0.6.5.
+**New in 0.6.5** (rounds 8 to 17, nightly 901, `c12663e12e`): the fix for 0.6.4's fault with worlds of 0.6.3 (pull request 932, in nightlies from 898 on), all Fabric versions on by default, support for
+1.20.2 to 1.20.6 tried in a client (player data, looks, screens), moving RedPower contraptions (#312), the TV's sounds (#705), the head after a flight (#103). All of this is in 0.6.5.
 
 | Branch (local, one agent each) | Work |
 |---|---|
