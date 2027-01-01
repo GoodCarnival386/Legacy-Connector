@@ -84,7 +84,8 @@ class CodeModels18Test {
 
     /** The transforms of model files are checked against Mojang's own conversion (Display18Test); one given in code has to end in the same place. */
     @Test void codeAndFileGiveTheSamePlace() throws Exception {
-        Class<?> assets = Class.forName("org.kylebeep.legacyconnector.v1_12_2.Assets1122"), kinds = Class.forName("org.kylebeep.legacyconnector.v1_12_2.Assets1122$Kind18");
+        Class<?> assets = Class.forName("org.kylebeep.legacyconnector.v1_12_2.Assets1122");
+        Class<?> kinds = Class.forName("org.kylebeep.legacyconnector.v1_12_2.Assets1122$Kind18");
         var convert = assets.getDeclaredMethod("context18", String.class, JsonObject.class, kinds);
         convert.setAccessible(true);
         Object[][] contexts = {{"thirdperson", ItemDisplayContext.THIRD_PERSON_RIGHT_HAND}, {"firstperson", ItemDisplayContext.FIRST_PERSON_RIGHT_HAND},
