@@ -32,11 +32,11 @@ wait 40
 expect ^SAME -1=TileFrame 0=TileFrame 1=TileFrame$ :: dBoth()
 shot rp125-before
 expect ^MOVE :: dMove(0,0)
-wait 8
-expect ^SAME .*TileFrameMoving.*TileFrameMoving.*TileFrameMoving :: dBoth()
+wait 4
 shot rp125-moving
 wait 40
-expect ^SAME -?\d=TileFrame -?\d=TileFrame -?\d=TileFrame$ :: dBoth()
+# one block to the west, as a row (the moving state lasts less than a command takes here)
+expect ^SAME -2=TileFrame -1=TileFrame 0=TileFrame$ :: dBoth()
 shot rp125-after
 expect ^MOVE :: dMove(2,0)
 wait 60
