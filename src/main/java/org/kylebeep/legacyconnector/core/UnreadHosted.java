@@ -229,6 +229,38 @@ public final class UnreadHosted {
         for (Tag passenger : ((CompoundTag) tag).getList("Passengers", Tag.TAG_COMPOUND)) collect(passenger, into);
     }
 
+    /**
+     * Makes a saved entity. An {@code Error} of a hosted mod's class becomes an exception, which the game catches for this entity alone: an error took all
+     * entities of the chunk with it, and what came into the chunk after that was not saved either.
+     */
+    public static <T> T linking(CompoundTag tag, Supplier<T> create) {
+        try {
+            return create.get();
+        } catch (LinkageError e) {
+            if (!isSavedInChunk(tag) || hosted(tag, org.kylebeep.legacyconnector.api.internal.InPlaceMods::isContentNamespace) == null) throw e;
+            throw new IllegalStateException("The class of " + tag.getString("id") + " does not work", e);
+        }
+    }
+
+    /**
+     * {@code load} brings what a player rode, with its riders, into the world, like a chunk's saved entities. A marker that took the place of the vehicle cannot
+     * be mounted, and the game removes what it cannot put the player on: null is the answer for it, and it stays where it is.
+     */
+    public static Entity vehicle(CompoundTag tag, Supplier<Entity> load) {
+        Set<CompoundTag> saved = Collections.newSetFromMap(new IdentityHashMap<>());
+        collect(tag, saved);
+        Set<CompoundTag> before = CHUNK_TAGS.get();
+        CHUNK_TAGS.set(saved);
+        Entity entity;
+        try {
+            entity = load.get();
+        } finally {
+            if (before == null) CHUNK_TAGS.remove();
+            else CHUNK_TAGS.set(before);
+        }
+        return entity != null && entity.getType() == EntityType.MARKER && entity.getPersistentData().contains(ENTITY_KEY) ? null : entity;
+    }
+
     /** Whether {@code tag} is one of the saved entities of a chunk that is being read. */
     public static boolean isSavedInChunk(CompoundTag tag) {
         Set<CompoundTag> saved = CHUNK_TAGS.get();
