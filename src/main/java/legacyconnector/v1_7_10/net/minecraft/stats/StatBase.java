@@ -53,7 +53,10 @@ public class StatBase {
         return this;
     }
 
+    /** Throws for an id that is taken, as 1.7.10 did. */
     public StatBase registerStat() {
+        StatBase known = StatList.oneShotStats.get(statId);
+        if (known != null) throw new RuntimeException("Duplicate stat id: \"" + known.statName + "\" and \"" + statName + "\" at id " + statId);
         StatList.allStats.add(this);
         StatList.oneShotStats.put(statId, this);
         org.kylebeep.legacyconnector.v1_7_10.bridge.StatBridge1710.registered(this);

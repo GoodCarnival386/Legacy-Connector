@@ -99,6 +99,8 @@ public class ItemMap extends legacyconnector.v1_7_10.net.minecraft.item.ItemMapB
             var modernStack = stack.mcc$modern();
             MapId id = modernStack.get(net.minecraft.core.component.DataComponents.MAP_ID);
             MapItemSavedData data = id == null ? null : level.getMapData(id);
+            // a mod's own data under this number (World.setItemData("map_<n>"))
+            if (data == null && world.loadItemData(MapData.class, "map_" + stack.getItemDamage()) instanceof MapData own) return own;
             if (data == null && !world.isRemote && level instanceof net.minecraft.server.level.ServerLevel server) {
                 byte scale = 3;
                 int size = 128 * (1 << scale);
