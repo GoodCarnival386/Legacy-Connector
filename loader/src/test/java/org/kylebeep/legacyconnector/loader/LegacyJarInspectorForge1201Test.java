@@ -195,7 +195,7 @@ class LegacyJarInspectorForge1201Test {
         assertEquals(java.util.List.of("first", "second"), inspected.mods.stream().map(mod -> mod.legacyId).toList());
         assertEquals("1.0", inspected.mods.get(0).version);
         assertEquals("Second", inspected.mods.get(1).name);
-        assertEquals("required-after:second;required-after:library@[1.2,2);required-none:minecraft@[1.20.1]", inspected.mods.get(0).dependencies);
+        assertEquals("required-after-client:second;required-after-client:library@[1.2,2);required-none-client:minecraft@[1.20.1]", inspected.mods.get(0).dependencies);
         assertEquals("required-none:minecraft@[1.20.1]", inspected.mods.get(1).dependencies);
     }
 

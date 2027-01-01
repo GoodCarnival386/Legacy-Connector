@@ -445,10 +445,7 @@ public class LegacyItemHost extends net.minecraft.world.entity.item.ItemEntity i
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
-        CompoundTag own = legacy == null ? null : LegacyHosts.ownData(tag, full -> {
-            legacy.mcc$writeEntityToNBT(new NBTTagCompound(full));
-            legacy.mcc$saveExtended(new NBTTagCompound(full));
-        });
+        CompoundTag own = legacy == null ? null : LegacyHosts.ownData(tag, legacy::mcc$saveHosted);
         if (own != null) {
             unread.read(own, legacy::mcc$loadHosted, e -> LegacyHosts.nbtFailure(this, "reading", e));
         }
