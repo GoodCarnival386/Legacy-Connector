@@ -563,14 +563,17 @@ public final class Stacks1122 {
         var backing = stack.mcc$backing();
         var extra = backing != null && !backing.isEmpty() ? modernOnly(backing) : stack.mcc$modernExtra;
         if (extra == null || stack.isEmpty()) return;
+        var encoded = org.kylebeep.legacyconnector.core.data.PatchTags.write(unsaid(extra, modern));
+        if (encoded != null) modern.put(COMPONENTS, encoded);
+    }
+
+    /** The components of {@code extra} that the saved stack {@code written} does not say itself. */
+    private static net.minecraft.core.component.DataComponentPatch unsaid(net.minecraft.core.component.DataComponentPatch extra, net.minecraft.nbt.CompoundTag written) {
         try {
-            var said = toModern(new ItemStack(new NBTTagCompound(modern.copy()))).getComponentsPatch();
-            var rest = extra.forget(t -> said.get(t) != null);
-            if (rest.isEmpty()) return;
-            var encoded = org.kylebeep.legacyconnector.core.data.PatchTags.write(rest);
-            if (encoded != null) modern.put(COMPONENTS, encoded);
+            var said = toModern(new ItemStack(new NBTTagCompound(written.copy()))).getComponentsPatch();
+            return extra.forget(t -> said.get(t) != null);
         } catch (RuntimeException | LinkageError e) {
-            // the stack is saved with what 1.12.2 knew
+            return extra; // nothing is known of what the tag says: said twice is better than lost
         }
     }
 
