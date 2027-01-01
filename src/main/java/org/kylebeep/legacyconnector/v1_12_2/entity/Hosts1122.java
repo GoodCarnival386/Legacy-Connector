@@ -117,10 +117,11 @@ public final class Hosts1122 {
     public static synchronized Info register(EntityEntry entry) {
         if (entry == null || entry.getRegistryName() == null) return null;
         String ns = entry.getRegistryName().getNamespace();
-        // a mod's own version of one of the game's mobs under the game's name: not hosted
-        if ("minecraft".equals(ns) && org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.isVanillaEntity(entry.getRegistryName().getPath())) return null;
         Class<?> cls = entry.getEntityClass();
         if (cls == null) return null;
+        // the game's own mobs are views; a mod's class under one of their names is hosted like any other, or its mobs would not be saved
+        if (cls.getName().startsWith("legacyconnector.") && "minecraft".equals(ns)
+                && org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.isVanillaEntity(entry.getRegistryName().getPath())) return null;
         Info existing = BY_CLASS.get(cls);
         if (existing != null) return existing;
         if (!Entity.class.isAssignableFrom(cls) || EntityPlayer.class.isAssignableFrom(cls)) {
@@ -209,7 +210,8 @@ public final class Hosts1122 {
     /**
      * A registry override (Forge 1.12's ForgeRegistry): {@code replacement} was registered under the name of {@code original}. The modern
      * entity type made for the original now creates the replacement's class, when both are hosted by the same kind of modern entity;
-     * otherwise the type keeps creating the original's class (the registry and legacy lookups still answer the replacement).
+     * otherwise the replacement gets a type of its own and the first one keeps creating the original's class (the registry and legacy lookups
+     * answer the replacement).
      */
     public static synchronized void adoptOverride(EntityEntry original, EntityEntry replacement) {
         Class<?> oc = original.getEntityClass(), rc = replacement.getEntityClass();
@@ -233,8 +235,9 @@ public final class Hosts1122 {
         }
         Kind kind = kindOf(rc);
         if (kind != info.kind()) {
-            LOG.warn("Registry override of entity {}: the modern type {} was made for a {} entity and {} is a {} one, so it keeps creating {}",
-                    replacement.getRegistryName(), info.id(), info.kind(), rc.getName(), kind, oc.getName());
+            Info own = register(replacement);
+            LOG.info("Registry override of entity {}: the modern type {} was made for a {} entity and keeps creating {}; {} is a {} one and has the type {}",
+                    replacement.getRegistryName(), info.id(), info.kind(), oc.getName(), rc.getName(), kind, own == null ? "no" : own.id());
             return;
         }
         Info next = new Info(rc, info.id(), info.type(), kind, info.translationKey(), info.fallbackName(), replacement.mcc$factory);
