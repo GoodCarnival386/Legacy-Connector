@@ -214,8 +214,12 @@ class KnownStartsTest {
         level.asking(new ChunkPos(9, 0));
         region.blocks.put(new BlockPos(20, 70, 3), Blocks.STONE.defaultBlockState());
         World making = World.mcc$wrap(region);
-        assertEquals(71, making.getHeightValue(20, 3), "the chunk beside has land");
-        assertEquals(0, making.getHeightValue(35, 3), "only its structure starts are there");
-        assertEquals(0, making.getHeightValue(147, 3), "the region has none");
+        // as in the game: on the server thread a region whose step isn't running is over
+        var heights = new AtomicReference<String>();
+        Thread worker = new Thread(() -> heights.set(making.getHeightValue(20, 3) + " " + making.getHeightValue(35, 3) + " " + making.getHeightValue(147, 3)));
+        worker.setDaemon(true);
+        worker.start();
+        worker.join(20_000);
+        assertEquals("71 0 0", heights.get(), "the chunk beside has land, the next one only its structure starts, and the region has no chunk of the last");
     }
 }
