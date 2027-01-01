@@ -48,4 +48,11 @@ class GapRows1201Test {
         assertEquals("net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity.invalidateCache()V",
                 translated("1.18.2", Opcodes.INVOKESTATIC, "net/neoforged/neoforge/common/CommonHooks", "updateBurns", "()V"));
     }
+
+    @Test
+    void theBossBarHooksUnderTheir118Names() {
+        String hooks = "net/neoforged/neoforge/client/ClientHooks", helper = "org/kylebeep/legacyconnector/v1_16_5/client/BossBar1165";
+        String desc = "(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/platform/Window;)V";
+        assertEquals(helper + ".bossBarRenderPost" + desc, translated("1.18.2", Opcodes.INVOKESTATIC, hooks, "renderBossEventPost", desc));
+    }
 }
