@@ -61,6 +61,7 @@ public final class VanillaEntities {
         put("item.EntityPainting", () -> EntityType.PAINTING);
         put("item.EntityFallingBlock", () -> EntityType.FALLING_BLOCK);
         put("item.EntityBoat", () -> EntityType.BOAT);
+        put("item.EntityTNTPrimed", () -> EntityType.TNT);
         put("item.EntityMinecartEmpty", () -> EntityType.MINECART);
         put("item.EntityMinecartChest", () -> EntityType.CHEST_MINECART);
         put("item.EntityMinecartFurnace", () -> EntityType.FURNACE_MINECART);
