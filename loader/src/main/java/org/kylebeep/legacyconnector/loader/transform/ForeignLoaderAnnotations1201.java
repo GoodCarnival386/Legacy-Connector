@@ -16,6 +16,11 @@ final class ForeignLoaderAnnotations1201 extends ClassVisitor {
         super(Opcodes.ASM9, next);
     }
 
+    /** Whether the jar is a Forge build: one of its classes carries Forge's {@code @Mod}. A 1.20.x NeoForge jar has none, and keeps its annotations. */
+    static boolean declaresForgeMod(java.util.Collection<byte[]> classes) {
+        return classes.stream().anyMatch(b -> new String(b, java.nio.charset.StandardCharsets.ISO_8859_1).contains("Lnet/minecraftforge/fml/common/Mod;"));
+    }
+
     private static boolean foreign(String desc) {
         return desc.startsWith("Lnet/neoforged/fml/common/") || desc.equals("Lnet/neoforged/bus/api/SubscribeEvent;");
     }

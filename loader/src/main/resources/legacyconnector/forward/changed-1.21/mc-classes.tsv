@@ -6,3 +6,8 @@ net/neoforged/neoforge/common/ToolAction	net/neoforged/neoforge/common/ItemAbili
 net/neoforged/neoforge/common/ToolActions	net/neoforged/neoforge/common/ItemAbilities
 net/neoforged/neoforge/event/entity/living/LivingAttackEvent	net/neoforged/neoforge/event/entity/living/LivingIncomingDamageEvent
 net/neoforged/neoforge/event/entity/living/LivingHurtEvent	net/neoforged/neoforge/event/entity/living/LivingIncomingDamageEvent
+# NeoForge 20.5 made the subscriber annotation a class of its own (its FORGE bus is renamed to GAME by the migration)
+net/neoforged/fml/common/Mod$EventBusSubscriber	net/neoforged/fml/common/EventBusSubscriber
+net/neoforged/fml/common/Mod$EventBusSubscriber$Bus	net/neoforged/fml/common/EventBusSubscriber$Bus
+# the mod bus context of FMLJavaModLoadingContext: the layer's facade of Forge's class answers it
+net/neoforged/fml/javafmlmod/FMLJavaModLoadingContext	legacyconnector/v1_20_1/net/minecraftforge/fml/javafmlmod/FMLJavaModLoadingContext

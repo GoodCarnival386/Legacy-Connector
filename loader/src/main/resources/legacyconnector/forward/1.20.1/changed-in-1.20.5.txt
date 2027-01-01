@@ -2,3 +2,9 @@
 # stages of 1.20.5 and later leave them out. There the four-argument finalizeSpawn is the override a mod writes, and no older overload.
 net/minecraft/world/entity/Mob	finalizeSpawn
 net/minecraft/world/entity/monster/Monster	finalizeSpawn
+# 1.20.5 made the book screen's access the record 1.21.1 has
+net/minecraft/client/gui/screens/inventory/BookViewScreen$BookAccess
+net/minecraft/client/gui/screens/inventory/BookViewScreen	<init>
+net/minecraft/client/gui/screens/inventory/BookViewScreen	setBookAccess
+net/minecraft/client/gui/screens/inventory/BookViewScreen	$get$bookAccess
+net/minecraft/client/gui/screens/inventory/BookViewScreen	EMPTY_ACCESS

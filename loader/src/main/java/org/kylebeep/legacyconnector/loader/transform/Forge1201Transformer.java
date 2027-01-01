@@ -1473,6 +1473,8 @@ public final class Forge1201Transformer {
         int scalaPickles = 0;
         java.util.concurrent.atomic.AtomicInteger collapsedTypeTests = new java.util.concurrent.atomic.AtomicInteger();
         int interfaceFlagsFixed = 0;
+        // a NeoForge 1.20.2 to 1.20.6 jar: its net.neoforged annotations are its own (@Mod among them), not a sibling project's leftovers
+        boolean neoForgeJar = org.kylebeep.legacyconnector.loader.Mc120xJars.isRelease(source) && !ForeignLoaderAnnotations1201.declaresForgeMod(classes.values());
         for (var e : classes.entrySet()) {
             if (PalladiumAddonPackCheckbox1201.dropLegacyClass(e.getKey())) {
                 palladiumLegacyCheckboxClassesDropped++;
@@ -1497,7 +1499,8 @@ public final class Forge1201Transformer {
                     String arg = RegistryEntry1182Pass.entryTypeArgument(sig[0]);
                     if (arg != null) entryType = mapper.map(arg);
                 }
-                ClassVisitor renamed = new ForeignLoaderAnnotations1201(new CollapsedTypeTests1201(new ClassRemapper(node, mapper), collapsedTypeTests, reader));
+                ClassVisitor renamed = new CollapsedTypeTests1201(new ClassRemapper(node, mapper), collapsedTypeTests, reader);
+                if (!neoForgeJar) renamed = new ForeignLoaderAnnotations1201(renamed);
                 // an event whose class stands for more than it did (up to 1.19.2), judged by the name the mod wrote
                 if (ForwardStage.reads1192(ForwardStage.chainFrom(source))) renamed = new NarrowedEvents(renamed);
                 reader.accept(SerialUids.head(serializable, e.getValue(), renamed), 0);
