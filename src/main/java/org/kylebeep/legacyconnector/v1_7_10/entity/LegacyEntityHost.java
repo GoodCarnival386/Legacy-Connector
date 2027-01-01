@@ -329,6 +329,12 @@ public class LegacyEntityHost extends net.minecraft.world.entity.Entity implemen
     }
 
     @Override
+    public void checkBelowWorld() {
+        if (legacy == null) super.checkBelowWorld();
+        else if (org.kylebeep.legacyconnector.core.OldVoid.below(getY(), level().getMinBuildHeight())) onBelowWorld();
+    }
+
+    @Override
     protected void onBelowWorld() {
         if (legacy == null) super.onBelowWorld();
         else legacy.mcc$kill();

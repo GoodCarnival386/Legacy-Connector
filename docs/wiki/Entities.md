@@ -78,6 +78,11 @@ declares it; otherwise the modern answer stays. `HostForwards1710` and `HostForw
 A legacy damage source answers `isDifficultyScaled` itself, whatever modern type stands for it (1.7.10). A 1.12.2 block's `canEntitySpawn` is asked for the ground under a mob that is about to spawn, before mods'
 `CheckSpawn` handlers and not while a chunk is generated. These were checked by unit tests, not in a game client.
 
+A 1.12.2 mod's `CheckSpawn` answers for every mob a spawner makes, with the spawner in the event. `ALLOW` also puts a mob where the game's own rules refuse it (`core/SpawnerRules`): while a
+mod listens, the refused place is asked about, and without an `ALLOW` nothing spawns. Forge 1.7.10 asked nobody about a spawner's mobs, so no event goes out there.
+
+A mod's entity is told that it fell out of the world (`outOfWorld`, `kill`) below y -64, as in 1.7.10 and 1.12.2, or below the floor of a dimension that goes deeper (`core/OldVoid`). Checked by unit tests, not in a game client.
+
 ## Mod enchantments in a fight
 
 A legacy mod's enchantment is a generated data-driven entry without combat effects; the layer asks the mod's class where 1.21.1 reads an enchantment's data

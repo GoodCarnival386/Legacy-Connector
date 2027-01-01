@@ -19,7 +19,7 @@ split the dimensions with `instanceof` and let the overworld be the default bran
 block, which ends unbounded downward scans; for generators that layer is 256 blocks deeper, `core/worldgen/WorldFloor`, because "is the block under the
 surface solid" had to say no in the void, #307.) The End gets the populate and ore events but no `DecorateBiomeEvent`, as its decorator posted none.
 The Nether gets what Forge's Nether generators posted, in their order: no `OreGenEvent.Pre`/`Post`, the `Populate` kinds lava, fire and glowstone
-(1.12.2 also magma and trapped lava, after populate Post), `Decorate` for `SHROOM` only, quartz through the ore gate.
+(1.12.2 also magma and trapped lava, after populate Post), `Decorate` for `SHROOM` only, and of the ores `QUARTZ`; the gold of today's Nether asks for nothing.
 `ReplaceBiomeBlocks` goes out in all three vanilla dimensions between the bare terrain and the surface (`NoiseSurfaceHookMixin`; 1.7.10 in block arrays, 128 high in the
 Nether and the End, 1.12.2 in a `ChunkPrimer`): only blocks a handler changed are written back, and `DENY` skips the modern surface. The overworld gets the `Populate` kinds (lake by chance, lava, dungeon, animals, ice) and every `Decorate` kind in the order of
 Forge's decorator (`TerrainEvents1710`/`1122.overworld`): Botania's flowers and Actually Additions' wild plants generate from them. A chunk of a legacy biome
@@ -27,9 +27,12 @@ gets the decoration events from its own decorator, a mod dimension from its own 
 a denied `Populate` `DUNGEON`, `LAVA` or `ICE` and a denied `Decorate` kind (trees, big mushrooms, flowers, grass, dead bushes, lily pads,
 mushrooms, reeds, pumpkins, cacti, springs, sand, clay and gravel disks, mossy rocks, ice spikes, desert wells, fossils) stop the game's features of that
 kind, in 1.7.10 and the versions on it and in 1.8.9 to 1.12.2 (`core/worldgen/DeniedKinds`, which tells trees and huge mushrooms by what a feature builds, whatever the biome, and the other kinds by the name of the `minecraft:` placed feature; switch
-`worldgen.deniedKinds`). 1.12.2 also asked from the classes of some biomes: sixteen times for a tree in a roofed forest (one time in twenty for a big mushroom), once more for flowers in forests and taigas, for grass in plains and savannas, for grass and pumpkins in jungles. Otherwise each event goes out once per chunk: when the first feature of its kind is about to be placed, which is before `Populate.Pre`,
-or else with the other population events. A chunk of a legacy biome is not asked for decoration kinds (its own decorator does). A handler that
-throws has not denied. A denied `ANIMALS` keeps the game's animals out of that new chunk (not those that spawn later). Water lakes (`LAKE`, which the game no longer has) and the Nether's and End's kinds that are denied change nothing.
+`worldgen.deniedKinds`). 1.12.2 also asked from the classes of some biomes: sixteen times for a tree in a roofed forest (one time in twenty for a big mushroom), once more for flowers in forests and taigas, for grass in plains and savannas, for grass and pumpkins in jungles. Otherwise each event goes out once per chunk: when the first feature of its kind is about to be placed,
+or else with the other population events. A question that comes with a feature brings the events that stood before it (`core/worldgen/EventOrder`): in the Nether all of them,
+in the overworld and the End `Populate.Pre`, the lakes and dungeons, `Decorate.Pre` and the ores in their old order, from dirt to lapis, between `OreGenEvent.Pre` and `Post`
+(every kind is asked for once per chunk, also in the End). So with a mod that listens for one of these questions, `Pre` goes out before the chunk's features and not after them.
+Decoration kinds do not wait for each other, and rocks, ice spikes, wells and fossils are asked for before the ores, as the game makes them. A chunk of a legacy biome is not asked for decoration kinds (its own decorator does). A handler that
+throws has not denied. A denied `ANIMALS` keeps the game's animals out of that new chunk (not those that spawn later). A denied water lake (`LAKE`, which the game no longer has) changes nothing. The Nether's denied `NETHER_LAVA`, `FIRE`, `GLOWSTONE`, `NETHER_MAGMA`, `NETHER_LAVA2` and `SHROOM` stop those features there.
 Failures of legacy code on these paths are logged through `core/worldgen/GenerationFailures`: mod, place and stack once per failing thing, then at
 powers of two.
 
