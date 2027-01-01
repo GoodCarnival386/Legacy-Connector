@@ -70,4 +70,11 @@ class GapRows1201Test {
         assertEquals(helpers + "Entity1132.moveRelative(Lnet/minecraft/world/entity/Entity;FFFF)V",
                 translated("1.13.2", Opcodes.INVOKEVIRTUAL, "net/minecraft/world/entity/Entity", "func_191958_b", "(FFFF)V"));
     }
+
+    @Test
+    void saveAllWorldsIn113() {
+        String helpers = "org/kylebeep/legacyconnector/v1_13_2/migrate/";
+        assertEquals(helpers + "World1132.saveAllWorlds(Lnet/minecraft/server/MinecraftServer;Z)V",
+                translated("1.13.2", Opcodes.INVOKEVIRTUAL, "net/minecraft/server/MinecraftServer", "func_71267_a", "(Z)V"));
+    }
 }
