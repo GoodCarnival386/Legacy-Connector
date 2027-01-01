@@ -99,16 +99,6 @@ public final class AccessWorld extends World {
     }
 
     @Override
-    public int isBlockProvidingPowerTo(int x, int y, int z, int side) {
-        return view.isBlockProvidingPowerTo(x, y, z, side);
-    }
-
-    @Override
-    public int mcc$weakSignal(int x, int y, int z, int side) {
-        return view.mcc$weakSignal(x, y, z, side);
-    }
-
-    @Override
     public int getBlockLightValue(int x, int y, int z) {
         return getFullBlockLightValue(x, y, z);
     }
