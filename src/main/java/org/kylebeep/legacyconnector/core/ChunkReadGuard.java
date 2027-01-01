@@ -28,7 +28,8 @@ import org.slf4j.LoggerFactory;
  * A hosted mod's listener that throws while a chunk is read from the disk. The game, like Minecraft 1.20.1 before it, takes the whole chunk for unreadable
  * then, makes the land there anew and saves it over what was built (an {@code Error} stops the server). The chunk itself was read already when the event
  * comes, so it is used, and the listeners after the one that threw are asked all the same. Up to 1.12.2 the exception stopped the server, and the save stayed
- * as it was; hosted, such a mod would start empty and write that over its data.
+ * as it was; hosted, such a mod would start empty and write that over its data. A modern mod's exception would cost the land as well, so it is treated
+ * alike, after the bus's own handler had it; its {@code Error} stays the server's end, which loses nothing.
  *
  * <p>So what mods had saved in the chunk is written again in place of what the mod that failed writes, until that mod has something new there. The old data
  * is set aside under {@link #ASIDE} then and stays in the save. A key another mod writes is that mod's, which has read its data: nothing is kept of it.
@@ -47,6 +48,7 @@ public final class ChunkReadGuard {
         private final Tag saved;
         private Tag now;
         private boolean asked;
+        private String mod;
 
         private Kept(Tag saved) {
             this.saved = saved;
@@ -63,14 +65,16 @@ public final class ChunkReadGuard {
 
     private static final class Saving {
         private final OfChunk chunk;
+        private final ChunkDataEvent.Save event;
         private final CompoundTag root;
         private final Set<String> written = new HashSet<>();
         private Map<String, Tag> seen;
         private String mod;
 
-        private Saving(OfChunk chunk, CompoundTag root) {
+        private Saving(OfChunk chunk, ChunkDataEvent.Save event) {
             this.chunk = chunk;
-            this.root = root;
+            this.event = event;
+            this.root = event.getData();
             this.seen = ofMods(root);
         }
     }
@@ -83,6 +87,8 @@ public final class ChunkReadGuard {
     private static final Map<String, String> THREW = new ConcurrentHashMap<>();
     private static final ThreadLocal<Reading> READING = new ThreadLocal<>();
     private static final ThreadLocal<Saving> SAVING = new ThreadLocal<>();
+    /** The mods whose old data was set aside since the start of the game. */
+    private static final Set<String> TOLD = ConcurrentHashMap.newKeySet();
     private static volatile boolean listening;
 
     private ChunkReadGuard() {}
@@ -103,13 +109,18 @@ public final class ChunkReadGuard {
         Reading before = READING.get();
         READING.set(new Reading(event.getChunk(), saved));
         try {
+            // the bus's own list: the same listeners in the same order, each with the bus's own rule about cancelled events
             EventBuses1201.post(bus, event, (listener, e) -> {
                 try {
                     listener.invoke(e);
                 } catch (Throwable t) {
-                    String mod = mod(t, hosted);
-                    if (mod != null) THREW.put(listener.toString(), mod);
-                    else if (t.getStackTrace().length == 0) mod = THREW.get(listener.toString());
+                    String name = listener.toString(), mod = mod(t, hosted);
+                    if (mod != null) THREW.put(name, mod);
+                    else if (t.getStackTrace().length == 0) mod = THREW.get(name);
+                    if (mod == null && t instanceof Exception) {
+                        mod = modern(t, name);
+                        LOG.error("{} threw while a chunk was read", name, t);
+                    }
                     if (mod == null || !failed(mod, t)) throw t;
                 }
             });
@@ -134,10 +145,26 @@ public final class ChunkReadGuard {
         return null;
     }
 
-    /** A listener of {@code mod} threw in the event of the chunk this thread is reading. False: there is none, or the JVM itself is in trouble. */
+    /** Whose modern listener threw, by the module of its code; the listener itself when that is not known. */
+    private static String modern(Throwable e, String listener) {
+        for (StackTraceElement frame : e.getStackTrace()) {
+            if (frame.getClassName().equals(ChunkReadGuard.class.getName())) break;
+            String module = frame.getModuleName();
+            if (module != null && !module.startsWith("java.") && !module.startsWith("jdk.") && !module.equals("minecraft") && !module.equals("neoforge")
+                    && !module.startsWith("net.neoforged.")) return module;
+        }
+        return listener;
+    }
+
+    /** What nobody may hold back: the JVM is in trouble, or a thread or a generator's run is to end. */
+    private static boolean mustGoOn(Throwable e) {
+        return e instanceof VirtualMachineError && !(e instanceof StackOverflowError) || e instanceof ThreadDeath || e instanceof org.kylebeep.legacyconnector.core.worldgen.StoppedRun;
+    }
+
+    /** A listener of {@code mod} threw in the event of the chunk this thread is reading. False: there is none, or it must go on. */
     public static boolean failed(String mod, Throwable e) {
         Reading reading = READING.get();
-        if (reading == null || e instanceof VirtualMachineError && !(e instanceof StackOverflowError)) return false;
+        if (reading == null || mustGoOn(e)) return false;
         OfChunk chunk = KEPT.computeIfAbsent(reading.chunk, k -> new OfChunk());
         synchronized (chunk) {
             chunk.failed.add(mod);
@@ -190,7 +217,7 @@ public final class ChunkReadGuard {
         ChunkAccess chunk = event.getChunk() instanceof ImposterProtoChunk p ? p.getWrapped() : event.getChunk();
         OfChunk kept = KEPT.get(chunk);
         if (kept == null) SAVING.remove(); // also one whose event broke off
-        else SAVING.set(new Saving(kept, event.getData()));
+        else SAVING.set(new Saving(kept, event));
     }
 
     /** From {@code ChunkDataEvent.getData()}: what is written from now on is the caller's. */
@@ -235,17 +262,25 @@ public final class ChunkReadGuard {
         else if (!kept.asked) {
             kept.asked = true;
             kept.now = value.copy();
+            kept.mod = saving.mod;
         } else if (!value.equals(kept.now)) {
-            aside(chunk, key, kept.saved);
+            aside(saving, saving.mod, key, kept.saved);
             chunk.kept.remove(key);
         }
     }
 
-    private static void aside(OfChunk chunk, String key, Tag saved) {
+    private static void aside(Saving saving, String mod, String key, Tag saved) {
+        OfChunk chunk = saving.chunk;
         if (chunk.aside == null) chunk.aside = new CompoundTag();
         String name = key;
         for (int i = 2; chunk.aside.contains(name); i++) name = key + '~' + i;
         chunk.aside.put(name, saved);
+        if (!TOLD.add(String.valueOf(mod))) return;
+        var pos = saving.event.getChunk().getPos();
+        String where = (saving.event.getLevel() instanceof net.minecraft.world.level.Level level ? level.dimension().location() + ", " : "") + "chunk " + pos.x + " " + pos.z + ", region/r."
+                + pos.getRegionX() + "." + pos.getRegionZ() + ".mca, tag " + ASIDE + " > " + name;
+        LOG.warn("{} could not read its data of a chunk and has saved something new there. Its old data is still in the save: {} (told once for a mod)", mod, where);
+        LegacyProblems.record(LegacyProblems.Kind.NBT_FAILURE, String.valueOf(mod), "old chunk data set aside", where);
     }
 
     /** After the mods have written theirs. */
@@ -266,7 +301,7 @@ public final class ChunkReadGuard {
                         continue;
                     }
                     if (kept.asked && kept.now != null) {
-                        aside(chunk, entry.getKey(), kept.saved);
+                        aside(saving, kept.mod, entry.getKey(), kept.saved);
                         i.remove();
                         continue;
                     }

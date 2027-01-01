@@ -51,8 +51,8 @@ class ChunkReadGuardMixinTest {
     }
 
     @Test
-    void aModernModsFailureIsTheGames() throws Exception {
-        has("read IllegalStateException cannot read", read("layer.json", "newmod"));
+    void aModernModsExceptionDoesNotCostItEither() throws Exception {
+        has("read later=0 next=1 land=true pipes=5", read("layer.json", "newmod"));
     }
 
     @Test

@@ -168,10 +168,13 @@ class ChunkReadGuardTest {
             ChunkReadGuard.post(own, new ChunkDataEvent.Load(chunk, tag(5, null), ChunkType.LEVELCHUNK), "oldmod"::equals);
         }
         assertEquals(tag(5, null), saved(null, null));
-        listen(tag -> {
-            throw in("oldmod", new OutOfMemoryError());
-        });
-        assertThrows(OutOfMemoryError.class, () -> read(tag(5, null)));
+        for (Error error : new Error[] {new OutOfMemoryError(), new ThreadDeath(), new org.kylebeep.legacyconnector.core.worldgen.StoppedRun(null)}) {
+            IEventBus own = BusBuilder.builder().build();
+            own.addListener(ChunkDataEvent.Load.class, e -> {
+                throw in("oldmod", error);
+            });
+            assertSame(error, assertThrows(Error.class, () -> ChunkReadGuard.post(own, new ChunkDataEvent.Load(chunk, tag(5, null), ChunkType.LEVELCHUNK), "oldmod"::equals)));
+        }
     }
 
     @Test
@@ -183,14 +186,62 @@ class ChunkReadGuardTest {
         assertFalse(saved(null, null).contains("isLightOn"));
     }
 
-    /** Another mod's failure is the game's to handle, also when a hosted mod asked for the chunk. */
+    /** A modern mod's exception would cost the land, too. */
     @Test
-    void anotherModsFailureGoesOn() {
-        var thrown = in("newmod", new IllegalStateException());
+    void aModernModsExceptionCostsNothingEither() {
+        listen(tag -> {
+            throw in("newmod", new IllegalStateException());
+        });
+        int[] next = {0};
+        listen(tag -> next[0]++);
+        read(tag(5, null));
+        assertEquals(1, next[0]);
+        assertEquals(tag(5, null), saved(null, null));
+    }
+
+    /** All that read well have their turn as the bus gives it to them. */
+    @Test
+    void theOrderIsTheBusesOwn() {
+        var order = new java.util.ArrayList<String>();
+        for (var priority : new net.neoforged.bus.api.EventPriority[] {net.neoforged.bus.api.EventPriority.LOW, net.neoforged.bus.api.EventPriority.HIGHEST,
+                net.neoforged.bus.api.EventPriority.NORMAL, net.neoforged.bus.api.EventPriority.LOWEST, net.neoforged.bus.api.EventPriority.HIGH}) {
+            for (int i = 0; i < 2; i++) {
+                String name = priority + " " + i;
+                bus.addListener(priority, i == 0, ChunkDataEvent.Load.class, e -> order.add(name));
+            }
+        }
+        bus.addListener(net.neoforged.bus.api.EventPriority.HIGH, ChunkDataEvent.class, e -> order.add("of both events"));
+        bus.post(new ChunkDataEvent.Load(chunk, tag(5, 7), ChunkType.LEVELCHUNK));
+        var alone = java.util.List.copyOf(order);
+        order.clear();
+        read(tag(5, 7));
+        assertEquals(11, alone.size());
+        assertEquals(alone, order);
+    }
+
+    @Test
+    void whereTheOldDataLiesIsToldOnceForAMod() {
+        fails();
+        for (int x = 0; x < 2; x++) {
+            read(tag(5, null));
+            saved(0, null);
+            saved(1, null);
+        }
+        assertEquals(1, told());
+    }
+
+    private static long told() {
+        return org.kylebeep.legacyconnector.core.problems.LegacyProblems.reportLines().stream().filter(l -> l.contains("chunk 2 3, region/r.0.0.mca, tag legacyconnector:unread_chunk_data > pipes")).count();
+    }
+
+    /** Its error ends the server, as NeoForge has it: the save stays as it is. Also when a hosted mod asked for the chunk. */
+    @Test
+    void aModernModsErrorGoesOn() {
+        var thrown = in("newmod", new NoSuchMethodError());
         listen(tag -> {
             throw thrown;
         });
-        assertSame(thrown, assertThrows(IllegalStateException.class, () -> read(tag(5, null))));
+        assertSame(thrown, assertThrows(NoSuchMethodError.class, () -> read(tag(5, null))));
         assertEquals(tag(null, null), saved(null, null));
     }
 
