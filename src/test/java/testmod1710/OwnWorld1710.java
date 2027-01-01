@@ -125,13 +125,13 @@ public final class OwnWorld1710 {
         }
 
         @Override
-        protected void entityInit() {}
+        public void entityInit() {}
 
         @Override
-        protected void readEntityFromNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {}
+        public void readEntityFromNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {}
 
         @Override
-        protected void writeEntityToNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {}
+        public void writeEntityToNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {}
 
         @Override
         public void onUpdate() {
@@ -142,7 +142,7 @@ public final class OwnWorld1710 {
         }
 
         @Override
-        protected void fall(float distance) {
+        public void fall(float distance) {
             fell = distance;
         }
     }
