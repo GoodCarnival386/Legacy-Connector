@@ -1,5 +1,6 @@
 package legacyconnector.v1_7_10.net.minecraft.client.audio;
 
+import org.kylebeep.legacyconnector.core.client.SoundWalks;
 import org.kylebeep.legacyconnector.core.flags.Flags;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -176,12 +177,18 @@ public class SoundHandler implements legacyconnector.v1_7_10.net.minecraft.clien
 
     public void playSound(ISound sound) {
         SoundInstance instance = mcc$instance(sound);
-        if (instance != null) net.minecraft.client.Minecraft.getInstance().getSoundManager().play(instance);
+        if (instance != null) SoundWalks.onGameThread(manager -> manager.play(instance));
     }
 
     public void playDelayedSound(ISound sound, int delayTicks) {
-        SoundInstance instance = mcc$instance(sound);
-        if (instance != null) net.minecraft.client.Minecraft.getInstance().getSoundManager().playDelayed(instance, delayTicks);
+        SoundInstance known;
+        synchronized (playing) {
+            known = playing.get(sound);
+        }
+        // the sound is its own key in 1.7.10's queue: it waits once, and one queued again while it starts is taken out by the engine right after
+        SoundInstance instance = SoundWalks.starting(known) ? known : mcc$instance(sound);
+        if (instance != null && instance == known) org.kylebeep.legacyconnector.core.client.EngineSounds.putBack(instance);
+        if (instance != null) SoundWalks.onGameThread(manager -> SoundWalks.queue(manager, known, instance, delayTicks));
     }
 
     /**
@@ -280,7 +287,7 @@ public class SoundHandler implements legacyconnector.v1_7_10.net.minecraft.clien
         }
         if (previous != null && previous != instance) {
             var mc = net.minecraft.client.Minecraft.getInstance();
-            if (mc != null && mc.getSoundManager() != null) mc.getSoundManager().stop(previous);
+            if (mc != null && mc.getSoundManager() != null) SoundWalks.onGameThread(manager -> manager.stop(previous));
         }
         return instance;
     }
@@ -303,7 +310,7 @@ public class SoundHandler implements legacyconnector.v1_7_10.net.minecraft.clien
         synchronized (playing) {
             instance = playing.remove(sound);
         }
-        if (instance != null && !org.kylebeep.legacyconnector.core.client.EngineSounds.takenOut(instance)) net.minecraft.client.Minecraft.getInstance().getSoundManager().stop(instance);
+        if (instance != null && !org.kylebeep.legacyconnector.core.client.EngineSounds.takenOut(instance)) SoundWalks.onGameThread(manager -> manager.stop(instance));
     }
 
     /** The sounds still playing, the game's own too, for the sound manager's {@code playingSounds} view (keyed by an id of the sound, as 1.7.10 keyed them by a UUID string). */
