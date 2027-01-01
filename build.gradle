@@ -492,8 +492,9 @@ tasks.named('test', Test) {
     }
     // test classes run in 2 JVMs (each class stays in one; capped by --max-workers): a one-file gate's tests took 61 s instead of 119 s. -PtestForks=N
     maxParallelForks = (project.findProperty('testForks') ?: '2').toString() as int
-    // Gradle gives 512 MB: a JVM that gets both the game's data fixers and the world generation tests keeps about 530 MB (measured 2026-12-23)
-    maxHeapSize = '1g'
+    // Gradle gives 512 MB: a JVM that gets both the game's data fixers and the world generation tests keeps about 530 MB (measured 2026-12-23).
+    // With 1 GB two whole runs of 2026-12-31 ended in "Java heap space" without a failed test; with 2 GB the same tests pass
+    maxHeapSize = '2g'
     // ModJarFilesTest opens a class-only translation through the union filesystem, which takes the JDK's private lookup as it does in the game
     jvmArgs '--add-opens', 'java.base/java.lang.invoke=ALL-UNNAMED'
     // ShimClientTypesTest: ./gradlew test --tests '*ShimClientTypesTest' -Dshim.client.update=true rewrites tools/dev/shim-client-baseline.txt (shrinking only)
