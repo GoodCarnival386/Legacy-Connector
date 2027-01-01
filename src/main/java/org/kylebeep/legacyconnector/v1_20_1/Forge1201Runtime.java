@@ -219,6 +219,8 @@ public final class Forge1201Runtime {
         // NeoForge 20.2 to 20.4 mods register their payloads on an event of their own
         modBus.addListener((net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent e) ->
                 net.neoforged.fml.ModLoader.postEvent(new legacyconnector.v1_20_4.net.neoforged.neoforge.network.event.RegisterPayloadHandlerEvent(e)));
+        modBus.addListener((net.neoforged.neoforge.network.event.RegisterConfigurationTasksEvent e) ->
+                net.neoforged.fml.ModLoader.postEvent(new legacyconnector.v1_20_4.net.neoforged.neoforge.network.event.OnGameConfigurationEvent(e)));
         modBus.addListener(legacyconnector.v1_20_1.net.minecraftforge.network.LoginExchange::registerTask);
         // Forge's "a player is logging in" event, which NeoForge kept and never posts
         modBus.addListener(org.kylebeep.legacyconnector.v1_20_1.migrate.Negotiation1201::register);
