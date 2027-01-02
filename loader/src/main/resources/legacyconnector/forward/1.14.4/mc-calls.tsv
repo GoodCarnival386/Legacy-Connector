@@ -716,3 +716,6 @@ net/minecraft/client/renderer/entity/player/PlayerRenderer	renderRightHand	(Lnet
 net/minecraft/client/renderer/entity/player/PlayerRenderer	renderLeftHand	(Lnet/minecraft/client/player/AbstractClientPlayer;)V	Probed1144	renderLeftHand	-
 com/mojang/blaze3d/platform/NativeImage	$get$size	()I	Probed1144	imageSize	-
 net/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection	$get$compiled	()Lnet/minecraft/client/renderer/chunk/SectionRenderDispatcher$CompiledSection;	Probed1144	compiled	-
+# 1.14 setupAnim with a scale, called on the zombie model class
+net/minecraft/client/model/AbstractZombieModel	setupAnim	(Lnet/minecraft/world/entity/monster/Monster;FFFFFF)V@special	Model1144	superSetupAnim	(Ljava/lang/Object;Lnet/minecraft/world/entity/Entity;FFFFFF)V
+net/minecraft/client/model/AbstractZombieModel	setupAnim	(Lnet/minecraft/world/entity/monster/Monster;FFFFFF)V	Model1144	callHumanoidSetupAnim	(Lnet/minecraft/client/model/HumanoidModel;Lnet/minecraft/world/entity/LivingEntity;FFFFFF)V
