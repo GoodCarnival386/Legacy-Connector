@@ -858,6 +858,7 @@ public final class LegacyJarInspector {
         String later = Mc120xJars.release(path, dependencyRange(text, "minecraft"), forgeMajor(text), dependencyRange(text, "neoforge"));
         if (later != null) {
             LegacyJar jar = forge1201Jar(zip, path, mods);
+            later = Mc120xJars.byClasses(zip, path, dependencyRange(text, "minecraft"), later);
             jar.release = later;
             jar.versionEvidence = "Minecraft " + later + ", " + tomlEntry.substring(tomlEntry.indexOf('/') + 1) + " names that release (hosted through the 1.20.1 chain after its own forward stage)";
             return jar;
