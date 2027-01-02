@@ -909,7 +909,7 @@ final class DriveScripts {
             script.add(player(place, "/" + line, 1, () -> {
                 try {
                     dispatcher().execute(line, stage.player.createCommandSourceStack().withPermission(4));
-                } catch (CommandSyntaxException e) {
+                } catch (CommandSyntaxException | org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyCommandRuntimeException e) {
                     // the command says no: that is an answer
                 }
             }));
