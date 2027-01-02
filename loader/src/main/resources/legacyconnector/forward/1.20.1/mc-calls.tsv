@@ -3702,3 +3702,5 @@ net/minecraft/world/entity/animal/horse/Llama	setSwag	(Lnet/minecraft/world/item
 net/minecraft/client/multiplayer/PlayerInfo	$set$skinModel	(Ljava/lang/String;)V	AccessorValues1201	setSkinModel	(Lnet/minecraft/client/multiplayer/PlayerInfo;Ljava/lang/String;)V
 # accessors and invokers of members 1.21.1 lacks or renamed, which answered null or false (#751)
 net/minecraft/client/resources/SkinManager	$get$textureManager	()Lnet/minecraft/client/renderer/texture/TextureManager;	AccessorValues1201	skinTextureManager	(Lnet/minecraft/client/resources/SkinManager;)Lnet/minecraft/client/renderer/texture/TextureManager;
+# a packet constructor that lost its entity type (Supplementaries, Labels)
+net/minecraft/network/protocol/game/ClientboundAddEntityPacket	<init>	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/EntityType;ILnet/minecraft/core/BlockPos;)V	=args	0,2,3	(Lnet/minecraft/world/entity/Entity;ILnet/minecraft/core/BlockPos;)V
