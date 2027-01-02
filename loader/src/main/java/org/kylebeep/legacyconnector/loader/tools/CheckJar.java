@@ -172,9 +172,6 @@ public final class CheckJar {
                 records.add(r);
             } else jars.add(jar);
         }
-        // a 1.20.1 library jar in the set is the fallback its callers link against (as the locator decides in the game)
-        org.kylebeep.legacyconnector.loader.transform.Mc1201Tables.setFallbackRoots(
-                org.kylebeep.legacyconnector.loader.NativeLibraries1201.fallbackRoots(jars, java.util.Set.of()));
         // b1.7.3 client + server builds of one mod: offline the client build is checked (as on a client)
         Map<LegacyJar, String> otherBuilds = BetaJars.selectBuilds(jars, "CLIENT");
         for (var e : otherBuilds.entrySet()) {
@@ -217,6 +214,10 @@ public final class CheckJar {
             }
             LegacyVersion.setHostedRoots(LibraryBridges.hostedRoots(jars, bridges));
         }
+        // a 1.20.1 library jar in the set is the fallback its callers link against (as the locator decides in the game); one a bridge has replaced is
+        // not loaded, so the rows for the native library apply to its callers (a pack's old JEI with today's JEI assumed installed)
+        org.kylebeep.legacyconnector.loader.transform.Mc1201Tables.setFallbackRoots(
+                org.kylebeep.legacyconnector.loader.NativeLibraries1201.fallbackRoots(jars, java.util.Set.of()));
         // required dependencies that are not in the set (a jar that FML would not have started)
         Map<LegacyJar, List<String>> missingDeps = new java.util.LinkedHashMap<>();
         {
