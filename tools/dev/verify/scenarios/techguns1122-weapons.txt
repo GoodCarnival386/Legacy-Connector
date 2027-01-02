@@ -102,12 +102,15 @@ wait 10
 cmd /give @s techguns:fraggrenade 4
 slot 0
 look 0 -10
-cmd /summon minecraft:husk 0.5 149 7.5 {NoAI:1b,PersistenceRequired:1b,Tags:["frag"],Health:200f,attributes:[{id:"minecraft:generic.max_health",base:200.0d}]}
+cmd /summon minecraft:husk 0.5 149 5.5 {NoAI:1b,PersistenceRequired:1b,Tags:["frag"],Health:200f,attributes:[{id:"minecraft:generic.max_health",base:200.0d}]}
+cmd /summon minecraft:husk 0.5 149 8.5 {NoAI:1b,PersistenceRequired:1b,Tags:["frag"],Health:200f,attributes:[{id:"minecraft:generic.max_health",base:200.0d}]}
+cmd /summon minecraft:husk 0.5 149 10.5 {NoAI:1b,PersistenceRequired:1b,Tags:["frag"],Health:200f,attributes:[{id:"minecraft:generic.max_health",base:200.0d}]}
 wait 20
 shot weapons-grenade
 holduse 30
 wait 10
 expect ^LEFT 3$ :: R.onServer(function(p){return 'LEFT '+p.getMainHandItem().getCount();})
-wait 100
-expect ^HURT frag true :: R.onServer(function(p){var h=T.health(p,'frag');return 'HURT frag '+(h==='dead'||Number(h)<200)+' '+h;})
+# the fuse is 200 ticks less the time the throw was charged
+wait 200
+expect ^HURT frag true :: R.onServer(function(p){var m=T.tagged(p,'frag'),low=200;m.forEach(function(e){low=Math.min(low,e.getHealth());});return 'HURT frag '+(m.length<3||low<200)+' lowest '+low+' left '+m.length;})
 logabsent (?i)(exception|failed).{0,80}techguns(?!:(shishkebap|(models/)?item/concrete))

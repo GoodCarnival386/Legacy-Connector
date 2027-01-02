@@ -24,7 +24,8 @@ player mortal
 expect ^WORN$ :: R.onServer(function(p){var ES=Java.type('net.minecraft.world.entity.EquipmentSlot');var s=new T.S(T.armor('steam_Helmet'));s.getItem().setPowered(s,100000);p.setItemSlot(ES.HEAD,T.modern(s));var s=new T.S(T.armor('steam_Chestplate'));s.getItem().setPowered(s,100000);p.setItemSlot(ES.CHEST,T.modern(s));var s=new T.S(T.armor('steam_Leggings'));s.getItem().setPowered(s,100000);p.setItemSlot(ES.LEGS,T.modern(s));var s=new T.S(T.armor('steam_Boots'));s.getItem().setPowered(s,100000);p.setItemSlot(ES.FEET,T.modern(s));return 'WORN';})
 wait 40
 expect ^HEALTH 25\.0 knock 0\.8[0-9]* :: R.onServer(function(p){return 'HEALTH '+p.getMaxHealth().toFixed(1)+' knock '+p.getAttributeValue(Java.type('net.minecraft.world.entity.ai.attributes.Attributes').KNOCKBACK_RESISTANCE).toFixed(2);})
-expect ^ARMOR (1[5-9]|2[0-9])$ :: R.onServer(function(p){return 'ARMOR '+p.getArmorValue();})
+# the armour bar shows ISpecialArmor.getArmorDisplay; the attribute holds none, as in the original game
+expect ^BAR (1[5-9]|20) own 0$ :: R.client(function(){var B=Java.type('org.kylebeep.legacyconnector.v1_12_2.bridge.ArmorBridge1122');return 'BAR '+B.displayed(mc.player,mc.player.getArmorValue())+' own '+mc.player.getArmorValue();})
 shot armor-hand
 js R.camera('THIRD_PERSON_FRONT')
 wait 20
@@ -35,10 +36,13 @@ shot armor-third-back
 js R.camera('FIRST_PERSON')
 cmd /effect give @s minecraft:instant_health 1 5 true
 wait 40
+cmd /gamerule naturalRegeneration false
+expect ^watching$ :: T.watchHurt()
 cmd /damage @s 10 minecraft:mob_attack
 wait 10
 # 10 points of a mob's blow: the armour takes most of it and wears
-expect ^LOST [1-6](\.[0-9])? wear [1-9] :: R.onServer(function(p){var c=p.getItemBySlot(Java.type('net.minecraft.world.entity.EquipmentSlot').CHEST);return 'LOST '+(p.getMaxHealth()-p.getHealth()).toFixed(1)+' wear '+c.getDamageValue();})
+# 19 points of armour absorb 19/25 of a physical blow: 2.4 of 10
+expect ^BLOWS 1 most (1\.[5-9]|[23]\.\d) .* wear [1-9] :: R.onServer(function(p){var c=p.getItemBySlot(Java.type('net.minecraft.world.entity.EquipmentSlot').CHEST);return 'BLOWS '+T.blows()+' health '+p.getHealth().toFixed(1)+' wear '+c.getDamageValue();})
 # the chest's air is gone: it takes a tank from the inventory and gives the empty one back
 expect ^gave 1 techguns: :: R.onServer(function(p){return T.give(p,T.stack('COMPRESSED_AIR_TANK',1));})
 js function CHEST(p){var s=T.wrap(p).getItemStackFromSlot(Java.type('legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot').CHEST);return s.getItem().getClass().static.getPower(s);} "defined"

@@ -5,6 +5,7 @@
 # judge: multi-fabricator, multi-reaction: one machine, not loose blocks; multi-selector: the recipe pictures; multi-<name>: each screen with slots and bars in place.
 failures: all
 mods: 1.12.2 techguns-2.2.0.1
+player: safe
 js load(String(mc.gameDirectory.toPath().resolve("../../tools/dev/verify/scenarios/real1122.js").normalize().toAbsolutePath())); "loaded"
 js load(String(mc.gameDirectory.toPath().resolve("../../tools/dev/verify/scenarios/techguns1122.js").normalize().toAbsolutePath())); "loaded"
 expect ^function/function$ :: typeof R.client+'/'+typeof T.give
@@ -134,7 +135,7 @@ wait 20
 expect UpgradeBenchGui :: R.client(R.open)
 js R.client(function(){R.pressSlot(R.slot(function(s,i){return i>2&&R.id(s.getItem()).indexOf('steam')>=0;}));return R.pressSlot(0);})
 wait 10
-js R.client(function(){R.pressSlot(R.slot(function(s,i){return i>2&&R.id(s.getItem()).indexOf('itemshared')>=0;}));return R.pressSlot(1);})
+js R.client(function(){R.pressSlot(R.slot(function(s,i){return i>2&&R.id(s.getItem()).indexOf('upgrade_protection')>=0;}));return R.pressSlot(1);})
 wait 20
 shot multi-upgradebench
 js R.client(function(){R.pressSlot(2);return R.pressSlot(R.slot(function(s,i){return i>2&&s.getItem().isEmpty();}));})

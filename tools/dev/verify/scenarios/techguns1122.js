@@ -289,3 +289,53 @@ var T = (function () {
         return n;
     };
 })();
+// what is over before a step can ask (flash, recoil, a blow), clicks at the mod's own hit boxes, and the names subtypes have in the game
+(function () {
+    var NeoForge = "net.neoforged.neoforge.common.NeoForge", Priority = "net.neoforged.bus.api.EventPriority";
+    function listenTo(event, f) {
+        var Consumer = Java.type("java.util.function.Consumer");
+        Java.type(NeoForge).EVENT_BUS.addListener(Java.type(Priority).NORMAL, false, Java.type(event).class, new Consumer({ accept: f }));
+    }
+    var seen = null;
+    /** From now on notes every client tick whether a muzzle flash or a recoil of the main hand is running (the renderer clears both when they are over). */
+    T.watchFlash = function () {
+        if (seen) { seen.flash = false; seen.recoil = false; return "watching"; }
+        seen = { flash: false, recoil: false };
+        listenTo("net.neoforged.neoforge.client.event.RenderFrameEvent$Pre", function () {
+            try {
+                var V = R.type("techguns.client.ShooterValues"), who = T.clientPlayer();
+                if (V.getMuzzleFlashTime(who, false) > 0) seen.flash = true;
+                if (V.getRecoiltime(who, false) > 0) seen.recoil = true;
+            } catch (e) { /* no player yet */ }
+        });
+        return "watching";
+    };
+    T.flashSeen = function () { return "flash " + (seen && seen.flash) + " recoil " + (seen && seen.recoil); };
+    var blows = null;
+    /** From now on notes what every blow takes from a player, and deaths. */
+    T.watchHurt = function () {
+        if (blows) { blows.length = 0; return "watching"; }
+        blows = [];
+        listenTo("net.neoforged.neoforge.event.entity.living.LivingDamageEvent$Post", function (e) {
+            if (e.getEntity().getType().toString().indexOf("player") >= 0) blows.push(Number(e.getNewDamage()).toFixed(1) + " " + e.getSource().getMsgId());
+        });
+        listenTo("net.neoforged.neoforge.event.entity.living.LivingDeathEvent", function (e) {
+            if (e.getEntity().getType().toString().indexOf("player") >= 0) blows.push("death " + e.getSource().getMsgId());
+        });
+        return "watching";
+    };
+    /** "count most | the first blows". */
+    T.blows = function () {
+        var most = 0;
+        blows.forEach(function (b) { most = Math.max(most, parseFloat(b) || 0); });
+        return blows.length + " most " + most.toFixed(1) + " | " + blows.slice(0, 12).join(", ");
+    };
+    /** Clicks at a point of the open legacy screen counted from its top left corner, as the mod's own isInRect does. */
+    T.guiPress = function (x, y) {
+        var g = R.gui(), s = mc.screen;
+        return R.press(Math.floor((s.width - R.field(g, "xSize")) / 2) + x, Math.floor((s.height - R.field(g, "ySize")) / 2) + y);
+    };
+    /** The id in the game of a stack of TGItems, and of the item of a block of TGBlocks with this damage. */
+    T.itemId = function (name) { return R.id(T.modern(T.stack(name, 1))); };
+    T.blockId = function (field, damage) { return R.id(T.modern(new T.S(R.type("techguns.TGBlocks")[field], 1, damage))); };
+})();
