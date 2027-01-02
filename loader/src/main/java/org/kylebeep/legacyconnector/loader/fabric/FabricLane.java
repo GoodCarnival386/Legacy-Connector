@@ -391,6 +391,8 @@ public final class FabricLane {
 
             // a library the set brings itself changes how every jar of the set is translated (FabricTranslator.useOwnLibraries)
             Set<String> ownLibraries = new java.util.TreeSet<>();
+            Set<String> ownForge = new java.util.TreeSet<>(); // and so do classes it ships under Forge's names (FabricTranslator.forgeNamed)
+            for (Path jar : jars) ownForge.addAll(FabricTranslator.forgeNamed(jar));
             for (Path jar : jars) {
                 FabricMetadata meta = FabricMetadata.of(jar);
                 if (meta != null && org.kylebeep.legacyconnector.loader.NativeLibraries1201.table().containsKey(meta.id())) ownLibraries.add(meta.id());
@@ -399,7 +401,7 @@ public final class FabricLane {
             List<Entry> entries = new ArrayList<>();
             for (Path jar : jars) {
                 String digest = digest(jar);
-                Path dir = root.resolve(hash(buildId + "|" + switches() + "|" + side() + "|" + game.id() + "|" + sources.get(jar) + "|" + jar.getFileName() + "|" + digest + "|" + leftOut.get(jar) + "|" + ownLibraries));
+                Path dir = root.resolve(hash(buildId + "|" + switches() + "|" + side() + "|" + game.id() + "|" + sources.get(jar) + "|" + jar.getFileName() + "|" + digest + "|" + leftOut.get(jar) + "|" + ownLibraries + ownForge));
                 used.add(dir);
                 entries.add(new Entry(jar, digest, dir));
             }

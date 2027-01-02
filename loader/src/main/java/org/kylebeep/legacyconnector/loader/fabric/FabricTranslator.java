@@ -298,6 +298,27 @@ public final class FabricTranslator {
         return before;
     }
 
+    /** A class in Forge's packages: on Fabric only a library has one (Forge Config API Port is Forge's config classes under their names). */
+    private static boolean forgeNamed(String name) {
+        return name.startsWith("net/minecraftforge/");
+    }
+
+    /** The {@link #forgeNamed} classes of a jar and of its nested jars: they keep their names in every jar of the set. */
+    static Set<String> forgeNamed(Path jar) throws IOException {
+        Set<String> out = new java.util.TreeSet<>();
+        ArchiveBudget budget = new ArchiveBudget(MAX_ENTRY, MAX_JAR);
+        forgeNamed(read(Files.readAllBytes(jar), budget), 0, budget, out);
+        return out;
+    }
+
+    private static void forgeNamed(Map<String, byte[]> entries, int depth, ArchiveBudget budget, Set<String> out) throws IOException {
+        for (var e : entries.entrySet()) {
+            String n = e.getKey();
+            if (n.endsWith(".class") && forgeNamed(n)) out.add(n.substring(0, n.length() - 6));
+            else if (depth < MAX_DEPTH && n.startsWith("META-INF/jars/") && n.endsWith(".jar")) forgeNamed(read(e.getValue(), budget), depth + 1, budget, out);
+        }
+    }
+
     /** What the other jars' translations may ask about this one. */
     FabricFacts facts(Path jar, String stamp) throws IOException {
         scan();
@@ -316,7 +337,9 @@ public final class FabricTranslator {
     }
 
     private Forge1201Transformer transformer(Unit u) {
-        return new Forge1201Transformer(shim).source(u.source.folder);
+        Set<String> forge = new java.util.HashSet<>();
+        for (Unit other : units) for (String c : other.classes) if (forgeNamed(c)) forge.add(c);
+        return new Forge1201Transformer(shim).source(u.source.folder).keepNames(forge);
     }
 
     private byte[] translate(Unit u, Result result, TranslationDeps.Answers answers) throws IOException {

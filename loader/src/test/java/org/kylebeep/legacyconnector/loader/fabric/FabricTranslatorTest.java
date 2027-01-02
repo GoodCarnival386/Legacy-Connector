@@ -811,6 +811,50 @@ class FabricTranslatorTest {
         }
     }
 
+    /** Forge Config API Port ships Forge's config classes under their names, nested in the mods built on it. */
+    @Test
+    void forgeNamedClassesTheSetShipsKeepTheirNames(@TempDir Path temp) throws Exception {
+        String config = "net/minecraftforge/fml/config/ModConfig", type = config + "$Type";
+        String desc = "(L" + type + ";Lnet/minecraft/class_2248;)V";
+        for (boolean shipped : new boolean[] {true, false}) {
+            ClassWriter w = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+            w.visit(Opcodes.V17, Opcodes.ACC_PUBLIC, "mod/Main", null, "java/lang/Object", null);
+            var m = w.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "use", desc, null, null);
+            m.visitCode();
+            m.visitInsn(Opcodes.RETURN);
+            m.visitMaxs(0, 0);
+            m.visitEnd();
+            w.visitEnd();
+            Map<String, byte[]> entries = new java.util.LinkedHashMap<>();
+            entries.put("mod/Main.class", w.toByteArray());
+            String nested = "";
+            if (shipped) {
+                Map<String, byte[]> library = new java.util.LinkedHashMap<>();
+                for (String name : List.of(config, type)) {
+                    ClassWriter c = new ClassWriter(0);
+                    c.visit(Opcodes.V17, Opcodes.ACC_PUBLIC, name, null, "java/lang/Object", null);
+                    c.visitEnd();
+                    library.put(name + ".class", c.toByteArray());
+                }
+                library.put("fabric.mod.json", bytes("{\"id\":\"forgeconfigapiport\",\"version\":\"1\"}"));
+                entries.put("META-INF/jars/port.jar", FabricTranslator.zip(library));
+                nested = ",\"jars\":[{\"file\":\"META-INF/jars/port.jar\"}]";
+            }
+            entries.put("fabric.mod.json", bytes("{\"id\":\"mod\",\"version\":\"1\",\"depends\":{\"minecraft\":\"1.19.2\"}" + nested + "}"));
+            Path jar = temp.resolve(shipped + ".jar");
+            Files.write(jar, FabricTranslator.zip(entries));
+            assertEquals(shipped ? java.util.Set.of(config, type) : java.util.Set.of(), FabricTranslator.forgeNamed(jar));
+            FabricTranslator translator = new FabricTranslator(ShimIndex.empty(), Files.createDirectory(temp.resolve("work-" + shipped)), table());
+            translator.add(jar);
+            var result = translator.translate(temp.resolve("out-" + shipped)).get(0);
+            assertNull(result.failure);
+            var out = FabricTranslator.read(Files.readAllBytes(result.output));
+            String now = method(node(out.get("mod/Main.class")), "use").desc;
+            assertEquals(shipped, now.startsWith("(L" + type + ";"), now);
+            if (shipped) assertTrue(FabricTranslator.read(out.get("META-INF/jars/port.jar")).containsKey(config + ".class"));
+        }
+    }
+
     private static byte[] small(String id, String other, String text) throws Exception {
         ClassWriter w = new ClassWriter(ClassWriter.COMPUTE_MAXS);
         w.visit(Opcodes.V17, Opcodes.ACC_PUBLIC, id + "/Main", null, other == null ? "java/lang/Object" : other + "/Main", null);

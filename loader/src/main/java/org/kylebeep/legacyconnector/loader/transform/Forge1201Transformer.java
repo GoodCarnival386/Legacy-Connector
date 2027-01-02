@@ -188,6 +188,15 @@ public final class Forge1201Transformer {
     private Set<String> ownClasses = Set.of();
     private Set<String> ownIds = Set.of();
 
+    /** Classes under Forge's own packages that the set itself ships (Forge Config API Port on Fabric). */
+    private Set<String> shipped = Set.of();
+
+    /** Names these keep: they and the members declared on them are the library's own API, not Forge's to be moved to NeoForge's. */
+    public Forge1201Transformer keepNames(Set<String> classes) {
+        this.shipped = classes;
+        return this;
+    }
+
     public Forge1201Transformer sideBySide(SideBySide plan) {
         this.plan = plan == null ? SideBySide.NONE : plan;
         return this;
@@ -795,6 +804,7 @@ public final class Forge1201Transformer {
 
         @Override
         public String map(String internalName) {
+            if (shipped.contains(internalName)) return internalName;
             String moved = plan.isEmpty() ? null : plan.mapClass(sbsVersion(), internalName);
             if (moved != null) return moved;
             String r = mapClass(internalName);
@@ -818,6 +828,7 @@ public final class Forge1201Transformer {
                 return authlibName;
             }
             if (isForeignIsolated(owner)) return srgOnly(name);
+            if (owner != null && shipped.contains(owner)) return name;
             if (owner != null) {
                 String forge = forgeMember(owner, name, descriptor);
                 if (forge != null) return forge;
@@ -838,6 +849,7 @@ public final class Forge1201Transformer {
         @Override
         public String mapFieldName(String owner, String name, String descriptor) {
             if (isForeignIsolated(owner)) return srgOnly(name);
+            if (shipped.contains(owner)) return name;
             String forge = forgeMember(owner, name, null);
             if (forge != null) return forge;
             if (name.length() > 3 && name.charAt(1) == '_') {
