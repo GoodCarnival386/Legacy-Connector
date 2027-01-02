@@ -70,3 +70,11 @@ mezz/jei/api/gui/IRecipeLayoutDrawable	drawOverlays	(Lcom/mojang/blaze3d/vertex/
 mezz/jei/api/gui/IRecipeLayoutDrawable	getIngredientUnderMouse	(II)Ljava/lang/Object;	org/kylebeep/legacyconnector/v1_18_2/jei7/Jei7Api	getIngredientUnderMouse	-
 mezz/jei/api/gui/IRecipeLayoutDrawable	getIngredientUnderMouse	(IILmezz/jei/api/ingredients/IIngredientType;)Ljava/lang/Object;	org/kylebeep/legacyconnector/v1_18_2/jei7/Jei7Api	getIngredientUnderMouse	-
 mezz/jei/api/gui/IRecipeLayoutDrawable	getItemStackUnderMouse	(II)Lnet/minecraft/world/item/ItemStack;	org/kylebeep/legacyconnector/v1_18_2/jei7/Jei7Api	getItemStackUnderMouse	-
+# JEI 5 to 7: the drawables were drawn with no stack
+mezz/jei/api/gui/drawable/IDrawable	draw	(II)V	org/kylebeep/legacyconnector/v1_19_2/migrate/Jei1192	draw	-
+mezz/jei/api/gui/drawable/IDrawable	draw	()V	org/kylebeep/legacyconnector/v1_19_2/migrate/Jei1192	draw	-
+mezz/jei/api/gui/drawable/IDrawableAnimated	draw	(II)V	org/kylebeep/legacyconnector/v1_19_2/migrate/Jei1192	draw	-
+mezz/jei/api/gui/drawable/IDrawableAnimated	draw	()V	org/kylebeep/legacyconnector/v1_19_2/migrate/Jei1192	draw	-
+mezz/jei/api/gui/drawable/IDrawableStatic	draw	(II)V	org/kylebeep/legacyconnector/v1_19_2/migrate/Jei1192	draw	-
+mezz/jei/api/gui/drawable/IDrawableStatic	draw	()V	org/kylebeep/legacyconnector/v1_19_2/migrate/Jei1192	draw	-
+mezz/jei/api/gui/drawable/IDrawableStatic	draw	(IIIIII)V	org/kylebeep/legacyconnector/v1_19_2/migrate/Jei1192	draw	-

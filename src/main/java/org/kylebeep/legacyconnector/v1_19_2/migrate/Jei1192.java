@@ -61,4 +61,33 @@ public final class Jei1192 {
     public static Object ingredient(ITypedIngredient<?> typed) {
         return typed.getIngredient();
     }
+
+    // JEI 5 to 7 (1.14 to 1.16) drew with no stack at all
+    public static void draw(IDrawable drawable, int x, int y) {
+        drawable.draw(Gui1192.frameGraphics(), x, y);
+    }
+
+    public static void draw(IDrawable drawable) {
+        drawable.draw(Gui1192.frameGraphics());
+    }
+
+    public static void draw(IDrawableAnimated drawable, int x, int y) {
+        drawable.draw(Gui1192.frameGraphics(), x, y);
+    }
+
+    public static void draw(IDrawableAnimated drawable) {
+        drawable.draw(Gui1192.frameGraphics());
+    }
+
+    public static void draw(IDrawableStatic drawable, int x, int y) {
+        drawable.draw(Gui1192.frameGraphics(), x, y);
+    }
+
+    public static void draw(IDrawableStatic drawable) {
+        drawable.draw(Gui1192.frameGraphics());
+    }
+
+    public static void draw(IDrawableStatic drawable, int x, int y, int maskTop, int maskBottom, int maskLeft, int maskRight) {
+        drawable.draw(Gui1192.frameGraphics(), x, y, maskTop, maskBottom, maskLeft, maskRight);
+    }
 }

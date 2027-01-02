@@ -1494,6 +1494,13 @@ public final class RoundCompat {
         }
     }
 
+    /** A One Probe provider's old name as an id: 1.21.1 takes an id, and a name that is none ("My Mod") is made one. */
+    public static net.minecraft.resources.ResourceLocation providerId(String name) {
+        net.minecraft.resources.ResourceLocation id = name.indexOf(':') < 0 ? null : net.minecraft.resources.ResourceLocation.tryParse(name);
+        return id != null ? id : net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("legacyconnector",
+                name.toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9/._-]", "_"));
+    }
+
     /** A legacy {@code String} resource id ({@code mod:folder/}) as the {@code ResourceLocation} 1.21.1 libraries ask for (Citadel's book text folder). */
     public static net.minecraft.resources.ResourceLocation locationOf(String id) {
         return net.minecraft.resources.ResourceLocation.parse(id);

@@ -240,6 +240,14 @@ public final class Jei7 {
         return Component.literal(String.valueOf(title));
     }
 
+    /** Bridge result: JEI 5 to 7 (1.14 to 1.16) gave a category's tooltip as translated strings. */
+    public static java.util.List<Component> lines(java.util.List<?> lines) {
+        if (lines == null) return java.util.List.of();
+        java.util.List<Component> out = new java.util.ArrayList<>(lines.size());
+        for (Object line : lines) out.add(line instanceof Component c ? c : Component.literal(String.valueOf(line)));
+        return out;
+    }
+
     /** Bridge argument: {@code handleClick(.., int mouseButton)} is {@code handleInput(.., InputConstants.Key)}; -1 for a keyboard key. */
     public static int button(InputConstants.Key key) {
         return key.getType() == InputConstants.Type.MOUSE ? key.getValue() : -1;
