@@ -45,4 +45,15 @@ wait 20
 expect within 60 ^LANDED true :: (function(){var z=mc.getEntityRenderDispatcher().getRenderer(mc.player).getModel().head.zRot;return 'LANDED '+(mc.player.onGround()&&Math.abs(z)<0.01)+' head roll '+z;})()
 js mc.options.keyUp.setDown(false); mc.options.keySprint.setDown(false); mc.options.keyLeft.setDown(false); 'keys up'
 shot legends-landed
+# koonfam 2027-01-01: the arms swung while gliding with an elytra. The mod writes the walking swing again for every player; the old game had no elytra.
+cmd /item replace entity @s armor.head with minecraft:air
+cmd /item replace entity @s armor.chest with minecraft:elytra
+cmd /item replace entity @s armor.legs with minecraft:air
+cmd /item replace entity @s armor.feet with minecraft:air
+cmd /tp @s 0.5 150 0.5 0 0
+wait 10
+expect ^GLIDE true :: (function(){var V=Java.type('net.minecraft.world.phys.Vec3');server.submit(new (Java.type('java.util.function.Supplier'))({get:function(){server.getPlayerList().getPlayers().get(0).startFallFlying();return true;}})).get();mc.player.startFallFlying();mc.player.setDeltaMovement(new V(0,0,1.5));return 'GLIDE '+mc.player.isFallFlying()+' ticks '+mc.player.getFallFlyingTicks();})()
+wait 15
+expect within 40 ^ARMS true :: (function(){var m=mc.getEntityRenderDispatcher().getRenderer(mc.player).getModel(),r=m.rightArm.xRot,l=m.leftArm.xRot;return 'ARMS '+(mc.player.isFallFlying()&&mc.player.getFallFlyingTicks()>4&&Math.abs(r)<0.15&&Math.abs(l)<0.15)+' right '+r+' left '+l+' ticks '+mc.player.getFallFlyingTicks();})()
+shot legends-glide
 logabsent A coremod hook failed \(particle
