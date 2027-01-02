@@ -1394,7 +1394,7 @@ public final class Forge1201Transformer {
                     data = budget.read(in);
                 }
                 String name = e.getName();
-                if (name.equals("META-INF/MANIFEST.MF")) manifest = new Manifest(new ByteArrayInputStream(data));
+                if (name.equals("META-INF/MANIFEST.MF")) manifest = org.kylebeep.legacyconnector.loader.LenientManifest.read(data);
                 else if (name.endsWith(".class") && !name.startsWith("META-INF/") && ClassRefs.isClassFile(data)) classes.put(name.substring(0, name.length() - 6), data);
                 else other.put(name, data);
             }
@@ -3477,7 +3477,7 @@ public final class Forge1201Transformer {
                     continue;
                 }
                 byte[] bytes = budget.read(zin);
-                if (n.equalsIgnoreCase("META-INF/MANIFEST.MF")) manifest = new java.util.jar.Manifest(new ByteArrayInputStream(bytes));
+                if (n.equalsIgnoreCase("META-INF/MANIFEST.MF")) manifest = org.kylebeep.legacyconnector.loader.LenientManifest.read(bytes);
                 else entries.put(n, bytes);
             }
         } catch (IOException | RuntimeException unreadable) {

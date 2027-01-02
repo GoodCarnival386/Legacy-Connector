@@ -14,7 +14,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.jar.Attributes;
-import java.util.jar.Manifest;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import java.util.zip.ZipInputStream;
@@ -215,7 +214,7 @@ final class FabricLibraryHints {
             ZipEntry e = zip.getEntry("META-INF/MANIFEST.MF");
             if (e == null) return new Attributes();
             try (InputStream in = zip.getInputStream(e)) {
-                return new Manifest(new ByteArrayInputStream(ArchiveBudget.inMemory().read(in))).getMainAttributes();
+                return org.kylebeep.legacyconnector.loader.LenientManifest.read(ArchiveBudget.inMemory().read(in)).getMainAttributes();
             }
         } catch (IOException | RuntimeException e) {
             return new Attributes();
