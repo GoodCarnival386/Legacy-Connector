@@ -123,8 +123,8 @@ net/minecraft/client/gui/screens/Screen	func_189646_b	(Lnet/minecraft/client/gui
 net/neoforged/neoforge/client/event/ScreenEvent$Init$Post	addButton	(Lnet/minecraft/client/gui/components/Button;)V	org/kylebeep/legacyconnector/client/InPlaceOptionRows	addUpTo1192	(Lnet/neoforged/neoforge/client/event/ScreenEvent$Init;Lnet/minecraft/client/gui/components/events/GuiEventListener;)V
 # list entries, mouse wheel, keys
 net/minecraft/client/gui/components/ObjectSelectionList	func_195085_a	(Lnet/minecraft/client/gui/components/ObjectSelectionList$Entry;)V	=ret	addEntry	(Lnet/minecraft/client/gui/components/AbstractSelectionList$Entry;)I
-net/minecraft/client/gui/components/ObjectSelectionList$Entry	func_195001_c	()I	org/kylebeep/legacyconnector/v1_13_2/migrate/Gui1132	entryY	(Ljava/lang/Object;)I
-net/minecraft/client/gui/components/ObjectSelectionList$Entry	func_195002_d	()I	org/kylebeep/legacyconnector/v1_13_2/migrate/Gui1132	entryX	(Ljava/lang/Object;)I
+net/minecraft/client/gui/components/AbstractSelectionList$Entry	func_195001_c	()I	org/kylebeep/legacyconnector/v1_13_2/migrate/Gui1132	entryY	(Ljava/lang/Object;)I
+net/minecraft/client/gui/components/AbstractSelectionList$Entry	func_195002_d	()I	org/kylebeep/legacyconnector/v1_13_2/migrate/Gui1132	entryX	(Ljava/lang/Object;)I
 net/minecraft/client/gui/components/events/GuiEventListener	mouseScrolled	(D)Z	=args	org/kylebeep/legacyconnector/v1_13_2/migrate/Gui1132.mouseX@,org/kylebeep/legacyconnector/v1_13_2/migrate/Gui1132.mouseY@,org/kylebeep/legacyconnector/v1_13_2/migrate/Gui1132.noScroll@,0	(DDDD)Z
 net/minecraft/client/gui/screens/Screen	mouseScrolled	(D)Z	=args	org/kylebeep/legacyconnector/v1_13_2/migrate/Gui1132.mouseX@,org/kylebeep/legacyconnector/v1_13_2/migrate/Gui1132.mouseY@,org/kylebeep/legacyconnector/v1_13_2/migrate/Gui1132.noScroll@,0	(DDDD)Z
 com/mojang/blaze3d/platform/InputConstants	func_197956_a	(I)Z	=args:isKeyDown	org/kylebeep/legacyconnector/v1_13_2/migrate/Gui1132.window@,0	(JI)Z
@@ -278,7 +278,7 @@ net/minecraft/world/entity/ai/navigation/PathNavigation	moveTo	(Lnet/minecraft/w
 # members several mods use that 1.14 dropped (Members1132)
 net/minecraft/world/entity/Entity	func_70011_f	(DDD)D	org/kylebeep/legacyconnector/v1_13_2/migrate/Members1132	distance	-
 net/minecraft/client/Camera	func_178806_a	(Lnet/minecraft/world/entity/Entity;D)Lnet/minecraft/world/phys/Vec3;	org/kylebeep/legacyconnector/v1_13_2/migrate/Members1132	position	-
-net/minecraft/world/level/Level	func_175668_a	(Lnet/minecraft/core/BlockPos;Z)Z	org/kylebeep/legacyconnector/v1_13_2/migrate/Members1132	isLoaded	-
+net/minecraft/world/level/LevelReader	func_175668_a	(Lnet/minecraft/core/BlockPos;Z)Z	org/kylebeep/legacyconnector/v1_13_2/migrate/Members1132	isLoaded	-
 net/minecraft/world/level/Level	func_175661_b	(Ljava/lang/Class;Ljava/util/function/Predicate;)Ljava/util/List;	org/kylebeep/legacyconnector/v1_13_2/migrate/Members1132	players	-
 net/minecraft/world/level/Level	func_175644_a	(Ljava/lang/Class;Ljava/util/function/Predicate;)Ljava/util/List;	org/kylebeep/legacyconnector/v1_13_2/migrate/Members1132	entities	-
 net/minecraft/world/level/Level	func_175704_b	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/BlockPos;)V	org/kylebeep/legacyconnector/v1_13_2/migrate/Members1132	renderUpdate	-
@@ -520,7 +520,7 @@ legacyconnector/v1_20_1/net/minecraftforge/event/entity/player/SleepingTimeCheck
 net/minecraft/world/level/block/Block	func_199769_a	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;I)Lnet/minecraft/world/level/ItemLike;	org/kylebeep/legacyconnector/v1_13_2/migrate/Blocks1132	dropItem	(Ljava/lang/Object;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;I)Lnet/minecraft/world/level/ItemLike;
 net/minecraft/world/level/block/state/BlockState	func_196949_c	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;I)V	org/kylebeep/legacyconnector/v1_13_2/migrate/Blocks1132	dropAsItem	-
 net/minecraft/core/Vec3i	func_196233_m	(Lnet/minecraft/core/Vec3i;)D	org/kylebeep/legacyconnector/v1_13_2/migrate/World1132	distance	-
-net/minecraft/world/level/Level	func_175663_a	(IIIIIIZ)Z	org/kylebeep/legacyconnector/v1_13_2/migrate/World1132	areaLoaded	-
+net/minecraft/world/level/LevelReader	func_175663_a	(IIIIIIZ)Z	org/kylebeep/legacyconnector/v1_13_2/migrate/World1132	areaLoaded	-
 net/minecraft/world/level/storage/loot/LootTable	func_186462_a	(Ljava/util/Random;Lnet/minecraft/world/level/storage/loot/LootContext;)Ljava/util/List;	org/kylebeep/legacyconnector/v1_13_2/migrate/World1132	loot	-
 # who opened or was looted (parameters with a name since 1.14)
 org/kylebeep/legacyconnector/v1_19_2/migrate/LegacyLootContextBuilder1192	func_186470_a	(Lnet/minecraft/world/entity/player/Player;)Lorg/kylebeep/legacyconnector/v1_19_2/migrate/LegacyLootContextBuilder1192;	org/kylebeep/legacyconnector/v1_13_2/migrate/World1132	lootPlayer	-
@@ -658,3 +658,21 @@ net/minecraft/client/gui/components/AbstractSelectionList	$get$field_195087_v	()
 # 1.13's ContainerEnchantment.xpSeed, an int a subclass reads and writes
 net/minecraft/world/inventory/EnchantmentMenu	$get$enchantmentSeed	()I	org/kylebeep/legacyconnector/v1_13_2/migrate/World1132	enchantmentSeed	(Lnet/minecraft/world/inventory/EnchantmentMenu;)I
 net/minecraft/world/inventory/EnchantmentMenu	$set$enchantmentSeed	(I)V	org/kylebeep/legacyconnector/v1_13_2/migrate/World1132	setEnchantmentSeed	(Lnet/minecraft/world/inventory/EnchantmentMenu;I)V
+# 1.13's chunk questions and the sky colour
+net/minecraft/server/level/ServerChunkCache	func_186025_d	(IIZZ)Lnet/minecraft/world/level/chunk/LevelChunk;	org/kylebeep/legacyconnector/v1_13_2/migrate/World1132	chunk	-
+net/minecraft/world/level/LevelReader	func_175706_a	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/BlockPos;Z)Z	org/kylebeep/legacyconnector/v1_13_2/migrate/World1132	areaLoaded	-
+net/minecraft/world/level/LevelReader	func_175680_a	(IIZ)Z	org/kylebeep/legacyconnector/v1_13_2/migrate/World1132	chunkLoaded	-
+net/minecraft/world/level/LevelReader	func_201678_a	(II)Z	org/kylebeep/legacyconnector/v1_13_2/migrate/World1132	chunkExists	-
+net/minecraft/client/multiplayer/ClientLevel	func_72833_a	(Lnet/minecraft/world/entity/Entity;F)Lnet/minecraft/world/phys/Vec3;	org/kylebeep/legacyconnector/v1_13_2/migrate/World1132	skyColor	-
+# 1.13's drawTexturedModalRect at a fractional place
+net/minecraft/client/gui/Gui	func_175174_a	(FFIIII)V	org/kylebeep/legacyconnector/v1_13_2/migrate/Gui1132	blitAt	(Ljava/lang/Object;FFIIII)V
+net/minecraft/client/gui/screens/Screen	func_175174_a	(FFIIII)V	org/kylebeep/legacyconnector/v1_13_2/migrate/Gui1132	blitAt	(Ljava/lang/Object;FFIIII)V
+net/minecraft/client/gui/components/AbstractWidget	func_175174_a	(FFIIII)V	org/kylebeep/legacyconnector/v1_13_2/migrate/Gui1132	blitAt	(Ljava/lang/Object;FFIIII)V
+org/kylebeep/legacyconnector/v1_19_2/migrate/LegacyGuiComponent	func_175174_a	(FFIIII)V	org/kylebeep/legacyconnector/v1_13_2/migrate/Gui1132	blitAt	(Ljava/lang/Object;FFIIII)V
+# 1.13's other area questions, light and nearest player
+net/minecraft/world/level/LevelReader	func_175648_a	(Lnet/minecraft/core/BlockPos;IZ)Z	org/kylebeep/legacyconnector/v1_13_2/migrate/World1132	areaAround	-
+net/minecraft/world/level/LevelReader	func_175639_b	(Lnet/minecraft/world/level/levelgen/structure/BoundingBox;Z)Z	org/kylebeep/legacyconnector/v1_13_2/migrate/World1132	boxLoaded	-
+net/minecraft/world/level/LevelReader	func_175711_a	(Lnet/minecraft/world/level/levelgen/structure/BoundingBox;)Z	org/kylebeep/legacyconnector/v1_13_2/migrate/World1132	boxLoaded	-
+net/minecraft/world/level/BlockAndTintGetter	func_175705_a	(Lnet/minecraft/world/level/LightLayer;Lnet/minecraft/core/BlockPos;)I	org/kylebeep/legacyconnector/v1_13_2/migrate/World1132	lightFor	-
+net/minecraft/world/level/EntityGetter	func_72890_a	(Lnet/minecraft/world/entity/Entity;D)Lnet/minecraft/world/entity/player/Player;	org/kylebeep/legacyconnector/v1_13_2/migrate/World1132	closestPlayer	-
+net/minecraft/world/level/EntityGetter	func_184136_b	(Lnet/minecraft/world/entity/Entity;D)Lnet/minecraft/world/entity/player/Player;	org/kylebeep/legacyconnector/v1_13_2/migrate/World1132	closestSurvivalPlayer	-

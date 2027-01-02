@@ -273,7 +273,7 @@ public final class World1132 {
 
     /** 1.13 {@code world.isAreaLoaded(x, y, z, toX, toY, toZ, allowEmpty)}. */
     @SuppressWarnings("deprecation")
-    public static boolean areaLoaded(Level level, int x, int y, int z, int toX, int toY, int toZ, boolean allowEmpty) {
+    public static boolean areaLoaded(net.minecraft.world.level.LevelReader level, int x, int y, int z, int toX, int toY, int toZ, boolean allowEmpty) {
         return level.hasChunksAt(x, y, z, toX, toY, toZ);
     }
 
@@ -333,6 +333,74 @@ public final class World1132 {
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    /**
+     * {@code chunkProvider.getChunk(x, z, load, generate)} (func_186025_d): the chunk, loading or generating it when asked to generate; with
+     * {@code load} alone only one that is there already, so that no chunk is generated that the caller did not ask for.
+     */
+    public static net.minecraft.world.level.chunk.LevelChunk chunk(net.minecraft.server.level.ServerChunkCache chunks, int x, int z, boolean load,
+            boolean generate) {
+        return generate ? chunks.getChunk(x, z, true) : chunks.getChunkNow(x, z);
+    }
+
+    /** {@code world.isAreaLoaded(from, to, allowEmpty)} (func_175706_a). */
+    @SuppressWarnings("deprecation")
+    public static boolean areaLoaded(net.minecraft.world.level.LevelReader level, net.minecraft.core.BlockPos from, net.minecraft.core.BlockPos to,
+            boolean allowEmpty) {
+        return level.hasChunksAt(from, to);
+    }
+
+    /** {@code world.isChunkLoaded(chunkX, chunkZ, allowEmpty)} (func_175680_a). */
+    @SuppressWarnings("deprecation")
+    public static boolean chunkLoaded(net.minecraft.world.level.LevelReader level, int x, int z, boolean allowEmpty) {
+        return level.hasChunk(x, z);
+    }
+
+    /** {@code worldGenRegion.chunkExists(chunkX, chunkZ)} (func_201678_a). */
+    @SuppressWarnings("deprecation")
+    public static boolean chunkExists(net.minecraft.world.level.LevelReader level, int x, int z) {
+        return level.hasChunk(x, z);
+    }
+
+    /** {@code worldClient.getSkyColor(entity, partialTicks)} (func_72833_a): the sky where the entity is. */
+    public static net.minecraft.world.phys.Vec3 skyColor(net.minecraft.client.multiplayer.ClientLevel level, net.minecraft.world.entity.Entity entity,
+            float partialTicks) {
+        return level.getSkyColor(entity.getEyePosition(partialTicks), partialTicks);
+    }
+
+    /** {@code world.isAreaLoaded(center, radius, allowEmpty)} (func_175648_a). */
+    public static boolean areaAround(net.minecraft.world.level.LevelReader level, net.minecraft.core.BlockPos center, int radius, boolean allowEmpty) {
+        return areaLoaded(level, center.offset(-radius, -radius, -radius), center.offset(radius, radius, radius), allowEmpty);
+    }
+
+    /** {@code world.isAreaLoaded(box, allowEmpty)} (func_175639_b). */
+    public static boolean boxLoaded(net.minecraft.world.level.LevelReader level, net.minecraft.world.level.levelgen.structure.BoundingBox box,
+            boolean allowEmpty) {
+        return areaLoaded(level, box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ(), allowEmpty);
+    }
+
+    /** {@code world.isAreaLoaded(box)} (func_175711_a). */
+    public static boolean boxLoaded(net.minecraft.world.level.LevelReader level, net.minecraft.world.level.levelgen.structure.BoundingBox box) {
+        return boxLoaded(level, box, true);
+    }
+
+    /** {@code world.getLightFor(type, pos)} (func_175705_a). */
+    public static int lightFor(net.minecraft.world.level.BlockAndTintGetter level, net.minecraft.world.level.LightLayer type,
+            net.minecraft.core.BlockPos pos) {
+        return level.getBrightness(type, pos);
+    }
+
+    /** {@code world.getClosestPlayerToEntity(entity, distance)} (func_72890_a). */
+    public static net.minecraft.world.entity.player.Player closestPlayer(net.minecraft.world.level.EntityGetter level,
+            net.minecraft.world.entity.Entity entity, double distance) {
+        return level.getNearestPlayer(entity, distance);
+    }
+
+    /** {@code world.getNearestPlayerNotCreative(entity, distance)} (func_184136_b). */
+    public static net.minecraft.world.entity.player.Player closestSurvivalPlayer(net.minecraft.world.level.EntityGetter level,
+            net.minecraft.world.entity.Entity entity, double distance) {
+        return level.getNearestPlayer(entity.getX(), entity.getY(), entity.getZ(), distance, true);
     }
 
     /** {@code lootContextBuilder.build()}: 1.13 checked no parameter set. */

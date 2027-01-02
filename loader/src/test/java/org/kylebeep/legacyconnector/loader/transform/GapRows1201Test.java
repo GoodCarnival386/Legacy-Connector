@@ -131,6 +131,73 @@ class GapRows1201Test {
     }
 
     @Test
+    void theRenderersDispatcherReadThroughTheModsOwnClass() {
+        String dispatcher = "Lnet/minecraft/client/renderer/blockentity/BlockEntityRenderDispatcher;";
+        String standIn = "org/kylebeep/legacyconnector/v1_16_5/migrate/BlockEntityRenderer1165";
+        for (String source : List.of("1.13.2", "1.14.4")) {
+            ClassNode n = new ClassNode();
+            n.version = Opcodes.V17;
+            n.name = MOD;
+            n.superName = standIn;
+            n.interfaces = new ArrayList<>();
+            MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC, "test", "()V", null, null);
+            org.objectweb.asm.tree.FieldInsnNode read = new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD, MOD, "blockEntityRenderDispatcher", dispatcher);
+            m.instructions.add(read);
+            m.instructions.add(new InsnNode(Opcodes.RETURN));
+            m.maxStack = 8;
+            m.maxLocals = 1;
+            n.methods.add(m);
+            Mc1201Hierarchy h = new Mc1201Hierarchy();
+            h.add(n);
+            Mc1201Migration.apply(n, h, Mc1201Tables.forSource(source));
+            assertEquals("renderer", read.name, source);
+        }
+    }
+
+    @Test
+    void anyListEntryOf113HasAPlace() {
+        for (String entry : List.of("AbstractSelectionList$Entry", "ObjectSelectionList$Entry", "ContainerObjectSelectionList$Entry")) {
+            assertEquals("org/kylebeep/legacyconnector/v1_13_2/migrate/Gui1132.entryY(Ljava/lang/Object;)I",
+                    translated("1.13.2", Opcodes.INVOKEVIRTUAL, "net/minecraft/client/gui/components/" + entry, "func_195001_c", "()I"), entry);
+        }
+    }
+
+    @Test
+    void thePortalFrameOf114() {
+        String block = "net/minecraft/world/level/block/NetherPortalBlock";
+        String desc = "Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/portal/PortalShape;";
+        for (String source : List.of("1.13.2", "1.14.4")) {
+            assertEquals("org/kylebeep/legacyconnector/v1_14_4/migrate/Leftovers1144.emptyPortal(L" + block + ";" + desc,
+                    translated(source, Opcodes.INVOKEVIRTUAL, block, "isPortal", "(" + desc), source);
+        }
+    }
+
+    @Test
+    void theChunkQuestionsOf113() {
+        String helpers = "org/kylebeep/legacyconnector/v1_13_2/migrate/World1132.";
+        assertEquals(helpers + "chunk(Lnet/minecraft/server/level/ServerChunkCache;IIZZ)Lnet/minecraft/world/level/chunk/LevelChunk;", translated("1.13.2",
+                Opcodes.INVOKEVIRTUAL, "net/minecraft/server/level/ServerChunkCache", "func_186025_d", "(IIZZ)Lnet/minecraft/world/level/chunk/LevelChunk;"));
+        assertEquals(helpers + "chunkLoaded(Lnet/minecraft/world/level/LevelReader;IIZ)Z",
+                translated("1.13.2", Opcodes.INVOKEINTERFACE, "net/minecraft/world/level/LevelAccessor", "func_175680_a", "(IIZ)Z"));
+        assertEquals(helpers + "chunkExists(Lnet/minecraft/world/level/LevelReader;II)Z",
+                translated("1.13.2", Opcodes.INVOKEVIRTUAL, "net/minecraft/server/level/WorldGenRegion", "func_201678_a", "(II)Z"));
+    }
+
+    @Test
+    void theAreaLightAndPlayerQuestionsOf113() {
+        String helpers = "org/kylebeep/legacyconnector/v1_13_2/migrate/World1132.";
+        String level = "net/minecraft/world/level/Level";
+        assertEquals(helpers + "areaLoaded(Lnet/minecraft/world/level/LevelReader;IIIIIIZ)Z",
+                translated("1.13.2", Opcodes.INVOKEVIRTUAL, level, "func_175663_a", "(IIIIIIZ)Z"));
+        String light = "Lnet/minecraft/world/level/LightLayer;Lnet/minecraft/core/BlockPos;)I";
+        assertEquals(helpers + "lightFor(Lnet/minecraft/world/level/BlockAndTintGetter;" + light,
+                translated("1.13.2", Opcodes.INVOKEVIRTUAL, level, "func_175705_a", "(" + light));
+        String player = "Lnet/minecraft/world/entity/Entity;D)Lnet/minecraft/world/entity/player/Player;";
+        assertEquals(helpers + "closestPlayer(Lnet/minecraft/world/level/EntityGetter;" + player,
+                translated("1.13.2", Opcodes.INVOKEINTERFACE, "net/minecraft/world/level/LevelAccessor", "func_72890_a", "(" + player));
+    }
+
+    @Test
     void theLitItemDrawOf114() {
         String hooks = "net/neoforged/neoforge/client/ClientHooks";
         String desc = "(Lnet/minecraft/client/renderer/entity/ItemRenderer;Lnet/minecraft/client/resources/model/BakedModel;ILnet/minecraft/world/item/ItemStack;)V";
