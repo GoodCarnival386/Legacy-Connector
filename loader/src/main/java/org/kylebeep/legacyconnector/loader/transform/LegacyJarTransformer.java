@@ -426,7 +426,7 @@ public final class LegacyJarTransformer {
                 name = copies.nameOf(name);
                 if (name == null) continue;
                 if (name.equals(JarFile.MANIFEST_NAME)) {
-                    manifest = new Manifest(new ByteArrayInputStream(data));
+                    manifest = org.kylebeep.legacyconnector.loader.LenientManifest.read(data);
                 } else if (name.endsWith(".class") && name.startsWith("java/")) {
                     // a stray class in the JDK's own package tree (JEI 1.12.2 ships java/mezz/jei/config/Tags): Java 8 never loaded it, but
                     // the module layer refuses to define such a package at all and the game does not start

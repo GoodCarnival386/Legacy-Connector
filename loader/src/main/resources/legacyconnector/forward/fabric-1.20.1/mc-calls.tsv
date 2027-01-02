@@ -163,3 +163,12 @@ net/fabricmc/fabric/api/particle/v1/FabricParticleTypes	complex	(ZLorg/kylebeep/
 # FabricItem.getAttributeModifiers(stack, slot), gone from Fabric API
 net/minecraft/world/item/Item	getAttributeModifiers	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/EquipmentSlot;)Lcom/google/common/collect/Multimap;	FabricObjects	attributeModifiers	-
 net/minecraft/world/item/Item	getAttributeModifiers	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/EquipmentSlot;)Lcom/google/common/collect/Multimap;@special	FabricObjects	defaultAttributeModifiers	(Lnet/minecraft/world/item/Item;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/EquipmentSlot;)Lcom/google/common/collect/Multimap;
+# PlayerStream (networking v0): deprecated up to 1.20.4, gone since; PlayerLookup answers. For every Fabric lane (the chain ends here).
+net/fabricmc/fabric/api/server/PlayerStream	all	(Lnet/minecraft/server/MinecraftServer;)Ljava/util/stream/Stream;	org/kylebeep/legacyconnector/fabric/v1_16_5/FabricObjects1165	all
+net/fabricmc/fabric/api/server/PlayerStream	world	(Lnet/minecraft/world/level/Level;)Ljava/util/stream/Stream;	org/kylebeep/legacyconnector/fabric/v1_16_5/FabricObjects1165	world
+net/fabricmc/fabric/api/server/PlayerStream	watching	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/level/ChunkPos;)Ljava/util/stream/Stream;	org/kylebeep/legacyconnector/fabric/v1_16_5/FabricObjects1165	watching
+net/fabricmc/fabric/api/server/PlayerStream	watching	(Lnet/minecraft/world/entity/Entity;)Ljava/util/stream/Stream;	org/kylebeep/legacyconnector/fabric/v1_16_5/FabricObjects1165	watching
+net/fabricmc/fabric/api/server/PlayerStream	watching	(Lnet/minecraft/world/level/block/entity/BlockEntity;)Ljava/util/stream/Stream;	org/kylebeep/legacyconnector/fabric/v1_16_5/FabricObjects1165	watching
+net/fabricmc/fabric/api/server/PlayerStream	watching	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Ljava/util/stream/Stream;	org/kylebeep/legacyconnector/fabric/v1_16_5/FabricObjects1165	watching
+net/fabricmc/fabric/api/server/PlayerStream	around	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/phys/Vec3;D)Ljava/util/stream/Stream;	org/kylebeep/legacyconnector/fabric/v1_16_5/FabricObjects1165	around
+net/fabricmc/fabric/api/server/PlayerStream	around	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;D)Ljava/util/stream/Stream;	org/kylebeep/legacyconnector/fabric/v1_16_5/FabricObjects1165	around

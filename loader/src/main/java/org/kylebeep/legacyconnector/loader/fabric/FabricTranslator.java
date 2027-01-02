@@ -461,7 +461,7 @@ public final class FabricTranslator {
     /** Connector's own marks must not be in the jar, nor FML's module type; the rest of the manifest (provenance included) stays. */
     private static void manifest(Map<String, byte[]> out) throws IOException {
         byte[] data = out.get("META-INF/MANIFEST.MF");
-        Manifest m = data == null ? new Manifest() : new Manifest(new ByteArrayInputStream(data));
+        Manifest m = data == null ? new Manifest() : org.kylebeep.legacyconnector.loader.LenientManifest.read(data);
         Attributes a = m.getMainAttributes();
         a.putIfAbsent(Attributes.Name.MANIFEST_VERSION, "1.0");
         for (String key : new String[] {"FMLModType", "Fabric-Mapping-Namespace", "MixinConfigs"}) a.remove(new Attributes.Name(key));

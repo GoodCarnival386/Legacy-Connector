@@ -1164,6 +1164,10 @@ net/minecraft/world/level/levelgen/NoiseSettings	noiseSamplingSettings	()Lorg/ky
 # rendering round 10 (session mc1165-render): the other vanilla entity model constructors 1.16 mods call or extend (vanilla's layer, ClientCalls1165)
 net/minecraft/client/model/AbstractZombieModel	<init>	(FFII)V	=args	org/kylebeep/legacyconnector/v1_16_5/migrate/ClientCalls1165.zombieRoot@0+1+2+3	(Lnet/minecraft/client/model/geom/ModelPart;)V
 net/minecraft/client/model/CreeperModel	<init>	()V	=args	org/kylebeep/legacyconnector/v1_16_5/migrate/ClientCalls1165.creeperRoot@	(Lnet/minecraft/client/model/geom/ModelPart;)V
+net/minecraft/client/model/RavagerModel	<init>	()V	=args	org/kylebeep/legacyconnector/v1_16_5/migrate/ClientCalls1165.ravagerRoot@	(Lnet/minecraft/client/model/geom/ModelPart;)V
+net/minecraft/client/model/RavagerModel	<init>	()V@special	=args	org/kylebeep/legacyconnector/v1_16_5/migrate/ClientCalls1165.ravagerRoot@	(Lnet/minecraft/client/model/geom/ModelPart;)V
+net/minecraft/client/model/BatModel	<init>	()V	=args	org/kylebeep/legacyconnector/v1_16_5/migrate/ClientCalls1165.batRoot@	(Lnet/minecraft/client/model/geom/ModelPart;)V
+net/minecraft/client/model/BatModel	<init>	()V@special	=args	org/kylebeep/legacyconnector/v1_16_5/migrate/ClientCalls1165.batRoot@	(Lnet/minecraft/client/model/geom/ModelPart;)V
 net/minecraft/client/model/CreeperModel	<init>	(F)V	=args	org/kylebeep/legacyconnector/v1_16_5/migrate/ClientCalls1165.creeperRoot@0	(Lnet/minecraft/client/model/geom/ModelPart;)V
 net/minecraft/client/model/LlamaModel	<init>	(F)V	=args	org/kylebeep/legacyconnector/v1_16_5/migrate/ClientCalls1165.llamaRoot@0	(Lnet/minecraft/client/model/geom/ModelPart;)V
 net/minecraft/client/model/WitchModel	<init>	(F)V	=args	org/kylebeep/legacyconnector/v1_16_5/migrate/ClientCalls1165.witchRoot@0	(Lnet/minecraft/client/model/geom/ModelPart;)V

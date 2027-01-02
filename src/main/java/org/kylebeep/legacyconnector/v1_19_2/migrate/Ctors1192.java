@@ -52,6 +52,19 @@ public final class Ctors1192 {
         return new PackSelectionConfig(required, position, false);
     }
 
+    /** For a subclass's {@code super(...)} of the constructor 1.19.3 removed: the compatibility and the hidden mark the mod passed. */
+    public static Pack.Metadata packDescribed(Component description, PackCompatibility compatibility) {
+        return packDescribed(description, compatibility, false);
+    }
+
+    public static Pack.Metadata packDescribed(Component description, PackCompatibility compatibility, boolean hidden) {
+        return new Pack.Metadata(description, compatibility, FeatureFlagSet.of(), List.of(), hidden);
+    }
+
+    public static PackSelectionConfig packPlaced(boolean required, Pack.Position position, boolean fixedPosition) {
+        return new PackSelectionConfig(required, position, fixedPosition);
+    }
+
     /** The frequency rule a structure placement had before it could choose one. */
     public static StructurePlacement.FrequencyReductionMethod everyTime() {
         return StructurePlacement.FrequencyReductionMethod.DEFAULT;
