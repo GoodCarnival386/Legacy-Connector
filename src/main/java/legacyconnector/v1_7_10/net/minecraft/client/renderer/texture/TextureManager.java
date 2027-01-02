@@ -11,6 +11,11 @@ public class TextureManager implements ITickable, legacyconnector.v1_7_10.net.mi
     private final java.util.Map mapTextureObjects = new java.util.HashMap();
     public static final TextureManager INSTANCE = new TextureManager();
 
+    public TextureManager() {}
+
+    /** 1.7.10's constructor (a mod's own manager, e.g. one that watches what an item renderer binds). The host loads the textures, so the resources are not read here. */
+    public TextureManager(legacyconnector.v1_7_10.net.minecraft.client.resources.IResourceManager resources) {}
+
     public void bindTexture(ResourceLocation location) {
         if (org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.on) org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.op("TM.bindTexture", location);
         if (location == null) return; // legacy renderers with an unset texture keep the previous one
