@@ -324,12 +324,17 @@ public final class Notch125To147 {
 
     /** Renames the classes of {@code jar} in place; returns the report notes. */
     public static List<String> apply(LegacyJar jar, Map<String, byte[]> classes) {
+        return apply(jar, classes, (org.kylebeep.legacyconnector.loader.shim.ShimIndex) null);
+    }
+
+    /** @param shim the layer's classes, whose members an edited game class of the jar does not replace; null for none */
+    public static List<String> apply(LegacyJar jar, Map<String, byte[]> classes, org.kylebeep.legacyconnector.loader.shim.ShimIndex shim) {
         org.kylebeep.legacyconnector.loader.LegacyVersion source = jar.sourceVersion != null && jar.sourceVersion.isNotchSource() ? jar.sourceVersion
                 : org.kylebeep.legacyconnector.loader.LegacyVersion.V1_2_5;
         Table[] t = fromResource(release(jar));
         if (t == null) throw new IllegalStateException("this build has no " + release(jar) + " table (build with -Pmappings125)");
         // 1.3.2 is one merged game: its table has client rows only, whatever side the jar is for
-        List<String> notes = apply(source.isPre13() && jar.notchSide == 's' ? t[1] : t[0], NotchNames.get("1.4.7"), classes, jar);
+        List<String> notes = apply(source.isPre13() && jar.notchSide == 's' ? t[1] : t[0], NotchNames.get("1.4.7"), classes, jar, shim);
         String dump = LoaderFlags.MC125_UNRESOLVED.get();
         if (dump != null && !dump.isBlank()) {
             // diagnostics (tools/compat/probe.py --mc 1.2.5 -Dlegacyconnector.mc125.unresolved=<file>): one line per game member the join table could not name
@@ -348,10 +353,11 @@ public final class Notch125To147 {
     private static final ThreadLocal<Set<String>> LAST_UNRESOLVED = ThreadLocal.withInitial(Set::of);
 
     public static List<String> apply(Table table, NotchNames n147, Map<String, byte[]> classes) {
-        return apply(table, n147, classes, null);
+        return apply(table, n147, classes, null, null);
     }
 
-    private static List<String> apply(Table table, NotchNames n147, Map<String, byte[]> classes, LegacyJar jar) {
+    private static List<String> apply(Table table, NotchNames n147, Map<String, byte[]> classes, LegacyJar jar,
+            org.kylebeep.legacyconnector.loader.shim.ShimIndex shim) {
         List<String> notes = new ArrayList<>();
         TreeSet<String> baseEdits = new TreeSet<>();
         Map<String, Local> local = new HashMap<>();
@@ -392,6 +398,26 @@ public final class Notch125To147 {
             String[] up = newer == null ? null : n147.supertypes(newer);
             return up == null || up[0] == null ? null : table.classesBack.get(up[0]);
         }));
+        // members the jar added to its own copies of game classes, run from the copies before they are dropped
+        notes.addAll(EditedMembers.apply(classes, new EditedMembers.Game() {
+            @Override
+            public boolean hasClass(String name) {
+                return table.classes.containsKey(name);
+            }
+
+            @Override
+            public boolean hasMember(String owner, String name, String desc) {
+                for (String c = owner; c != null; c = superOf(c)) if (table.knows(c, name, desc)) return true;
+                return false;
+            }
+
+            @Override
+            public String superOf(String name) {
+                String newer = table.classes.get(name);
+                String[] up = newer == null ? null : n147.supertypes(newer);
+                return up == null || up[0] == null ? null : table.classesBack.get(up[0]);
+            }
+        }, (owner, member) -> provided(shim, n147.mcpClass(table.classes.getOrDefault(owner, "")), member)));
         byte[] dimensions = classes.containsKey(DimensionTables.CLASS) ? DimensionTables.patch(classes.get(DimensionTables.CLASS)) : null;
         if (dimensions != null) {
             classes.put(DimensionTables.CLASS, dimensions);
@@ -829,6 +855,19 @@ public final class Notch125To147 {
     private static synchronized List<String[]> descRewrites() {
         if (descRewrites == null) descRewrites = rows("legacyconnector/mappings/1.2.5/descriptor-rewrites.tsv");
         return descRewrites;
+    }
+
+    /** Whether the layer's class of the game class {@code mcp} (or one above it) has a member of the name. */
+    private static boolean provided(org.kylebeep.legacyconnector.loader.shim.ShimIndex shim, String mcp, String member) {
+        if (shim == null || mcp == null) return false;
+        String simple = mcp.substring(mcp.lastIndexOf('/'));
+        for (var info : shim.all()) {
+            if (!info.name.startsWith("legacyconnector/v1_7_10/net/minecraft/") || !info.name.endsWith(simple)) continue;
+            for (var c = info; c != null; c = c.superName == null ? null : shim.get(c.superName)) {
+                if (c.methods.keySet().stream().anyMatch(k -> k.startsWith(member + "(")) || c.fields.keySet().stream().anyMatch(k -> k.startsWith(member + ":"))) return true;
+            }
+        }
+        return false;
     }
 
     private static boolean extendsClass0(Map<String, Local> local, String cls, String target) {
