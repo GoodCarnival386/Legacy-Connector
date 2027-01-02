@@ -1623,6 +1623,7 @@ public final class DeferredGenWrites {
                 if (!fits(value, () -> region.getBlockState(pos))) return;
                 if (value >= 0) {
                     BlockState next = legacyconnector.v1_7_10.net.minecraft.world.World.mcc$deepslateOre(region, stateOf(value), pos, true);
+                    if (intoStructure(level, region, pos, next, source)) return;
                     placeInRegion(region, pos, next, (value & FROM_WALLS) != 0, (value & SET_AGAIN) != 0);
                     if (next.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock) fluids.add(pos);
                 } else {
@@ -1688,6 +1689,18 @@ public final class DeferredGenWrites {
                 }
             }
         }
+    }
+
+    private static volatile boolean keptOut;
+
+    /** A named generator's write only: what a tile entity left for its own unloaded chunk has no source, and is placed. */
+    private static boolean intoStructure(ServerLevel level, net.minecraft.world.level.LevelReader there, BlockPos pos, BlockState next, int source) {
+        if (source == 0 || !org.kylebeep.legacyconnector.core.worldgen.InPlaceStructureGuard.refusesHeld(level, there, pos, next)) return false;
+        if (!keptOut) {
+            keptOut = true;
+            LOG.info("A legacy generator's late write into a modern structure is left out (first: {} at {})", next.getBlock(), pos);
+        }
+        return true;
     }
 
     /**
@@ -1854,7 +1867,7 @@ public final class DeferredGenWrites {
                 BlockState current = value < 0 ? level.getBlockState(pos) : null;
                 BlockState next = value >= 0 ? settle(level, pos, legacyconnector.v1_7_10.net.minecraft.world.World.mcc$deepslateOre(level, stateOf(value), pos, true), (value & FROM_WALLS) != 0)
                         : BlockBridge.withMeta(current, -1 - value);
-                if (next == current) return;
+                if (next == current || value >= 0 && intoStructure(level, level, pos, next, source)) return;
                 boolean swap = swaps(level, pos);
                 if (swap && !takeOver(level, pos)) return;
                 WaitingBlockReach.placing(level, next.getBlock(), pos.getX(), pos.getZ(), () -> {
