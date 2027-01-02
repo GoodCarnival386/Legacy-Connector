@@ -50,3 +50,6 @@ net/minecraft/world/RandomizableContainer	setBlockEntityLootTable	(Lnet/minecraf
 net/minecraft/world/entity/player/Player	getPickRange	(Z)F	RemovedAfter1204	pickRange	-
 net/minecraft/world/level/block/entity/SkullBlockEntity	resolveGameProfile	(Lnet/minecraft/nbt/CompoundTag;)V	RemovedAfter1204	resolveSkullProfile	-
 net/neoforged/neoforge/common/crafting/IngredientType	<init>	(Lcom/mojang/serialization/Codec;)V	RemovedAfter1204	ingredientType	-
+# 20.2 to 20.4 could build the packet from the bytes it was sent as: channel id, then data
+net/minecraft/network/protocol/common/ClientboundCustomPayloadPacket	<init>	(Lnet/minecraft/network/FriendlyByteBuf;)V	FacadeCompat	newClientboundPayload
+net/minecraft/network/protocol/common/ServerboundCustomPayloadPacket	<init>	(Lnet/minecraft/network/FriendlyByteBuf;)V	FacadeCompat	newServerboundPayload
