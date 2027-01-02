@@ -68,9 +68,22 @@ class Mc120xJarsTest {
             assertEquals("1.20.3", Mc120xJars.bySrgIds(zip, Path.of("mods", "1.20.3", "a.jar"), null, newer));
             assertNull(Mc120xJars.bySrgIds(zip, IN_MODS, "[1.20.1]", newer));
             assertNull(Mc120xJars.bySrgIds(zip, IN_MODS, null, java.util.Set::of));
+            assertNull(Mc120xJars.bySrgIds(zip, Path.of("mods", "1.18.2", "a.jar"), null, newer), "the folder says an older version");
         } finally {
             java.nio.file.Files.delete(file);
         }
+    }
+
+    /** Members 1.18.2 had, 1.20.1 had not and a later game has again: naming one makes no jar a 1.20.4 one. */
+    @Test
+    void anIdAnOlderVersionHadSaysNothing() {
+        var back = new java.util.TreeSet<>(org.kylebeep.legacyconnector.loader.mapping.SrgMojangTable.onlyIn("1.20.4"));
+        back.retainAll(org.kylebeep.legacyconnector.loader.mapping.SrgMojangTable.onlyIn("1.18.2"));
+        org.junit.jupiter.api.Assertions.assertFalse(back.isEmpty(), "there are such ids");
+        var ids = Mc120xJars.idsNewIn1204();
+        org.junit.jupiter.api.Assertions.assertTrue(ids.contains("m_308003_"), "an id of 1.20.3 and later");
+        back.retainAll(ids);
+        org.junit.jupiter.api.Assertions.assertTrue(back.isEmpty(), () -> "older ids counted as new: " + back);
     }
 
     @Test

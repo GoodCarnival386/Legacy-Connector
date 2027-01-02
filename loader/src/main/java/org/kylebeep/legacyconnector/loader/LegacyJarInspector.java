@@ -863,7 +863,7 @@ public final class LegacyJarInspector {
         String later = Mc120xJars.release(path, dependencyRange(text, "minecraft"), forgeMajor(text), dependencyRange(text, "neoforge"));
         if (later == null) later = Mc120xJars.byNeoForge(path, dependencyRange(text, "minecraft"), dependencyRange(text, "forge"), dependencyRange(text, "neoforge"));
         String bySrg = later != null ? null : Mc120xJars.bySrgIds(zip, path, dependencyRange(text, "minecraft"),
-                () -> org.kylebeep.legacyconnector.loader.mapping.SrgMojangTable.onlyIn("1.20.4"));
+                Mc120xJars::idsNewIn1204);
         if (later != null || bySrg != null) {
             LegacyJar jar = forge1201Jar(zip, path, mods);
             if (later != null) later = Mc120xJars.byClasses(zip, path, dependencyRange(text, "minecraft"), later);

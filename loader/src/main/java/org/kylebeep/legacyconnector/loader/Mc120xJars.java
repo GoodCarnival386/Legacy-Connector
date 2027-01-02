@@ -97,11 +97,27 @@ public final class Mc120xJars {
     private static final java.util.regex.Pattern SRG_ID = java.util.regex.Pattern.compile("[mf]_\\d+_");
 
     /**
+     * The SRG ids of 1.20.4 that no earlier version had. An id can be missing in 1.20.1 alone: 1.18.2 had it, 1.20.1 did not, a later game has it again, and
+     * a 1.18.2 jar that states no version (Botania, Alex's Mobs) is no 1.20.4 one.
+     */
+    static java.util.Set<String> idsNewIn1204() {
+        return org.kylebeep.legacyconnector.loader.mapping.SrgMojangTable.onlyIn("1.20.4", "1.19.4", "1.19.3", "1.19.2", "1.18.2", "1.18.1", "1.17.1");
+    }
+
+    /** Whether the jar lies in the folder of a version before 1.20 ({@code mods/1.18.2/}). */
+    private static boolean inOlderFolder(Path path) {
+        if (path == null || path.getParent() == null || path.getParent().getFileName() == null) return false;
+        String folder = path.getParent().getFileName().toString();
+        return folder.matches("1\\.\\d+(\\.\\d+)?") && !folder.startsWith("1.20");
+    }
+
+    /**
      * 1.20.4 for a Forge jar that states no Minecraft version and names an SRG id 1.20.1 does not have ({@code newerIds}): it was compiled against a later
      * game, and taken for a 1.20.1 one it keeps those names unmapped, so calls fail and overrides are never called. Null otherwise.
      */
     static String bySrgIds(java.util.zip.ZipFile zip, Path path, String mc, java.util.function.Supplier<java.util.Set<String>> newerIds) {
         if (mc != null && !mc.isBlank() && !mc.contains("${") && !LegacyJarInspector.namesNoVersion(mc)) return null;
+        if (inOlderFolder(path)) return null;
         // a version folder says which release: it is honoured here even beside a Forge bound too low to name one
         String release = folderOf(path) != null ? folderOf(path) : "1.20.4";
         if (!enabled(release)) return null;
