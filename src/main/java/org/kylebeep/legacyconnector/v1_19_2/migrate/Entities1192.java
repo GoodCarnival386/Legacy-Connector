@@ -40,6 +40,14 @@ public final class Entities1192 {
         return entity.getControllingPassenger();
     }
 
+    /**
+     * {@code entity.hasIndirectPassenger(other)} as the mods' versions answered it: they searched the passengers, so no entity answered false. 1.21.1 asks
+     * the argument for its vehicle (NullPointerException: Ice and Fire for 1.15.2 passes a field it never sets).
+     */
+    public static boolean hasIndirectPassenger(net.minecraft.world.entity.Entity entity, net.minecraft.world.entity.Entity other) {
+        return other != null && entity.hasIndirectPassenger(other);
+    }
+
     /** A 1.19.2 mount's {@code getControllingPassenger()} answer as 1.21.1 asks it (forward/1.19.2/mc-bridges.tsv): only a living passenger steers. */
     public static net.minecraft.world.entity.LivingEntity livingController(net.minecraft.world.entity.Entity controller) {
         return controller instanceof net.minecraft.world.entity.LivingEntity living ? living : null;
