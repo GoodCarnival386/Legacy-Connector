@@ -115,4 +115,12 @@ public final class FabricObjects1165 {
     public static Stream<Player> around(Level level, BlockPos pos, double radius) {
         return world(level).filter(p -> p.distanceToSqr(pos.getX(), pos.getY(), pos.getZ()) <= radius * radius);
     }
+
+    // ---- the interface Fabric API 1.16's registry sync put on every registry
+
+    /**
+     * {@code ((FabricRegistry) registry).build(attributes)}: the attributes said whether the ids are sent to clients and saved with the world, which
+     * NeoForge decides for the registries it knows. A mod's registry keeps working as a registry without them.
+     */
+    public static void buildRegistry(net.minecraft.core.Registry<?> registry, java.util.Set<?> attributes) {}
 }
