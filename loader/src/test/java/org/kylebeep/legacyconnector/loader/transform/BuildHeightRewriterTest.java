@@ -427,6 +427,32 @@ class BuildHeightRewriterTest implements Opcodes {
     }
 
     @Test
+    void theLayerOfARoomPutAboveTheCounterIsNoSearchForTheGround() {
+        ClassNode n = node();
+        MethodNode m = method(n, ACC_PUBLIC | ACC_STATIC, "(L" + WORLD + ";II)V"); // for (y = 15; y >= 0; y--) w.air(x, y + 40, z);
+        Label loop = new Label(), end = new Label();
+        m.visitIntInsn(BIPUSH, 15);
+        m.visitVarInsn(ISTORE, 3);
+        m.visitLabel(loop);
+        m.visitVarInsn(ILOAD, 3);
+        m.visitJumpInsn(IFLT, end);
+        m.visitVarInsn(ALOAD, 0);
+        m.visitVarInsn(ILOAD, 1);
+        m.visitVarInsn(ILOAD, 3);
+        m.visitIntInsn(BIPUSH, 40);
+        m.visitInsn(IADD);
+        m.visitVarInsn(ILOAD, 2);
+        m.visitMethodInsn(INVOKEVIRTUAL, WORLD, "air", "(III)Z", false);
+        m.visitInsn(POP);
+        m.visitIincInsn(3, -1);
+        m.visitJumpInsn(GOTO, loop);
+        m.visitLabel(end);
+        m.visitInsn(RETURN);
+        m.maxStack = 5;
+        assertEquals(0, BuildHeightRewriter.apply(n, hierarchy(), LegacyVersion.V1_7_10));
+    }
+
+    @Test
     void tileLocalDerivedFromYCoordAsksTheTilesWorld() {
         ClassNode n = node();
         MethodNode m = method(n, ACC_PUBLIC, "()V");
