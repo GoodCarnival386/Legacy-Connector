@@ -222,18 +222,27 @@ puts `drive_report.py`'s list in the run's summary and its `drive-report` artifa
 
 ### The driver in a client
 
-The control command `drive <modid> [minutes] [screens]` (with `screens` the server part is left out, for a mod a `drive-*` suite covers) (a step of a client scenario; no property needed, and only test clients read commands) runs the server
+The control command `drive <modid,...> [minutes] [screens]` (with `screens` the server part is left out, for a mod a `drive-*` suite covers) (a step of a client scenario; no property needed, and only test clients read commands) runs the server
 part for that mod while the player watches the area from above in spectator, so that its entities and blocks are drawn. Then, for the real player
-(`core/drive/ClientDrive`):
+(`core/drive/ClientDrive`, `ClientLooks`):
 
-* every item of the mod is put in the inventory, 36 at a time, and hovered in the inventory screen (tooltips);
+* every item's tooltip and tooltip picture are asked for and its model looked at; those that do not throw are put in the inventory, 36 at a time,
+  and hovered in the inventory screen. Every block's states (32 at most) have their models looked at;
+* every key binding that is not the game's own is pressed once (one without a key gets F13 for that press);
+* each block, item and entity is placed, held or spawned before the player, so that it and its block entity or entity renderer are drawn;
 * every block (those with a block entity first), item that is not a block item, and entity is right clicked; each screen class that opens is drawn,
   its slots hovered, its widgets and a few points of a container window clicked and a key typed, all through the client's mouse and keyboard
   handlers. Buttons that look like links, quit or report are left alone.
 
+Beside `DRIVE FAILED` for what threw (also a renderer the render guard left out), these are looked for and listed as `DRIVE NOEFFECT` suspects:
+`item-model` and `block-model` (no model), `item-texture` and `block-texture` (a face with the missing texture), `world-texture`,
+`window-texture` and `tooltips-picture` (the missing texture's magenta on the picture; only then is a picture `drive-*.png` kept, 24 at most). A window
+that opens and draws nothing is not looked for. The report is also appended to `logs/legacyconnector-drive.txt`, which the client workflow uploads
+and `drive_report.py` reads.
+
 Half of the minutes goes to each part (all of them to the screens with `screens`). The log has `DRIVE screen <id> <class>` before a screen (a crash while drawing ends the game: the last one names
 it), `DRIVE FAILED <mod> <id> screen: <step>` for what threw on a click or key, and `DRIVE CLIENT DONE` with the tried shares and the gap report.
-Scene: `drive1201-farmersdelight`.
+Scenes: `drive1201-farmersdelight`, `drive-client-mc1122` (Mekanism, Immersive Engineering, Ender IO, Ender Storage).
 
 ## Runtime audits
 

@@ -17,7 +17,10 @@ import sys
 VERSIONS = {"mc125": "1.2.5", "mc1710": "1.7.10", "mc172": "1.7.2", "mc189": "1.8.9", "mc194": "1.9.4", "mc1102": "1.10.2", "mc1112": "1.11.2", "mc1122": "1.12.2", "mc1122b": "1.12.2",
             "mc1132": "1.13.2", "mc1144": "1.14.4", "mc1152": "1.15.2", "mc1165": "1.16.5", "mc1182": "1.18.2", "mc1192": "1.19.2", "mc120": "1.20",
             "mc1201": "1.20.1", "mc1201b": "1.20.1", "mc1204": "1.20.4", "mc1206": "1.20.6", "fabric1165": "Fabric 1.16.5", "fabric1182": "Fabric 1.18.2",
-            "fabric1192": "Fabric 1.19.2", "fabric1201": "Fabric 1.20.1", "b173": "Beta 1.7.3"}
+            "fabric1192": "Fabric 1.19.2", "fabric1201": "Fabric 1.20.1", "b173": "Beta 1.7.3",
+            # the client scenes (scenarios/drive-client-*): what is only seen in a client
+            "client-mc1710": "1.7.10 client", "client-mc1122": "1.12.2 client", "client-mc1165": "1.16.5 client", "client-mc1201": "1.20.1 client",
+            "client-fabric1201": "Fabric 1.20.1 client"}
 LOG_NAMES = ("legacyconnector-drive.txt", "latest.log", "log.txt")
 PREFIX = re.compile(r"^\[[^\]]*\].*?\]: ")
 FAILED = re.compile(r"^DRIVE FAILED (?!the )(?P<mod>\S+) (?P<object>tooltips \d+|\S+) (?P<step>.*?): (?P<type>[\w.$]+) \((?P<message>.*)\), at (?P<rest>.*?)"
@@ -208,7 +211,7 @@ def read(spec):
         found = log_in(path)
         path = found[0] if found else path
     if not name:
-        hits = re.findall(r"drive-[a-z0-9]+", os.path.abspath(path).replace("\\", "/"))
+        hits = re.findall(r"drive-(?:client-)?[a-z0-9]+", os.path.abspath(path).replace("\\", "/"))
         name = hits[-1] if hits else os.path.basename(path)
     if os.path.isdir(path):
         return name, None

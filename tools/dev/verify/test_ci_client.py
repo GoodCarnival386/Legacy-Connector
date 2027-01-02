@@ -211,7 +211,7 @@ class Pins(unittest.TestCase):
     def test_the_workflow_uploads_text_and_pictures_only_and_pastes_no_input(self):
         with open(os.path.join(ci_client.ROOT, ".github", "workflows", "client-scenario.yml"), encoding="utf-8") as f:
             text = f.read()
-        self.assertEqual(["result.json", "report.md", "log.txt", "heap-*.txt", "shots/*.png"], re.findall(r"^ +(?:path: )?build/ci-client/(\S+)$", text, re.M))
+        self.assertEqual(["result.json", "report.md", "log.txt", "heap-*.txt", "*/legacyconnector-drive.txt", "shots/*.png"], re.findall(r"^ +(?:path: )?build/ci-client/(\S+)$", text, re.M))
         self.assertRegex(text, r"shots/\*\.png\n.*\n +retention-days: 3\n")
         # the one cache: the original servers as installed, saved before any mod jar is downloaded into the job
         self.assertEqual(["/restore@v4", "/save@v4"], re.findall(r"actions/cache(\S*)", text))
