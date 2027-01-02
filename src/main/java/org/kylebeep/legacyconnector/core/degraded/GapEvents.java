@@ -139,10 +139,11 @@ public final class GapEvents {
     /** What is there: carried items, living entities and the block entities round the players (round the spawn point when nobody is on). */
     private static void sample(MinecraftServer server) {
         try {
-            for (ServerPlayer p : server.getPlayerList().getPlayers()) {
-                for (int i = 0; i < p.getInventory().getContainerSize(); i++) item(Trigger.ITEM_HELD, p.getInventory().getItem(i));
-            }
             for (ServerLevel level : server.getAllLevels()) {
+                // the players of the levels: the test driver's player is in no player list
+                for (ServerPlayer p : level.players()) {
+                    for (int i = 0; i < p.getInventory().getContainerSize(); i++) item(Trigger.ITEM_HELD, p.getInventory().getItem(i));
+                }
                 for (Entity e : level.getAllEntities()) {
                     if (e != null && e.tickCount >= 40) entity(Trigger.ENTITY_EXISTS, e);
                 }
@@ -198,7 +199,13 @@ public final class GapEvents {
         }
     }
 
-    private static Gaps.Result result() {
+    /** For the test driver: looks round once, as every five seconds. */
+    public static void look(MinecraftServer server) {
+        if (Gaps.hasHooks()) sample(server);
+    }
+
+    /** What the marks say now. */
+    public static Gaps.Result result() {
         load();
         return Gaps.compare();
     }
