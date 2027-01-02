@@ -1444,6 +1444,7 @@ net/neoforged/neoforge/common/CommonHooks	onLivingKnockBack	(Lnet/minecraft/worl
 net/minecraft/advancements/critereon/LocationPredicate$Builder	setBiome	(Lnet/minecraft/world/level/biome/Biome;)Lnet/minecraft/advancements/critereon/LocationPredicate$Builder;	Probed1152	setBiome	-
 net/minecraft/server/level/ChunkHolder	getStatus	(I)Lnet/minecraft/world/level/chunk/status/ChunkStatus;	Probed1152	statusOfLevel	(I)Lnet/minecraft/world/level/chunk/status/ChunkStatus;
 net/minecraft/world/entity/animal/horse/AbstractHorse	wearsArmor	()Z	Probed1152	wearsArmor	-
+net/minecraft/network/protocol/game/ClientboundAddEntityPacket	<init>	(Lnet/minecraft/world/entity/Entity;)V	=args	0,0>getId,0>blockPosition	(Lnet/minecraft/world/entity/Entity;ILnet/minecraft/core/BlockPos;)V
 # a configured feature or a feature's settings written and read by hand with the old Dynamic serialization
 net/minecraft/world/level/levelgen/feature/ConfiguredFeature	deserialize	(Lcom/mojang/serialization/Dynamic;)Lnet/minecraft/world/level/levelgen/feature/ConfiguredFeature;	Probed1152	configuredFeature	(Lcom/mojang/serialization/Dynamic;)Lnet/minecraft/world/level/levelgen/feature/ConfiguredFeature;
 net/minecraft/world/level/levelgen/feature/configurations/FeatureConfiguration	serialize	(Lcom/mojang/serialization/DynamicOps;)Lcom/mojang/serialization/Dynamic;	Probed1152	serialize	-
