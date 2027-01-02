@@ -1055,3 +1055,5 @@ net/minecraft/resources/RegistryOps	createAndLoad	(Lcom/mojang/serialization/Dyn
 net/minecraft/world/level/dimension/DimensionType	registerBuiltin	(Lorg/kylebeep/legacyconnector/v1_18_2/world/WritableAccess1182;)Lorg/kylebeep/legacyconnector/v1_18_2/world/WritableAccess1182;	org/kylebeep/legacyconnector/v1_18_2/world/DimensionTypes1182	registerBuiltin	-
 # setStructure(key): 1.19 takes a holder set (Fish of Thieves' loot conditions, in their class initialiser)
 net/minecraft/advancements/critereon/LocationPredicate$Builder	setStructure	(Lnet/minecraft/resources/ResourceKey;)Lnet/minecraft/advancements/critereon/LocationPredicate$Builder;	org/kylebeep/legacyconnector/v1_16_5/migrate/Predicates1165	setStructure	-
+# asked of a vanilla preset (Fog Overrides asks about the flat one while it draws fog)
+net/neoforged/neoforge/client/ClientHooks	hasPresetEditor	(Ljava/util/Optional;)Z	org/kylebeep/legacyconnector/v1_16_5/client/WorldPreset1165	hasPresetEditor	-
