@@ -186,7 +186,7 @@ public class ChunkProviderServer implements IChunkProvider {
         synchronized (kept) {
             Chunk stand = kept.get(key);
             if (stand == null) {
-                stand = new Chunk(mcc$world, x, z);
+                stand = new Chunk(mcc$world, x, z).mcc$standInForUnloaded();
                 kept.put(key, stand);
                 if (kept.size() > 64) kept.remove(kept.firstLongKey());
             }
