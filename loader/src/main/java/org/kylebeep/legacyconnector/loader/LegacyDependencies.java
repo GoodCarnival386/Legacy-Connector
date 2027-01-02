@@ -198,6 +198,8 @@ public final class LegacyDependencies {
                 out.add(m.modernId().toLowerCase(Locale.ROOT));
             }
             for (String id : j.containerModIds) out.add(id.toLowerCase(Locale.ROOT));
+            // FML loads the mods a jar carries in its Jar-in-Jar archives (1.12's ContainedDeps are jars of their own in the list already)
+            if (j.version == LegacyVersion.V1_20_1) out.addAll(NativeLibraries1201.nestedModIds(j));
         }
         for (LibraryBridges.Bridge b : active) if (b.legacyModId() != null) out.add(b.legacyModId().toLowerCase(Locale.ROOT));
         for (String id : modernIds) out.add(id.toLowerCase(Locale.ROOT));
