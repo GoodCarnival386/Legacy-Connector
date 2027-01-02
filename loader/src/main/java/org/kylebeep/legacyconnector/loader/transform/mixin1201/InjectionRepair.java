@@ -716,6 +716,8 @@ public final class InjectionRepair {
             List<Outcome> outs = new ArrayList<>();
             for (int i = 0; i < methods.size(); i++) {
                 Outcome o = methods.get(i) instanceof String s ? selectorOutcome(a, handler, s, i < hs.size() ? hs.get(i) : null, hosts, idx, MOVED_INTO_HOST.containsKey(a)) : Outcome.KEEP;
+                if (o.kind != Kind.DEAD && methods.get(i) instanceof String text && hooksGoneCall(a, text, hosts, idx))
+                    o = Outcome.dead("the call the injector hooks is not made in 1.21.1's method");
                 outs.add(o);
                 if (o.kind == Kind.REPAIR && !o.inserts.isEmpty()) {
                     if (handlerInserts == null) handlerInserts = o.inserts;
@@ -2803,6 +2805,20 @@ public final class InjectionRepair {
     }
 
     // ---- method selectors ---------------------------------------------------------------------------------------------------
+
+    /** Whether the row for the selected old method says the new one no longer makes the call the injector hooks ({@code gone=}). */
+    private static boolean hooksGoneCall(AnnotationNode a, String selector, List<String> hosts, HostIndex idx) {
+        AnnotationNode point = singleAt(a);
+        String target = point == null ? null : string(point, "target");
+        Matcher m = SELECTOR.matcher(selector);
+        if (target == null || !m.matches() || m.group(3) == null) return false;
+        List<String> owners = m.group(1) != null ? List.of(m.group(1).substring(1, m.group(1).length() - 1)) : hosts;
+        for (String owner : owners) {
+            TargetRemap.Entry re = TargetRemap.method(owner, m.group(2), m.group(3), idx.allSupers(owner));
+            if (re != null && re.lacksCall(target)) return true;
+        }
+        return false;
+    }
 
     private static Outcome selectorOutcome(AnnotationNode a, MethodNode handler, String text, String hint, List<String> hosts, HostIndex idx, boolean movedIntoHost) {
         Matcher m = SELECTOR.matcher(text);

@@ -485,6 +485,18 @@ class MovedHooks1182Test implements Opcodes {
         assertTrue(n.methods.stream().anyMatch(m -> calls(m).contains("enchantedEntry") && calls(m).contains("enchantedItem")), String.valueOf(st.repair.notes));
     }
 
+    /** Porting Lib's hook of the found entry's stack: 1.21.1 reads no entry there, so it stays out rather than reaching Mixin with no place. */
+    @Test
+    void aHookOfTheFoundEntryThatIsNotReadAnyMoreStaysOut() {
+        String orb = "net/minecraft/world/entity/ExperienceOrb", player = "Lnet/minecraft/world/entity/player/Player;";
+        ClassNode n = mixin(orb);
+        handler(n, "(Ljava/lang/Object;)Ljava/lang/Object;", "Lcom/llamalad7/mixinextras/injector/ModifyExpressionValue;", "repairPlayerItems(" + player + "I)I",
+                at("INVOKE", "Ljava/util/Map$Entry;getValue()Ljava/lang/Object;"));
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
+        assertTrue(n.methods.stream().noneMatch(m -> injector(m) != null), String.valueOf(st.repair.notes));
+    }
+
     /** Calls with the same meaning: ChunkMap's write answers a future now, a screen's labels are drawn on the graphics. */
     @Test
     void hooksBesideACallThatOnlyChangedItsTypesFollow() {
