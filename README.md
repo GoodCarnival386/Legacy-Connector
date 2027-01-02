@@ -323,14 +323,11 @@ All taken in a real NeoForge 1.21.1 client, with unmodified legacy mods that hav
 </tr>
 <tr>
 <td><img src="docs/images/legacy-village-components.png" alt="Legacy village components in a modern village"><br><sub><b>Villages in All the Mods 10</b>: Witchery's town walls and Thaumcraft's wizard tower in a vanilla village</sub></td>
+<td><img src="docs/screenshots/old-versions/1.6.4/tinkers-smeltery-molten-metal-survival-shaders.jpg" alt="Tinkers' Construct smeltery on 1.6.4"><br><sub><b>Tinkers' Construct (1.6.4)</b>: the smeltery melting ore, in survival</sub></td>
 </tr>
 <tr>
 <td><img src="docs/images/atum-creatures.png" alt="Atum's creatures"><br><sub><b>Atum 2 (1.12.2)</b>: the desert dimension and its creatures, from Atum's own chunk generator</sub></td>
 <td><img src="docs/images/midnight-bog.png" alt="The Midnight's Deceitful Bog"><br><sub><b>The Midnight (1.12.2)</b>: the Deceitful Bog under the mod's night sky</sub></td>
-</tr>
-<tr>
-<td><img src="docs/images/srparasites-lineup.png" alt="Scape and Run: Parasites on 1.21.1"><br><sub><b>Scape and Run: Parasites (1.12.2)</b>: parasites drawn by the mod's own renderers, Complementary shaders</sub></td>
-<td><img src="docs/screenshots/old-versions/1.6.4/tinkers-smeltery-molten-metal-survival-shaders.jpg" alt="Tinkers' Construct smeltery on 1.6.4"><br><sub><b>Tinkers' Construct (1.6.4)</b>: the smeltery melting ore, in survival</sub></td>
 </tr>
 <tr>
 <td><img src="docs/screenshots/old-versions/1.4.7/redpower-logic-not-gate-lever-lamp-lit-survival-shaders.jpg" alt="RedPower 2 on 1.4.7"><br><sub><b>RedPower 2 (1.4.7)</b>: lever, red alloy wire, NOT gate and lamp</sub></td>
