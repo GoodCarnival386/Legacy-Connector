@@ -2319,6 +2319,9 @@ public final class Forge1201Transformer {
             result.notes.add("Has pictures of screens the game has since laid out differently; they are used by its own screens only: "
                     + oldScreens.keySet().stream().map(n -> n.substring(n.lastIndexOf('/') + 1)).collect(java.util.stream.Collectors.joining(", ")));
         }
+        // where the game should reach the mod: marked as the classes are written, listed for the runtime (GapHooks1201)
+        GapHooks1201 gapHooks = new GapHooks1201(GapHooks1201.of(hierarchy),
+                jar.hasMods() ? jar.mods.get(0).modernId() : org.kylebeep.legacyconnector.loader.LegacyModDecl.toModernId(jar.fileName().replaceAll("\\.jar$", "")), nodes);
         for (ClassNode node : nodes) {
             org.kylebeep.legacyconnector.loader.resource.OldGuiLayouts.rewrite(node, oldScreens);
             int storageBoxChanges = StorageBox1201.apply(node);
@@ -2369,6 +2372,7 @@ public final class Forge1201Transformer {
             // a method reference rewritten to a helper captures the helper's parameter type, not the mod's subclass (the stack is the same)
             CapturedArguments.apply(node);
             interfaceFlagsFixed += InterfaceFlags.apply(node, n -> kindChanged.contains(n) ? null : hierarchy.exactInterface(n));
+            gapHooks.apply(node);
             byte[] bytes;
             if (migrated.get(node) > 0 || softened == 2 || datagen.reframed.contains(node.name)) {
                 // the stack at branch targets changed: frames are computed again
@@ -2879,6 +2883,7 @@ public final class Forge1201Transformer {
         // dropped mixin injections made visible at run time: the runtime notes one line per mod in the degraded-behaviour summary (LegacyMixinPlugin)
         String droppedMixins = mixinStats.droppedSummary();
         if (droppedMixins != null) outResources.put("META-INF/legacyconnector/mixin-dropped.txt", droppedMixins.getBytes(StandardCharsets.UTF_8));
+        if (gapHooks.manifest() != null) outResources.put(GapHooks1201.MANIFEST, gapHooks.manifest().getBytes(StandardCharsets.UTF_8));
         // custom stat ids the mod makes with constant names: registered while the stat registry is open (runtime CustomStats1201)
         byte[] customStats = CustomStats1201.scan(nodes);
         if (customStats != null) outResources.put(CustomStats1201.RESOURCE, customStats);

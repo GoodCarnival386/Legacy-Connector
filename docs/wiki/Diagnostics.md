@@ -113,6 +113,28 @@ The ranked fix packages of the first measurement are in `docs/agent-notes/audit-
 Put translation-time code in the loader (`loader/.../audit/`), add a kind constant to `TranslationAudit.KINDS`, a row to the table above and a
 unit test in `TranslationAuditTest` (small synthetic classes). Keep lookups O(1) and the pass single; the audit runs at every translation.
 
+## Gameplay gaps (code the game should have reached)
+
+For the in-place lanes (1.13.2 to 1.20.6, Forge and Fabric). The loader marks the places of a mod the game should reach (`transform/GapHooks1201`):
+overrides of game methods, methods of old versions that override nothing now and that nothing of the mod calls ("stale"), `@SubscribeEvent` and
+`addListener` listeners, injectors of mixins into game classes, and callbacks (lambdas of game or Fabric interfaces). Each mark is one `invokedynamic`
+that notes the first run (`core/degraded/Reach`) and then links itself to nothing; the list is `META-INF/legacyconnector/gap-hooks.tsv` of the
+translated jar. The cost was judged from that shape, not measured: after its first run a method has no field read and no branch, what listens are the
+events of a player's doing, and one look round (carried items, entities, block entities near the players) runs every five seconds.
+
+The game notes what was done to which content (block used, item used, entity hurt, block entity loaded, menu and screen opened, ...) and
+`core/degraded/Gaps` compares: only the most derived method of the content's class counts, only when its occasion came. In
+`logs/legacyconnector-gameplay.txt`, per mod:
+
+* `GAP` (sure): the occasion came, the game calls that method every time, it never ran; or a stale method of that name.
+* `suspect`: the game calls it in most cases (`useOn`, `setPlacedBy`, `hurtEnemy`, ...), a listener whose event was posted, a block entity ticker.
+* `not tried`: the occasion never came (never a gap). Stale methods are named there.
+
+The same file is rewritten whenever the ledgers are written; a server stop logs the first lines, `/legacyconnector gaps [mod]` shows it in game,
+the report bundle holds it, and the ledgers count `gap_sure` and `gap_suspect` in the LEDGER SUMMARY. Off: `diag.gaps = false` (the marks then link
+to nothing). Not covered yet: the shim lanes (1.12.2 and older), code that ran and changed nothing, content checks after load, renderers.
+A driver that plays a mod by itself needs `Gaps.trigger`, `Reach.reached` and `Gaps.compare`.
+
 ## Runtime audits
 
 
