@@ -144,4 +144,13 @@ class Stage120xTest {
         assertFalse(classes.containsKey("net/neoforged/neoforge/common/capabilities/Capabilities"));
         assertFalse(Mc1201Tables.load(ForwardStage.G_1204).classes.containsKey("net/neoforged/neoforge/network/simple/SimpleChannel"));
     }
+
+    @Test
+    void the1205StageReadsTheStandInsForWhat205StillHad() {
+        var classes = Mc1201Tables.load(ForwardStage.G_1205).classes;
+        assertTrue(classes.containsKey("net/neoforged/neoforge/event/entity/player/EntityItemPickupEvent"));
+        assertTrue(classes.containsKey("net/neoforged/neoforge/event/entity/living/MobSpawnEvent$FinalizeSpawn"));
+        assertFalse(classes.containsKey("net/neoforged/neoforge/network/PacketDistributor")); // 20.5 has the host's own shape
+        assertFalse(Mc1201Tables.load(ForwardStage.G_1206).classes.containsKey("net/neoforged/neoforge/event/entity/player/EntityItemPickupEvent"));
+    }
 }
