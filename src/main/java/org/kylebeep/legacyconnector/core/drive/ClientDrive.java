@@ -88,7 +88,7 @@ public final class ClientDrive {
             homeMode = p.gameMode.getGameModeForPlayer();
             p.setGameMode(GameType.SPECTATOR);
             // above the middle of the driver's area, looking down: what it spawns and places is drawn
-            p.teleportTo(server.overworld(), DriveStage.X + 22.5, DriveStage.Y + 30, DriveStage.Z + 22.5, 0, 90);
+            p.teleportTo(server.overworld(), DriveStage.X + DriveStage.SIDE * DriveStage.SPACING / 2.0, DriveStage.Y + 45, DriveStage.Z + DriveStage.SIDE * DriveStage.SPACING / 2.0, 0, 90);
             Drive.command(server, mod, budget);
             asked = true;
         });

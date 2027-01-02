@@ -158,10 +158,11 @@ The area is a floor at 30000, 200, 30000 in the overworld. The player is a serve
 step. Mob spawning is off while it runs, and an entity or block entity that throws while ticking is removed, not a crash (a block tick the game
 itself runs is not covered). It starts after the server self tests, and the automatic stop of a test server waits for it.
 
-* Order: mods take turns by what they have had; in a mod one subject of every class comes first, most untried marked methods first. The order and
+* Order: mods take turns by what they have had, and so do the kinds inside a mod; one subject of every class comes first, most untried marked methods first. Up to 36 subjects are driven side by side, each on its own floor. The order and
   the random seed of the driver are fixed (the world's own randomness is not).
-* Budget: `legacyconnector.driveTicks` (6000) ticks of starting new subjects; a test server sprints through them. A safety limit of wall time
-  (60 ms a tick of the budget) stops new subjects on a server that crawls, so such a run can differ from a fast one. What was not reached is listed.
+* Budget: by default all there is (40 ticks a subject allowed, 6000 at least) and no new subject after 5 minutes of wall time;
+  `legacyconnector.driveTicks` sets the ticks instead (then 60 ms a tick is the wall limit). A test server sprints through them. A run cut off by the
+  clock can differ from a fast one. What was not reached is listed.
 * `legacyconnector.driveMod=a,b` limits it to those mods.
 
 The log has `DRIVE START`, one `DRIVE <kind> <id>` per subject (the last one before a crash names the culprit), `DRIVE FAILED <mod> <object>

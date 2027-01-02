@@ -31,7 +31,7 @@ final class DriveStage {
     /** Width of a place's floor. */
     static final int SIZE = 9;
     static final int X = 30000, Y = 200, Z = 30000;
-    private static final int SIDE = 4;
+    static final int SIDE = 6;
 
     final MinecraftServer server;
     final ServerLevel level;

@@ -29,11 +29,13 @@ import org.slf4j.LoggerFactory;
 public final class Drive {
     static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Drive");
     public static final String FILE = "legacyconnector-drive.txt";
-    private static final int PLACES = 16;
+    private static final int PLACES = DriveStage.SIDE * DriveStage.SIDE;
     private static final int QUIET_TICKS = 40;
     private static final int GIVE_UP_TICKS = 12_000;
     private static final long CHUNK_MILLIS = 120_000;
     private static final long MILLIS_PER_BUDGET_TICK = 60;
+    private static final int LEAST_TICKS = 6000, TICKS_PER_SUBJECT = 40;
+    private static final long MOST_MILLIS = 300_000;
 
     private static boolean wanted;
     private static boolean over;
@@ -133,8 +135,10 @@ public final class Drive {
         List<DrivePlan.Subject> subjects = new DriveScripts(stage, mods).subjects(before);
         plan = new DrivePlan(subjects);
         DriveScripts scripts = stage.scripts;
-        int budget = only != null ? budgetAsked : Flags.DRIVE_TICKS.getInt(6000);
-        deadline = System.currentTimeMillis() + budget * MILLIS_PER_BUDGET_TICK;
+        int given = only != null ? budgetAsked : Flags.DRIVE_TICKS.getInt(0);
+        // by what there is: far more ticks than it takes, and an end by the clock for a server that is slow
+        int budget = given > 0 ? given : Math.max(LEAST_TICKS, subjects.size() * TICKS_PER_SUBJECT);
+        deadline = System.currentTimeMillis() + (given > 0 ? budget * MILLIS_PER_BUDGET_TICK : MOST_MILLIS);
         engine = new DriveEngine(PLACES, budget, place -> {
             if (System.currentTimeMillis() > deadline) return null;
             DrivePlan.Subject s = plan.next();

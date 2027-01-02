@@ -95,7 +95,7 @@ public enum Flags implements Switch {
     /** Test runs only: the automatic driver uses everything the hosted mods register (core.drive, docs/wiki/Diagnostics.md). */
     DRIVE("legacyconnector.drive", Type.FLAG, "false", Category.TEST, "Test runs only: the automatic driver uses everything the hosted mods register, as a player does, and writes logs/legacyconnector-drive.txt. Never set in a game."),
     /** How long the automatic driver goes on starting new subjects, in its own ticks. */
-    DRIVE_TICKS("legacyconnector.driveTicks", Type.INT, "6000", Category.TEST, "How long the automatic driver starts new subjects, in server ticks (the test server sprints through them); what is left is reported as not reached."),
+    DRIVE_TICKS("legacyconnector.driveTicks", Type.INT, "0", Category.TEST, "How long the automatic driver starts new subjects, in server ticks (the test server sprints through them); 0 is by what there is to drive, with 5 minutes at most; what is left is reported as not reached."),
     /** Comma list of mod ids the automatic driver is limited to. */
     DRIVE_MOD("legacyconnector.driveMod", Type.STRING, "unset", Category.TEST, "Comma list of mod ids the automatic driver is limited to; unset drives every hosted mod."),
     /** Script file evaluated on server ticks. */
