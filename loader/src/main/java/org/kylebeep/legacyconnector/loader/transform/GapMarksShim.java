@@ -28,7 +28,8 @@ final class GapMarksShim {
             "updateAITasks", "attackEntityFrom", "damage", "onDeath", "onKilledBy", "interact", "processInteract", "processInitialInteract",
             "interactFirst", "update", "updateEntity", "canInteractWith", "detectAndSendChanges", "canUse", "sendContentUpdates", "init", "render",
             "initGui", "drawScreen", "drawGuiContainerBackgroundLayer", "drawGuiContainerForegroundLayer", "drawBackground", "drawForeground",
-            "processCommand", "execute", "onMessage", "onPacketData", "tickStart", "tickEnd", "keyDown", "keyUp");
+            "processCommand", "execute", "onMessage", "onPacketData", "tickStart", "tickEnd", "keyDown", "keyUp",
+            "HandleCommand", "HandlePacket", "OnTickInGame");
     private static final String REACH = "org/kylebeep/legacyconnector/core/degraded/Reach";
     private static final int NOT_OVERRIDABLE = Opcodes.ACC_STATIC | Opcodes.ACC_PRIVATE | Opcodes.ACC_FINAL;
 
