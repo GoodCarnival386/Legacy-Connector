@@ -18,6 +18,18 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 public final class RemovedAfter1204 {
     private RemovedAfter1204() {}
 
+    /** {@code JigsawPlacement.addPieces} of 1.20.3 to 1.20.6: no dimension padding and waterlogging applied, as then. */
+    public static Optional<net.minecraft.world.level.levelgen.structure.Structure.GenerationStub> addPieces(
+            net.minecraft.world.level.levelgen.structure.Structure.GenerationContext context,
+            net.minecraft.core.Holder<net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool> pool,
+            Optional<net.minecraft.resources.ResourceLocation> jigsawName, int depth, BlockPos pos, boolean expansionHack,
+            Optional<net.minecraft.world.level.levelgen.Heightmap.Types> heightmap, int maxDistance,
+            net.minecraft.world.level.levelgen.structure.pools.alias.PoolAliasLookup aliases) {
+        return net.minecraft.world.level.levelgen.structure.pools.JigsawPlacement.addPieces(context, pool, jigsawName, depth, pos, expansionHack, heightmap,
+                maxDistance, aliases, net.minecraft.world.level.levelgen.structure.pools.DimensionPadding.ZERO,
+                net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings.APPLY_WATERLOGGING);
+    }
+
     /* The attributes NeoForge 20.5 and 20.6 typed Holder. */
     public static net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> blockReach() {
         return EntityCompat.blockReach();
