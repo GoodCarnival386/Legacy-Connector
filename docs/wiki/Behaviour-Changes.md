@@ -137,7 +137,7 @@ and most point releases. Rows that come from general knowledge of a release's ad
 | Creative tabs are fields on items; now registry entries (1.19.3) | every item mod | handled | [Bridges](Bridges.md), "Creative listing" |
 | Only listed texture folders are stitched (1.19.3) | mods with textures in own folders | handled | [Rendering](Rendering.md) |
 | Damage source flags; now data-driven damage types (1.19.4) | mods asking `isUnblockable`, `isDamageAbsolute` and the like about vanilla damage | handled for 1.12.2; 1.7.10 missed "absolute" (starving), fixed with this page | `shim 1710/net/minecraft/util/DamageSource.java` |
-| Endless effects are `-1` ticks (1.19.4) | mods reading effect durations | **open** | none |
+| Endless effects are `-1` ticks (1.19.4) | mods that renew their effect when little is left | fixed for 1.7.10 and 1.12.2 families; **open** for 1.14.4 to 1.19.2 | `core/EndlessEffects.java` |
 
 ### 1.20 to 1.20.4 ([1.20](https://minecraft.wiki/w/Java_Edition_1.20), [1.20.2](https://minecraft.wiki/w/Java_Edition_1.20.2), [1.20.3](https://minecraft.wiki/w/Java_Edition_1.20.3))
 
