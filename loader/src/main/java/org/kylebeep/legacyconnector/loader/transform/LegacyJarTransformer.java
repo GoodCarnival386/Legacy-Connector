@@ -220,14 +220,24 @@ public final class LegacyJarTransformer {
 
     /** {@code others}: original class names of the other jars of the set; {@code peers}: their classes (empty while the jars are only scanned). */
     private Contents readPatched(LegacyJar jar, java.util.Set<String> others, Map<String, ClassInfo> peers) throws IOException {
-        Contents c = readBeforeCoremods(jar, others);
+        return readPatched(jar, others, peers, null);
+    }
+
+    /** As above; {@code deferred}: keeps the jar's large assets out of the heap until the translated jar is written (null: read whole). */
+    private Contents readPatched(LegacyJar jar, java.util.Set<String> others, Map<String, ClassInfo> peers,
+            org.kylebeep.legacyconnector.loader.DeferredAssets deferred) throws IOException {
+        Contents c = readBeforeCoremods(jar, others, deferred);
         patch(jar, c, c.classes.keySet(), () -> {});
         return afterCoremods(jar, c, peers);
     }
 
     /** The jar as the legacy coremods get to see it. */
     private Contents readBeforeCoremods(LegacyJar jar, java.util.Set<String> others) throws IOException {
-        Contents c = read(jar);
+        return readBeforeCoremods(jar, others, null);
+    }
+
+    private Contents readBeforeCoremods(LegacyJar jar, java.util.Set<String> others, org.kylebeep.legacyconnector.loader.DeferredAssets deferred) throws IOException {
+        Contents c = read(jar, deferred);
         // Forge gave obfuscated names their SRG names before any coremod or access transformer saw the class
         c.notes.addAll(ObfuscatedNames.apply(jar, c.classes, others, () -> c.foreignLetters[0] = true));
         if (accessTransformers != null && jar.version != LegacyVersion.V1_20_1) {
@@ -390,18 +400,28 @@ public final class LegacyJarTransformer {
     private record Contents(Map<String, byte[]> classes, Map<String, byte[]> other, Manifest manifest, List<String> notes, boolean[] foreignLetters) {}
 
     private static Contents read(LegacyJar jar) throws IOException {
+        return read(jar, null);
+    }
+
+    private static Contents read(LegacyJar jar, org.kylebeep.legacyconnector.loader.DeferredAssets deferred) throws IOException {
         Map<String, byte[]> classes = new LinkedHashMap<>();
         Map<String, byte[]> other = new LinkedHashMap<>();
         Manifest manifest = null;
         try (ZipFile zip = new ZipFile(jar.existing().toFile())) {
             MultiReleaseCopies copies = MultiReleaseCopies.of(zip);
+            // counts the deferred assets only, as before this read had no limit on the rest
+            var budget = new org.kylebeep.legacyconnector.loader.ArchiveBudget(Long.MAX_VALUE, Long.MAX_VALUE);
             Enumeration<? extends ZipEntry> entries = zip.entries();
             while (entries.hasMoreElements()) {
                 ZipEntry e = entries.nextElement();
                 if (e.isDirectory() || ClassRefs.isMacFile(e.getName())) continue;
                 byte[] data;
-                try (InputStream in = zip.getInputStream(e)) {
-                    data = in.readAllBytes();
+                if (deferred != null && deferred.wants(e)) {
+                    data = deferred.take(e, budget);
+                } else {
+                    try (InputStream in = zip.getInputStream(e)) {
+                        data = in.readAllBytes();
+                    }
                 }
                 String name = e.getName();
                 if (name.matches("(?i)(.*/)?(lib|libs|libraries)/[^/]+\\.jar")) {
@@ -1113,12 +1133,20 @@ public final class LegacyJarTransformer {
     /** @param peers classes of the other legacy jars of the same version (see {@link #scan}), by name */
     public Result transform(LegacyJar jar, Path output, Map<String, ClassInfo> peers) throws IOException {
         if (jar.version == LegacyVersion.V1_20_1) return new Forge1201Transformer(shim).overlayOriginal(overlayOriginal(jar, output)).transform(jar, output, peers);
+        // the jar's large assets stay in it until the translated jar is written (DeferredAssets)
+        try (var deferred = new org.kylebeep.legacyconnector.loader.DeferredAssets(jar.existing(), org.kylebeep.legacyconnector.loader.DeferredAssets.SHIM)) {
+            return transform(jar, output, peers, deferred);
+        }
+    }
+
+    private Result transform(LegacyJar jar, Path output, Map<String, ClassInfo> peers, org.kylebeep.legacyconnector.loader.DeferredAssets deferred)
+            throws IOException {
         Result result = new Result();
         LegacyVersion version = jar.version;
         LegacyRemapper remapper = remapperFor(version, jar.sourceVersion, result.demand);
 
         SetView set = SetView.of(peers);
-        Contents contents = readPatched(jar, set.names(), peers);
+        Contents contents = readPatched(jar, set.names(), peers, deferred);
         TranslationDeps.record(SetAnswersHosted.SELF, "");
         if (contents.foreignLetters[0]) remapper.foreignLetters();
         Map<String, byte[]> classes = contents.classes;
@@ -1894,7 +1922,7 @@ public final class LegacyJarTransformer {
         ZipEntry entry = new ZipEntry(name);
         entry.setTime(0); // reproducible output
         jos.putNextEntry(entry);
-        jos.write(data);
+        org.kylebeep.legacyconnector.loader.DeferredAssets.writeTo(data, jos);
         jos.closeEntry();
     }
 

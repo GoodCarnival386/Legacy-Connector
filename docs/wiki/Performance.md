@@ -406,6 +406,10 @@ AbyssalCraft, Atum, The Midnight, LLibrary, Forgelin) and removed without a swit
     render thread when a world is opened (`BiomeMapEdits.Reading`).
   - Structure files built ahead of time (`structures.previews`, off by default since the job can hold up the server): structures that stand on none of the throwaway grounds are remembered in the world for the same mod files and settings
     (`data/legacyconnector_structures_without_file.txt`) and not built again at every start; some 30 s of one core in the background in this pack.
+- Large assets during translation: models (`.bmd`, `.b3d`, `.smd`), sounds, fonts and, in the 1.14.4 to 1.20.1 lanes, PNG pictures and `.obj` models are no
+  longer read into the heap. The resource map holds a short placeholder and the writer copies the file out of the source jar (`DeferredAssets`). Pixelmon
+  1.16.5 (900 MB unpacked) needed more than 2 GB of heap and now translates with 700 MB, the output the same entry for entry. A mod with very many classes is
+  not helped: their class trees are what is left (Cobblemon, 13,000 classes, still needs about 1.2 GB).
 - Package merge (`SplitPackageResolver`): a launch whose merged library and stripped jars exist reads no class at all; building them is parallel per jar, and a
   stripped jar is a byte copy of the translated jar with the shared classes deleted in place (no inflating and deflating of the resources). Cold: 9 s -> 1.2 s.
 - `VanillaFlattening.item` runs each (legacy name, damage) through the data fixers (about a millisecond each; Thaumcraft's crafting scan asks for thousands). The
