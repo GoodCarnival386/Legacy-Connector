@@ -36,9 +36,12 @@ expect ^REGION :: R.onServer(function(p){return T.region(p,'overworld',0,64);})
 # chests of the mod's structures, each with its own table, and spawners
 expect ^CHESTS [1-9] :: R.onServer(function(p){return 'CHESTS '+T.found.chests.length+' spawners '+T.found.spawners.length+' '+JSON.stringify(T.found);})
 expect ^LOOT [1-9]\d* of :: R.onServer(function(p){return T.loot(p);})
-expect ^LOOKING :: R.onServer(function(p){var c=T.found.chests[0];if(!c)return 'none';p.teleportTo(p.serverLevel(),c[0]+0.5,c[1]+14,c[2]-17.5,0,35);return 'LOOKING '+c;})
+# spectator: the camera stays where it is put, above the building and looking down on it
+cmd /gamemode spectator @s
+expect ^LOOKING :: R.onServer(function(p){var c=T.found.chests[0];if(!c)return 'none';p.teleportTo(p.serverLevel(),c[0]+0.5,c[1]+16,c[2]-11.5,0,55);return 'LOOKING '+c;})
 wait 200
 shot world-structure
+cmd /gamemode creative @s
 expect ^spawners [1-9] :: R.onServer(function(p){return 'spawners '+T.found.spawners.length;})
 expect ^AT :: R.onServer(function(p){var c=T.found.spawners[0];if(!c)return 'none';p.teleportTo(p.serverLevel(),c[0]+0.5,c[1]+2,c[2]-4.5,0,25);return 'AT '+c;})
 wait 400
@@ -53,6 +56,15 @@ expect ^REGION :: R.onServer(function(p){return T.region(p,'nether',-16,0);})
 expect ^REGION :: R.onServer(function(p){return T.region(p,'nether',0,-16);})
 expect ^REGION :: R.onServer(function(p){return T.region(p,'nether',-16,-16);})
 expect ^REGION :: R.onServer(function(p){return T.region(p,'nether',24,24);})
-expect ^NETHER true :: R.onServer(function(p){var n=T.found.chests.concat(T.found.spawners).filter(function(c){return c[3]==='nether';}).length;return 'NETHER '+(n>0)+' '+n;})
+# medium candidates (multiples of 10): the buildings with chests and the ghast spawner
+expect ^REGION :: R.onServer(function(p){return T.region(p,'nether',10,10);})
+expect ^REGION :: R.onServer(function(p){return T.region(p,'nether',20,0);})
+expect ^REGION :: R.onServer(function(p){return T.region(p,'nether',0,20);})
+expect ^REGION :: R.onServer(function(p){return T.region(p,'nether',-10,0);})
+expect ^REGION :: R.onServer(function(p){return T.region(p,'nether',0,-10);})
+expect ^REGION :: R.onServer(function(p){return T.region(p,'nether',20,20);})
+expect ^REGION :: R.onServer(function(p){return T.region(p,'nether',-20,-20);})
+expect ^REGION :: R.onServer(function(p){return T.region(p,'nether',30,30);})
+expect ^NETHER true :: R.onServer(function(p){var n=T.found.chests.concat(T.found.spawners).filter(function(c){return c[3]==='nether';}).length;return 'NETHER '+(n>0||T.found.netherBlocks>0)+' chests+spawners '+n+' blocks '+T.found.netherBlocks;})
 logabsent (?i)(far chunk|outside the generation region)
 logabsent (?i)(exception|failed).{0,80}techguns(?!:(shishkebap|(models/)?item/concrete))

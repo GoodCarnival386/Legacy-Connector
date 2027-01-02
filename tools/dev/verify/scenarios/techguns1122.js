@@ -87,7 +87,12 @@ var T = (function () {
         var f = V.getMuzzleFlashTime(clientPlayer(), false), r = V.getRecoiltime(clientPlayer(), false);
         return "flash " + (f > 0 ? (now - f < 5000 ? "recent" : "old") : "none") + " recoil " + (r > 0 ? (now - r < 5000 ? "recent" : "old") : "none");
     }
-    return { S: S, Hand: Hand, cap: cap, wrap: w, guns: guns, item: item, armor: armor, stack: stack, modern: modern, give: give, gunStack: gunStack,
+    /** What both sides of the jetpack say: the jump flag and the toggle of the server's and the client's extended player, and the client's jump key. */
+    function jet(p) {
+        var P = R.type("techguns.capabilities.TGExtendedPlayer"), s = P.get(w(p)), c = P.get(clientPlayer());
+        return "server jump " + s.isJumpkeyPressed() + " on " + R.field(s, "enableJetpack") + " client jump " + c.isJumpkeyPressed() + " on " + R.field(c, "enableJetpack") + " key " + mc.options.keyJump.isDown();
+    }
+    return { jet: jet, S: S, Hand: Hand, cap: cap, wrap: w, guns: guns, item: item, armor: armor, stack: stack, modern: modern, give: give, gunStack: gunStack,
         ammo: ammo, setAmmo: setAmmo, count: count, reloadItem: reloadItem, giveAmmo: giveAmmo, spare: spare, mobs: mobs, tagged: tagged, health: health,
         experience: experience, kind: kind, entities: entities, listen: listen, sound: sound, zoom: zoom, flash: flash, clientPlayer: clientPlayer };
 })();
@@ -99,6 +104,11 @@ var T = (function () {
         if (h == null) return "no item handler";
         for (var i = 0; i < h.getSlots() && !st.isEmpty(); i++) st = h.insertItem(i, st, false);
         return "left " + st.getCount();
+    };
+    /** As {@link T.insert}, into one slot: a machine that takes anything in its first slot would get both stacks there otherwise. */
+    T.put = function (p, x, y, z, slot, st) {
+        var h = T.cap("items", p.serverLevel(), x, y, z);
+        return h == null ? "no item handler" : "left " + h.insertItem(slot, st, false).getCount();
     };
     /** Offers a machine this much energy, as a cable would; answers what it took. */
     T.power = function (p, x, y, z, fe) {
@@ -157,16 +167,18 @@ var T = (function () {
     var BIR = Java.type("net.minecraft.core.registries.BuiltInRegistries"), Level = Java.type("net.minecraft.world.level.Level");
     function level(p, dim) { return dim === "nether" ? server.getLevel(Level.NETHER) : server.overworld(); }
     function ours(state) { return String(BIR.BLOCK.getKey(state.getBlock())).indexOf("techguns:") === 0; }
-    T.found = { chests: [], spawners: [] };
+    T.found = { chests: [], spawners: [], netherBlocks: 0 };
     /** "meta=count" of the mod's ore in the chunks -r..r around 0 0, up to height 90. */
     T.ores = function (p, r) {
-        var l = level(p), ore = BIR.BLOCK.get(Java.type("net.minecraft.resources.ResourceLocation").parse("techguns:basicore"));
+        var l = level(p);
         var at = new (Java.type("net.minecraft.core.BlockPos$MutableBlockPos"))(), out = {};
         for (var cx = -r; cx <= r; cx++) for (var cz = -r; cz <= r; cz++) {
             var c = l.getChunk(cx, cz);
             for (var x = 0; x < 16; x++) for (var z = 0; z < 16; z++) for (var y = 0; y < 90; y++) {
                 var s = c.getBlockState(at.set(cx * 16 + x, y, cz * 16 + z));
-                if (s.getBlock() === ore) { var k = String(s).replace(/.*\[/, "").replace("]", ""); out[k] = (out[k] || 0) + 1; }
+                // the layer gives each ore subtype its own block (basicore_1 ...) and each of those a deepslate variant
+                var m = /^techguns:basicore(?:_(\d+))?(?:_deepslate)?$/.exec(String(BIR.BLOCK.getKey(s.getBlock())));
+                if (m) { var k = "meta=" + (m[1] || 0); out[k] = (out[k] || 0) + 1; }
             }
         }
         return Object.keys(out).sort().map(function (k) { return k + "=" + out[k]; }).join(" ");
@@ -195,6 +207,7 @@ var T = (function () {
                 }
             });
         }
+        if (dim === "nether") T.found.netherBlocks += blocks;
         return "REGION " + dim + " " + cx + " " + cz + " blocks=" + blocks + " spawners=" + spawners + " chests=" + tables.join(",");
     };
     /** Opens every noted chest's loot as a player would and answers how many gave at least one stack, with one sample. */

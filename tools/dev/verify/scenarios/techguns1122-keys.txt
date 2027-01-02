@@ -64,6 +64,8 @@ expect ^UP true  :: R.onServer(function(p){return 'UP '+(p.getY()>152)+' '+p.get
 js R.hold('key.jump',false)
 js R.camera('FIRST_PERSON')
 wait 100
+# landed with the key released: neither side still holds the jump flag, else the switched-off jetpack keeps the flag it had
+expect ^server jump false on true client jump false on true key false$ :: R.onServer(function(p){return T.jet(p);})
 holdkey toggleJetpack 3
 wait 20
 expect ^enableJetpack false$ :: R.onServer(function(p){return 'enableJetpack '+R.field(R.type('techguns.capabilities.TGExtendedPlayer').get(T.wrap(p)),'enableJetpack');})
@@ -71,6 +73,7 @@ cmd /tp @s 0.5 149 0.5 0 0
 wait 20
 js R.hold('key.jump',true)
 wait 30
+expect ^server jump false on false client jump false on false key true$ :: R.onServer(function(p){return T.jet(p);})
 expect ^UP false  :: R.onServer(function(p){return 'UP '+(p.getY()>150.5)+' '+p.getY().toFixed(1);})
 js R.hold('key.jump',false)
 # ammo switch

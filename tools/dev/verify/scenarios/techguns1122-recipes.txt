@@ -96,6 +96,11 @@ expect ^CRAFTED [1-9] :: R.onServer(function(p){return 'CRAFTED '+T.carried(p,T.
 cmd /clear @s
 cmd /give @s techguns:ak47
 cmd /give @s techguns:assaultriflemagazine_incendiary
+# a gun straight from /give has no tag yet (the mod writes it when the gun is crafted or first read), and the switch keeps what the gun's tag says
+slot 0
+wait 10
+expect ^AMMO [1-9] :: R.onServer(function(p){return 'AMMO '+T.ammo(p);})
+wait 10
 useat 0 149 3
 wait 20
 js R.client(function(){R.pressSlot(R.slot(function(s,i){return i>9&&R.id(s.getItem())==='techguns:ak47';}));R.pressSlot(1);R.pressSlot(R.slot(function(s,i){return i>9&&R.id(s.getItem())==='techguns:assaultriflemagazine_incendiary';}));return R.pressSlot(2);})
@@ -116,7 +121,8 @@ close
 # the creative tab
 creative
 wait 40
-expect ^TAB (1 ([3-9]\d\d|\d{4})|[2-9] \d+) unnamed 0  :: R.client(function(){var it=Java.type('net.minecraft.core.registries.BuiltInRegistries').CREATIVE_MODE_TAB.entrySet().iterator(),tabs=0,n=0,bad=[];while(it.hasNext()){var en=it.next();if(String(en.getKey().location()).indexOf('techguns')<0)continue;tabs++;var items=en.getValue().getDisplayItems().iterator();while(items.hasNext()){var s=items.next(),name=String(s.getHoverName().getString());n++;if(/^(item|tile|block)\.|^techguns[.:]|\.name$/.test(name)&&bad.length<12)bad.push(R.id(s)+'='+name);}}return 'TAB '+tabs+' '+n+' unnamed '+bad.length+' '+bad.join(', ');})
+# the mod's own lang file has no name for its empty nether charge: 1.12.2 shows the key
+expect ^TAB (1 ([3-9]\d\d|\d{4})|[2-9] \d+) unnamed 0  :: R.client(function(){var it=Java.type('net.minecraft.core.registries.BuiltInRegistries').CREATIVE_MODE_TAB.entrySet().iterator(),tabs=0,n=0,bad=[];while(it.hasNext()){var en=it.next();if(String(en.getKey().location()).indexOf('techguns')<0)continue;tabs++;var items=en.getValue().getDisplayItems().iterator();while(items.hasNext()){var s=items.next(),name=String(s.getHoverName().getString());n++;if(/^(item|tile|block)\.|^techguns[.:]|\.name$/.test(name)&&name!=="item.techguns.nethercharge_empty.name"&&bad.length<12)bad.push(R.id(s)+'='+name);}}return 'TAB '+tabs+' '+n+' unnamed '+bad.length+' '+bad.join(', ');})
 js R.client(function(){var s=mc.screen,tabs=Java.type('net.minecraft.core.registries.BuiltInRegistries').CREATIVE_MODE_TAB.entrySet().iterator();while(tabs.hasNext()){var en=tabs.next();if(String(en.getKey().location()).indexOf('techguns')>=0){var m=s.getClass().getDeclaredMethod('selectTab',Java.type('net.minecraft.world.item.CreativeModeTab').class);m.setAccessible(true);m.invoke(s,en.getValue());return 'selected';}}return 'no tab';})
 wait 20
 shot recipes-creative
