@@ -1069,6 +1069,25 @@ class FabricTranslatorTest {
         }
     }
 
+    /** legacy.autoSortMods=false: Connector would stop at the jar; the error names it and the folder. Without Connector nothing stops, so a warning. */
+    @Test
+    void aJarThatStaysInModsIsAnErrorThatNamesTheFolder(@TempDir Path root) throws Exception {
+        for (boolean withConnector : new boolean[] {true, false}) {
+            Path mods = Files.createDirectories(root.resolve("connector-" + withConnector));
+            installConnector(mods);
+            if (!withConnector) Files.delete(mods.resolve("connector.jar"));
+            Files.write(mods.resolve("old.jar"), jar("1.20.1"));
+            FabricLane lane = new FabricLane(table());
+            lane.collect(mods, false);
+            assertTrue(Files.exists(mods.resolve("old.jar")));
+            List<String> said = withConnector ? lane.errors : lane.notices;
+            assertEquals(1, said.size(), said.toString());
+            assertTrue(said.get(0).startsWith("mods/old.jar is a Fabric mod for Minecraft 1.20.1"), said.get(0));
+            assertTrue(said.get(0).contains("move it into mods/fabric-1.20.1/"), said.get(0));
+            assertEquals(List.of(), withConnector ? lane.notices : lane.errors);
+        }
+    }
+
     @Test
     void handsTheTranslationToConnectorInTheSameLaunch(@TempDir Path mods) throws Exception {
         Files.write(mods.resolve("my, mod.jar"), jar("1.20.1"));

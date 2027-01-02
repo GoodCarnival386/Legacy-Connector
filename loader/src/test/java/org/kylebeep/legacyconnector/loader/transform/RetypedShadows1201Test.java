@@ -276,6 +276,27 @@ class RetypedShadows1201Test {
         assertEquals("BookPages1201.updateBookPages", call.owner.substring(call.owner.lastIndexOf('/') + 1) + "." + call.name);
     }
 
+    /** A mixin into a game interface (oωo's remainders hook on Recipe) calls its shadow as an interface method. */
+    @Test
+    void aShadowCalledByAnInterfaceMixinGoesToItsHelper() {
+        ClassNode n = new ClassNode();
+        n.name = "mod/RecipeMixin";
+        n.superName = "java/lang/Object";
+        n.access = Opcodes.ACC_INTERFACE;
+        String desc = "()L" + NM + "resources/ResourceLocation;";
+        shadow(n, "getId", desc);
+        MethodNode m = new MethodNode(Opcodes.ACC_PRIVATE, "hook", "()V", null, null);
+        m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        m.instructions.add(new MethodInsnNode(Opcodes.INVOKEINTERFACE, n.name, "getId", desc, true));
+        m.instructions.add(new InsnNode(Opcodes.POP));
+        m.instructions.add(new InsnNode(Opcodes.RETURN));
+        n.methods.add(m);
+        assertEquals(1, Mixin1201.rerouteShadowedCalls(n, List.of(NM + "world/item/crafting/Recipe"), new Mc1201Hierarchy(), Mc1201Tables.get()));
+        MethodInsnNode call = (MethodInsnNode) m.instructions.get(1);
+        assertEquals(Opcodes.INVOKESTATIC, call.getOpcode());
+        assertEquals("RecipeCompat.getId", call.owner.substring(call.owner.lastIndexOf('/') + 1) + "." + call.name);
+    }
+
     /** Forge's supplier fields, the stack's holder, the picture widget's texture, and the jukebox's two long counters. */
     @Test
     void readsOfFieldsThatWentGoToTheirHelpers() {
