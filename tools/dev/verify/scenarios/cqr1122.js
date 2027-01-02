@@ -86,7 +86,7 @@ var C = (function () {
         });
     }
     /** Whether the player has lost health, with what the mob holds and what hurt him last (the game keeps that for 2 seconds). */
-    function hurt() {
+    function health() {
         return R.onServer(function (p) {
             var mobs = p.serverLevel().getEntitiesOfClass(Java.type("net.minecraft.world.entity.Mob").class, p.getBoundingBox().inflate(40)), e = null;
             for (var i = 0; i < mobs.size(); i++) if (String(mobs.get(i).getType()).indexOf("cqrepoured") >= 0) e = mobs.get(i);
@@ -96,5 +96,5 @@ var C = (function () {
                 + " lastDamage " + (source === null ? "none" : source.getMsgId() + " by " + (by === null ? "nobody" : String(by.getType())));
         });
     }
-    return { generate: generate, count: count, same: same, trace: trace, hurt: hurt };
+    return { generate: generate, count: count, same: same, trace: trace, health: health };
 })();
