@@ -8,4 +8,9 @@ public final class Probed1165 {
     public static void refreshResources(net.minecraft.client.Minecraft minecraft, VanillaResourceType1165[] types) {
         minecraft.reloadResourcePacks();
     }
+
+    /** Forge's {@code ForgeConfigSpec.configFormat()}: its configs are TOML files. */
+    public static com.electronwill.nightconfig.core.ConfigFormat<?> configFormat(net.neoforged.neoforge.common.ModConfigSpec spec) {
+        return com.electronwill.nightconfig.toml.TomlFormat.instance();
+    }
 }
