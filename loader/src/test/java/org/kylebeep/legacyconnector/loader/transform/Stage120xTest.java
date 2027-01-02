@@ -103,4 +103,12 @@ class Stage120xTest {
         assertTrue(tables.classes.get("net/neoforged/neoforge/event/level/SaplingGrowTreeEvent").startsWith("legacyconnector/v1_20_1/"));
         assertTrue(calls(ForwardStage.G_1204).contains("net/neoforged/neoforge/event/EventHooks\tblockGrowFeature\t"));
     }
+
+    @Test
+    void theOneDamageEventOf20xIsTheStandInInEveryRelease() {
+        for (var stage : List.of(ForwardStage.G_1202, ForwardStage.G_1204, ForwardStage.G_1206)) {
+            assertEquals("legacyconnector/v1_20_1/net/minecraftforge/event/entity/living/LivingDamageEvent",
+                    Mc1201Tables.load(stage).classes.get("net/neoforged/neoforge/event/entity/living/LivingDamageEvent"));
+        }
+    }
 }
