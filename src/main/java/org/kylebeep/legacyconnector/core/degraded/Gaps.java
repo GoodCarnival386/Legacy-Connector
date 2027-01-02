@@ -123,9 +123,21 @@ public final class Gaps {
         List<String> chain = new ArrayList<>(2);
         for (Class<?> c = subject; c != null && c != Object.class; c = c.getSuperclass()) {
             String name = c.getName().replace('.', '/');
-            if (BY_CLASS.containsKey(name)) chain.add(name);
+            if (!BY_CLASS.containsKey(name)) continue;
+            chain.add(name);
+            // a tool that breaks the block itself (Forge's onBlockStartBreak answering true) is never told it mined one
+            if (trigger == Trigger.ITEM_MINE && declares(c, "onBlockStartBreak")) return;
         }
         if (!chain.isEmpty()) trigger(trigger, chain, label, 1);
+    }
+
+    private static boolean declares(Class<?> type, String method) {
+        try {
+            for (var m : type.getDeclaredMethods()) if (m.getName().equals(method)) return true;
+        } catch (LinkageError e) {
+            // a class whose signatures name a type of the other side: then as if it had none
+        }
+        return false;
     }
 
     static void trigger(Trigger trigger, List<String> chain, String label, long n) {
@@ -195,8 +207,11 @@ public final class Gaps {
                     }
                 }
                 if (t == Trigger.BLOCK_ENTITY_EXISTS) {
-                    for (String cls : s.chain()) for (Hook h : BY_CLASS.getOrDefault(cls, List.of())) {
-                        if (h.kind().equals("callback") && h.detail().endsWith("BlockEntityTicker") && !reached.test(h.key())) {
+                    // one ticker of the class ran: another is the client's, which nothing runs on a server
+                    boolean ticked = s.chain().stream().flatMap(cls -> BY_CLASS.getOrDefault(cls, List.of()).stream())
+                            .anyMatch(h -> h.kind().equals("callback") && h.detail().endsWith("BlockEntityTicker") && reached.test(h.key()));
+                    if (!ticked) for (String cls : s.chain()) for (Hook h : BY_CLASS.getOrDefault(cls, List.of())) {
+                        if (h.kind().equals("callback") && h.detail().endsWith("BlockEntityTicker")) {
                             note(found, new Finding(h.mod(), Tier.SUSPECT, h, t.happened + " (" + s.label() + ")", s.count().get()));
                         }
                     }

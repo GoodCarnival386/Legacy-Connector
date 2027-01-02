@@ -429,10 +429,16 @@ final class DriveScripts {
         BlockPos m = stage.middle(place);
         // the default one until the placing tells better: a placing that throws must not leave the later steps with nothing to set
         BlockState[] placed = {b.defaultBlockState()};
+        // the other parts of a block of two or more (a door, a bed, a tall plant): a mod reads them and finds air when only one is set back
+        Map<BlockPos, BlockState> parts = new LinkedHashMap<>();
+        Runnable set = () -> {
+            parts.forEach((at, state) -> level.setBlock(at, state, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE));
+            level.setBlock(m, placed[0], Block.UPDATE_ALL);
+        };
         Runnable restore = () -> {
-            if (!level.getBlockState(m).is(b)) {
+            if (!level.getBlockState(m).is(b) || parts.keySet().stream().anyMatch(at -> !level.getBlockState(at).is(b))) {
                 stage.clear(place, true);
-                level.setBlock(m, placed[0], Block.UPDATE_ALL);
+                set.run();
             }
         };
         script.add(new Step("place", true, false, 3, x -> {
@@ -441,9 +447,15 @@ final class DriveScripts {
                 stage.hold(placing.copy());
                 stage.useOn(m.below(), Direction.UP);
             }
-            if (!level.getBlockState(m).is(b)) level.setBlock(m, b.defaultBlockState(), Block.UPDATE_ALL);
-            if (level.getBlockState(m).is(b)) placed[0] = level.getBlockState(m);
-            else x.stop(); // it does not stay on a stone floor
+            if (!level.getBlockState(m).is(b)) set(m, b, placing);
+            if (!level.getBlockState(m).is(b)) {
+                x.stop(); // it does not stay on a stone floor
+                return;
+            }
+            placed[0] = level.getBlockState(m);
+            for (BlockPos at : BlockPos.betweenClosed(m.offset(-2, 0, -2), m.offset(2, 3, 2))) {
+                if (!at.equals(m) && level.getBlockState(at).is(b)) parts.put(at.immutable(), level.getBlockState(at));
+            }
         }));
         script.add(player(place, "use with empty hand", 1, () -> use(place, ItemStack.EMPTY, false, restore)));
         script.add(player(place, "sneak use", 1, () -> use(place, ItemStack.EMPTY, true, restore)));
@@ -467,7 +479,7 @@ final class DriveScripts {
         }));
         script.add(alone("neighbour change", 3, () -> {
             stage.clear(place, true);
-            level.setBlock(m, placed[0], Block.UPDATE_ALL);
+            set.run();
             level.setBlock(m.east(), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
             level.setBlock(m.east(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         }));
@@ -483,7 +495,7 @@ final class DriveScripts {
                 level.getBlockState(m).randomTick(level, m, random);
             }
             // a crop, a sapling or a fire may tick only at some ages: the first few states that do
-            b.getStateDefinition().getPossibleStates().stream().filter(BlockState::isRandomlyTicking).limit(4).forEach(state -> {
+            b.getStateDefinition().getPossibleStates().stream().filter(s -> parts.isEmpty() && s.isRandomlyTicking()).limit(4).forEach(state -> {
                 stage.clear(place, true);
                 level.setBlock(m, state, Block.UPDATE_ALL);
                 if (level.getBlockState(m).is(b)) level.getBlockState(m).randomTick(level, m, random);
@@ -509,9 +521,14 @@ final class DriveScripts {
         // a structure that holds it, placed turned and mirrored: what /place, jigsaws and structure mods do
         script.add(alone("structure turned and mirrored", 4, () -> {
             stage.clear(place, true);
-            level.setBlock(m, placed[0], Block.UPDATE_ALL);
+            set.run();
             StructureTemplate template = new StructureTemplate();
-            template.fillFromWorld(level, m, new Vec3i(1, 1, 1), false, Blocks.STRUCTURE_VOID);
+            BlockPos from = m, to = m;
+            for (BlockPos at : parts.keySet()) {
+                from = BlockPos.min(from, at);
+                to = BlockPos.max(to, at);
+            }
+            template.fillFromWorld(level, from, to.subtract(from).offset(1, 1, 1), false, Blocks.STRUCTURE_VOID);
             turned(template, m.east(3), Rotation.CLOCKWISE_90, Mirror.LEFT_RIGHT);
             turned(template, m.south(3), Rotation.COUNTERCLOCKWISE_90, Mirror.FRONT_BACK);
             // a second time over the first: a block entity that is replaced is emptied first
@@ -520,7 +537,7 @@ final class DriveScripts {
         // dust connects to it (canConnectRedstone) and reads its signal
         script.add(alone("redstone dust beside it", 4, () -> {
             stage.clear(place, true);
-            level.setBlock(m, placed[0], Block.UPDATE_ALL);
+            set.run();
             for (Direction d : Direction.Plane.HORIZONTAL) {
                 BlockPos at = m.relative(d);
                 level.setBlock(at, Block.updateFromNeighbourShapes(Blocks.REDSTONE_WIRE.defaultBlockState(), level, at), Block.UPDATE_ALL);
@@ -546,13 +563,13 @@ final class DriveScripts {
         }));
         script.add(alone("piston", 6, () -> {
             stage.clear(place, true);
-            level.setBlock(m, placed[0], Block.UPDATE_ALL);
+            set.run();
             level.setBlock(m.west(), Blocks.PISTON.defaultBlockState().setValue(DirectionalBlock.FACING, Direction.EAST), Block.UPDATE_ALL);
             level.setBlock(m.west(2), Blocks.REDSTONE_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
         }));
         script.add(alone("explosion", 3, () -> {
             stage.clear(place, true);
-            level.setBlock(m, placed[0], Block.UPDATE_ALL);
+            set.run();
             level.explode(null, m.getX() + 2.5, m.getY() + 0.5, m.getZ() + 0.5, 2.0F, Level.ExplosionInteraction.BLOCK);
         }));
         breaking(script, place, b, restore);
@@ -758,6 +775,12 @@ final class DriveScripts {
         for (int button = 0; button < 8 && player.containerMenu == menu; button++) menu.clickMenuButton(player, button);
     }
 
+    /** Sets the block where placing it by hand did not, and has it set its other parts as a placing would. */
+    private void set(BlockPos m, Block b, ItemStack placing) {
+        stage.level.setBlock(m, b.defaultBlockState(), Block.UPDATE_ALL);
+        if (stage.level.getBlockState(m).is(b)) b.setPlacedBy(stage.level, m, stage.level.getBlockState(m), stage.player, placing.copy());
+    }
+
     /** Placed, used with an empty hand, told of a neighbour, broken. */
     private void briefBlock(Script script, int place, Block b, ItemStack placing) {
         net.minecraft.server.level.ServerLevel level = stage.level;
@@ -767,7 +790,7 @@ final class DriveScripts {
                 stage.hold(placing.copy());
                 stage.useOn(m.below(), Direction.UP);
             }
-            if (!level.getBlockState(m).is(b)) level.setBlock(m, b.defaultBlockState(), Block.UPDATE_ALL);
+            if (!level.getBlockState(m).is(b)) set(m, b, placing);
         }));
         script.add(player(place, "use with empty hand", 1, () -> {
             if (level.getBlockState(m).is(b)) stage.useOn(m, Direction.WEST);

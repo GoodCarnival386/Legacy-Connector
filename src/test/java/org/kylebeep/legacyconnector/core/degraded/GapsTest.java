@@ -72,4 +72,13 @@ class GapsTest {
         Gaps.trigger(Trigger.ITEM_USE_ON, List.of("m/I"), "m:i", 1);
         assertEquals(Gaps.Tier.SURE, Gaps.compare(k -> false).findings().get(0).tier());
     }
+
+    @Test
+    void aTickerNextToOneThatRanIsTheOtherSides() {
+        hook("m/Tile", "lambda$static$0", "()V", "callback", "x/BlockEntityTicker");
+        hook("m/Tile", "lambda$static$1", "()V", "callback", "x/BlockEntityTicker");
+        Gaps.trigger(Trigger.BLOCK_ENTITY_EXISTS, List.of("m/Tile"), "m:tile", 1);
+        assertEquals(2, Gaps.compare(k -> false).findings().size());
+        assertEquals(0, Gaps.compare(Set.of("m/Tile#lambda$static$0()V")::contains).findings().size());
+    }
 }
