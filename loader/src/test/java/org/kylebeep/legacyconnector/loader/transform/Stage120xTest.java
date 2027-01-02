@@ -123,4 +123,17 @@ class Stage120xTest {
             assertTrue(Mc1201Tables.load(stage).bridges.stream().anyMatch(b -> b.oldName().equals("createScreen")));
         }
     }
+
+    @Test
+    void thePackSupplierOf202To204KeepsItsNameAndIsBridged() {
+        String supplier = "net/minecraft/server/packs/repository/Pack$ResourcesSupplier";
+        for (var stage : List.of(ForwardStage.G_1202, ForwardStage.G_1203, ForwardStage.G_1204)) {
+            var tables = Mc1201Tables.load(stage);
+            assertFalse(tables.classes.containsKey(supplier));
+            assertEquals(2, tables.bridges.stream().filter(b -> b.owner().equals(supplier)).count());
+            assertTrue(calls(stage).contains("Later120Packs\tcreate"));
+        }
+        assertFalse(Mc1201Tables.load(ForwardStage.G_1206).classes.containsKey(supplier));
+        assertTrue(Mc1201Tables.load(ForwardStage.D_1201).classes.containsKey(supplier));
+    }
 }
