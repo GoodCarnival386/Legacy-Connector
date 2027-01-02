@@ -54,9 +54,10 @@ useat 0 149 2
 wait 20
 expect AmmoPressGui :: R.client(R.open)
 shot machines-ammopress
-js R.client(function(){return T.button(3);})
+# the right arrow of the build plan (a hit box of the screen, 61..82 x 68..80)
+expect ^pressed :: R.client(function(){return T.guiPress(71,74);})
 wait 20
-expect ^PLAN 1(\\.0)?$ :: R.onServer(function(p){return 'PLAN '+R.tile(p.serverLevel(),0,149,2).buildPlan;})
+expect ^PLAN 1(\.0)?$ :: R.onServer(function(p){return 'PLAN '+R.tile(p.serverLevel(),0,149,2).buildPlan;})
 close
 cmd /tp @s 3.5 149 1.5 0 40
 wait 10
@@ -98,5 +99,5 @@ wait 40
 js load(String(mc.gameDirectory.toPath().resolve("../../tools/dev/verify/scenarios/real1122.js").normalize().toAbsolutePath())); "loaded"
 js load(String(mc.gameDirectory.toPath().resolve("../../tools/dev/verify/scenarios/techguns1122.js").normalize().toAbsolutePath())); "loaded"
 expect ^function/function$ :: typeof R.client+'/'+typeof T.give
-expect ^SAVED 12 4500 1(\\.0)? 2 1$ :: R.onServer(function(p){return 'SAVED '+T.holds(p,0,149,2,T.stack('PISTOL_ROUNDS'))+' '+T.energy(p,0,149,2)+' '+R.tile(p.serverLevel(),0,149,2).buildPlan+' '+T.holds(p,3,149,3,T.stack('PLATE_IRON'))+' '+T.holds(p,5,149,3,T.stack('REDSTONE_BATTERY'));})
+expect ^SAVED 12 4500 1(\.0)? 2 1$ :: R.onServer(function(p){return 'SAVED '+T.holds(p,0,149,2,T.stack('PISTOL_ROUNDS'))+' '+T.energy(p,0,149,2)+' '+R.tile(p.serverLevel(),0,149,2).buildPlan+' '+T.holds(p,3,149,3,T.stack('PLATE_IRON'))+' '+T.holds(p,5,149,3,T.stack('REDSTONE_BATTERY'));})
 logabsent (?i)(exception|failed).{0,80}techguns(?!:(shishkebap|(models/)?item/concrete))

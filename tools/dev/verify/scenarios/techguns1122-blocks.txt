@@ -6,6 +6,7 @@
 # textures; blocks-charge: the charge's screen; blocks-camo: the bench screen with the rifle in another paint.
 failures: all
 mods: 1.12.2 techguns-2.2.0.1
+player: safe
 js load(String(mc.gameDirectory.toPath().resolve("../../tools/dev/verify/scenarios/real1122.js").normalize().toAbsolutePath())); "loaded"
 js load(String(mc.gameDirectory.toPath().resolve("../../tools/dev/verify/scenarios/techguns1122.js").normalize().toAbsolutePath())); "loaded"
 expect ^function/function$ :: typeof R.client+'/'+typeof T.give

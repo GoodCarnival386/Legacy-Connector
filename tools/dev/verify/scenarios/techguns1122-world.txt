@@ -6,6 +6,7 @@
 # world-spawner: the mod's mobs near its spawner.
 failures: all
 mods: 1.12.2 techguns-2.2.0.1
+player: safe
 world: minecraft:normal
 js load(String(mc.gameDirectory.toPath().resolve("../../tools/dev/verify/scenarios/real1122.js").normalize().toAbsolutePath())); "loaded"
 js load(String(mc.gameDirectory.toPath().resolve("../../tools/dev/verify/scenarios/techguns1122.js").normalize().toAbsolutePath())); "loaded"

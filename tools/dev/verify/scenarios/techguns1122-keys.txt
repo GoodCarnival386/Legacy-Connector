@@ -76,11 +76,11 @@ js R.hold('key.jump',false)
 # ammo switch
 cmd /clear @s
 cmd /give @s techguns:ak47
-cmd /give @s techguns:itemshared_115 2
+cmd /give @s techguns:assaultriflemagazine_incendiary 2
 slot 0
 wait 20
 expect ^GUN techguns:ak47 false$ :: R.onServer(function(p){var s=p.getMainHandItem();return 'GUN '+R.id(s)+' '+(String(s.getComponentsPatch()).indexOf('incendiary')>=0);})
 holdkey switchAmmo 3
 wait 100
-expect ^GUN techguns:ak47 true 30  :: R.onServer(function(p){var s=p.getMainHandItem();return 'GUN '+R.id(s)+' '+(String(s.getComponentsPatch()).indexOf('incendiary')>=0)+' '+T.ammo(p)+' mags '+T.carried(p,'techguns:itemshared_115');})
+expect ^GUN techguns:ak47 true 30  :: R.onServer(function(p){var s=p.getMainHandItem();return 'GUN '+R.id(s)+' '+(String(s.getComponentsPatch()).indexOf('incendiary')>=0)+' '+T.ammo(p)+' mags '+T.carried(p,'techguns:assaultriflemagazine_incendiary');})
 logabsent (?i)(exception|failed).{0,80}techguns(?!:(shishkebap|(models/)?item/concrete))

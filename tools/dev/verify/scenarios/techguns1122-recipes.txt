@@ -5,6 +5,7 @@
 # every icon drawn.
 failures: all
 mods: 1.12.2 techguns-2.2.0.1
+player: safe
 mods: . jei-1.21.1-neoforge-19.70
 js load(String(mc.gameDirectory.toPath().resolve("../../tools/dev/verify/scenarios/real1122.js").normalize().toAbsolutePath())); "loaded"
 js load(String(mc.gameDirectory.toPath().resolve("../../tools/dev/verify/scenarios/techguns1122.js").normalize().toAbsolutePath())); "loaded"
@@ -41,63 +42,63 @@ close
 expect ^CRAFTED [1-9] :: R.onServer(function(p){return 'CRAFTED '+T.carried(p,'techguns:ak47');})
 cmd /clear @s
 wait 10
-expect ^given [1-9]\d* unfillable 0$ :: R.onServer(function(p){T.recipe=T.recipeFor(p,'techguns:itemshared_13');return T.materials(p,T.recipe);})
+expect ^given [1-9]\d* unfillable 0$ :: R.onServer(function(p){T.recipe=T.recipeFor(p,T.itemId('ASSAULTRIFLE_MAGAZINE'));return T.materials(p,T.recipe);})
 useat 0 149 3
 wait 20
 expect CraftingScreen :: R.client(R.open)
 expect ^placed techguns :: R.client(function(){return T.place(T.recipe);})
 wait 20
-expect ^RESULT techguns:itemshared_13$ :: R.client(function(){var x=R.slots().get(0).getItem();return "RESULT "+(x.isEmpty()?"empty":R.id(x));})
+expect ^RESULT techguns:assaultriflemagazine$ :: R.client(function(){var x=R.slots().get(0).getItem();return "RESULT "+(x.isEmpty()?"empty":R.id(x));})
 js R.client(function(){return T.take(0);})
 wait 20
 close
-expect ^CRAFTED [1-9] :: R.onServer(function(p){return 'CRAFTED '+T.carried(p,'techguns:itemshared_13');})
+expect ^CRAFTED [1-9] :: R.onServer(function(p){return 'CRAFTED '+T.carried(p,'techguns:assaultriflemagazine');})
 cmd /clear @s
 wait 10
-expect ^given [1-9]\d* unfillable 0$ :: R.onServer(function(p){T.recipe=T.recipeFor(p,'techguns:basicmachine');return T.materials(p,T.recipe);})
+expect ^given [1-9]\d* unfillable 0$ :: R.onServer(function(p){T.made=T.blockId('BASIC_MACHINE',0);T.recipe=T.recipeFor(p,T.made);return T.materials(p,T.recipe);})
 useat 0 149 3
 wait 20
 expect CraftingScreen :: R.client(R.open)
 expect ^placed techguns :: R.client(function(){return T.place(T.recipe);})
 wait 20
-expect ^RESULT techguns:basicmachine$ :: R.client(function(){var x=R.slots().get(0).getItem();return "RESULT "+(x.isEmpty()?"empty":R.id(x));})
+expect ^RESULT true  :: R.client(function(){var x=R.slots().get(0).getItem();return "RESULT "+(!x.isEmpty()&&R.id(x)===T.made)+" "+R.id(x);})
 js R.client(function(){return T.take(0);})
 wait 20
 close
-expect ^CRAFTED [1-9] :: R.onServer(function(p){return 'CRAFTED '+T.carried(p,'techguns:basicmachine');})
+expect ^CRAFTED [1-9] :: R.onServer(function(p){return 'CRAFTED '+T.carried(p,T.made)+' '+T.made;})
 cmd /clear @s
 wait 10
-expect ^given [1-9]\d* unfillable 0$ :: R.onServer(function(p){T.recipe=T.recipeFor(p,'techguns:simplemachine_10');return T.materials(p,T.recipe);})
+expect ^given [1-9]\d* unfillable 0$ :: R.onServer(function(p){T.made=T.blockId('SIMPLE_MACHINE',10);T.recipe=T.recipeFor(p,T.made);return T.materials(p,T.recipe);})
 useat 0 149 3
 wait 20
 expect CraftingScreen :: R.client(R.open)
 expect ^placed techguns :: R.client(function(){return T.place(T.recipe);})
 wait 20
-expect ^RESULT techguns:simplemachine_10$ :: R.client(function(){var x=R.slots().get(0).getItem();return "RESULT "+(x.isEmpty()?"empty":R.id(x));})
+expect ^RESULT true  :: R.client(function(){var x=R.slots().get(0).getItem();return "RESULT "+(!x.isEmpty()&&R.id(x)===T.made)+" "+R.id(x);})
 js R.client(function(){return T.take(0);})
 wait 20
 close
-expect ^CRAFTED [1-9] :: R.onServer(function(p){return 'CRAFTED '+T.carried(p,'techguns:simplemachine_10');})
+expect ^CRAFTED [1-9] :: R.onServer(function(p){return 'CRAFTED '+T.carried(p,T.made)+' '+T.made;})
 cmd /clear @s
 wait 10
-expect ^given [1-9]\d* unfillable 0$ :: R.onServer(function(p){T.recipe=T.recipeFor(p,'techguns:simplemachine_8');return T.materials(p,T.recipe);})
+expect ^given [1-9]\d* unfillable 0$ :: R.onServer(function(p){T.made=T.blockId('SIMPLE_MACHINE',8);T.recipe=T.recipeFor(p,T.made);return T.materials(p,T.recipe);})
 useat 0 149 3
 wait 20
 expect CraftingScreen :: R.client(R.open)
 expect ^placed techguns :: R.client(function(){return T.place(T.recipe);})
 wait 20
-expect ^RESULT techguns:simplemachine_8$ :: R.client(function(){var x=R.slots().get(0).getItem();return "RESULT "+(x.isEmpty()?"empty":R.id(x));})
+expect ^RESULT true  :: R.client(function(){var x=R.slots().get(0).getItem();return "RESULT "+(!x.isEmpty()&&R.id(x)===T.made)+" "+R.id(x);})
 js R.client(function(){return T.take(0);})
 wait 20
 close
-expect ^CRAFTED [1-9] :: R.onServer(function(p){return 'CRAFTED '+T.carried(p,'techguns:simplemachine_8');})
+expect ^CRAFTED [1-9] :: R.onServer(function(p){return 'CRAFTED '+T.carried(p,T.made)+' '+T.made;})
 # the ammo switch recipe has no recipe book entry: the player lays it out
 cmd /clear @s
 cmd /give @s techguns:ak47
-cmd /give @s techguns:itemshared_115
+cmd /give @s techguns:assaultriflemagazine_incendiary
 useat 0 149 3
 wait 20
-js R.client(function(){R.pressSlot(R.slot(function(s,i){return i>9&&R.id(s.getItem())==='techguns:ak47';}));R.pressSlot(1);R.pressSlot(R.slot(function(s,i){return i>9&&R.id(s.getItem())==='techguns:itemshared_115';}));return R.pressSlot(2);})
+js R.client(function(){R.pressSlot(R.slot(function(s,i){return i>9&&R.id(s.getItem())==='techguns:ak47';}));R.pressSlot(1);R.pressSlot(R.slot(function(s,i){return i>9&&R.id(s.getItem())==='techguns:assaultriflemagazine_incendiary';}));return R.pressSlot(2);})
 wait 20
 expect ^SWITCH techguns:ak47 true :: R.client(function(){var x=R.slots().get(0).getItem();return "SWITCH "+(x.isEmpty()?"empty":R.id(x))+" "+(String(x.getComponentsPatch()).indexOf("incendiary")>=0)+" "+x.getComponentsPatch();})
 close

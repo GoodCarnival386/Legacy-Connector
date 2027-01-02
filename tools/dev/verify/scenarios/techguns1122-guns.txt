@@ -23,17 +23,18 @@ cmd /give @s techguns:ak47
 slot 0
 wait 10
 expect ^GUN techguns:ak47 30$ :: R.onServer(function(p){return 'GUN '+R.id(p.getMainHandItem())+' '+T.ammo(p);})
-expect ^gave 2 techguns:itemshared :: R.onServer(function(p){return T.giveAmmo(p,2);})
+expect ^gave 2 techguns:assaultriflemagazine :: R.onServer(function(p){return T.giveAmmo(p,2);})
 expect ^listening$ :: T.listen()
 cmd /summon minecraft:husk 0.5 149 6.5 {NoAI:1b,PersistenceRequired:1b,Tags:["target"],Health:200f,attributes:[{id:"minecraft:generic.max_health",base:200.0d}]}
 wait 30
 shot guns-hand
+expect ^watching$ :: R.client(T.watchFlash)
 button 0 30
 shot guns-firing
 # 30 ticks held at one shot per 3 ticks: about 10 rounds
 expect ^SHOTS (7|8|9|10|11)$ :: R.onServer(function(p){return 'SHOTS '+(30-T.ammo(p));})
 expect ^HURT true :: R.onServer(function(p){var h=T.health(p,'target');return 'HURT '+(h==='dead'||Number(h)<200)+' '+h;})
-expect ^flash recent recoil recent$ :: R.client(T.flash)
+expect ^flash true recoil true$ :: R.client(T.flashSeen)
 expect ^yes techguns:.*ak47fire :: R.client(function(){return T.sound('ak47fire');})
 wait 40
 # empty it down to 2 rounds: the third pull of the trigger reloads from a magazine
