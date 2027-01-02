@@ -104,7 +104,7 @@ class GapRecorderFindsTest {
         ClassInfo block = new ClassInfo(shim, "java/lang/Object", List.of(), Opcodes.ACC_PUBLIC);
         block.methods.put("onBlockActivated()V", Opcodes.ACC_PUBLIC);
         block.methods.put("breakBlock()V", Opcodes.ACC_PUBLIC);
-        GapMarksShim marks = new GapMarksShim(new Hierarchy(new ShimIndex(Map.of(shim, block)), null), "gapfoundshim");
+        GapMarksShim marks = new GapMarksShim(new Hierarchy(new ShimIndex(Map.of(shim, block)), null), "gapfoundshim", java.util.Set.of());
         ClassNode lamp = mod(Opcodes.V1_6, "gapfound/Lamp", "onBlockActivated", "breakBlock");
         lamp.superName = shim;
         marks.apply(lamp);
