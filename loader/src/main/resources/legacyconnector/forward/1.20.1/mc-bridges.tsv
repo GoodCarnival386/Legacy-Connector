@@ -423,3 +423,5 @@ net/neoforged/neoforge/common/extensions/IBlockExtension	isBed	(Lnet/minecraft/w
 net/minecraft/world/item/BucketItem	canBlockContainFluid	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Z	canBlockContainFluid	(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Z	1,2,3	-	-
 # a dropped item renderer that does not bob
 net/minecraft/client/renderer/entity/ItemEntityRenderer	shouldBob	()Z	shouldBob	()Z	-	mark:DroppedItemLook1201$Bob	-
+# a mod's own font glyph: SheetGlyphInfo.getLeft asks getBearingLeft
+com/mojang/blaze3d/font/SheetGlyphInfo	getBearingX	()F	getBearingLeft	()F	-	-	-
