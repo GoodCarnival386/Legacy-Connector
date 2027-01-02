@@ -1,5 +1,6 @@
 package org.kylebeep.legacyconnector.v1_20_1.migrate;
 
+import net.minecraft.network.chat.Component;
 import com.google.common.collect.LinkedHashMultimap;
 import com.google.common.collect.Multimap;
 import com.google.gson.JsonElement;
@@ -221,6 +222,19 @@ public final class CuriosCompat {
     public static void playRightClickEquipSound(ICurioItem item, LivingEntity entity, ItemStack stack) {
         entity.level().playSound(null, entity.blockPosition(), net.minecraft.sounds.SoundEvents.ARMOR_EQUIP_GENERIC.value(),
                 net.minecraft.sounds.SoundSource.NEUTRAL, 1.0F, 1.0F);
+    }
+
+    /** {@code getTagsTooltip} of Curios 5 is gone: asking for it (a mod's super call) adds nothing, as the default did. */
+    public static List<Component> getTagsTooltip(ICurioItem item, List<Component> lines, ItemStack stack) {
+        return lines;
+    }
+
+    public static List<Component> getTagsTooltip(ICurioItem item, List<Component> lines) {
+        return lines;
+    }
+
+    public static List<Component> getTagsTooltip(ICurio curio, List<Component> lines) {
+        return lines;
     }
 
     // ---- arguments of the 1.21.1 hooks the bridge methods hand to the mod's 1.20.1 ones
