@@ -617,8 +617,6 @@ public final class BlockSelfTest {
      * only when a client drew the tooltip, #485) stayed invisible offline. A throwable is a problem, a stack overflow included.
      */
     private static String tooltipSweep() {
-        // tooltips are a client's: no version asked them on a dedicated server, and a mod's may call what is not there
-        if (net.neoforged.fml.loading.FMLEnvironment.dist.isDedicatedServer()) return " left out on a dedicated server";
         StringBuilder out = new StringBuilder();
         int items = 0, failing = 0;
         for (var item : net.minecraft.core.registries.BuiltInRegistries.ITEM) {
