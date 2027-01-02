@@ -488,3 +488,5 @@ mekanism/api/energy/IStrictEnergyHandler	extractEnergy	(Lorg/kylebeep/legacyconn
 vectorwing/farmersdelight/common/crafting/CuttingBoardRecipe	rollResults	(Lnet/minecraft/util/RandomSource;I)Ljava/util/List;	rollResults	(Lnet/minecraft/util/RandomSource;ILnet/neoforged/neoforge/items/wrapper/RecipeWrapper;)Ljava/util/List;	0,1	-	-
 # Embeddium 1.0: a control's element is declared as the interface that the old element class implements now
 org/embeddedt/embeddium/api/options/control/Control	createElement	(Lorg/embeddedt/embeddium/api/math/Dim2i;)Lorg/embeddedt/embeddium/api/options/control/ControlElement;	createElement	(Lorg/embeddedt/embeddium/api/math/Dim2i;)Lorg/embeddedt/embeddium/api/options/structure/OptionControlElement;	-	-	-
+# The One Probe: a block provider named itself with a String up to 1.16; since 1.18 with a ResourceLocation (entity providers still use a String)
+mcjty/theoneprobe/api/IProbeInfoProvider	getID	()Ljava/lang/String;	getID	()Lnet/minecraft/resources/ResourceLocation;	-	RoundCompat.providerId	-
