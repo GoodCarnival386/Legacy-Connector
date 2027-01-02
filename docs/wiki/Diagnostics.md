@@ -176,7 +176,8 @@ not tried on a server: that is the client part's, or nothing's. The log lists ev
 
 The area is a floor at 30000, 200, 30000 in the overworld. The player is a server player with no client, takes no harm and is put back before every
 step. Mob spawning is off while it runs. What throws in a tick does not end the run (`mixin/Drive*GuardMixin`, only while a drive runs): an entity or
-block entity that throws is reported and taken out, anything else of a tick or a queued task is reported as `- server`. An endless loop still ends it.
+block entity that throws is reported and taken out, anything else of a tick or a queued task is reported as `- server`, a throwing level or server tick listener too (from the start of the run, before the
+drive itself). Delayed code that writes to a block that is gone is listed as `DRIVE set aside`, not as a failure. An endless loop still ends it.
 Not counted: exceptions that say they are meant, and a stack without data failing on its missing data (listed as `DRIVE set aside`). It starts after the server self tests, and the automatic stop of a test server waits for it.
 
 * Order: mods take turns by what they have had, and so do the kinds inside a mod; one subject of every class comes first, most untried marked methods first. Up to 36 subjects are driven side by side, each on its own floor. The order and

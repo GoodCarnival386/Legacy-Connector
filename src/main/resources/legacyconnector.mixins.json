@@ -576,7 +576,7 @@
     "BlockHarvestHookMixin",
     "CraftingGridHookMixin",
     "ServerTickHookMixin",
-    "ServerRunHookMixin", "DriveEntityGuardMixin", "DriveBlockEntityGuardMixin", "DriveServerGuardMixin", "DriveTaskGuardMixin",
+    "ServerRunHookMixin", "DriveEntityGuardMixin", "DriveBlockEntityGuardMixin", "DriveServerGuardMixin", "DriveTaskGuardMixin", "DriveTickEventGuardMixin",
     "EntityPushOutHookMixin",
     "GrassSpreadHookMixin",
     "SnowAndFreezeGenHookMixin",
