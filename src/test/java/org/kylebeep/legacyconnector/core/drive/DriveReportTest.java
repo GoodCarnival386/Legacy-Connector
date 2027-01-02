@@ -73,4 +73,23 @@ class DriveReportTest {
             assertTrue(!DriveReport.harmfulWord(word), word);
         }
     }
+
+    @Test
+    void aKindThatFlagsMostSaysNothingAboutItsSubjects() {
+        DriveReport report = new DriveReport();
+        report.observed("spawn egg", "a", "a:egg", "no entity appeared");
+        for (int i = 0; i < 3; i++) report.observed("spawn egg", "a", "a:egg" + i, null);
+        for (int i = 0; i < 4; i++) report.observed("tool", "a", "a:pick" + i, "slow");
+        assertEquals(List.of("DRIVE CHECK spawn_egg: 1 of 4 flagged", "DRIVE NOEFFECT a a:egg spawn_egg: no entity appeared",
+                "DRIVE CHECK tool: 4 of 4 flagged, left out: most are, so the check is wrong and not the mods"), report.noEffectLines());
+        assertEquals(0, report.failureCount());
+    }
+
+    @Test
+    void anAnimalTakenForAPlayerIsTheModsOwn() {
+        DriveReport report = new DriveReport();
+        assertNull(report.failed("ex", "ex:a", "effect on a pig", new ClassCastException("class net.minecraft.world.entity.animal.Pig cannot be cast to "
+                + "class net.minecraft.world.entity.player.Player (net.minecraft)")));
+        assertEquals(1, report.setAside());
+    }
 }

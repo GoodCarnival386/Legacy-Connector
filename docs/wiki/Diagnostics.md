@@ -184,6 +184,12 @@ Not counted: exceptions that say they are meant, and a stack without data failin
   (place, use, neighbour, break; use, craft, carry), and a window of a kind is gone through once for each subject.
 * Budget: by default all there is (40 ticks a subject allowed, 6000 at least) and no new subject after 10 minutes of wall time;
 Every 200 ticks it takes away what earlier subjects left: entities away from the places, drops older than half a minute, forced chunks.
+
+**Ran without effect.** Some steps must change something; where nothing changed the subject is listed as `DRIVE NOEFFECT`, a suspect and never a
+failure. The kinds: `food` (eating or drinking changes nothing of the player), `spawn_egg` (no entity appears), `tool` (a pickaxe, axe, shovel or
+hoe digs no faster than a hand), `drops` (a block with an item drops nothing, with a fitting tool and with silk touch), `machine` (took items and
+energy, unchanged after 10 s) and `window` (none of two or more empty slots takes anything offered). A kind that flags most of what it looked at is
+left out (`DRIVE CHECK` has the counts), in one run and over all runs in `drive_report.py`. The census log lines name the chunk tickets by type.
   `legacyconnector.driveTicks` sets the ticks instead (then 60 ms a tick is the wall limit). A test server sprints through them. A run cut off by the
   clock can differ from a fast one. What was not reached is listed.
 * `legacyconnector.driveMod=a,b` limits it to those mods.
