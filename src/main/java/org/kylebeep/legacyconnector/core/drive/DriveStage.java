@@ -265,10 +265,16 @@ final class DriveStage {
 
     /** The player as a fresh one, standing in a place and looking at a point: nothing in the hands and pockets, no effect, no open window. */
     void ready(String what, BlockPos stand, Vec3 lookAt) {
+        String before = current;
         current = what;
         if (player == null || player.isRemoved()) enter();
         if (player.isDeadOrDying()) respawn(); // a step between death and respawn failed
         if (player.serverLevel() != level) travel(level, Vec3.atBottomCenterOf(stand));
+        GameType mode = player.gameMode.getGameModeForPlayer();
+        if (mode != GameType.SURVIVAL) { // a mod's command or effect: a spectator's clicks reach no block and no item
+            Drive.LOG.info("DRIVE the player was {} after '{}': back to survival", mode.getName(), before);
+            player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+        }
         if (player.containerMenu != player.inventoryMenu) player.closeContainer();
         player.stopUsingItem();
         player.stopRiding();

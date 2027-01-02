@@ -657,7 +657,7 @@ final class DriveScripts {
             if (placed.isAir()) throw new IllegalStateException("a block entity is left where no block is");
             comparator(m, placed.getBlock());
             // placing the comparator updates the block: one that wants a support (a crank, a wire connector) drops, and there is nothing to load
-            if (!level.getBlockState(m).is(placed.getBlock())) return;
+            if (!level.getBlockState(m).is(placed.getBlock()) || !level.getBlockState(m).hasBlockEntity()) return;
             level.removeBlockEntity(m);
             BlockEntity again = BlockEntity.loadStatic(m, level.getBlockState(m), tag, level.registryAccess());
             if (again == null) throw new IllegalStateException("the block entity did not load again from what it saved");
@@ -754,7 +754,14 @@ final class DriveScripts {
             menu.clicked(-999, AbstractContainerMenu.getQuickcraftMask(2, 0), ClickType.QUICK_CRAFT, player);
             menu.setCarried(ItemStack.EMPTY);
         }
-        for (int button = 0; button < 8 && player.containerMenu == menu; button++) menu.clickMenuButton(player, button);
+        for (int button = 0; button < 8 && player.containerMenu == menu; button++) {
+            try {
+                menu.clickMenuButton(player, button);
+            } catch (IndexOutOfBoundsException e) {
+                if (button == 0) throw e;
+                break; // the numbers are made up: a menu with three buttons has no seventh
+            }
+        }
     }
 
     private void item(Script script, int place, ItemStack proto) {

@@ -114,7 +114,8 @@ public final class GapEvents {
 
     private static void useBlock(PlayerInteractEvent.RightClickBlock e) {
         Player player = e.getEntity();
-        if (!server(player)) return;
+        // a spectator's click ends before the block and the item: it opens the block's window and nothing else
+        if (!server(player) || player.isSpectator()) return;
         ItemStack held = e.getItemStack();
         boolean empty = player.getMainHandItem().isEmpty() && player.getOffhandItem().isEmpty();
         // sneaking with something in hand goes past the block to the item
