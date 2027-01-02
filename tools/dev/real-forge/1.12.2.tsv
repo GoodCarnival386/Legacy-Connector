@@ -1,7 +1,6 @@
 # group	mod jars	status	class	member	note  (tools/compat/real_forge_delta.py 1.12.2; names only)
 used	1275	supertype	net/minecraft/client/Minecraft		net/minecraft/profiler/ISnooperInfo
 used	1185	supertype	net/minecraft/block/state/IBlockState		net/minecraft/block/state/IBlockBehaviors
-used	844	supertype	net/minecraftforge/event/RegistryEvent		net/minecraftforge/fml/common/eventhandler/IContextSetter
 used	760	supertype	net/minecraft/network/NetHandlerPlayServer		net/minecraft/util/ITickable
 used	739	supertype	net/minecraft/server/MinecraftServer		net/minecraft/profiler/ISnooperInfo
 used	624	supertype	net/minecraft/util/registry/RegistryNamespaced		net/minecraft/util/IObjectIntIterable
@@ -9,7 +8,6 @@ used	425	supertype	net/minecraft/client/renderer/BlockRendererDispatcher		net/mi
 used	146	supertype	net/minecraft/client/renderer/block/model/ModelManager		net/minecraft/client/resources/IResourceManagerReloadListener
 used	118	supertype	net/minecraftforge/common/ForgeModContainer		net/minecraftforge/fml/common/WorldAccessContainer
 used	98	supertype	net/minecraft/client/gui/GuiChat		net/minecraft/util/ITabCompleter
-used	53	supertype	net/minecraftforge/client/event/ModelRegistryEvent		net/minecraftforge/fml/common/eventhandler/IContextSetter
 used	47	supertype	net/minecraft/entity/passive/EntityParrot		net/minecraft/entity/passive/EntityFlying
 used	47	supertype	net/minecraft/world/chunk/storage/AnvilChunkLoader		net/minecraft/world/storage/IThreadedFileIO
 used	35	supertype	net/minecraft/util/ObjectIntIdentityMap		net/minecraft/util/IObjectIntIterable
@@ -150,9 +148,6 @@ used	1	class	net/minecraft/enchantment/EnchantmentArrowFire
 used	1	class	net/minecraft/enchantment/EnchantmentBindingCurse		
 used	1	class	net/minecraft/enchantment/EnchantmentDigging		
 used	1	class	net/minecraft/enchantment/EnchantmentVanishingCurse		
-used	1	member	net/minecraft/entity/item/EntityMinecart	defaultDragAir:D	
-used	1	member	net/minecraft/entity/item/EntityMinecart	defaultMaxSpeedAirLateral:F	
-used	1	member	net/minecraft/entity/item/EntityMinecart	defaultMaxSpeedAirVertical:F	
 used	1	member	net/minecraft/entity/item/EntityMinecart	registerFixesMinecart(Lnet/minecraft/util/datafix/DataFixer;Ljava/lang/Class;)V	
 used	1	member	net/minecraft/nbt/NBTSizeTracker	readUTF(Lnet/minecraft/nbt/NBTSizeTracker;Ljava/lang/String;)V	
 used	1	class	net/minecraft/network/login/server/SPacketEncryptionRequest		
@@ -664,8 +659,6 @@ reachable	0	class	net/minecraft/network/NettyVarint21FrameDecoder
 reachable	0	class	net/minecraft/network/NettyVarint21FrameEncoder		
 reachable	0	member	net/minecraft/network/NetworkManager	NETWORK_MARKER:Lorg/apache/logging/log4j/Marker;	
 reachable	0	member	net/minecraft/network/NetworkManager	NETWORK_PACKETS_MARKER:Lorg/apache/logging/log4j/Marker;	
-reachable	0	member	net/minecraft/network/NetworkManager	channelRead0(Lio/netty/channel/ChannelHandlerContext;Lnet/minecraft/network/Packet;)V	
-reachable	0	member	net/minecraft/network/NetworkManager	provideLocalClient(Ljava/net/SocketAddress;)Lnet/minecraft/network/NetworkManager;	
 reachable	0	signature	net/minecraft/network/NetworkSystem	<init>(Lnet/minecraft/server/MinecraftServer;)V	
 reachable	0	member	net/minecraft/network/NetworkSystem	SERVER_EPOLL_EVENTLOOP:Lnet/minecraft/util/LazyLoadBase;	
 reachable	0	member	net/minecraft/network/NetworkSystem	SERVER_LOCAL_EVENTLOOP:Lnet/minecraft/util/LazyLoadBase;	
@@ -942,7 +935,6 @@ reachable	0	member	net/minecraft/server/management/PlayerList	sendScoreboard(Lne
 reachable	0	member	net/minecraft/server/management/PlayerList	serverUpdateMovingPlayer(Lnet/minecraft/entity/player/EntityPlayerMP;)V	
 reachable	0	signature	net/minecraft/server/management/PlayerList	transferEntityToWorld(Lnet/minecraft/entity/Entity;ILnet/minecraft/world/WorldServer;Lnet/minecraft/world/WorldServer;)V	
 reachable	0	member	net/minecraft/server/management/PlayerList	writePlayerData(Lnet/minecraft/entity/player/EntityPlayerMP;)V	
-reachable	0	member	net/minecraft/server/management/PlayerProfileCache	DATE_FORMAT:Ljava/text/SimpleDateFormat;	
 reachable	0	member	net/minecraft/server/management/PlayerProfileCache	gson:Lcom/google/gson/Gson;	
 reachable	0	member	net/minecraft/server/management/PlayerProfileCache	load()V	
 reachable	0	member	net/minecraft/server/management/PreYggdrasilConverter	OLD_IPBAN_FILE:Ljava/io/File;	
@@ -1051,7 +1043,6 @@ reachable	0	class	net/minecraft/world/gen/ChunkGeneratorSettings$Serializer
 reachable	0	static	net/minecraft/world/gen/NoiseGeneratorImproved	grad(IDDD)D	
 reachable	0	static	net/minecraft/world/gen/NoiseGeneratorImproved	grad2(IDD)D	
 reachable	0	static	net/minecraft/world/gen/NoiseGeneratorImproved	lerp(DDD)D	
-reachable	0	member	net/minecraft/world/gen/feature/WorldGenEndPodium	END_PODIUM_CHUNK_POS:Lnet/minecraft/util/math/BlockPos;	
 reachable	0	member	net/minecraft/world/gen/layer/GenLayerBiome	getWeightedBiomeEntry(Lnet/minecraftforge/common/BiomeManager$BiomeType;)Lnet/minecraftforge/common/BiomeManager$BiomeEntry;	
 reachable	0	class	net/minecraft/world/gen/structure/MapGenEndCity$Start		
 reachable	0	class	net/minecraft/world/gen/structure/StructureEndCityPieces$CityTemplate		
@@ -1105,7 +1096,6 @@ reachable	0	member	net/minecraft/world/gen/structure/StructureStrongholdPieces$S
 reachable	0	class	net/minecraft/world/gen/structure/StructureStrongholdPieces$StairsStraight		
 reachable	0	class	net/minecraft/world/gen/structure/StructureStrongholdPieces$Straight		
 reachable	0	member	net/minecraft/world/gen/structure/template/Template	registerFixes(Lnet/minecraft/util/datafix/DataFixer;)V	
-reachable	0	signature	net/minecraft/world/storage/MapStorage	loadedDataMap:Ljava/util/Map;	
 reachable	0	member	net/minecraft/world/storage/SaveFormatOld	deleteFiles([Ljava/io/File;)Z	
 reachable	0	member	net/minecraft/world/storage/SaveFormatOld	getWorldData(Ljava/io/File;Lnet/minecraft/util/datafix/DataFixer;)Lnet/minecraft/world/storage/WorldInfo;	
 reachable	0	member	net/minecraft/world/storage/SaveFormatOld	loadAndFix(Ljava/io/File;Lnet/minecraft/util/datafix/DataFixer;Lnet/minecraft/world/storage/SaveHandler;)Lnet/minecraft/world/storage/WorldInfo;	
@@ -1336,7 +1326,6 @@ reachable	0	class	net/minecraftforge/common/util/IDataFixerData
 reachable	0	class	net/minecraftforge/common/util/JsonUtils$ImmutableListTypeAdapter		
 reachable	0	class	net/minecraftforge/common/util/JsonUtils$ImmutableMapTypeAdapter		
 reachable	0	class	net/minecraftforge/common/util/PacketUtil		
-reachable	0	class	net/minecraftforge/common/util/WorldCapabilityData		
 reachable	0	signature	net/minecraftforge/event/ForgeEventFactory	<init>()V	
 reachable	0	signature	net/minecraftforge/event/ForgeEventFactory	firePlayerLoadingEvent(Lnet/minecraft/entity/player/EntityPlayer;Lnet/minecraft/world/storage/IPlayerFileData;Ljava/lang/String;)V	
 reachable	0	signature	net/minecraftforge/event/RegistryEvent$MissingMappings$Mapping	<init>(Lnet/minecraftforge/registries/IForgeRegistry;Lnet/minecraftforge/registries/IForgeRegistry;Lnet/minecraft/util/ResourceLocation;I)V	
@@ -1354,8 +1343,6 @@ reachable	0	signature	net/minecraftforge/event/world/ChunkWatchEvent	<init>(Lnet
 reachable	0	member	net/minecraftforge/fluids/BlockFluidClassic	hasDownhillFlow(Lnet/minecraft/world/IBlockAccess;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/util/EnumFacing;)Z	
 reachable	0	signature	net/minecraftforge/fluids/Fluid	getFlowing(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;)Lnet/minecraft/util/ResourceLocation;	
 reachable	0	signature	net/minecraftforge/fluids/Fluid	getRarity(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;)Lnet/minecraft/item/EnumRarity;	
-reachable	0	unposted	net/minecraftforge/fluids/FluidEvent$FluidDrainingEvent		0 jars subscribe
-reachable	0	unposted	net/minecraftforge/fluids/FluidEvent$FluidFillingEvent		0 jars subscribe
 reachable	0	member	net/minecraftforge/fluids/FluidRegistry	initFluidIDs(Lcom/google/common/collect/BiMap;Ljava/util/Set;)V	
 reachable	0	member	net/minecraftforge/fluids/FluidRegistry	loadFluidDefaults(Lnet/minecraft/nbt/NBTTagCompound;)V	
 reachable	0	member	net/minecraftforge/fluids/FluidRegistry	validateFluidRegistry()V	

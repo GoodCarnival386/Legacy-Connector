@@ -4,7 +4,6 @@ used	402	supertype	net/minecraft/server/MinecraftServer		net/minecraft/profiler/
 used	311	supertype	net/minecraft/util/RegistryNamespaced		net/minecraft/util/IObjectIntIterable
 used	78	supertype	net/minecraft/dispenser/IBlockSource		net/minecraft/dispenser/ILocatableSource
 used	27	supertype	net/minecraft/tileentity/TileEntityBrewingStand		net/minecraft/tileentity/TileEntity
-used	23	member	net/minecraft/world/storage/ISaveHandler	getChunkLoader(Lnet/minecraft/world/WorldProvider;)Lnet/minecraft/world/chunk/storage/IChunkLoader;	
 used	21	member	net/minecraft/world/storage/ISaveHandler	saveWorldInfoWithPlayer(Lnet/minecraft/world/storage/WorldInfo;Lnet/minecraft/nbt/NBTTagCompound;)V	
 used	18	supertype	net/minecraft/util/ObjectIntIdentityMap		net/minecraft/util/IObjectIntIterable
 used	17	signature	net/minecraftforge/oredict/OreDictionary	getOres(Ljava/lang/String;Z)Ljava/util/List;	
@@ -30,7 +29,6 @@ used	8	member	net/minecraft/network/NetworkManager	channelActive(Lio/netty/chann
 used	8	member	net/minecraft/network/NetworkManager	channelInactive(Lio/netty/channel/ChannelHandlerContext;)V	
 used	7	class	net/minecraft/network/rcon/RConConsoleSource		
 used	7	class	net/minecraft/realms/RealmsScreen		
-used	6	class	cpw/mods/fml/client/GuiSlotModList		
 used	6	member	net/minecraft/network/NetworkManager	enableEncryption(Ljavax/crypto/SecretKey;)V	
 used	6	member	net/minecraft/network/NetworkManager	exceptionCaught(Lio/netty/channel/ChannelHandlerContext;Ljava/lang/Throwable;)V	
 used	6	member	net/minecraft/world/World	initialize(Lnet/minecraft/world/WorldSettings;)V	
@@ -48,7 +46,6 @@ used	2	member	net/minecraft/client/Minecraft	isSnooperEnabled()Z
 used	2	member	net/minecraft/client/entity/EntityPlayerSP	isRidingHorse()Z	
 used	2	member	net/minecraft/client/multiplayer/WorldClient	doPreChunk(IIZ)V	
 used	2	member	net/minecraft/client/multiplayer/WorldClient	removeAllEntities()V	
-used	2	signature	net/minecraft/client/renderer/texture/TextureManager	<init>(Lnet/minecraft/client/resources/IResourceManager;)V	
 used	2	member	net/minecraft/client/renderer/texture/TextureMap	setAnisotropicFiltering(I)V	
 used	2	member	net/minecraft/client/renderer/texture/TextureMap	setMipmapLevels(I)V	
 used	2	signature	net/minecraft/client/renderer/tileentity/RenderItemFrame	getEntityTexture(Lnet/minecraft/entity/item/EntityItemFrame;)Lnet/minecraft/util/ResourceLocation;	
@@ -57,6 +54,7 @@ used	2	class	net/minecraft/client/resources/data/FontMetadataSection
 used	2	class	net/minecraft/client/resources/data/FontMetadataSectionSerializer		
 used	2	member	net/minecraft/entity/EntityLivingBase	shouldRiderFaceForward(Lnet/minecraft/entity/player/EntityPlayer;)Z	
 used	2	signature	net/minecraft/entity/ai/attributes/ServersideAttributeMap	getAttributeInstance(Lnet/minecraft/entity/ai/attributes/IAttribute;)Lnet/minecraft/entity/ai/attributes/ModifiableAttributeInstance;	
+used	2	member	net/minecraft/entity/player/EntityPlayer	field_71082_cx:F	
 used	2	class	net/minecraft/item/ItemFireball		
 used	2	class	net/minecraft/item/crafting/RecipesMapExtending		
 used	2	member	net/minecraft/server/MinecraftServer	isSnooperEnabled()Z	
@@ -87,6 +85,9 @@ used	1	class	net/minecraft/client/renderer/texture/TextureClock
 used	1	signature	net/minecraft/client/resources/ResourcePackRepository	<init>(Ljava/io/File;Ljava/io/File;Lnet/minecraft/client/resources/IResourcePack;Lnet/minecraft/client/resources/data/IMetadataSerializer;Lnet/minecraft/client/settings/GameSettings;)V	
 used	1	class	net/minecraft/enchantment/EnchantmentOxygen		
 used	1	class	net/minecraft/enchantment/EnchantmentWaterWorker		
+used	1	member	net/minecraft/entity/player/EntityPlayer	flyToggleTimer:I	
+used	1	member	net/minecraft/entity/player/EntityPlayer	speedInAir:F	
+used	1	member	net/minecraft/entity/player/EntityPlayer	speedOnGround:F	
 used	1	class	net/minecraft/item/crafting/RecipeBookCloning		
 used	1	class	net/minecraft/item/crafting/RecipesMapCloning		
 used	1	member	net/minecraft/network/NetworkManager	attrKeyConnectionState:Lio/netty/util/AttributeKey;	
@@ -149,8 +150,6 @@ reachable	0	class	cpw/mods/fml/client/GuiAccessDenied
 reachable	0	class	cpw/mods/fml/client/GuiBackupFailed		
 reachable	0	class	cpw/mods/fml/client/GuiDupesFound		
 reachable	0	member	cpw/mods/fml/client/GuiIngameModOptions	title:Ljava/lang/String;	
-reachable	0	member	cpw/mods/fml/client/GuiModList	modIndexSelected(I)Z	
-reachable	0	member	cpw/mods/fml/client/GuiModList	selectModIndex(I)V	
 reachable	0	class	cpw/mods/fml/client/GuiModOptionList		
 reachable	0	class	cpw/mods/fml/client/GuiModsMissing		
 reachable	0	class	cpw/mods/fml/client/GuiModsMissingForServer		
@@ -282,7 +281,6 @@ reachable	0	signature	cpw/mods/fml/common/event/FMLServerStoppingEvent	<init>([L
 reachable	0	signature	cpw/mods/fml/common/event/FMLStateEvent	<init>([Ljava/lang/Object;)V	
 reachable	0	signature	cpw/mods/fml/common/eventhandler/ASMEventHandler	<init>(Ljava/lang/Object;Ljava/lang/reflect/Method;Lcpw/mods/fml/common/ModContainer;)V	
 reachable	0	member	cpw/mods/fml/common/eventhandler/ASMEventHandler	createWrapper(Ljava/lang/reflect/Method;)Ljava/lang/Class;	
-reachable	0	signature	cpw/mods/fml/common/eventhandler/EventBus	<init>(Lcpw/mods/fml/common/eventhandler/IEventExceptionHandler;)V	
 reachable	0	member	cpw/mods/fml/common/eventhandler/ListenerList	clearBusID(I)V	
 reachable	0	member	cpw/mods/fml/common/eventhandler/ListenerList	getInstance(I)Lcpw/mods/fml/common/eventhandler/ListenerList$ListenerListInst;	
 reachable	0	member	cpw/mods/fml/common/eventhandler/ListenerList	resize(I)V	
@@ -482,7 +480,6 @@ reachable	0	member	net/minecraft/client/renderer/OpenGlHelper	func_153172_c()Lja
 reachable	0	member	net/minecraft/client/renderer/OpenGlHelper	initializeTextures()V	
 reachable	0	signature	net/minecraft/client/renderer/RenderGlobal	drawBlockDamageTexture(Lnet/minecraft/client/renderer/Tessellator;Lnet/minecraft/entity/player/EntityPlayer;F)V	
 reachable	0	member	net/minecraft/client/renderer/RenderGlobal	getDebugInfoRenders()Ljava/lang/String;	
-reachable	0	member	net/minecraft/client/renderer/RenderGlobal	hasCloudFog(DDDF)Z	
 reachable	0	member	net/minecraft/client/renderer/RenderGlobal	rebuildDisplayListEntities()V	
 reachable	0	member	net/minecraft/client/renderer/RenderGlobal	renderCloudsFancy(F)V	
 reachable	0	class	net/minecraft/client/renderer/RenderSorter		
@@ -984,7 +981,6 @@ reachable	0	member	net/minecraft/world/WorldServer	doneChunks:Ljava/util/Set;
 reachable	0	signature	net/minecraft/world/biome/BiomeCache	getBiomeCacheBlock(II)Lnet/minecraft/world/biome/BiomeCache$Block;	
 reachable	0	class	net/minecraft/world/biome/BiomeCache$Block		
 reachable	0	member	net/minecraft/world/chunk/Chunk	fillChunk([BIIZ)V	
-reachable	0	static	net/minecraft/world/chunk/Chunk	isLit:Z	
 reachable	0	member	net/minecraft/world/chunk/storage/AnvilSaveConverter	convertMapFormat(Ljava/lang/String;Lnet/minecraft/util/IProgressUpdate;)Z	
 reachable	0	class	net/minecraft/world/chunk/storage/ChunkLoader		
 reachable	0	class	net/minecraft/world/chunk/storage/ChunkLoader$AnvilConverterData		
@@ -997,7 +993,6 @@ reachable	0	class	net/minecraft/world/gen/feature/WorldGeneratorBonusChest
 reachable	0	member	net/minecraft/world/gen/structure/MapGenStronghold	field_151546_e:Ljava/util/List;	
 reachable	0	member	net/minecraft/world/storage/SaveFormatOld	convertMapFormat(Ljava/lang/String;Lnet/minecraft/util/IProgressUpdate;)Z	
 reachable	0	member	net/minecraft/world/storage/SaveFormatOld	deleteFiles([Ljava/io/File;)Z	
-reachable	0	member	net/minecraft/world/storage/SaveHandler	getChunkLoader(Lnet/minecraft/world/WorldProvider;)Lnet/minecraft/world/chunk/storage/IChunkLoader;	
 reachable	0	member	net/minecraft/world/storage/SaveHandler	getPlayerNBT(Lnet/minecraft/entity/player/EntityPlayerMP;)Lnet/minecraft/nbt/NBTTagCompound;	
 reachable	0	member	net/minecraft/world/storage/SaveHandler	saveWorldInfoWithPlayer(Lnet/minecraft/world/storage/WorldInfo;Lnet/minecraft/nbt/NBTTagCompound;)V	
 reachable	0	member	net/minecraft/world/storage/WorldInfo	addToCrashReport(Lnet/minecraft/crash/CrashReportCategory;)V	
@@ -1080,15 +1075,11 @@ reachable	0	class	net/minecraftforge/common/util/AsynchronousExecutor
 reachable	0	class	net/minecraftforge/common/util/AsynchronousExecutor$CallBackProvider		
 reachable	0	member	net/minecraftforge/common/util/FakePlayer	func_147100_a(Lnet/minecraft/network/play/client/C15PacketClientSettings;)V	
 reachable	0	signature	net/minecraftforge/event/ForgeEventFactory	firePlayerLoadingEvent(Lnet/minecraft/entity/player/EntityPlayer;Lnet/minecraft/world/storage/IPlayerFileData;Ljava/lang/String;)V	
-reachable	0	signature	net/minecraftforge/event/ForgeEventFactory	getBreakSpeed(Lnet/minecraft/entity/player/EntityPlayer;Lnet/minecraft/block/Block;IF)F	
-reachable	0	unposted	net/minecraftforge/event/entity/EntityEvent$CanUpdate		0 jars subscribe
 reachable	0	signature	net/minecraftforge/event/entity/living/LivingSpawnEvent	<init>(Lnet/minecraft/entity/EntityLiving;Lnet/minecraft/world/World;FFF)V	
 reachable	0	signature	net/minecraftforge/event/entity/living/LivingSpawnEvent$AllowDespawn	<init>(Lnet/minecraft/entity/EntityLiving;)V	
 reachable	0	signature	net/minecraftforge/event/entity/living/LivingSpawnEvent$SpecialSpawn	<init>(Lnet/minecraft/entity/EntityLiving;Lnet/minecraft/world/World;FFF)V	
 reachable	0	signature	net/minecraftforge/event/entity/player/PlayerEvent$BreakSpeed	<init>(Lnet/minecraft/entity/player/EntityPlayer;Lnet/minecraft/block/Block;IF)V	
 reachable	0	class	net/minecraftforge/event/terraingen/DeferredBiomeDecorator		
-reachable	0	unposted	net/minecraftforge/fluids/FluidEvent$FluidDrainingEvent		0 jars subscribe
-reachable	0	unposted	net/minecraftforge/fluids/FluidEvent$FluidFillingEvent		0 jars subscribe
 reachable	0	member	net/minecraftforge/fluids/FluidRegistry	initFluidIDs(Lcom/google/common/collect/BiMap;Ljava/util/Set;)V	
 reachable	0	member	net/minecraftforge/fluids/FluidRegistry	loadFluidDefaults(Lnet/minecraft/nbt/NBTTagCompound;)V	
 reachable	0	member	net/minecraftforge/fluids/FluidRegistry	validateFluidRegistry()V	
@@ -1144,7 +1135,7 @@ internal	0	1 rows	cpw/mods/fml/common/network/internal/NetworkModHolder		FML's h
 internal	0	1 rows	cpw/mods/fml/common/network/internal/NetworkModHolder$NetworkChecker		FML's handshake and internal packets: the modern connection has its own
 internal	0	1 rows	cpw/mods/fml/common/network/internal/OpenGuiHandler		FML's handshake and internal packets: the modern connection has its own
 internal	0	1 rows	cpw/mods/fml/common/patcher/ClassPatch		binary patching of the game: done before the layer exists
-internal	0	1 rows	cpw/mods/fml/common/patcher/ClassPatchManager		binary patching of the game: done before the layer exists
+internal	0	3 rows	cpw/mods/fml/common/patcher/ClassPatchManager		binary patching of the game: done before the layer exists
 internal	0	1 rows	cpw/mods/fml/common/patcher/GenDiffSet		binary patching of the game: done before the layer exists
 internal	16	5 rows	cpw/mods/fml/relauncher/CoreModManager		starting the game under FML: NeoForge starts it
 internal	0	1 rows	cpw/mods/fml/relauncher/FMLCorePlugin		starting the game under FML: NeoForge starts it
