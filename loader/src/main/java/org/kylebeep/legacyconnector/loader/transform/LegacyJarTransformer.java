@@ -603,6 +603,21 @@ public final class LegacyJarTransformer {
         return shim.contains(version.linkPrefix() + forwarded) || version.forward() != null && shim.contains(version.shimPrefix() + forwarded);
     }
 
+    private boolean shimHas(LegacyVersion version, String name) {
+        String forwarded = org.kylebeep.legacyconnector.loader.mapping.ForwardRenames.map(version, name);
+        return shim.contains(version.linkPrefix() + forwarded)
+                || version.forward() != null && shim.contains(version.shimPrefix() + forwarded);
+    }
+
+    /** The enum whose constant body the class is ({@code Outer$2 extends Outer}, flagged as enum), or null. */
+    static String enumConstantBodyOf(String name, byte[] bytes) {
+        int at = name.lastIndexOf('$');
+        if (bytes == null || at < 0 || at == name.length() - 1 || !name.substring(at + 1).chars().allMatch(Character::isDigit)) return null;
+        String owner = name.substring(0, at);
+        ClassReader reader = new ClassReader(bytes);
+        return owner.equals(reader.getSuperName()) && (reader.getAccess() & org.objectweb.asm.Opcodes.ACC_ENUM) != 0 ? owner : null;
+    }
+
     int relocateBundled(LegacyJar jar, Map<String, byte[]> classes, LegacyRemapper remapper) {
         String privateRoot = "legacyconnector_extra/" + (jar.hasMods() ? jar.mods.get(0).modernId() : LegacyModDecl.toModernId(stripJar(jar.fileName()))) + "/";
         boolean bundlesBetaTwl = jar.version == LegacyVersion.VB1_7_3
@@ -652,9 +667,9 @@ public final class LegacyJarTransformer {
                 continue;
             }
             if (!remapper.relocatedRoot(name) && !remapper.relocatedForVersion(name)) continue;
-            String forwarded = org.kylebeep.legacyconnector.loader.mapping.ForwardRenames.map(jar.version, name);
-            if (shim.contains(jar.version.linkPrefix() + forwarded)
-                    || (jar.version.forward() != null && shim.contains(jar.version.shimPrefix() + forwarded))) {
+            String enumOwner = enumConstantBodyOf(name, classes.get(name));
+            if (shimHas(jar.version, name) || enumOwner != null && shimHas(jar.version, enumOwner)) {
+                // a constant body of a bundled enum goes with its enum: only that enum's initialiser names it, and it cannot extend the shim's
                 classes.remove(name);
                 dropped++;
             } else {
