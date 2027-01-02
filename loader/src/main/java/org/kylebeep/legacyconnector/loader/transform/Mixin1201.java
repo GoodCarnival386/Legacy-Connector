@@ -579,8 +579,9 @@ final class Mixin1201 {
                     if (!org.kylebeep.legacyconnector.loader.transform.mixin1201.InjectorCopy.isInjector(a)) continue;
                     List<String> selectors = org.kylebeep.legacyconnector.loader.transform.mixin1201.InjectorCopy.selectors(a), names = new ArrayList<>();
                     for (String s : selectors) {
-                        int paren = s.indexOf('(');
-                        String[] row = movedRow(rowsAt(rows, a), srgName(paren < 0 ? s : s.substring(0, paren), srg), paren < 0 ? null : s.substring(paren), m.desc);
+                        String bare = unowned(s, targets);
+                        int paren = bare.indexOf('(');
+                        String[] row = movedRow(rowsAt(rows, a), srgName(paren < 0 ? bare : bare.substring(0, paren), srg), paren < 0 ? null : bare.substring(paren), m.desc);
                         boolean safe = row != null && row.length > 3 && ("=".equals(row[2]) || "locals".equals(row[2]) || localReach(a, m, row[2]) == null);
                         String name = safe ? row[3] : s;
                         if (!names.contains(name)) names.add(name);
@@ -609,8 +610,9 @@ final class Mixin1201 {
                 for (AnnotationNode a : list) {
                     if (!org.kylebeep.legacyconnector.loader.transform.mixin1201.InjectorCopy.isInjector(a)) continue;
                     for (String n : org.kylebeep.legacyconnector.loader.transform.mixin1201.InjectorCopy.selectors(a)) {
-                        int paren = n.indexOf('(');
-                        String[] row = movedRow(rowsAt(rows, a), srgName(paren < 0 ? n : n.substring(0, paren), srg), paren < 0 ? null : n.substring(paren), m.desc);
+                        String bare = unowned(n, targets);
+                        int paren = bare.indexOf('(');
+                        String[] row = movedRow(rowsAt(rows, a), srgName(paren < 0 ? bare : bare.substring(0, paren), srg), paren < 0 ? null : bare.substring(paren), m.desc);
                         if (row != null) standIn = row[1];
                     }
                 }
@@ -847,7 +849,7 @@ final class Mixin1201 {
                     if (!org.kylebeep.legacyconnector.loader.transform.mixin1201.InjectorCopy.isInjector(a)) continue;
                     // an injector of several methods of which only some moved (ExpandAbility's swimming redirect of attack, checkMovementStatistics and
                     // tryToStartFallFlying): the copy takes the moved selectors, the original keeps the others
-                    List<String> movedHere = movingSelectors(rows, m, a, srg);
+                    List<String> movedHere = movingSelectors(rows, m, a, srg, targets);
                     if (!movedHere.isEmpty()) moving = true;
                     if (movedHere.size() < org.kylebeep.legacyconnector.loader.transform.mixin1201.InjectorCopy.selectors(a).size()) staying = true;
                 }
@@ -862,7 +864,7 @@ final class Mixin1201 {
         if (!staying && !members && !adds) return null;
         var r = org.kylebeep.legacyconnector.loader.transform.mixin1201.InjectorCopy.copy(node, node.name + "$Moved",
                 (m, a) -> {
-                    List<String> movedHere = movingSelectors(rows, m, a, srg);
+                    List<String> movedHere = movingSelectors(rows, m, a, srg, targets);
                     return movedHere.isEmpty() ? null : movedHere;
                 }, targets, rows.stream().allMatch(row -> extendsClass(row[1], targets.get(0), supers)));
         if (r.refused() != null) {
@@ -879,7 +881,7 @@ final class Mixin1201 {
                 for (AnnotationNode a : list) {
                     if (!org.kylebeep.legacyconnector.loader.transform.mixin1201.InjectorCopy.isInjector(a)) continue;
                     List<String> all = org.kylebeep.legacyconnector.loader.transform.mixin1201.InjectorCopy.selectors(a);
-                    List<String> movedHere = movingSelectors(rows, m, a, srg);
+                    List<String> movedHere = movingSelectors(rows, m, a, srg, targets);
                     if (!movedHere.isEmpty()) had = true;
                     if (movedHere.size() < all.size()) left = true;
                     if (movedHere.isEmpty()) continue;
@@ -1039,11 +1041,12 @@ final class Mixin1201 {
 
     /** Whether every selector of the injector names a moved method (true), none does (false), or some do (null: not split). */
     /** The selectors of an injector that name methods 1.21.1 moved to another class. */
-    private static List<String> movingSelectors(List<String[]> rows, MethodNode m, AnnotationNode a, Map<String, String> srg) {
+    private static List<String> movingSelectors(List<String[]> rows, MethodNode m, AnnotationNode a, Map<String, String> srg, List<String> targets) {
         List<String> out = new ArrayList<>();
         for (String n : org.kylebeep.legacyconnector.loader.transform.mixin1201.InjectorCopy.selectors(a)) {
-            int paren = n.indexOf('(');
-            if (movedRow(rowsAt(rows, a), srgName(paren < 0 ? n : n.substring(0, paren), srg), paren < 0 ? null : n.substring(paren), m.desc) != null) out.add(n);
+            String bare = unowned(n, targets);
+            int paren = bare.indexOf('(');
+            if (movedRow(rowsAt(rows, a), srgName(paren < 0 ? bare : bare.substring(0, paren), srg), paren < 0 ? null : bare.substring(paren), m.desc) != null) out.add(n);
         }
         return out;
     }
@@ -5671,6 +5674,12 @@ final class Mixin1201 {
      * methods of one name in different shapes (1.16 and 1.18.2 {@code DimensionType.registerBuiltin}), each with its own stand-in. A row of one overload
      * wins over a row of the name alone.
      */
+    /** The selector without the {@code Lowner;} a Fabric refmap writes in front of it, when that owner is the mixin's target. */
+    static String unowned(String selector, List<String> targets) {
+        for (String target : targets) if (selector.startsWith("L" + target + ";")) return selector.substring(target.length() + 2);
+        return selector;
+    }
+
     /** The Mojang name of an SRG method name ({@code m_123_}, 1.16's {@code func_123_a}), else the name. */
     static String srgName(String name, Map<String, String> srg) {
         if (srg == null || name.length() <= 3 || !(name.charAt(1) == '_' || name.startsWith("func_"))) return name;

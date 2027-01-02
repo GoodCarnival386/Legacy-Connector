@@ -4744,14 +4744,20 @@ public final class InjectionRepair {
         if (lk.gone()) return Outcome.dead("method " + name + " does not exist in " + owner.replace('/', '.') + " (1.21.1)");
         if (lk.chain().contains(rest)) return Outcome.EXACT;
         if (!lk.chainComplete()) return Outcome.KEEP;
-        // the call of a method an M row re-signs: an @Inject only stands beside it (one that captures the host's locals counts on the old body)
-        TargetRemap.Entry row = INJECT.equals(injector) && injectorAnnotations(handler).stream().noneMatch(InjectionRepair::hasLocalsCapture)
-                ? TargetRemap.method(owner, name, rest, idx.allSupers(owner)) : null;
+        // the call of a method an M row re-signs, on the class or one that inherits it (Cat.finalizeSpawn, CatSpawner hooks): an @Inject only stands
+        // beside it. Captured locals that differ in the 1.21.1 body skip the injection, as every local capture is made FAILSOFT
+        TargetRemap.Entry row = INJECT.equals(injector) ? TargetRemap.method(owner, name, rest, idx.allSupers(owner)) : null;
         if (row != null && lk.chain().contains(row.newDesc())) return Outcome.repair("L" + owner + ";" + name + row.newDesc(), List.of());
         // an injector that only stands at the call or takes its value: a registry value the call passes in a Holder now (gameEvent, hasEffect) moves nothing
         String held = AT_SELECTOR_ONLY.contains(injector) ? holderOverload(rest, lk.chain()) : null;
         // one that does not take the call's value stands at a call that answers a holder now as well (getEffect, getAttribute)
         if (held == null && (INJECT.equals(injector) || MODIFY_VARIABLE.equals(injector))) held = heldOverload(rest, lk.chain());
+        // the same arguments with another answer (ChunkStorage.write returns its future now): a hook that only stands at the call takes neither
+        if (held == null && kind.equals("INVOKE") && (INJECT.equals(injector) || MODIFY_VARIABLE.equals(injector))) {
+            String arguments = rest.substring(0, rest.indexOf(')') + 1);
+            List<String> same = lk.chain().stream().filter(d -> d.startsWith(arguments)).distinct().toList();
+            if (same.size() == 1) held = same.get(0);
+        }
         if (held != null) return Outcome.repair("L" + owner + ";" + name + held, List.of());
         List<String> c = additions(rest, lk.chain());
         if (c.size() != 1) return Outcome.dead("call " + name + rest + " has another signature in 1.21.1 and no overload is the old one with parameters added");
