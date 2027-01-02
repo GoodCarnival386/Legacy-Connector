@@ -199,7 +199,7 @@ public final class BuildHeightRewriter {
             int y = heightLocal(frames[i].getStack(top - args.length + x + 1), counted);
             if (y < 0) continue;
             heights.add(y);
-            if (onWorld && heldWorld == null) {
+            if (onWorld && heldWorld == null && (m.access & Opcodes.ACC_STATIC) == 0 && !storesTo(m, 0)) {
                 var receiver = frames[i].getStack(top - args.length - 1);
                 if (receiver.insns.size() == 1) {
                     AbstractInsnNode from = receiver.insns.iterator().next();
@@ -275,6 +275,9 @@ public final class BuildHeightRewriter {
         if (from.getOpcode() == Opcodes.IADD || from.getOpcode() == Opcodes.ISUB) {
             AbstractInsnNode constant = from.getPrevious();
             if (constant == null || constant.getOpcode() < Opcodes.ICONST_M1 || constant.getOpcode() > Opcodes.SIPUSH) return -1;
+            int by = constant instanceof org.objectweb.asm.tree.IntInsnNode i ? i.operand : constant.getOpcode() - Opcodes.ICONST_0;
+            // A neighbour of the height (y - 1, y + 2), not a counter placed somewhere else: a layer of a saved room is put at y + 40.
+            if (Math.abs(by) > 2) return -1;
             from = constant.getPrevious();
         }
         return from != null && from.getOpcode() == Opcodes.ILOAD && counted.contains(((VarInsnNode) from).var) ? ((VarInsnNode) from).var : -1;
