@@ -50,7 +50,7 @@ offline check that every class, method and field a jar names exists after transl
 
 | # | Mod | Release | Downloads | Link check |
 |---|---|---|---|---|
-| 1 | [Smooth Swapping 1.20.4 Port](https://modrinth.com/mod/smooth-swapping-1.20.4-port) | 1.20.4 NeoForge | 61646 | links, some features missing |
+| 1 | [Smooth Swapping 1.20.4 Port](https://modrinth.com/mod/smooth-swapping-1.20.4-port) | 1.20.4 NeoForge | 61646 | links |
 | 2 | [More Ender Pearls](https://modrinth.com/mod/more-ender-pearls) | 1.20.6 NeoForge | 24652 | links |
 | 3 | [Elemental Odyssey](https://modrinth.com/mod/elemental-odyssey) | 1.20.6 NeoForge | 16495 | links |
 | 4 | [Starlight (NeoForge)](https://modrinth.com/mod/starlight-neoforge) | 1.20.4 NeoForge | 13925 | not needed on 1.21.1 |
@@ -60,7 +60,7 @@ offline check that every class, method and field a jar names exists after transl
 | 8 | [[Gems of Powah]](https://modrinth.com/mod/gop) | 1.20.6 NeoForge | 3440 | links |
 | 9 | [Breaking Minecraft Live 2024](https://modrinth.com/mod/breakingmclive2024) | 1.20.6 NeoForge | 2958 | links |
 | 10 | [FPS Display Doubler](https://modrinth.com/mod/fps-display-doubler) | 1.20.4 Forge | 2356 | links |
-| 11 | [The Vegan Option](https://modrinth.com/mod/the-vegan-option) | 1.20.4 NeoForge | 2301 | links, some features missing |
+| 11 | [The Vegan Option](https://modrinth.com/mod/the-vegan-option) | 1.20.4 NeoForge | 2301 | links |
 | 12 | [Unified Storage](https://modrinth.com/mod/unifiedstorage) | 1.20.4 Forge | 2288 | links |
 | 13 | [Santa's Toys](https://modrinth.com/mod/santas-toys) | 1.20.4 NeoForge | 2259 | links |
 | 14 | [Melon Wireless Redstone](https://modrinth.com/mod/wireless-redstone) | 1.20.4 Forge | 2201 | links; needs architectury |
@@ -73,7 +73,7 @@ offline check that every class, method and field a jar names exists after transl
 | 21 | [Compact UI](https://modrinth.com/mod/compact-ui) | 1.20.4 Forge | 1734 | links; needs architectury |
 | 22 | [Random Items Mod](https://modrinth.com/mod/random-items-mod) | 1.20.4 Forge | 1530 | links |
 | 23 | [Tau](https://modrinth.com/mod/tau) | 1.20.6 NeoForge | 1483 | links |
-| 24 | [Astral](https://modrinth.com/mod/astral) | 1.20.4 NeoForge | 1381 | a call fails while loading |
+| 24 | [Astral](https://modrinth.com/mod/astral) | 1.20.4 NeoForge | 1381 | links |
 | 25 | [Pixelmon Photo Fix](https://modrinth.com/mod/pixelmon-photo-fix) | 1.20.4 Forge | 1294 | links |
 | 26 | [Ryoamium](https://modrinth.com/mod/ryoamium) | 1.20.6 NeoForge | 1293 | links |
 | 27 | [Ex Nihilo: Sequentia - JEI Addon](https://modrinth.com/mod/ex-nihilo-sequentia-jei-addon) | 1.20.4 NeoForge | 1292 | links |
@@ -82,17 +82,21 @@ offline check that every class, method and field a jar names exists after transl
 | 30 | [The American Dream](https://modrinth.com/mod/the-american-dream) | 1.20.6 NeoForge | 1120 | links |
 | 31 | [ColouredBundles](https://modrinth.com/mod/colouredbundles) | 1.20.6 NeoForge | 1113 | not translated (loads as it is or not a mod for the layer) |
 | 32 | [Nucleus](https://modrinth.com/mod/nucleus_pauljoda) | 1.20.4 NeoForge | 1036 | links |
-| 33 | [The Config Lib](https://modrinth.com/mod/tcl) | 1.20.4 NeoForge | 959 | links, some features missing |
+| 33 | [The Config Lib](https://modrinth.com/mod/tcl) | 1.20.4 NeoForge | 959 | links |
 | 34 | [Nebulus Juice Trader](https://modrinth.com/mod/nebulus-juice-trader) | 1.20.4 Forge | 911 | links |
 | 35 | [Better Potions](https://modrinth.com/mod/better-potions) | 1.20.6 NeoForge | 909 | links |
 | 36 | [FudgeFix](https://modrinth.com/mod/fudgefix) | 1.20.4 Forge | 909 | links |
 | 37 | [Enchantment Requirements](https://modrinth.com/mod/enchantment-requirements) | 1.20.4 NeoForge | 861 | links |
-| 38 | [Cobalt Config](https://modrinth.com/mod/cobaltconfig) | 1.20.4 NeoForge | 843 | links, some features missing |
+| 38 | [Cobalt Config](https://modrinth.com/mod/cobaltconfig) | 1.20.4 NeoForge | 843 | links |
 | 39 | [Wiki Lookup](https://modrinth.com/mod/wiki-lookup) | 1.20.2 Forge | 826 | links; needs iceberg |
 | 40 | [BouncyBalls](https://modrinth.com/mod/bouncyballs) | 1.20.4 Forge | 806 | links; needs architectury |
 
 Not checked: [Pixelmon](https://modrinth.com/mod/pixelmon) 1.20.2 (335 MB; it has a 1.21.1 build and is not in the ranking). Several mods above need it
 or Architectury; a player installs the 1.21.1 build where there is one.
+
+The next mods by downloads (up to 40 more per release for 1.20.2, 1.20.4 and 1.20.6) were checked the same way. Most link. Still open, one or two mods each:
+`createParticleShape` with arrays of colours (a firework particle), `getPassengerAttachmentPoint` overridden with a `Vector3f` (1.20.4, a rider sits at the
+default spot), `ItemStack.RESULT_CODEC`, `CompoundTag.builder()`, and `Checkbox.builder()` in a 1.20.4 jar whose metadata says 1.20.2.
 
 ## Interfaces that changed shape
 
