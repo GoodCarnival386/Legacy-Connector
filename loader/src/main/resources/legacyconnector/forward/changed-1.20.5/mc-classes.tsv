@@ -36,3 +36,5 @@ net/neoforged/neoforge/client/gui/overlay/NamedGuiOverlay	legacyconnector/v1_20_
 net/neoforged/neoforge/client/gui/overlay/VanillaGuiOverlay	legacyconnector/v1_20_1/net/minecraftforge/client/gui/overlay/VanillaGuiOverlay
 net/neoforged/neoforge/client/gui/overlay/GuiOverlayManager	legacyconnector/v1_20_1/net/minecraftforge/client/gui/overlay/GuiOverlayManager
 net/neoforged/neoforge/client/gui/overlay/ExtendedGui	legacyconnector/v1_20_1/net/minecraftforge/client/gui/overlay/ForgeGui
+# 20.4 gave a flower a list of these; 1.20.5 renamed the record
+net/minecraft/world/level/block/SuspiciousEffectHolder$EffectEntry	net/minecraft/world/item/component/SuspiciousStewEffects$Entry

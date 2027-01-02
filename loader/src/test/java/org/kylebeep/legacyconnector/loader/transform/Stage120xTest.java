@@ -49,6 +49,14 @@ class Stage120xTest {
     }
 
     @Test
+    void aFlowersListOfStewEffectsIsTheRecordOfIt() {
+        var tables = Mc1201Tables.load(ForwardStage.G_1204);
+        assertEquals("net/minecraft/world/item/component/SuspiciousStewEffects$Entry", tables.classes.get("net/minecraft/world/level/block/SuspiciousEffectHolder$EffectEntry"));
+        assertTrue(calls(ForwardStage.G_1204).contains("net/minecraft/world/level/block/FlowerBlock\t<init>\t(Ljava/util/List;"));
+        assertFalse(calls(ForwardStage.G_1206).contains("net/minecraft/world/level/block/FlowerBlock\t<init>\t(Ljava/util/List;"));
+    }
+
+    @Test
     void neoForgeNamesOfA120JarReachTheHostClasses() {
         var classes = Mc1201Tables.load(ForwardStage.G_1206).classes;
         assertEquals("net/neoforged/neoforge/common/ItemAbility", classes.get("net/neoforged/neoforge/common/ToolAction"));

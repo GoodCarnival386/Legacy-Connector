@@ -18,3 +18,6 @@ net/neoforged/neoforge/network/registration/NetworkRegistry	getInstance	()Lnet/n
 net/neoforged/neoforge/network/registration/NetworkRegistry	isConnected	(Lnet/minecraft/network/protocol/common/ServerCommonPacketListener;Lnet/minecraft/resources/ResourceLocation;)Z	RemovedAfter1204	isConnected	-
 net/neoforged/neoforge/network/registration/NetworkRegistry	isConnected	(Lnet/minecraft/network/protocol/common/ClientCommonPacketListener;Lnet/minecraft/resources/ResourceLocation;)Z	RemovedAfter1204	isConnected	-
 net/minecraft/server/network/CommonListenerCookie	createInitial	(Lcom/mojang/authlib/GameProfile;)Lnet/minecraft/server/network/CommonListenerCookie;	RemovedAfter1204	createInitial	-
+net/minecraft/world/item/component/SuspiciousStewEffects$Entry	<init>	(Lnet/minecraft/world/effect/MobEffect;I)V	=args	HolderCompat.holder@0,1	(Lnet/minecraft/core/Holder;I)V
+net/minecraft/world/item/component/SuspiciousStewEffects$Entry	effect	()Lnet/minecraft/world/effect/MobEffect;	RemovedAfter1204	stewEffect	-
+net/minecraft/world/level/block/FlowerBlock	<init>	(Ljava/util/List;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V	=args	RemovedAfter1204.stewEffects@0,1	(Lnet/minecraft/world/item/component/SuspiciousStewEffects;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V

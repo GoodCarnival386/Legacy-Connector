@@ -63,4 +63,14 @@ public final class RemovedAfter1204 {
     public static legacyconnector.v1_20_4.net.neoforged.neoforge.network.handling.ISynchronizedWorkHandler workHandler(IPayloadContext context) {
         return new PlayPayloadContext(context).workHandler();
     }
+
+    /** The list a 20.4 flower's constructor was given, in the record 1.20.5 made of it. */
+    public static net.minecraft.world.item.component.SuspiciousStewEffects stewEffects(java.util.List<net.minecraft.world.item.component.SuspiciousStewEffects.Entry> effects) {
+        return new net.minecraft.world.item.component.SuspiciousStewEffects(effects);
+    }
+
+    /** {@code EffectEntry.effect()}: the effect itself, a holder of it from 1.20.5 on. */
+    public static net.minecraft.world.effect.MobEffect stewEffect(net.minecraft.world.item.component.SuspiciousStewEffects.Entry entry) {
+        return entry.effect().value();
+    }
 }
