@@ -3,6 +3,7 @@ package org.kylebeep.legacyconnector.v1_20_1.migrate;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
 import java.util.Optional;
 import legacyconnector.v1_20_1.ForgeApiTail1201;
 import legacyconnector.v1_20_4.net.neoforged.neoforge.network.handling.PlayPayloadContext;
@@ -16,6 +17,49 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 /** What jars of 1.20.2 to 1.20.4 call that later releases changed (mc-calls rows of the changed- folders). */
 public final class RemovedAfter1204 {
     private RemovedAfter1204() {}
+
+    /** {@code JigsawPlacement.addPieces} of 1.20.3 to 1.20.6: no dimension padding and waterlogging applied, as then. */
+    public static Optional<net.minecraft.world.level.levelgen.structure.Structure.GenerationStub> addPieces(
+            net.minecraft.world.level.levelgen.structure.Structure.GenerationContext context,
+            net.minecraft.core.Holder<net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool> pool,
+            Optional<net.minecraft.resources.ResourceLocation> jigsawName, int depth, BlockPos pos, boolean expansionHack,
+            Optional<net.minecraft.world.level.levelgen.Heightmap.Types> heightmap, int maxDistance,
+            net.minecraft.world.level.levelgen.structure.pools.alias.PoolAliasLookup aliases) {
+        return net.minecraft.world.level.levelgen.structure.pools.JigsawPlacement.addPieces(context, pool, jigsawName, depth, pos, expansionHack, heightmap,
+                maxDistance, aliases, net.minecraft.world.level.levelgen.structure.pools.DimensionPadding.ZERO,
+                net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings.APPLY_WATERLOGGING);
+    }
+
+    /* The attributes NeoForge 20.5 and 20.6 typed Holder. */
+    public static net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> blockReach() {
+        return EntityCompat.blockReach();
+    }
+
+    public static net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> entityReach() {
+        return EntityCompat.entityReach();
+    }
+
+    public static net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> entityGravity() {
+        return EntityCompat.entityGravity();
+    }
+
+    public static net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> stepHeightAddition() {
+        return EntityCompat.stepHeightAddition();
+    }
+
+    /** {@code recipe.assemble(container, provider)} of 1.20.5 and 1.20.6. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static net.minecraft.world.item.ItemStack assemble(net.minecraft.world.item.crafting.Recipe recipe, net.minecraft.world.Container container,
+            net.minecraft.core.HolderLookup.Provider provider) {
+        MigrateContext.remember(provider);
+        return recipe.assemble(BridgeHelpers.input(recipe, container), provider);
+    }
+
+    /** {@code AddLayers.getSkin(model)} of 20.x, which answered the living entity renderer. */
+    public static net.minecraft.client.renderer.entity.LivingEntityRenderer<?, ?> livingSkinRenderer(
+            net.neoforged.neoforge.client.event.EntityRenderersEvent.AddLayers event, net.minecraft.client.resources.PlayerSkin.Model model) {
+        return event.getSkin(model) instanceof net.minecraft.client.renderer.entity.LivingEntityRenderer<?, ?> renderer ? renderer : null;
+    }
 
     /** The type registries took a {@code Codec} until 1.20.5; a codec built from a record already is a map codec underneath. */
     public static <A> MapCodec<A> mapCodec(Codec<A> codec) {
@@ -90,6 +134,41 @@ public final class RemovedAfter1204 {
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    /** The result of a 20.4 override of {@code getPassengerAttachmentPoint}. */
+    public static net.minecraft.world.phys.Vec3 toVec3(org.joml.Vector3f point) {
+        return new net.minecraft.world.phys.Vec3(point);
+    }
+
+    /** {@code super.getPassengerAttachmentPoint(...)} of such an override: what the nearest class of the game above the mod's answers. */
+    public static org.joml.Vector3f superAttachmentPoint(net.minecraft.world.entity.Entity self, net.minecraft.world.entity.Entity passenger,
+            net.minecraft.world.entity.EntityDimensions dimensions, float scale) {
+        var type = MethodType.methodType(net.minecraft.world.phys.Vec3.class, net.minecraft.world.entity.Entity.class,
+                net.minecraft.world.entity.EntityDimensions.class, float.class);
+        for (Class<?> c = self.getClass(); c != null; c = c.getSuperclass()) {
+            if (!c.getName().startsWith("net.minecraft.")) continue;
+            try {
+                var lookup = MethodHandles.privateLookupIn(c, MethodHandles.lookup());
+                var point = (net.minecraft.world.phys.Vec3) lookup.findSpecial(c, "getPassengerAttachmentPoint", type, c).invoke(self, passenger, dimensions, scale);
+                return point.toVector3f();
+            } catch (RuntimeException | Error e) {
+                throw e;
+            } catch (Throwable e) {
+                throw new IllegalStateException(e);
+            }
+        }
+        throw new IllegalStateException("no class of the game above " + self.getClass());
+    }
+
+    /** Firework colours, an array before 1.20.5. */
+    public static it.unimi.dsi.fastutil.ints.IntList intList(int[] colors) {
+        return it.unimi.dsi.fastutil.ints.IntArrayList.wrap(colors);
+    }
+
+    /** Forge's {@code CompoundTag.builder()}. */
+    public static legacyconnector.v1_20_1.net.minecraftforge.common.util.INBTBuilder.Builder nbtBuilder() {
+        return new legacyconnector.v1_20_1.net.minecraftforge.common.util.INBTBuilder() {}.nbt();
     }
 
     /** The list a 20.4 flower's constructor was given, in the record 1.20.5 made of it. */

@@ -385,6 +385,13 @@ the sub-test directory, and `-PcoremodReport` to list the places without equival
   longest part of a large pack's start) in the test folder's `config/modernfix-mixins.properties` whenever ModernFix is among the performance mods.
   `DYNRES=0` leaves the option alone, for example to tell a missing model caused by on-demand loading from one the layer caused.
 
+## Mixed-in interfaces (`tools/compat/check_mixin_interfaces.py`)
+
+`python tools/compat/check_mixin_interfaces.py <neoforge-merged.jar> <translated jars or folder> <layer runtime.jar> <forgified-fabric-api folder>` reads every mixin and
+resolves, on each concrete game class, the methods of the interfaces the mixins add: `CLASH` (two defaults, no class method: the call throws) and `MISSING`
+(no implementation: `AbstractMethodError`). Such a fault otherwise shows only when the game first calls the method. It reads a mixin a plugin switches off as
+applied, and a `MISSING` can be the mod's own (compare its original jar).
+
 ## Quiet merge gate
 
 `tools/dev/gate.sh [compile|index|check ...]` runs the steps in one Gradle invocation with `--continue` (one run reports every failing

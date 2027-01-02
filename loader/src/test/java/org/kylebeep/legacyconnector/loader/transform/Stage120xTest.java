@@ -75,6 +75,21 @@ class Stage120xTest {
     }
 
     @Test
+    void fireworkColoursTagBuilderAndResultCodec() {
+        assertTrue(calls(ForwardStage.D_1201).contains("net/minecraft/client/particle/FireworkParticles$Starter\tcreateParticleShape\t(D[[D[I[IZZZ)V"));
+        assertTrue(calls(ForwardStage.G_1204).contains("net/minecraft/nbt/CompoundTag\tbuilder\t"));
+        assertEquals("legacyconnector/v1_20_1/net/minecraftforge/common/util/INBTBuilder$Builder",
+                Mc1201Tables.load(ForwardStage.G_1204).classes.get("net/neoforged/neoforge/common/util/INBTBuilder$Builder"));
+        assertTrue(new String(ForwardStage.G_1204.read("mc-fields.tsv"), StandardCharsets.UTF_8).contains("net/minecraft/world/item/ItemStack\tRESULT_CODEC\t"));
+    }
+
+    @Test
+    void aVector3fSeatOfA204EntityIsStillAsked() {
+        assertTrue(Mc1201Tables.load(ForwardStage.G_1204).bridges.stream().anyMatch(b -> b.oldName().equals("getPassengerAttachmentPoint")));
+        assertFalse(Mc1201Tables.load(ForwardStage.G_1206).bridges.stream().anyMatch(b -> b.oldName().equals("getPassengerAttachmentPoint")));
+    }
+
+    @Test
     void neoForgeNamesOfA120JarReachTheHostClasses() {
         var classes = Mc1201Tables.load(ForwardStage.G_1206).classes;
         assertEquals("net/neoforged/neoforge/common/ItemAbility", classes.get("net/neoforged/neoforge/common/ToolAction"));
@@ -87,5 +102,38 @@ class Stage120xTest {
         assertEquals("net/neoforged/neoforge/event/level/block/CropGrowEvent$Pre", tables.classes.get("net/neoforged/neoforge/event/level/BlockEvent$CropGrowEvent$Pre"));
         assertTrue(tables.classes.get("net/neoforged/neoforge/event/level/SaplingGrowTreeEvent").startsWith("legacyconnector/v1_20_1/"));
         assertTrue(calls(ForwardStage.G_1204).contains("net/neoforged/neoforge/event/EventHooks\tblockGrowFeature\t"));
+    }
+
+    @Test
+    void theOneDamageEventOf20xIsTheStandInInEveryRelease() {
+        for (var stage : List.of(ForwardStage.G_1202, ForwardStage.G_1204, ForwardStage.G_1206)) {
+            assertEquals("legacyconnector/v1_20_1/net/minecraftforge/event/entity/living/LivingDamageEvent",
+                    Mc1201Tables.load(stage).classes.get("net/neoforged/neoforge/event/entity/living/LivingDamageEvent"));
+        }
+    }
+
+    @Test
+    void theConfigScreenFactoryAndTheContainerAssemblyOf205AreAnsweredFromEveryRelease() {
+        String factory = "net/neoforged/neoforge/client/gui/IConfigScreenFactory.createScreen(Lnet/minecraft/client/Minecraft;"
+                + "Lnet/minecraft/client/gui/screens/Screen;)Lnet/minecraft/client/gui/screens/Screen;";
+        String assemble = "net/minecraft/world/item/crafting/Recipe\tassemble\t(Lnet/minecraft/world/Container;Lnet/minecraft/core/HolderLookup$Provider;)";
+        for (var stage : List.of(ForwardStage.G_1205, ForwardStage.G_1206)) {
+            assertTrue(Mc1201Tables.load(stage).lambdas.containsKey(factory));
+            assertTrue(calls(stage).contains(assemble));
+            assertTrue(Mc1201Tables.load(stage).bridges.stream().anyMatch(b -> b.oldName().equals("createScreen")));
+        }
+    }
+
+    @Test
+    void thePackSupplierOf202To204KeepsItsNameAndIsBridged() {
+        String supplier = "net/minecraft/server/packs/repository/Pack$ResourcesSupplier";
+        for (var stage : List.of(ForwardStage.G_1202, ForwardStage.G_1203, ForwardStage.G_1204)) {
+            var tables = Mc1201Tables.load(stage);
+            assertFalse(tables.classes.containsKey(supplier));
+            assertEquals(2, tables.bridges.stream().filter(b -> b.owner().equals(supplier)).count());
+            assertTrue(calls(stage).contains("Later120Packs\tcreate"));
+        }
+        assertFalse(Mc1201Tables.load(ForwardStage.G_1206).classes.containsKey(supplier));
+        assertTrue(Mc1201Tables.load(ForwardStage.D_1201).classes.containsKey(supplier));
     }
 }

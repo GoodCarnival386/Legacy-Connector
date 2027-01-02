@@ -108,7 +108,7 @@ the PR as merged. Read the diff first: a green check is not a review.
 
 Roadmap and order of versions: `CLAUDE.md`, "Roadmap and rules". Diagnostics plan: reference dumps from the real Forge, compared with the layer's (`docs/wiki/Diagnostics.md`).
 
-## 6. Where things stand (2027-01-02, morning; update this section)
+## 6. Where things stand (2027-01-02, about 11:00 UTC; update this section)
 
 Stable 0.6.5 (2027-01-01), built from master `8ac6d937b6`; 0.6.4 came out a few hours before it and had the fault with worlds of 0.6.3. maxgamer134 works daily through pull requests, mostly with Claude Code too; agree on who takes what on the issue itself.
 
@@ -122,7 +122,7 @@ the cause is unknown without it, and let the reporter confirm the rest.
 
 **0.6.5** holds rounds 8 to 17. **Known fault in 0.6.4 and 0.6.5:** a mod for 1.6.4 or older that reads a decimal number from its settings as a whole number stopped at the start. Repaired on master in round 19.
 
-**On master since 0.6.5** (the next release would be 0.6.6; the maintainer has been asked and has not answered). The list in plain words is `.github/release-highlights.md`; rounds 18 to 66 and 70 are in, nightly 916. In short:
+**On master since 0.6.5** (the next release would be 0.6.6; the maintainer has been asked and has not answered). The list in plain words is `.github/release-highlights.md`; rounds 18 to 84 are in, nightly 918; 86 to 91 are in test. In short:
 - the settings fault above; the maintainer's own FTB Infinity pack (EnderCore's mod list, cursor, tooltips, AE2's meteors, village walls); RedPower floor and Assembler buttons (#312); Mending on Tinkers' tools (#935, closed);
 - recipe pages of 1.13.2 to 1.18.2 mods in JEI, recipe results named by tag, The Midnight (#853, waiting for its reporter), render hooks of a mod that failed to set up are left out instead of ending the game;
 - 1.20.2 to 1.20.6: data packs, networking; Fabric: all 17 sets pass, Trinkets keeps its items. Create for 1.19.2 passes on a server only: in a client it is taken out (two `isAreaLoaded` defaults, scene `fabric1192-armor`; being repaired).
@@ -131,20 +131,27 @@ the cause is unknown without it, and let the reporter confirm the rest.
   1.13.2 to 1.16.5; old game rules (merged experience orbs, endless effects, explosions, the off hand, armour of 1.8.9 mods); more members for Forge 1.14.4 to 1.20.6 and Fabric 1.16.5 to 1.20.1; the gameplay gap recorder.
 - rounds 59 to 70: owners of pets for 1.13.2 to 1.15.2 mods, fields of 1.0 to 1.3.2 mods that shared a letter with a game field (#937), sneak clicks with an item for 1.2.5 mods, Forge 1.13.2 to 1.16.5 probe failures,
   the scan at start that did not end with Cobblemon 1.19.2 (82 s now), and five Fabric mods the probe rated worse. The loader's unit tests have 1.5 GB since then (they ended in "Java heap space").
-- rounds 67 to 69 were only tests: round 67 (the real Forge lists, `w0101s-realforge2`) failed its gate (an enchantment without a name, nine shim members) and waits for a repair.
+- rounds 74 to 84: #178 (one-off moving sounds of old mods were never started far from 0,0,0), #939 (mobs on the old AI walk at 0.1; seen right in a client), #787 (a craft's energy was taken for its name tag; it was
+  despawned like an animal), #749 (the mod's button on the create-world screen), the real Forge lists (`real_forge_delta.py`, `tools/dev/real-forge/`), the driver and its client part.
+- `tools/dev/shim-members.txt.gz`: write it only from an index of Gradle's own build. One written from a hand-made compile failed the gate twice (52 static arrays that build alone had).
 
 **Decision (maintainer, 2027-01-02):** a brewing stand filled by a machine of a mod from before 1.9 brews without blaze powder (`brewing.legacyMachines`); by hand, by vanilla hoppers and by newer mods it keeps the game's rule.
 
 **Finding gaps without testing every function** (maintainer, 2027-01-02). Four tools, each with its own worklist:
-- the gameplay gap recorder (`core/degraded/Gaps`, loader `GapHooks1201`): what was done in the game against which methods of a mod ran; `logs/legacyconnector-gameplay.txt`, `/legacyconnector gaps`. Covers 1.13.2 to 1.20.6;
-  in test runs it found nothing so far, because little of a mod is used there;
-- the automatic driver (`core/drive`, `-Dlegacyconnector.drive=true`, suites `drive-*`): uses every block, item, entity, menu and command of a mod in a server test. `drive-mc1144` passes; in `drive-mc120` its area never counts as loaded (being repaired);
-- in work: the recorder for the shim lanes, and the driver's client part (screens, buttons, tooltips);
+- the gameplay gap recorder (`core/degraded/Gaps`, loader `GapHooks1201`, shim lanes `GapMarksShim`): what was done in the game against which methods of a mod ran; `logs/legacyconnector-gameplay.txt`, `/legacyconnector gaps`.
+  All versions; a listener the mod never registered is still reported as a suspect (being changed);
+- the automatic driver (`core/drive`, `-Dlegacyconnector.drive=true`, 21 suites `drive-*`, scene command `drive <mod> <minutes>`): uses every block, item, entity, menu and command of a mod. `python tools/dev/drive_report.py <artifacts>` sums
+  up; workflow "Weekly driver". Its first full run (2027-01-02) found defects in nearly every version, worked on in `w0102s-drivefix-a` (1.13.2, 1.15.2), `-b` (1.7.10 to 1.12.2), `-c` (1.16.5 to 1.20.6), `-f` (Fabric);
 - `tools/compat/real_forge_delta.py`: the real Forge jars of 1.7.10 and 1.12.2 against our API, lists in `tools/dev/real-forge/`;
 - `docs/wiki/Behaviour-Changes.md` with `tools/dev/agent-tasks/behaviour-changes-open.tsv`: what the game changed from Beta 1.8 to 1.21.1 and what the layer does about it.
 
 **In work** (agents' branches `w0101s-*` and `w0102s-*`, notes in their commit messages):
-- #937 Evil Minecraft (1.2.5): item textures, seat of its boat; #938 Chocolate Quest Repoured (1.12.2): mobs stand still, dungeons stop partway; #939 Clay Soldiers (1.7.10): soldiers far too fast;
+- #937 Evil Minecraft (1.2.5): nightly 917 runs the edited item and block classes, but the sheets `items1.png` and `terrain1.png` are still not cut (their names are put together at run time); `w0102s-i937d`;
+- #938 Chocolate Quest Repoured (1.12.2): round 85 (`w0101-round85`, gate passes, not merged): its skeleton still stands still in the scene `cqr1122-walk`; `w0102s-i938c`, then the same chunk fault in 1.7.10 (`w0102s-i938b`);
+- #940 SCPCraft (1.4.6): seven of nine points in round 86; blinking and the SCP-409 damage are lines the mod wrote into the game's own methods;
+- #787: why the craft shifts sideways is not known, the reporter is asked for details;
+- Create for Fabric 1.19.2: loads since round 77, the game stopped when a player joined (`getStepHeight`); round 90 has the fix, scene `fabric1192-armor`. `tools/compat/check_mixin_interfaces.py` finds such clashes offline;
+- old item handlers (1.8.9 to 1.10.2) without `getSlotLimit`: round 91;
 - Techguns 1.12.2: the maintainer misses the gore effects; in the scenes `techguns1122-gore*` every kill that should show them does. Nothing to repair without a log of that game;
 - large jars (Pixelmon 1.16.5) need more than 2 GB to translate, because all their files are held in memory;
 - Fabric: chunk spawn rules for 1.16.5 and 1.18.2, armour textures, probe failures of 1.16.5 and 1.18.2;

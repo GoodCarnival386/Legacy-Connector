@@ -2908,7 +2908,7 @@ final class Mixin1201 {
         for (String iface : node.interfaces) {
             for (MethodNode d : h.interfaceDefaults(iface)) {
                 if (d.name.startsWith("<") || !own.add(d.name + d.desc)) continue;
-                if (!inheritsInterfaceMethod(target, d.name + d.desc, h)) continue;
+                if (!inheritsInterfaceMethod(target, d.name + d.desc, h) && !LayerDefaults1201.gives(target, d.name + d.desc, h)) continue;
                 MethodNode bridge = new MethodNode(org.objectweb.asm.Opcodes.ACC_PUBLIC, d.name, d.desc, d.signature, null);
                 bridge.visitVarInsn(org.objectweb.asm.Opcodes.ALOAD, 0);
                 int slot = 1;

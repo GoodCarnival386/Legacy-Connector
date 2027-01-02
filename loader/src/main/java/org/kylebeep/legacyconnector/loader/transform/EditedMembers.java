@@ -19,6 +19,7 @@ import org.objectweb.asm.tree.FieldInsnNode;
 import org.objectweb.asm.tree.FieldNode;
 import org.objectweb.asm.tree.InsnList;
 import org.objectweb.asm.tree.InsnNode;
+import org.objectweb.asm.tree.IntInsnNode;
 import org.objectweb.asm.tree.InvokeDynamicInsnNode;
 import org.objectweb.asm.tree.JumpInsnNode;
 import org.objectweb.asm.tree.LabelNode;
@@ -57,17 +58,26 @@ final class EditedMembers {
 
         /** The game superclass, or null. */
         String superOf(String name);
+
+        /** What the added fields of a class are kept under: by the game's own name where it is known, as a coremod's added fields are. */
+        default String stateName(String name) {
+            return "jarmod." + name;
+        }
     }
 
     /** An edited class with what was added to it; keys are name plus descriptor, field keys name plus descriptor. */
     private static final class Edited {
         final ClassNode node;
+        /** What the added fields are kept under. */
+        String state;
         final Map<String, MethodNode> methods = new LinkedHashMap<>();
         final Map<String, FieldNode> fields = new LinkedHashMap<>();
         /** Added methods the mod's classes call, and what those call. */
         final Set<String> used = new LinkedHashSet<>();
         /** Sheet getter (name+desc) to the sheet's prefix. */
         final Map<String, String> getters = new HashMap<>();
+        /** Added field (name+desc) to the value the edited constructors give it, where that is a number other than 0. */
+        final Map<String, Number> starts = new HashMap<>();
         /** Added field (name+desc) a sheet getter reads, to the sheet's prefix. */
         final Map<String, String> sheetFields = new HashMap<>();
 
@@ -95,6 +105,7 @@ final class EditedMembers {
                 continue;
             }
             Edited ed = new Edited(node);
+            ed.state = game.stateName(node.name);
             for (MethodNode m : node.methods) {
                 if ((m.access & (Opcodes.ACC_STATIC | Opcodes.ACC_ABSTRACT | Opcodes.ACC_NATIVE | Opcodes.ACC_SYNTHETIC)) == 0 && added(m.name)
                         && !game.hasMember(node.name, m.name, m.desc) && !provided.test(node.name, m.name)) {
@@ -107,6 +118,7 @@ final class EditedMembers {
                     ed.fields.put(f.name + f.desc, f);
                 }
             }
+            starts(ed);
             if (!ed.methods.isEmpty() || !ed.fields.isEmpty()) edited.put(node.name, ed);
         }
         if (edited.isEmpty() || mods.isEmpty()) return List.of();
@@ -275,6 +287,46 @@ final class EditedMembers {
         }
     }
 
+    /** The numbers the constructors write into added fields, where every constructor that writes one writes the same. */
+    private static void starts(Edited ed) {
+        Set<String> unsure = new java.util.HashSet<>();
+        for (MethodNode m : ed.node.methods) {
+            if (!m.name.equals("<init>")) continue;
+            for (AbstractInsnNode i : m.instructions) {
+                if (!(i instanceof FieldInsnNode f && f.getOpcode() == Opcodes.PUTFIELD && f.owner.equals(ed.node.name) && ed.fields.containsKey(f.name + f.desc))) continue;
+                String key = f.name + f.desc;
+                AbstractInsnNode value = i.getPrevious(), object = value == null ? null : value.getPrevious();
+                Number number = object instanceof VarInsnNode v && v.getOpcode() == Opcodes.ALOAD && v.var == 0 ? constant(value, Type.getType(f.desc)) : null;
+                if (number == null || ed.starts.containsKey(key) && !ed.starts.get(key).equals(number)) unsure.add(key);
+                else ed.starts.put(key, number);
+            }
+        }
+        ed.starts.keySet().removeAll(unsure);
+        ed.starts.values().removeIf(n -> n.doubleValue() == 0);
+    }
+
+    /** The constant {@code i} pushes, boxed as the field's type; null for any other instruction. */
+    private static Number constant(AbstractInsnNode i, Type type) {
+        int op = i.getOpcode();
+        Number n = null;
+        if (i instanceof IntInsnNode v && op != Opcodes.NEWARRAY) n = v.operand;
+        else if (i instanceof LdcInsnNode l && l.cst instanceof Number c) n = c;
+        else if (i instanceof InsnNode) {
+            if (op >= Opcodes.ICONST_M1 && op <= Opcodes.ICONST_5) n = op - Opcodes.ICONST_0;
+            else if (op == Opcodes.LCONST_0 || op == Opcodes.LCONST_1) n = (long) (op - Opcodes.LCONST_0);
+            else if (op >= Opcodes.FCONST_0 && op <= Opcodes.FCONST_2) n = (float) (op - Opcodes.FCONST_0);
+            else if (op == Opcodes.DCONST_0 || op == Opcodes.DCONST_1) n = (double) (op - Opcodes.DCONST_0);
+        }
+        if (n == null) return null;
+        return switch (type.getSort()) {
+            case Type.LONG -> n.longValue();
+            case Type.FLOAT -> n.floatValue();
+            case Type.DOUBLE -> n.doubleValue();
+            case Type.OBJECT, Type.ARRAY -> null;
+            default -> n.intValue();
+        };
+    }
+
     /** Drops the added methods that cannot run outside the edited class. */
     private static void eligible(Edited ed, Game game) {
         for (boolean dropped = true; dropped; ) {
@@ -316,9 +368,16 @@ final class EditedMembers {
             default -> "Int";
         };
         String stack = kind.isEmpty() ? "Ljava/lang/Object;" : kind.equals("Int") ? "I" : f.desc;
-        LdcInsnNode key = new LdcInsnNode("jarmod." + ed.node.name + "." + f.name);
+        LdcInsnNode key = new LdcInsnNode(ed.state + "." + f.name);
         InsnList out = new InsnList();
         if (f.getOpcode() == Opcodes.GETFIELD) {
+            Number start = ed.starts.get(f.name + f.desc);
+            if (start != null) {
+                out.add(new LdcInsnNode(start));
+                out.add(key);
+                out.add(new MethodInsnNode(Opcodes.INVOKESTATIC, RUNTIME, "get" + kind, "(Ljava/lang/Object;" + stack + "Ljava/lang/String;)" + stack, false));
+                return out;
+            }
             out.add(key);
             out.add(new MethodInsnNode(Opcodes.INVOKESTATIC, STATE, "get" + kind, "(Ljava/lang/Object;Ljava/lang/String;)" + stack, false));
             if (kind.isEmpty()) out.add(new TypeInsnNode(Opcodes.CHECKCAST, type.getInternalName()));
