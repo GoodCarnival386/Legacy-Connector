@@ -394,6 +394,7 @@ var T = (function () {
     function each(tag, say) {
         return (ids[tag] || []).map(function (a) { return a[0] + "=" + say(a[1]); }).sort().join(" ");
     }
+    T.drawn = function (id) { var s = drawn == null ? null : drawn.get(id); return s == null ? "never" : String(s); };
     /** The death type the client holds for each of the tag's ("gone" once the entity left the client's world). */
     T.deathTypes = function (tag) {
         return "TYPES " + each(tag, function (id) {
@@ -416,5 +417,92 @@ var T = (function () {
             n++;
         }
         return "GIBS " + n;
+    };
+})();
+// gore, seen: the colours on screen, what the mod's particle lists hold, who died of what, mobs as the game spawns them (scenarios techguns1122-gore-*)
+(function () {
+    /** Pixels of the middle of the window (not the hand, not the toasts) that the test holds for (r, g, b). */
+    function pixels(test) {
+        var im = Java.type("net.minecraft.client.Screenshot").takeScreenshot(mc.getMainRenderTarget()), n = 0, W = im.getWidth(), H = im.getHeight();
+        for (var y = Math.floor(H * 0.3); y < H * 0.75; y++) for (var x = Math.floor(W * 0.05); x < W * 0.7; x++) {
+            var c = im.getPixelRGBA(x, y);
+            if (test(c & 255, (c >> 8) & 255, (c >> 16) & 255)) n++;
+        }
+        im.close();
+        return n;
+    }
+    var red = 0;
+    function blood() { return pixels(function (r, g, b) { return r > 40 && g < r * 0.35 && b < r * 0.5; }); }
+    /** Counts the red pixels there are before anything bled. */
+    T.bloodBefore = function () { red = blood(); return "RED " + red; };
+    /** Red pixels more than before. */
+    T.blood = function () { return "BLOOD " + (blood() - red); };
+    T.greens = function () { return "GREEN " + pixels(function (r, g, b) { return g > 120 && r < g * 0.75 && b < g * 0.75; }); };
+    /** What the mod's particle lists hold: "texture r,g,b,a xN" of each kind, and the number of systems. */
+    T.particles = function () {
+        var manager = R.type("techguns.client.ClientProxy").get().particleManager, all = {}, systems = 0;
+        var s = R.field(manager, "list_systems").iterator();
+        while (s.hasNext()) { s.next(); systems++; }
+        ["list", "list_nosort"].forEach(function (name) {
+            var it = R.field(manager, name).iterator();
+            while (it.hasNext()) {
+                var q = it.next(), key;
+                try {
+                    var tex = String(R.field(R.field(q, "type"), "texture")).replace(/.*\//, "");
+                    key = tex + " " + ["particleRed", "particleGreen", "particleBlue"].map(function (f) { return Number(R.field(q, f)).toFixed(2); }).join(",");
+                } catch (e) { key = String(q.getClass().getSimpleName()) + " (" + e + ")"; }
+                all[key] = (all[key] || 0) + 1;
+            }
+        });
+        return "SYSTEMS " + systems + " PARTICLES " + Object.keys(all).sort().map(function (k) { return k + " x" + all[k]; }).join("; ");
+    };
+
+    var deaths = null, groups = {};
+    /** From now on notes what every death of the server's was dealt by: the mod's damage source with its gore chance and death type, or another. */
+    T.watchDeaths = function () {
+        if (deaths) return "watching";
+        deaths = new (Java.type("java.util.concurrent.ConcurrentHashMap"))();
+        var Event = Java.type("net.neoforged.neoforge.event.entity.living.LivingDeathEvent");
+        var Priority = Java.type("net.neoforged.bus.api.EventPriority"), Consumer = Java.type("java.util.function.Consumer");
+        var Source = R.type("legacyconnector.v1_12_2.net.minecraft.util.DamageSource"), Ours = R.type("techguns.damagesystem.TGDamageSource");
+        Java.type("net.neoforged.neoforge.common.NeoForge").EVENT_BUS.addListener(Priority.LOWEST, false, Event.class, new Consumer({ accept: function (e) {
+            var how;
+            try {
+                var s = Source.mcc$of(e.getSource());
+                how = Ours.class.isInstance(s) ? "TG " + Number(s.goreChance).toFixed(2) + " " + s.deathType : "other " + e.getSource().getMsgId();
+            } catch (x) { how = "error " + x; }
+            deaths.put("" + e.getEntity().getId(), how);
+        } }));
+        return "watching";
+    };
+    /** Adds the living things with the tag to a group of the tally. */
+    T.note = function (p, group, tag) {
+        var found = T.tagged(p, tag);
+        found.forEach(function (e) { (groups[group] = groups[group] || []).push(e.getId()); });
+        return "NOTED " + found.length;
+    };
+    /** "deaths by source, and how many of the group the client did not draw as a mob any more (a death type had arrived)". */
+    T.tally = function (group) {
+        var how = {}, cancelled = 0, all = groups[group] || [];
+        all.forEach(function (id) {
+            var d = deaths.get("" + id), h = d == null ? "alive" : String(d);
+            how[h] = (how[h] || 0) + 1;
+            if (T.drawn("" + id) === "cancelled") cancelled++;
+        });
+        return "TALLY " + group + " cancelled " + cancelled + "/" + all.length + " | " + Object.keys(how).sort().map(function (k) { return k + " x" + how[k]; }).join("; ");
+    };
+    /** A zombie as the game spawns one (its own gear and chances), on its feet and thinking; baby and armoured on request. */
+    T.spawnNatural = function (p, tag, x, y, z, baby, armoured) {
+        var Type = Java.type("net.minecraft.world.entity.EntityType"), How = Java.type("net.minecraft.world.entity.MobSpawnType");
+        var e = Type.ZOMBIE.spawn(p.serverLevel(), new R.BP(x, y, z), How.NATURAL);
+        if (e == null) return "not spawned";
+        e.setBaby(!!baby);
+        if (armoured) {
+            var Slot = Java.type("net.minecraft.world.entity.EquipmentSlot");
+            e.setItemSlot(Slot.HEAD, T.vanilla("IRON_HELMET", 1));
+            e.setItemSlot(Slot.CHEST, T.vanilla("IRON_CHESTPLATE", 1));
+        }
+        e.addTag(tag);
+        return "spawned baby " + e.isBaby() + " head " + R.id(e.getItemBySlot(Java.type("net.minecraft.world.entity.EquipmentSlot").HEAD));
     };
 })();
