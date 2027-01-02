@@ -114,7 +114,7 @@ and most point releases. Rows that come from general knowledge of a release's ad
 
 | Change (old, new) | Who depends | Mark | Where |
 |---|---|---|---|
-| Experience orbs merge only as entities; now one orb stands for a `count` of equal orbs | magnets and XP collectors that read an orb's value and remove it | fixed for 1.7.10 and 1.12.2 families; **open** for 1.14.4 to 1.16.5 | `core/OrbFold.java` |
+| Experience orbs merge only as entities; now one orb stands for a `count` of equal orbs | magnets and XP collectors that read an orb's value and remove it | fixed for 1.7.10 and 1.12.2 families; **open** for 1.14.4 to 1.16.5 | `core/MergedOrbs.java` |
 | Iron and gold ore drop themselves; now raw metal | tools that change ore drops | handled | `core/OldOreDrops.java:15` |
 | Water cauldron is one block with a level; now `water_cauldron` | machines filling or draining cauldrons | handled | `core/flatten/VanillaFlattening.java`, `shim 1122/net/minecraft/block/BlockCauldron.java` |
 | Rails wash away in water; now waterloggable | legacy tracks | handled | [Bridges](Bridges.md), "Mods' tracks" |
