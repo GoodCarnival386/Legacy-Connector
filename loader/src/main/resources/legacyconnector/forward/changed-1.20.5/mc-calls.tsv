@@ -14,3 +14,6 @@ net/minecraft/world/item/crafting/Ingredient	toJson	(Z)Lcom/google/gson/JsonElem
 net/minecraft/world/item/crafting/Ingredient	of	(ZLnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/crafting/Ingredient;	RemovedCodecs1204	nbtIngredient	-
 net/minecraft/world/item/crafting/Ingredient	of	(ZLnet/minecraft/nbt/CompoundTag;[Lnet/minecraft/world/level/ItemLike;)Lnet/minecraft/world/item/crafting/Ingredient;	RemovedCodecs1204	nbtIngredient	-
 net/minecraft/world/effect/MobEffect	getAttributeModifiers	()Ljava/util/Map;	RemovedCodecs1204	attributeTemplates	-
+net/neoforged/neoforge/network/registration/NetworkRegistry	getInstance	()Lnet/neoforged/neoforge/network/registration/NetworkRegistry;	RemovedAfter1204	networkRegistry	-
+net/neoforged/neoforge/network/registration/NetworkRegistry	isConnected	(Lnet/minecraft/network/protocol/common/ServerCommonPacketListener;Lnet/minecraft/resources/ResourceLocation;)Z	RemovedAfter1204	isConnected	-
+net/neoforged/neoforge/network/registration/NetworkRegistry	isConnected	(Lnet/minecraft/network/protocol/common/ClientCommonPacketListener;Lnet/minecraft/resources/ResourceLocation;)Z	RemovedAfter1204	isConnected	-
