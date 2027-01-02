@@ -36,6 +36,7 @@ class GeneratorSeeds1710Test {
             });
             generators.add(made);
             numbers.add(own);
+            org.kylebeep.legacyconnector.core.worldgen.OreWriters.learn(made.getClass().getName()); // only a generator of ores gets the deep pass
             WorldGenBridge.register(made, 0);
             return made;
         }
