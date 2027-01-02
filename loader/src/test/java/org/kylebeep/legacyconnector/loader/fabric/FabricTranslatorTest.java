@@ -676,6 +676,34 @@ class FabricTranslatorTest {
         assertEquals("getHardness", names.mapMethodName("my/Mod", "getHardness", "()F"));
     }
 
+    /** A mod's eye height for the client alone: nothing the translation adds beside it may call it on a server, where it is taken out. */
+    @Test
+    void aClientOnlyOverrideIsGoneBeforeTheTranslationReadsIt(@TempDir Path temp) throws Exception {
+        String desc = "(Lnet/minecraft/world/entity/Pose;)F";
+        ClassWriter w = new ClassWriter(0);
+        w.visit(Opcodes.V17, Opcodes.ACC_PUBLIC, "my/mod/Mob", null, "net/minecraft/world/entity/LivingEntity", null);
+        var m = w.visitMethod(Opcodes.ACC_PUBLIC, "getEyeHeight", desc, null, null);
+        var mark = m.visitAnnotation("Lnet/fabricmc/api/Environment;", false);
+        mark.visitEnum("value", "Lnet/fabricmc/api/EnvType;", "CLIENT");
+        mark.visitEnd();
+        m.visitCode();
+        m.visitInsn(Opcodes.FCONST_1);
+        m.visitInsn(Opcodes.FRETURN);
+        m.visitMaxs(1, 2);
+        w.visitEnd();
+        Path jar = Files.write(temp.resolve("mob.jar"), FabricTranslator.zip(Map.of("fabric.mod.json",
+                bytes("{\"schemaVersion\":1,\"id\":\"mymob\",\"version\":\"1\",\"depends\":{\"minecraft\":\"~1.20\"}}"), "my/mod/Mob.class", w.toByteArray())));
+        FabricTranslator t = new FabricTranslator(ShimIndex.empty(), Files.createDirectory(temp.resolve("work")), table()).side("SERVER");
+        t.add(jar);
+        var r = t.translate(temp.resolve("out")).get(0);
+        assertNull(r.failure);
+        ClassNode out = node(FabricTranslator.read(Files.readAllBytes(r.output)).get("my/mod/Mob.class"));
+        for (MethodNode method : out.methods) {
+            assertFalse(method.name.contains("PoseEyeHeight"), method.name);
+            for (var in : method.instructions) if (in instanceof MethodInsnNode c) assertFalse(c.name.contains("PoseEyeHeight"), method.name + " calls " + c.name);
+        }
+    }
+
     @Test
     void namesOfNestedJarsDoNotLeadOutOfTheFolder(@TempDir Path temp) throws Exception {
         byte[] lib = FabricTranslator.zip(Map.of("fabric.mod.json", bytes("{\"id\":\"lib\",\"version\":\"1\"}"), "x.txt", bytes("x")));
