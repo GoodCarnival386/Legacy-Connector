@@ -1,6 +1,6 @@
 # members of neoforge20-standin-members.txt the stand-ins do not answer: class TAB name TAB descriptor (StandInMembers120xTest)
 # IConfigEvent loading/reloading/unloading(ModConfig) are answered by the loader (ModConfigSubclass1201 rewrites the call); the rest had no caller in the
-# jars of test-mods-issues/120x and the top 1.20.4 and 1.20.6 downloads, or only in a jar the layer does not load (JEI, IShapedRecipe).
+# jars of test-mods-issues/120x and the top 1.20.4 and 1.20.6 downloads.
 legacyconnector/v1_20_1/net/minecraftforge/client/event/RegisterGuiOverlaysEvent	<init>	(Ljava/util/Map;Ljava/util/List;)V
 legacyconnector/v1_20_1/net/minecraftforge/client/gui/overlay/ForgeGui	render	(Lnet/minecraft/client/gui/GuiGraphics;F)V
 legacyconnector/v1_20_1/net/minecraftforge/client/gui/overlay/ForgeGui	renderAir	(IILnet/minecraft/client/gui/GuiGraphics;)V
@@ -34,8 +34,6 @@ legacyconnector/v1_20_1/net/minecraftforge/common/crafting/ConditionalRecipe	CON
 legacyconnector/v1_20_1/net/minecraftforge/common/crafting/ConditionalRecipe	codec	()Lcom/mojang/serialization/Codec;
 legacyconnector/v1_20_1/net/minecraftforge/common/crafting/ConditionalRecipe	fromNetwork	(Lnet/minecraft/network/FriendlyByteBuf;)Lnet/minecraft/world/item/crafting/Recipe;
 legacyconnector/v1_20_1/net/minecraftforge/common/crafting/ConditionalRecipe	toNetwork	(Lnet/minecraft/network/FriendlyByteBuf;Lnet/minecraft/world/item/crafting/Recipe;)V
-legacyconnector/v1_20_1/net/minecraftforge/common/crafting/IShapedRecipe	getHeight	()I
-legacyconnector/v1_20_1/net/minecraftforge/common/crafting/IShapedRecipe	getWidth	()I
 legacyconnector/v1_20_1/net/minecraftforge/common/util/ITeleporter	getPortalInfo	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/server/level/ServerLevel;Ljava/util/function/Function;)Lnet/minecraft/world/level/portal/PortalInfo;
 legacyconnector/v1_20_1/net/minecraftforge/event/TickEvent$ServerTickEvent	<init>	(Llegacyconnector/v1_20_1/net/minecraftforge/event/TickEvent$Phase;Ljava/util/function/BooleanSupplier;Lnet/minecraft/server/MinecraftServer;)V
 legacyconnector/v1_20_1/net/minecraftforge/event/entity/player/PlayerSleepInBedEvent	<init>	(Lnet/minecraft/world/entity/player/Player;Ljava/util/Optional;)V

@@ -55,6 +55,12 @@ public final class RemovedAfter1204 {
         return recipe.assemble(BridgeHelpers.input(recipe, container), provider);
     }
 
+    /** {@code AddLayers.getSkin(model)} of 20.x, which answered the living entity renderer. */
+    public static net.minecraft.client.renderer.entity.LivingEntityRenderer<?, ?> livingSkinRenderer(
+            net.neoforged.neoforge.client.event.EntityRenderersEvent.AddLayers event, net.minecraft.client.resources.PlayerSkin.Model model) {
+        return event.getSkin(model) instanceof net.minecraft.client.renderer.entity.LivingEntityRenderer<?, ?> renderer ? renderer : null;
+    }
+
     /** The type registries took a {@code Codec} until 1.20.5; a codec built from a record already is a map codec underneath. */
     public static <A> MapCodec<A> mapCodec(Codec<A> codec) {
         return codec instanceof MapCodec.MapCodecCodec<A> map ? map.codec() : codec.fieldOf("value");
