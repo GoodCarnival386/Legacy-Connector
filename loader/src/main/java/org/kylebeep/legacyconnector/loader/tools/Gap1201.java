@@ -2000,9 +2000,15 @@ public final class Gap1201 {
     /** Whether a parameter of the method descriptor is a data generator type (Minecraft's DataProvider, or a class implementing it). */
     private boolean takesDataProvider(String desc, Map<String, Cls> own) {
         for (Type t : Type.getArgumentTypes(desc)) {
-            if (t.getSort() == Type.OBJECT && dataProvider(t.getInternalName(), own)) return true;
+            if (t.getSort() == Type.OBJECT && (dataGenerationEvent(t.getInternalName()) || dataProvider(t.getInternalName(), own))) return true;
         }
         return false;
+    }
+
+    /** Forge's and NeoForge's event of the data generation run, which no game posts: its handler is where a mod makes its providers. */
+    static boolean dataGenerationEvent(String name) {
+        // under Forge's names of any version (1.16 had it in fml/event/lifecycle), NeoForge's, or the layer's stand-in
+        return name.endsWith("/GatherDataEvent") && (name.startsWith("net/minecraftforge/") || name.startsWith("net/neoforged/") || name.startsWith("legacyconnector/"));
     }
 
     /**
