@@ -43,8 +43,12 @@ class NumberedSheetsTest {
     }
 
     private static ClassNode handedToTheRuntime() {
+        return handedToTheRuntime("/gui/items");
+    }
+
+    private static ClassNode handedToTheRuntime(String name) {
         MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC, "getTextureFile", "()Ljava/lang/String;", null, null);
-        m.instructions.add(new LdcInsnNode("/gui/items"));
+        m.instructions.add(new LdcInsnNode(name));
         m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
         m.instructions.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "mod/Thing", "number", "()I", false));
         m.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "org/kylebeep/legacyconnector/v1_6_4/bridge/EditedMembers", "sheetFile", "(Ljava/lang/String;I)Ljava/lang/String;", false));
@@ -79,6 +83,14 @@ class NumberedSheetsTest {
         String at = "assets/legacy147/textures/blocks/";
         assertTrue(out.containsAll(List.of(at + "gui_items1_png/3.png", at + "gui_items12_png/3.png", at + "terrain2_png/3.png")), out.toString());
         assertTrue(out.stream().noneMatch(n -> n.contains("items_old") || n.contains("terrain_png") || n.contains("terrain7")), out.toString());
+    }
+
+    /** PonySocks for 1.4.7 hands over the full path of a picture: the mod was not translated at all. */
+    @Test
+    void aWholeFileNameIsNoPrefixOfItself() throws IOException {
+        SheetCutter cutter = new SheetCutter();
+        cutter.scan(List.of(handedToTheRuntime("/gui/thing.png"), handedToTheRuntime("/gui/thin")));
+        cutter.cut(new LinkedHashMap<>(Map.of("gui/thing.png", sheet(3), "gui/thin.png", sheet(3))));
     }
 
     @Test
