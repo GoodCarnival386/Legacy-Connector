@@ -4708,4 +4708,8 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         }
         return false;
     }
+
+    /** Empty in the base world, as in 1.12.2: the server world keeps its players itself. */
+    protected void tickPlayers() {
+    }
 }
