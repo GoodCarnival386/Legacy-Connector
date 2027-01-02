@@ -481,7 +481,7 @@ def run(names, scs, limit=RUN_TIMEOUT):
     with open(os.path.join(OUT, "log.txt"), "a", encoding="utf-8") as f:
         f.write("client.py:\n" + "\n".join(l[:ci_suite.LINE_CHARS] for l in output.splitlines()[-600:]) + "\n")
         f.write("".join("\ngame (%s):\n%s" % (", ".join(of), ci_suite.trim(log)) for log, of in logs.items()))
-        f.write("".join(ci_suite.script_logs(g) for g in games + servers))
+        f.write("".join(ci_suite.script_logs(g) + ci_suite.gameplay(g) for g in games + servers))
         f.write("".join("\ncrash report:\n" + ci_suite.trim(read(c)) for c in crashes[:3]) + start)
     publish(summary)
     return general, rows_out

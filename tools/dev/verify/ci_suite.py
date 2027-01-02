@@ -172,6 +172,12 @@ def keep_whole(out, logs):
             f.write(text.encode("utf-8", "replace"))
 
 
+def gameplay(run):
+    """What the gameplay gap recorder found in a run folder (logs/legacyconnector-gameplay.txt), to the size of a log's share; "" without one."""
+    text = read(os.path.join(run, "logs", "legacyconnector-gameplay.txt")).strip()
+    return "\ngameplay gaps (%s):\n%s\n" % (os.path.basename(run), "\n".join(l[:LINE_CHARS] for l in text.splitlines())[:LOG_BYTES // 2]) if text else ""
+
+
 def script_logs(run):
     """What KubeJS wrote about the scripts of a game folder (logs/kubejs): its own stamped lines, each cut before any JSON (a mod's recipe, a loot table)."""
     out = ""
@@ -412,7 +418,7 @@ def main(argv):
     build = "" if game else read(os.path.join(work, "verify-launch-gradle.log"))[-20000:]
     stuck = read(threads)[:LOG_BYTES]
     with open(os.path.join(out, "log.txt"), "w", encoding="utf-8") as f:
-        f.write(left_out + "".join("two worlds, one seed: %s\n" % w for w in worlds) + complaints(log, checks) + trim(game) + script_logs(run) + ("\ncrash reports:\n" + crashes if crashes else "") + build
+        f.write(left_out + "".join("two worlds, one seed: %s\n" % w for w in worlds) + complaints(log, checks) + trim(game) + script_logs(run) + gameplay(run) + ("\ncrash reports:\n" + crashes if crashes else "") + build
                 + ("\nthread dumps of the stuck server:\n" + stuck if stuck else ""))
     if status == "FAIL":
         keep_whole(out, {"latest.log": read(os.path.join(run, "logs", "latest.log")), "game-output.log": game})
