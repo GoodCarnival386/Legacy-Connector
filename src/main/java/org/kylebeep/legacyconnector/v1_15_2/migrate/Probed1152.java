@@ -56,4 +56,15 @@ public final class Probed1152 {
     public static <T> Dynamic<T> serialize(FeatureConfiguration config, DynamicOps<T> ops) {
         return new Dynamic<>(ops, ops.emptyMap());
     }
+
+    /** The server's player data storage, for a mod's own player list (the field is protected). */
+    public static net.minecraft.world.level.storage.PlayerDataStorage playerData(net.minecraft.server.MinecraftServer server) {
+        try {
+            var field = net.minecraft.server.MinecraftServer.class.getDeclaredField("playerDataStorage");
+            field.setAccessible(true);
+            return (net.minecraft.world.level.storage.PlayerDataStorage) field.get(server);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("The server's player data storage cannot be read", e);
+        }
+    }
 }
