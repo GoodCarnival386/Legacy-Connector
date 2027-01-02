@@ -45,6 +45,15 @@ public final class RemovedAfter1204 {
         return true;
     }
 
+    /** {@code INBTSerializable.serializeNBT()} of 20.x. */
+    public static net.minecraft.nbt.Tag serializeNbt(net.neoforged.neoforge.common.util.INBTSerializable<?> value) {
+        return value.serializeNBT(MigrateContext.provider());
+    }
+
+    /** {@code INBTSerializable.deserializeNBT(tag)} of 20.x. */
+    @SuppressWarnings("unchecked")
+    public static void deserializeNbt(net.neoforged.neoforge.common.util.INBTSerializable<?> value, net.minecraft.nbt.Tag tag) {
+        ((net.neoforged.neoforge.common.util.INBTSerializable<net.minecraft.nbt.Tag>) value).deserializeNBT(MigrateContext.provider(), tag);
     }
 
     /* The attributes NeoForge 20.5 and 20.6 typed Holder. */

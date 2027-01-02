@@ -38,3 +38,6 @@ net/minecraft/server/packs/FilePackResources$FileResourcesSupplier	<init>	(Ljava
 # how far a rider sat above the seat of its vehicle, 20.2 to 20.4
 net/minecraft/world/entity/Entity	getMyRidingOffset	(Lnet/minecraft/world/entity/Entity;)F	RemovedAfter1204	ridingOffset	-
 net/minecraft/world/entity/Entity	getMyRidingOffset	(Lnet/minecraft/world/entity/Entity;)F@special	RemovedAfter1204	superRidingOffset	-
+# 20.x saved and read without the registry provider
+net/neoforged/neoforge/common/util/INBTSerializable	serializeNBT	()Lnet/minecraft/nbt/Tag;	RemovedAfter1204	serializeNbt	-
+net/neoforged/neoforge/common/util/INBTSerializable	deserializeNBT	(Lnet/minecraft/nbt/Tag;)V	RemovedAfter1204	deserializeNbt	-
