@@ -320,6 +320,21 @@ public final class World1132 {
         return list.children();
     }
 
+    /** {@code ContainerEnchantment.xpSeed} read by a subclass: 1.14 made it a data slot. */
+    public static int enchantmentSeed(net.minecraft.world.inventory.EnchantmentMenu menu) {
+        return menu.getEnchantmentSeed();
+    }
+
+    public static void setEnchantmentSeed(net.minecraft.world.inventory.EnchantmentMenu menu, int seed) {
+        try {
+            java.lang.reflect.Field field = net.minecraft.world.inventory.EnchantmentMenu.class.getDeclaredField("enchantmentSeed");
+            field.setAccessible(true);
+            ((net.minecraft.world.inventory.DataSlot) field.get(menu)).set(seed);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     /** {@code lootContextBuilder.build()}: 1.13 checked no parameter set. */
     public static LootContext buildLoot(LegacyLootContextBuilder1192 builder) {
         LootContextParamSet set = anyParams;

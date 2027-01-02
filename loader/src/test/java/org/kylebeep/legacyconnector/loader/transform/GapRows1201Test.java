@@ -96,6 +96,40 @@ class GapRows1201Test {
                 translated("1.13.2", Opcodes.INVOKEVIRTUAL, "net/minecraft/client/player/Input", "func_78898_a", "()V"));
     }
 
+    private static String translatedField(String source, int opcode, String owner, String name, String desc) {
+        ClassNode n = new ClassNode();
+        n.version = Opcodes.V17;
+        n.name = MOD;
+        n.superName = "java/lang/Object";
+        n.interfaces = new ArrayList<>();
+        MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "test", "()V", null, null);
+        m.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(opcode, owner, name, desc));
+        m.instructions.add(new InsnNode(Opcodes.RETURN));
+        m.maxStack = 8;
+        m.maxLocals = 1;
+        n.methods.add(m);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(n);
+        Mc1201Migration.apply(n, h, Mc1201Tables.forSource(source));
+        List<String> calls = new ArrayList<>();
+        for (AbstractInsnNode in : m.instructions) if (in instanceof MethodInsnNode c) calls.add(c.owner + "." + c.name + c.desc);
+        return String.join(", ", calls);
+    }
+
+    @Test
+    void theEnchantmentSeedFieldOf113() {
+        String menu = "net/minecraft/world/inventory/EnchantmentMenu", helpers = "org/kylebeep/legacyconnector/v1_13_2/migrate/World1132.";
+        assertEquals(helpers + "enchantmentSeed(L" + menu + ";)I", translatedField("1.13.2", Opcodes.GETFIELD, menu, "enchantmentSeed", "I"));
+        assertEquals(helpers + "setEnchantmentSeed(L" + menu + ";I)V", translatedField("1.13.2", Opcodes.PUTFIELD, menu, "enchantmentSeed", "I"));
+    }
+
+    @Test
+    void theListEntriesFieldOf113() {
+        String list = "net/minecraft/client/gui/components/AbstractSelectionList";
+        assertEquals("org/kylebeep/legacyconnector/v1_13_2/migrate/World1132.listEntries(L" + list + ";)Ljava/util/List;",
+                translatedField("1.13.2", Opcodes.GETFIELD, list, "field_195087_v", "Ljava/util/List;"));
+    }
+
     @Test
     void theLitItemDrawOf114() {
         String hooks = "net/neoforged/neoforge/client/ClientHooks";
