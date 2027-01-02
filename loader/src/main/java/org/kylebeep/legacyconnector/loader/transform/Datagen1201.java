@@ -1612,6 +1612,26 @@ final class Datagen1201 {
     }
 
     /**
+     * What constructs the jar's classes (a subclass's super call included), as {@code class.method(desc)} per constructed class. Taken before any data
+     * generator is made a shell: a shell drops the constructions its own code made, and what it built would look reached by nothing.
+     */
+    static Map<String, Set<String>> constructions(List<ClassNode> nodes) {
+        Set<String> own = new HashSet<>();
+        for (ClassNode node : nodes) own.add(node.name);
+        Map<String, Set<String>> out = new java.util.HashMap<>();
+        for (ClassNode node : nodes) {
+            for (MethodNode m : node.methods) {
+                for (AbstractInsnNode in : m.instructions) {
+                    if (in instanceof MethodInsnNode call && call.name.equals("<init>") && !call.owner.equals(node.name) && own.contains(call.owner)) {
+                        out.computeIfAbsent(call.owner, k -> new java.util.TreeSet<>()).add(node.name + "." + m.name + m.desc);
+                    }
+                }
+            }
+        }
+        return out;
+    }
+
+    /**
      * Where the jar reaches a method a shell or an emptied body lost, as {@code class.method(desc)}: the offline report counts the loss as data
      * generation when every such place is. A constructor is reached by what calls it; an instance method by what calls it and by what constructs its
      * class (a call through a supertype needs an instance); a static method by its calls. Empty when the jar does not show how it is reached (an object
