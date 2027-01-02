@@ -260,6 +260,7 @@ public final class LegacyConnector {
         org.kylebeep.legacyconnector.core.problems.LegacyProblems.register(modBus);
         org.kylebeep.legacyconnector.core.degraded.GapEvents.register(net.neoforged.fml.loading.FMLEnvironment.dist);
         org.kylebeep.legacyconnector.core.LegacyCrashInfo.register();
+        org.kylebeep.legacyconnector.core.SneakUse.register();
         org.kylebeep.legacyconnector.core.scripts.LegacyScripts.register(); // legacy pack scripts as data pack recipes and tags
         {
             java.util.Set<String> forge1201 = new java.util.HashSet<>(java.util.Arrays.asList(Flags.FORGE1201_MODS.get("").split(",")));
