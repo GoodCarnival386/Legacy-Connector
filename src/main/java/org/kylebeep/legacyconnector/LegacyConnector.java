@@ -638,6 +638,7 @@ public final class LegacyConnector {
         org.kylebeep.legacyconnector.core.ServerLagLog.register(game);
         org.kylebeep.legacyconnector.core.ServerLoadLog.register(game);
         org.kylebeep.legacyconnector.core.DimensionTour.register(game);
+        org.kylebeep.legacyconnector.core.drive.Drive.register(game);
         int stopTicks = Flags.AUTOSTOP_TICKS.getInt(0);
         if (stopTicks > 0) {
             int[] ticks = {0};
@@ -651,7 +652,9 @@ public final class LegacyConnector {
                 org.kylebeep.legacyconnector.v1_7_10.entity.SelfTestClock.whenFrozen(server -> server.tickRateManager().stopSprinting());
             }
             game.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post e) -> {
-                if (++ticks[0] != stopTicks) return;
+                // the driver of a test run may keep the server running past its time
+                if (++ticks[0] < stopTicks || org.kylebeep.legacyconnector.core.drive.Drive.holdsStop()) return;
+                ticks[0] = Integer.MIN_VALUE; // once
                 org.kylebeep.legacyconnector.v1_6_4.bridge.SelfTest164.report();
                 LOGGER.info("Test autostop after {} ticks: saving and stopping", stopTicks);
                 long chunks = 0;

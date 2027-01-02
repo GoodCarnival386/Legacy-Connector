@@ -1,0 +1,107 @@
+package org.kylebeep.legacyconnector.core.drive;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import org.kylebeep.legacyconnector.core.degraded.Gaps;
+
+/** What the driver found: the exceptions of its steps, each once with a count, and how much of each mod's marked code has run. No game types. */
+public final class DriveReport {
+    private static final String[] NOT_A_MOD = {"java.", "javax.", "jdk.", "sun.", "com.mojang.", "net.minecraft.", "net.neoforged.", "cpw.",
+            "org.spongepowered.", "io.netty.", "it.unimi.", "com.google.", "org.slf4j.", "org.apache.", "org.openjdk.", "com.llamalad7."};
+    private static final String[] OURS = {"org.kylebeep.legacyconnector.", "legacyconnector."};
+    private static final String DRIVER = "org.kylebeep.legacyconnector.core.drive.";
+
+    private static final class Failure {
+        final String line;
+        int count;
+
+        Failure(String line) {
+            this.line = line;
+        }
+    }
+
+    private final Map<String, Failure> failures = new LinkedHashMap<>();
+
+    /** Notes one exception; the line to log, or null when the same one was seen before. */
+    public String failed(String mod, String object, String step, Throwable t) {
+        Throwable root = t;
+        for (int i = 0; i < 20 && root.getCause() != null && root.getCause() != root; i++) root = root.getCause();
+        String modFrame = null, ourFrame = null;
+        for (StackTraceElement f : root.getStackTrace()) {
+            String c = f.getClassName();
+            if (modFrame == null && ofMod(c)) modFrame = shown(f);
+            if (ourFrame == null && ofOurs(c)) ourFrame = shown(f);
+            if (modFrame != null && ourFrame != null) break;
+        }
+        StackTraceElement[] stack = root.getStackTrace();
+        String top = stack.length == 0 ? "no stack" : shown(stack[0]);
+        String key = root.getClass().getName() + "|" + modFrame + "|" + ourFrame + "|" + top;
+        Failure seen = failures.get(key);
+        if (seen != null) {
+            seen.count++;
+            return null;
+        }
+        String message = String.valueOf(root.getMessage()).replace('\n', ' ');
+        if (message.length() > 160) message = message.substring(0, 160) + "...";
+        String line = "DRIVE FAILED " + mod + " " + object + " " + step + ": " + root.getClass().getName() + " (" + message + "), at " + top
+                + (modFrame == null ? "" : ", mod " + modFrame) + (ourFrame == null ? "" : ", layer " + ourFrame);
+        Failure failure = new Failure(line);
+        failure.count = 1;
+        failures.put(key, failure);
+        return line;
+    }
+
+    static boolean ofOurs(String cls) {
+        for (String p : OURS) if (cls.startsWith(p)) return !cls.startsWith(DRIVER);
+        return false;
+    }
+
+    static boolean ofMod(String cls) {
+        for (String p : NOT_A_MOD) if (cls.startsWith(p)) return false;
+        for (String p : OURS) if (cls.startsWith(p)) return false;
+        return true;
+    }
+
+    private static String shown(StackTraceElement f) {
+        return f.getClassName() + "." + f.getMethodName() + ":" + f.getLineNumber();
+    }
+
+    public int failureCount() {
+        return failures.size();
+    }
+
+    public List<String> failureLines() {
+        List<String> out = new ArrayList<>();
+        for (Failure f : failures.values()) out.add(f.line + " (x" + f.count + ")");
+        return out;
+    }
+
+    /** Per mod how many marked methods had run before and have now, and the override names that most often still have not. */
+    public static List<String> tried(Map<String, Integer> marked, Gaps.Result before, Gaps.Result after) {
+        Map<String, Integer> untriedBefore = perMod(before), untriedAfter = perMod(after);
+        List<String> out = new ArrayList<>();
+        out.add("marked methods that ran: " + before.reached() + " before, " + after.reached() + " after, of " + after.marked());
+        marked.forEach((mod, all) -> {
+            int now = all - untriedAfter.getOrDefault(mod, 0), was = all - untriedBefore.getOrDefault(mod, 0);
+            out.add("  " + mod + ": " + now + " of " + all + " tried (" + (all == 0 ? 0 : 100 * now / all) + "%), " + was + " before the drive");
+        });
+        Map<String, Integer> names = new TreeMap<>();
+        for (Gaps.Hook h : after.notTried()) {
+            names.merge(h.kind().equals("override") || h.kind().equals("stale") ? h.name() : h.kind() + " " + h.detail().substring(h.detail().lastIndexOf('/') + 1),
+                    1, Integer::sum);
+        }
+        out.add("most frequent not tried: " + names.entrySet().stream().sorted(Map.Entry.<String, Integer>comparingByValue(Comparator.reverseOrder()))
+                .limit(30).map(e -> e.getKey() + " " + e.getValue()).collect(java.util.stream.Collectors.joining(", ")));
+        return out;
+    }
+
+    private static Map<String, Integer> perMod(Gaps.Result r) {
+        Map<String, Integer> out = new TreeMap<>();
+        for (Gaps.Hook h : r.notTried()) out.merge(h.mod(), 1, Integer::sum);
+        return out;
+    }
+}

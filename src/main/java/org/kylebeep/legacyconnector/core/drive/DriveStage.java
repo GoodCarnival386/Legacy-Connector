@@ -1,0 +1,204 @@
+package org.kylebeep.legacyconnector.core.drive;
+
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForgeConfig;
+import net.neoforged.neoforge.event.EventHooks;
+
+/** The driver's area (a stone floor high above the ground, far out) and its player, with the few things a step does with them. */
+final class DriveStage {
+    static final int SPACING = 12;
+    /** Width of a place's floor. */
+    static final int SIZE = 9;
+    private static final int X = 30000, Y = 200, Z = 30000;
+    private static final int SIDE = 4;
+
+    final MinecraftServer server;
+    final ServerLevel level;
+    final int places;
+    DrivePlayer player;
+    DriveScripts scripts;
+    private DriveReport report;
+    private boolean mobSpawning;
+    private boolean removeEntities, removeBlockEntities;
+    private final List<long[]> forced = new ArrayList<>();
+    private String current = "";
+
+    DriveStage(MinecraftServer server, int places) {
+        this.server = server;
+        this.level = server.overworld();
+        this.places = places;
+    }
+
+    /** The corner of a place's floor, one above it: where its subject stands is {@link #middle}. */
+    BlockPos corner(int place) {
+        return new BlockPos(X + place % SIDE * SPACING, Y, Z + place / SIDE * SPACING);
+    }
+
+    BlockPos middle(int place) {
+        return corner(place).offset(4, 0, 4);
+    }
+
+    void load() {
+        for (int x = (X >> 4) - 1; x <= (X + SIDE * SPACING >> 4) + 1; x++) {
+            for (int z = (Z >> 4) - 1; z <= (Z + SIDE * SPACING >> 4) + 1; z++) {
+                if (level.setChunkForced(x, z, true)) forced.add(new long[] {x, z});
+            }
+        }
+    }
+
+    boolean loaded() {
+        for (int i = 0; i < places; i++) {
+            if (!level.isPositionEntityTicking(corner(i)) || !level.isPositionEntityTicking(corner(i).offset(SIZE, 0, SIZE))) return false;
+        }
+        return true;
+    }
+
+    void open(DriveReport report) {
+        this.report = report;
+        mobSpawning = level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING);
+        level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, server);
+        // a ticking entity or block entity that throws is taken out and logged, instead of ending the server
+        removeEntities = NeoForgeConfig.SERVER.removeErroringEntities.get();
+        removeBlockEntities = NeoForgeConfig.SERVER.removeErroringBlockEntities.get();
+        NeoForgeConfig.SERVER.removeErroringEntities.set(true);
+        NeoForgeConfig.SERVER.removeErroringBlockEntities.set(true);
+        enter();
+    }
+
+    private void enter() {
+        player = new DrivePlayer(server, level);
+        Vec3 at = Vec3.atBottomCenterOf(corner(0).offset(1, 0, 1));
+        player.moveTo(at.x, at.y, at.z, 0, 0);
+        level.addNewPlayer(player);
+        guarded("player", "joins the world", () -> player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL));
+        guarded("player", "logs in", () -> EventHooks.firePlayerLoggedIn(player));
+    }
+
+    void close() {
+        if (player != null) {
+            guarded("player", "logs out", () -> {
+                player.closeContainer();
+                EventHooks.firePlayerLoggedOut(player);
+            });
+            level.removePlayerImmediately(player, Entity.RemovalReason.DISCARDED);
+            player = null;
+        }
+        for (int i = 0; i < places; i++) guarded("area", "clear", cleared(i));
+        // what walked or fell out of its place
+        AABB around = new AABB(X - 32, level.getMinBuildHeight(), Z - 32, X + SIDE * SPACING + 32, level.getMaxBuildHeight(), Z + SIDE * SPACING + 32);
+        guarded("area", "clear", () -> level.getEntitiesOfClass(Entity.class, around, e -> !(e instanceof net.minecraft.world.entity.player.Player))
+                .forEach(Entity::discard));
+        for (long[] c : forced) level.setChunkForced((int) c[0], (int) c[1], false);
+        forced.clear();
+        level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(mobSpawning, server);
+        NeoForgeConfig.SERVER.removeErroringEntities.set(removeEntities);
+        NeoForgeConfig.SERVER.removeErroringBlockEntities.set(removeBlockEntities);
+    }
+
+    private Runnable cleared(int place) {
+        return () -> clear(place, false);
+    }
+
+    /** What the connection's tick does for a player. */
+    void tickPlayer() {
+        if (player == null || player.isRemoved()) enter();
+        guarded("player", "tick of " + current, () -> player.doTick());
+    }
+
+    private void guarded(String object, String step, Runnable action) {
+        try {
+            action.run();
+        } catch (RuntimeException | LinkageError | AssertionError | StackOverflowError e) {
+            failed("-", object, step, e);
+        }
+    }
+
+    void failed(String mod, String object, String step, Throwable t) {
+        String line = report.failed(mod, object, step, t);
+        if (line != null) Drive.LOG.warn(line, t);
+    }
+
+    /** Takes everything of a place away and, with {@code floor}, lays its floor again. */
+    void clear(int place, boolean floor) {
+        BlockPos c = corner(place);
+        int flags = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS;
+        for (BlockPos p : BlockPos.betweenClosed(c.offset(0, -2, 0), c.offset(SIZE - 1, 8, SIZE - 1))) {
+            BlockState want = floor && p.getY() == Y - 1 ? Blocks.STONE.defaultBlockState() : Blocks.AIR.defaultBlockState();
+            if (level.getBlockState(p) != want) level.setBlock(p, want, flags);
+        }
+        for (Entity e : entities(place, Entity.class)) e.discard();
+    }
+
+    <T extends Entity> List<T> entities(int place, Class<T> type) {
+        BlockPos c = corner(place);
+        List<T> out = level.getEntitiesOfClass(type, new AABB(c.getX() - 1, Y - 8, c.getZ() - 1, c.getX() + SIZE + 1, Y + 16, c.getZ() + SIZE + 1),
+                e -> !(e instanceof net.minecraft.world.entity.player.Player));
+        return new ArrayList<>(out);
+    }
+
+    /** The player as a fresh one, standing in a place and looking at a point: nothing in the hands and pockets, no effect, no open window. */
+    void ready(String what, BlockPos stand, Vec3 lookAt) {
+        current = what;
+        if (player == null || player.isRemoved()) enter();
+        if (player.containerMenu != player.inventoryMenu) player.closeContainer();
+        player.stopUsingItem();
+        player.stopRiding();
+        player.setShiftKeyDown(false);
+        player.getInventory().clearContent();
+        player.inventoryMenu.setCarried(ItemStack.EMPTY);
+        player.getInventory().selected = 0;
+        player.removeAllEffects();
+        player.setHealth(player.getMaxHealth());
+        player.getFoodData().setFoodLevel(12); // hungry enough to eat
+        place(stand, lookAt);
+    }
+
+    /** Moves the player there, looking at the point. */
+    void place(BlockPos stand, Vec3 lookAt) {
+        Vec3 at = Vec3.atBottomCenterOf(stand);
+        Vec3 look = lookAt.subtract(at.add(0, player.getEyeHeight(), 0));
+        float yaw = (float) Math.toDegrees(Math.atan2(-look.x, look.z));
+        float pitch = (float) Math.toDegrees(-Math.atan2(look.y, Math.hypot(look.x, look.z)));
+        player.moveTo(at.x, at.y, at.z, yaw, pitch);
+        player.setYHeadRot(yaw);
+        player.setDeltaMovement(Vec3.ZERO);
+        player.setOnGround(true);
+        player.resetFallDistance();
+    }
+
+    void hold(ItemStack stack) {
+        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+    }
+
+    /** A right click on a face of a block, as the server handles it: the block, then the item on it, then the item in the air. */
+    InteractionResult useOn(BlockPos pos, Direction face) {
+        BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(pos).relative(face, 0.5), face, pos, false);
+        InteractionResult result = player.gameMode.useItemOn(player, level, player.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
+        if (result == InteractionResult.PASS && !player.getMainHandItem().isEmpty() && player.containerMenu == player.inventoryMenu) {
+            result = use();
+        }
+        return result;
+    }
+
+    /** A right click in the air. */
+    InteractionResult use() {
+        return player.gameMode.useItem(player, level, player.getMainHandItem(), InteractionHand.MAIN_HAND);
+    }
+}

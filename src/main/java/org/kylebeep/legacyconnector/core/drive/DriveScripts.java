@@ -1,0 +1,750 @@
+package org.kylebeep.legacyconnector.core.drive;
+
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.BoolArgumentType;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.tree.ArgumentCommandNode;
+import com.mojang.brigadier.tree.CommandNode;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.game.ServerboundInteractPacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.Container;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.CraftingMenu;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Equipable;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.ShapedRecipe;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DirectionalBlock;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.items.IItemHandler;
+import org.kylebeep.legacyconnector.core.degraded.GapEvents;
+import org.kylebeep.legacyconnector.core.degraded.Gaps;
+import org.kylebeep.legacyconnector.core.drive.DriveEngine.Script;
+import org.kylebeep.legacyconnector.core.drive.DriveEngine.Step;
+import org.kylebeep.legacyconnector.core.drive.DrivePlan.Kind;
+import org.kylebeep.legacyconnector.core.drive.DrivePlan.Subject;
+
+/** What the driver does with each kind of thing. Everything goes the way a player's doing goes in the game; no method of a mod is called by name. */
+final class DriveScripts {
+    private static final long SEED = 20270102L;
+    private static final int MENU_SLOTS = 100;
+    private static final int COMMANDS_PER_ROOT = 6;
+
+    private final DriveStage stage;
+    private final Set<String> mods;
+    private final Map<String, List<Item>> ownItems = new HashMap<>();
+    private final Map<Item, RecipeHolder<CraftingRecipe>> crafted = new HashMap<>();
+    private final Map<String, List<ItemStack>> machineInputs = new HashMap<>();
+    private final Map<Module, String> modules = new HashMap<>();
+    private final Map<String, Integer> untried = new HashMap<>();
+
+    DriveScripts(DriveStage stage, Set<String> mods) {
+        this.stage = stage;
+        this.mods = mods;
+        stage.scripts = this;
+    }
+
+    // ---- the subjects ----
+
+    List<Subject> subjects(Gaps.Result marks) {
+        for (Gaps.Hook h : marks.notTried()) untried.merge(h.owner(), 1, Integer::sum);
+        index();
+        List<Subject> out = new ArrayList<>();
+        for (ResourceLocation id : BuiltInRegistries.BLOCK.keySet()) {
+            if (!mods.contains(id.getNamespace())) continue;
+            Block b = BuiltInRegistries.BLOCK.get(id);
+            note(b.getClass(), id.getNamespace());
+            int n = untried(b.getClass());
+            BlockEntity be = blockEntityOf(b);
+            if (be != null) n += untried(be.getClass());
+            out.add(new Subject(id.getNamespace(), Kind.BLOCK, id.toString(), b.getClass().getName() + (be == null ? "" : " " + be.getClass().getName()), n));
+        }
+        for (ResourceLocation id : BuiltInRegistries.ITEM.keySet()) {
+            if (!mods.contains(id.getNamespace())) continue;
+            Item item = BuiltInRegistries.ITEM.get(id);
+            note(item.getClass(), id.getNamespace());
+            if (item.getClass() == BlockItem.class) continue; // placing the block uses it
+            out.add(new Subject(id.getNamespace(), Kind.ITEM, id.toString(), item.getClass().getName(), untried(item.getClass())));
+        }
+        for (ResourceLocation id : BuiltInRegistries.ENTITY_TYPE.keySet()) {
+            if (!mods.contains(id.getNamespace())) continue;
+            try {
+                Entity made = BuiltInRegistries.ENTITY_TYPE.get(id).create(stage.level);
+                if (made == null) continue;
+                note(made.getClass(), id.getNamespace());
+                out.add(new Subject(id.getNamespace(), Kind.ENTITY, id.toString(), made.getClass().getName(), untried(made.getClass())));
+            } catch (RuntimeException | LinkageError e) {
+                stage.failed(id.getNamespace(), id.toString(), "constructed", e);
+            }
+        }
+        for (ResourceLocation id : BuiltInRegistries.MOB_EFFECT.keySet()) {
+            if (!mods.contains(id.getNamespace())) continue;
+            MobEffect effect = BuiltInRegistries.MOB_EFFECT.get(id);
+            out.add(new Subject(id.getNamespace(), Kind.EFFECT, id.toString(), effect.getClass().getName(), untried(effect.getClass())));
+        }
+        stage.level.registryAccess().registryOrThrow(Registries.ENCHANTMENT).keySet().stream().filter(id -> mods.contains(id.getNamespace()))
+                .forEach(id -> out.add(new Subject(id.getNamespace(), Kind.ENCHANTMENT, id.toString(), id.toString(), 0)));
+        for (CommandNode<CommandSourceStack> root : dispatcher().getRoot().getChildren()) {
+            String mod = modOfCommands(root, 0);
+            if (mod != null) out.add(new Subject(mod, Kind.COMMAND, root.getName(), root.getName(), 0));
+        }
+        for (var advancement : stage.server.getAdvancements().getAllAdvancements()) {
+            ResourceLocation id = advancement.id();
+            if (!mods.contains(id.getNamespace()) || id.getPath().startsWith("recipes/")) continue;
+            out.add(new Subject(id.getNamespace(), Kind.ADVANCEMENT, id.toString(), id.toString(), 0));
+        }
+        return out;
+    }
+
+    /** The mods' items, what is crafted by which recipe and what the mods' own recipe types take. */
+    private void index() {
+        for (ResourceLocation id : BuiltInRegistries.ITEM.keySet().stream().sorted().toList()) {
+            Item item = BuiltInRegistries.ITEM.get(id);
+            if (mods.contains(id.getNamespace()) && !(item instanceof BlockItem)) ownItems.computeIfAbsent(id.getNamespace(), k -> new ArrayList<>()).add(item);
+        }
+        // tools first: what does not stack
+        for (List<Item> items : ownItems.values()) items.sort(java.util.Comparator.comparingInt(i -> new ItemStack(i).getMaxStackSize() == 1 ? 0 : 1));
+        var recipes = new ArrayList<RecipeHolder<?>>(stage.server.getRecipeManager().getRecipes());
+        recipes.sort(java.util.Comparator.comparing(h -> h.id().toString()));
+        for (RecipeHolder<?> holder : recipes) {
+            try {
+                Recipe<?> recipe = holder.value();
+                if (recipe instanceof CraftingRecipe crafting) {
+                    Item result = crafting.getResultItem(stage.level.registryAccess()).getItem();
+                    @SuppressWarnings("unchecked")
+                    var typed = (RecipeHolder<CraftingRecipe>) holder;
+                    if (mods.contains(BuiltInRegistries.ITEM.getKey(result).getNamespace())) crafted.putIfAbsent(result, typed);
+                    continue;
+                }
+                ResourceLocation type = BuiltInRegistries.RECIPE_TYPE.getKey(recipe.getType());
+                if (type == null || !mods.contains(type.getNamespace())) continue;
+                List<ItemStack> inputs = machineInputs.computeIfAbsent(type.getNamespace(), k -> new ArrayList<>());
+                for (Ingredient i : recipe.getIngredients()) {
+                    ItemStack[] of = i.getItems();
+                    if (inputs.size() < 24 && of.length > 0 && inputs.stream().noneMatch(s -> s.is(of[0].getItem()))) inputs.add(of[0].copyWithCount(16));
+                }
+            } catch (RuntimeException | LinkageError e) {
+                stage.failed(holder.id().getNamespace(), holder.id().toString(), "recipe read", e);
+            }
+        }
+    }
+
+    private void note(Class<?> type, String mod) {
+        Module module = type.getModule();
+        if (module.isNamed() && !type.getName().startsWith("net.minecraft.") && !type.getName().startsWith("net.neoforged.")
+                && !type.getName().startsWith("org.kylebeep.") && !type.getName().startsWith("legacyconnector.")) modules.putIfAbsent(module, mod);
+    }
+
+    private int untried(Class<?> type) {
+        int n = 0;
+        for (Class<?> c = type; c != null; c = c.getSuperclass()) n += untried.getOrDefault(c.getName().replace('.', '/'), 0);
+        return n;
+    }
+
+    private BlockEntity blockEntityOf(Block b) {
+        try {
+            return b instanceof EntityBlock e ? e.newBlockEntity(BlockPos.ZERO, b.defaultBlockState()) : null;
+        } catch (RuntimeException | LinkageError e) {
+            return null; // placing it will say
+        }
+    }
+
+    // ---- the scripts ----
+
+    Script script(Subject s, int place) {
+        Script script = new Script(s);
+        script.add(new Step("prepare", false, false, 1, x -> stage.clear(place, true)));
+        ResourceLocation id = s.kind() == Kind.COMMAND ? null : ResourceLocation.parse(s.id());
+        switch (s.kind()) {
+            case BLOCK -> block(script, place, BuiltInRegistries.BLOCK.get(id));
+            case ITEM -> item(script, place, BuiltInRegistries.ITEM.get(id));
+            case ENTITY -> entity(script, place, BuiltInRegistries.ENTITY_TYPE.get(id));
+            case EFFECT -> effect(script, place, id);
+            case ENCHANTMENT -> enchantment(script, place, id);
+            case COMMAND -> command(script, place, s.id());
+            case ADVANCEMENT -> advancement(script, place, id);
+        }
+        script.add(new Step("tidy", false, false, 1, x -> stage.clear(place, false)));
+        return script;
+    }
+
+    /** Readies the player west of the place's middle, looking at it. */
+    private void ready(Script script, int place, String step) {
+        BlockPos m = stage.middle(place);
+        stage.ready(script.subject.id() + " " + step, m.west(2), Vec3.atCenterOf(m.below()));
+    }
+
+    /** A step with the player made ready; a window it opens is gone through afterwards. */
+    private Step player(int place, String name, int wait, Runnable action) {
+        return new Step(name, true, false, wait, script -> {
+            ready(script, place, name);
+            action.run();
+            menu(script, name);
+        });
+    }
+
+    private static Step alone(String name, int wait, Runnable action) {
+        return new Step(name, false, false, wait, script -> action.run());
+    }
+
+    private List<Item> own(String mod, int most) {
+        List<Item> all = ownItems.getOrDefault(mod, List.of());
+        return all.subList(0, Math.min(most, all.size()));
+    }
+
+    private void block(Script script, int place, Block b) {
+        net.minecraft.server.level.ServerLevel level = stage.level;
+        BlockPos m = stage.middle(place);
+        BlockState[] placed = {null};
+        Runnable restore = () -> {
+            if (placed[0] != null && !level.getBlockState(m).is(b)) {
+                stage.clear(place, true);
+                level.setBlock(m, placed[0], Block.UPDATE_ALL);
+            }
+        };
+        script.add(new Step("place", true, false, 3, x -> {
+            ready(x, place, "place");
+            Item item = b.asItem();
+            if (item != Items.AIR) {
+                stage.hold(new ItemStack(item));
+                stage.useOn(m.below(), Direction.UP);
+            }
+            if (!level.getBlockState(m).is(b)) level.setBlock(m, b.defaultBlockState(), Block.UPDATE_ALL);
+            if (level.getBlockState(m).is(b)) placed[0] = level.getBlockState(m);
+            else x.stop(); // it does not stay on a stone floor
+        }));
+        script.add(player(place, "use with empty hand", 1, () -> use(place, ItemStack.EMPTY, false, restore)));
+        script.add(player(place, "sneak use", 1, () -> use(place, ItemStack.EMPTY, true, restore)));
+        List<Item> with = new ArrayList<>(List.of(Items.WATER_BUCKET, Items.BUCKET, Items.BONE_MEAL, Items.FLINT_AND_STEEL, Items.SHEARS, Items.STICK,
+                Items.GLASS_BOTTLE, Items.IRON_INGOT, Items.NETHERITE_AXE, Items.NETHERITE_SHOVEL, Items.NETHERITE_HOE));
+        with.addAll(own(script.subject.mod(), 6));
+        for (Item item : with) {
+            script.add(player(place, "use with " + BuiltInRegistries.ITEM.getKey(item).getPath(), 1, () -> use(place, new ItemStack(item), false, restore)));
+        }
+        script.add(alone("fall on it", 20, () -> {
+            restore.run();
+            EntityType.PIG.spawn(level, m.above(3), MobSpawnType.COMMAND);
+        }));
+        script.add(player(place, "walk on it", 2, () -> {
+            stage.place(m.above(2), Vec3.atCenterOf(m));
+            stage.player.setOnGround(false);
+            for (Vec3 step : new Vec3[] {new Vec3(0, -2, 0), new Vec3(0.4, -0.1, 0), new Vec3(-0.4, -0.1, 0)}) {
+                stage.player.move(MoverType.SELF, step);
+                stage.player.doCheckFallDamage(step.x, step.y, step.z, stage.player.onGround());
+            }
+        }));
+        script.add(alone("neighbour change", 3, () -> {
+            stage.clear(place, true);
+            level.setBlock(m, placed[0], Block.UPDATE_ALL);
+            level.setBlock(m.east(), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+            level.setBlock(m.east(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        }));
+        script.add(alone("redstone", 6, () -> {
+            restore.run();
+            level.setBlock(m.north(), Blocks.REDSTONE_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
+        }));
+        script.add(alone("redstone off", 4, () -> level.setBlock(m.north(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL)));
+        script.add(alone("random tick", 2, () -> {
+            restore.run();
+            RandomSource random = RandomSource.create(SEED);
+            for (int i = 0; i < 4 && level.getBlockState(m).is(b) && level.getBlockState(m).isRandomlyTicking(); i++) {
+                level.getBlockState(m).randomTick(level, m, random);
+            }
+        }));
+        script.add(alone("scheduled tick", 2, () -> {
+            restore.run();
+            level.getBlockState(m).tick(level, m, RandomSource.create(SEED));
+        }));
+        script.add(alone("comparator", 6, () -> {
+            restore.run();
+            level.setBlock(m.south(), Blocks.COMPARATOR.defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.NORTH), Block.UPDATE_ALL);
+        }));
+        if (b instanceof EntityBlock) blockEntity(script, place, restore);
+        script.add(alone("piston", 6, () -> {
+            stage.clear(place, true);
+            level.setBlock(m, placed[0], Block.UPDATE_ALL);
+            level.setBlock(m.west(), Blocks.PISTON.defaultBlockState().setValue(DirectionalBlock.FACING, Direction.EAST), Block.UPDATE_ALL);
+            level.setBlock(m.west(2), Blocks.REDSTONE_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
+        }));
+        script.add(alone("explosion", 3, () -> {
+            stage.clear(place, true);
+            level.setBlock(m, placed[0], Block.UPDATE_ALL);
+            level.explode(null, m.getX() + 2.5, m.getY() + 0.5, m.getZ() + 0.5, 2.0F, Level.ExplosionInteraction.BLOCK);
+        }));
+        breaking(script, place, b, restore);
+        script.add(player(place, "pick up the drops", 1, () -> pickUp(place)));
+    }
+
+    private void use(int place, ItemStack held, boolean sneak, Runnable restore) {
+        restore.run();
+        stage.hold(held);
+        stage.player.setShiftKeyDown(sneak);
+        stage.useOn(stage.middle(place), Direction.WEST);
+        stage.player.setShiftKeyDown(false);
+    }
+
+    private void breaking(Script script, int place, Block b, Runnable restore) {
+        net.minecraft.server.level.ServerLevel level = stage.level;
+        BlockPos m = stage.middle(place);
+        script.add(new Step("start breaking", true, true, 0, x -> {
+            ready(x, place, "break");
+            restore.run();
+            BlockState state = level.getBlockState(m);
+            if (!state.is(b)) return;
+            stage.hold(new ItemStack(state.is(BlockTags.MINEABLE_WITH_AXE) ? Items.NETHERITE_AXE
+                    : state.is(BlockTags.MINEABLE_WITH_SHOVEL) ? Items.NETHERITE_SHOVEL
+                    : state.is(BlockTags.MINEABLE_WITH_HOE) ? Items.NETHERITE_HOE : Items.NETHERITE_PICKAXE));
+            float progress = state.getDestroyProgress(stage.player, level, m);
+            int ticks = progress >= 1 || progress <= 0 ? 0 : Math.min(30, (int) Math.ceil(0.7F / progress));
+            stage.player.gameMode.handleBlockBreakAction(m, ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK, Direction.WEST,
+                    level.getMaxBuildHeight(), 1);
+            x.then(List.of(new Step("breaking", true, true, ticks, y -> {}), new Step("stop breaking", true, false, 2, y -> {
+                if (!level.getBlockState(m).is(b)) return;
+                stage.player.gameMode.handleBlockBreakAction(m, ServerboundPlayerActionPacket.Action.STOP_DESTROY_BLOCK, Direction.WEST,
+                        level.getMaxBuildHeight(), 2);
+                if (level.getBlockState(m).is(b)) stage.player.gameMode.destroyBlock(m);
+            })));
+        }));
+    }
+
+    private void pickUp(int place) {
+        for (ItemEntity e : stage.entities(place, ItemEntity.class)) {
+            e.setNoPickUpDelay();
+            e.playerTouch(stage.player);
+        }
+    }
+
+    private void blockEntity(Script script, int place, Runnable restore) {
+        net.minecraft.server.level.ServerLevel level = stage.level;
+        BlockPos m = stage.middle(place);
+        script.add(alone("put in", 200, () -> {
+            stage.clear(place, true);
+            restore.run();
+            fill(script.subject.mod(), m);
+        }));
+        script.add(alone("save and load", 20, () -> {
+            BlockEntity be = level.getBlockEntity(m);
+            if (be == null) return;
+            CompoundTag tag = be.saveWithFullMetadata(level.registryAccess());
+            be.getUpdateTag(level.registryAccess());
+            level.removeBlockEntity(m);
+            BlockEntity again = BlockEntity.loadStatic(m, level.getBlockState(m), tag, level.registryAccess());
+            if (again == null) throw new IllegalStateException("the block entity did not load again from what it saved");
+            level.setBlockEntity(again);
+        }));
+        script.add(player(place, "use it filled", 2, () -> use(place, ItemStack.EMPTY, false, restore)));
+        script.add(alone("take out", 2, () -> {
+            for (Direction side : sides()) {
+                IItemHandler items = level.getCapability(Capabilities.ItemHandler.BLOCK, m, side);
+                if (items != null) for (int i = 0; i < Math.min(items.getSlots(), 54); i++) items.extractItem(i, 64, false);
+                IFluidHandler fluids = level.getCapability(Capabilities.FluidHandler.BLOCK, m, side);
+                if (fluids != null) fluids.drain(1_000_000, IFluidHandler.FluidAction.EXECUTE);
+                var energy = level.getCapability(Capabilities.EnergyStorage.BLOCK, m, side);
+                if (energy != null) energy.extractEnergy(1_000_000, false);
+            }
+            GapEvents.look(stage.server);
+        }));
+    }
+
+    private static Direction[] sides() {
+        Direction[] out = new Direction[7];
+        System.arraycopy(Direction.values(), 0, out, 1, 6);
+        return out;
+    }
+
+    /** Items, fluids and energy into a block entity, from every side. */
+    private void fill(String mod, BlockPos m) {
+        net.minecraft.server.level.ServerLevel level = stage.level;
+        List<ItemStack> stacks = new ArrayList<>(machineInputs.getOrDefault(mod, List.of()));
+        for (Item item : List.of(Items.COAL, Items.IRON_INGOT, Items.COBBLESTONE, Items.WHEAT, Items.REDSTONE, Items.SAND, Items.OAK_LOG)) {
+            stacks.add(new ItemStack(item, 16));
+        }
+        for (Item item : own(mod, 4)) stacks.add(new ItemStack(item));
+        List<Fluid> fluids = new ArrayList<>(List.of(Fluids.WATER, Fluids.LAVA));
+        BuiltInRegistries.FLUID.keySet().stream().filter(k -> k.getNamespace().equals(mod)).sorted().limit(4)
+                .forEach(k -> fluids.add(BuiltInRegistries.FLUID.get(k)));
+        Direction[] sides = sides();
+        for (int s = 0; s < sides.length; s++) {
+            IItemHandler items = level.getCapability(Capabilities.ItemHandler.BLOCK, m, sides[s]);
+            if (items != null) {
+                for (int slot = 0; slot < Math.min(items.getSlots(), 54); slot++) {
+                    for (int i = 0; i < stacks.size(); i++) {
+                        ItemStack stack = stacks.get((slot + s + i) % stacks.size()).copy();
+                        if (items.insertItem(slot, stack, false).getCount() < stack.getCount()) break;
+                    }
+                }
+            }
+            IFluidHandler tank = level.getCapability(Capabilities.FluidHandler.BLOCK, m, sides[s]);
+            if (tank != null) for (Fluid fluid : fluids) tank.fill(new FluidStack(fluid, 4000), IFluidHandler.FluidAction.EXECUTE);
+            var energy = level.getCapability(Capabilities.EnergyStorage.BLOCK, m, sides[s]);
+            if (energy != null) energy.receiveEnergy(1_000_000, false);
+        }
+        if (level.getBlockEntity(m) instanceof Container box) {
+            for (int slot = 0; slot < Math.min(box.getContainerSize(), 54); slot++) {
+                ItemStack stack = stacks.get(slot % stacks.size()).copy();
+                if (box.getItem(slot).isEmpty() && box.canPlaceItem(slot, stack)) box.setItem(slot, stack);
+            }
+            level.getBlockEntity(m).setChanged();
+        }
+    }
+
+    /** A window the step opened: every slot shift clicked and clicked, a drag, the buttons, then, some ticks later, closed. */
+    private void menu(Script script, String from) {
+        AbstractContainerMenu menu = stage.player.containerMenu;
+        if (menu == stage.player.inventoryMenu) return;
+        script.keepPlayer();
+        script.then(List.of(new Step("window of " + from, true, true, 10, x -> clicks(x.subject.mod())),
+                new Step("close the window of " + from, true, false, 1, x -> stage.player.closeContainer())));
+    }
+
+    private void clicks(String mod) {
+        DrivePlayer player = stage.player;
+        AbstractContainerMenu menu = player.containerMenu;
+        if (menu == player.inventoryMenu) return; // it closed by itself
+        int n = 9;
+        for (Item item : own(mod, 6)) player.getInventory().setItem(n++, new ItemStack(item));
+        for (ItemStack s : machineInputs.getOrDefault(mod, List.of())) if (n < 30) player.getInventory().setItem(n++, s.copy());
+        player.getInventory().setItem(0, new ItemStack(Items.COAL, 64));
+        player.getInventory().setItem(1, new ItemStack(Items.IRON_INGOT, 64));
+        player.getInventory().setItem(2, new ItemStack(Items.WATER_BUCKET));
+        int slots = Math.min(menu.slots.size(), MENU_SLOTS);
+        for (int i = 0; i < slots && player.containerMenu == menu; i++) menu.clicked(i, 0, ClickType.QUICK_MOVE, player);
+        for (int i = 0; i < slots && player.containerMenu == menu; i++) {
+            menu.clicked(i, 0, ClickType.PICKUP, player);
+            menu.clicked(i, 1, ClickType.PICKUP, player);
+            menu.clicked(i, 0, ClickType.PICKUP, player);
+        }
+        if (player.containerMenu == menu) {
+            menu.setCarried(new ItemStack(Items.COBBLESTONE, 16));
+            menu.clicked(-999, AbstractContainerMenu.getQuickcraftMask(0, 0), ClickType.QUICK_CRAFT, player);
+            for (int i = 0; i < Math.min(slots, 4); i++) menu.clicked(i, AbstractContainerMenu.getQuickcraftMask(1, 0), ClickType.QUICK_CRAFT, player);
+            menu.clicked(-999, AbstractContainerMenu.getQuickcraftMask(2, 0), ClickType.QUICK_CRAFT, player);
+            menu.setCarried(ItemStack.EMPTY);
+        }
+        for (int button = 0; button < 8 && player.containerMenu == menu; button++) menu.clickMenuButton(player, button);
+    }
+
+    private void item(Script script, int place, Item item) {
+        net.minecraft.server.level.ServerLevel level = stage.level;
+        BlockPos m = stage.middle(place);
+        script.add(player(place, "use on a block", 2, () -> {
+            stage.hold(new ItemStack(item));
+            stage.useOn(m.below(), Direction.UP);
+        }));
+        script.add(new Step("use in the air", true, true, 2, x -> {
+            ready(x, place, "use in the air");
+            stage.place(m.west(2), Vec3.atCenterOf(m.east(4).above()));
+            stage.hold(new ItemStack(item));
+            stage.player.getInventory().setItem(9, new ItemStack(Items.ARROW, 16));
+            stage.use();
+            int hold = stage.player.isUsingItem() ? Math.min(40, stage.player.getUseItem().getUseDuration(stage.player)) : 0;
+            x.then(List.of(new Step("hold it", true, true, hold, y -> {}), new Step("release it", true, false, 2, y -> {
+                if (stage.player.isUsingItem()) stage.player.releaseUsingItem();
+                menu(y, "use in the air");
+            })));
+        }));
+        LivingEntity[] target = {null};
+        script.add(alone("a target", 2, () -> {
+            stage.clear(place, true);
+            target[0] = (LivingEntity) EntityType.PIG.spawn(level, m, MobSpawnType.COMMAND);
+        }));
+        script.add(player(place, "attack with it", 2, () -> {
+            stage.hold(new ItemStack(item));
+            if (target[0] != null && target[0].isAlive()) {
+                beside(target[0]);
+                stage.player.attack(target[0]);
+            }
+        }));
+        script.add(player(place, "use on an entity", 2, () -> {
+            stage.hold(new ItemStack(item));
+            if (target[0] != null && target[0].isAlive()) interact(target[0]);
+        }));
+        script.add(player(place, "mine with it", 2, () -> {
+            stage.clear(place, true);
+            level.setBlock(m, Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+            stage.hold(new ItemStack(item));
+            stage.player.gameMode.destroyBlock(m);
+        }));
+        RecipeHolder<CraftingRecipe> recipe = crafted.get(item);
+        if (recipe != null) script.add(player(place, "craft it", 2, () -> craft(place, recipe.value())));
+        ItemStack probe = new ItemStack(item);
+        Equipable wearable = Equipable.get(probe);
+        EquipmentSlot slot = wearable == null ? null : wearable.getEquipmentSlot();
+        script.add(new Step(slot != null && slot.isArmor() ? "wear it" : "carry it", true, true, 25, x -> {
+            ready(x, place, "carry");
+            if (slot != null && slot.isArmor()) stage.player.setItemSlot(slot, new ItemStack(item));
+            else {
+                stage.hold(new ItemStack(item));
+                stage.player.getInventory().setItem(9, new ItemStack(item));
+            }
+        }));
+        script.add(new Step("look at it", true, false, 1, x -> GapEvents.look(stage.server)));
+        script.add(player(place, "drop it", 3, () -> stage.player.drop(new ItemStack(item), false)));
+        script.add(player(place, "pick it up", 1, () -> pickUp(place)));
+        if (probe.isDamageableItem()) {
+            script.add(player(place, "wear it out", 2, () -> {
+                stage.clear(place, true);
+                level.setBlock(m, Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+                ItemStack worn = new ItemStack(item);
+                worn.setDamageValue(worn.getMaxDamage() - 1);
+                stage.hold(worn);
+                stage.player.gameMode.destroyBlock(m);
+                stage.useOn(m.below(), Direction.UP);
+            }));
+        }
+    }
+
+    private void craft(int place, CraftingRecipe recipe) {
+        net.minecraft.server.level.ServerLevel level = stage.level;
+        BlockPos m = stage.middle(place);
+        stage.clear(place, true);
+        level.setBlock(m, Blocks.CRAFTING_TABLE.defaultBlockState(), Block.UPDATE_ALL);
+        stage.useOn(m, Direction.WEST);
+        if (!(stage.player.containerMenu instanceof CraftingMenu menu)) return;
+        List<Ingredient> in = recipe.getIngredients();
+        int width = recipe instanceof ShapedRecipe shaped ? shaped.getWidth() : 3;
+        for (int i = 0; i < in.size(); i++) {
+            ItemStack[] of = in.get(i).getItems();
+            if (of.length == 0 || i / width > 2) continue;
+            menu.setCarried(of[0].copyWithCount(1));
+            menu.clicked(1 + i / width * 3 + i % width, 0, ClickType.PICKUP, stage.player);
+        }
+        menu.setCarried(ItemStack.EMPTY);
+        menu.clicked(0, 0, ClickType.QUICK_MOVE, stage.player);
+        stage.player.closeContainer();
+    }
+
+    private void beside(Entity e) {
+        BlockPos at = BlockPos.containing(e.getX() - 1.5, e.getY(), e.getZ());
+        stage.place(at, e.getBoundingBox().getCenter());
+    }
+
+    /** What the client sends for a right click on an entity. */
+    private void interact(Entity e) {
+        beside(e);
+        Vec3 hit = new Vec3(0, e.getBbHeight() / 2, 0);
+        stage.player.connection.handleInteract(ServerboundInteractPacket.createInteractionPacket(e, stage.player.isShiftKeyDown(), InteractionHand.MAIN_HAND, hit));
+        stage.player.connection.handleInteract(ServerboundInteractPacket.createInteractionPacket(e, stage.player.isShiftKeyDown(), InteractionHand.MAIN_HAND));
+    }
+
+    private void entity(Script script, int place, EntityType<?> type) {
+        net.minecraft.server.level.ServerLevel level = stage.level;
+        BlockPos m = stage.middle(place);
+        Entity[] it = {null};
+        script.add(new Step("spawn", false, false, 60, x -> {
+            it[0] = type.spawn(level, m, MobSpawnType.SPAWN_EGG);
+            if (it[0] == null) x.stop();
+        }));
+        script.add(alone("look at it", 1, () -> GapEvents.look(stage.server)));
+        script.add(player(place, "use it with an empty hand", 2, () -> {
+            if (there(it[0])) interact(it[0]);
+        }));
+        List<Item> with = new ArrayList<>(List.of(Items.WHEAT, Items.CARROT, Items.WHEAT_SEEDS, Items.BEEF, Items.COD, Items.BONE, Items.APPLE, Items.SADDLE,
+                Items.BUCKET, Items.SHEARS, Items.NAME_TAG, Items.LEAD));
+        with.addAll(own(script.subject.mod(), 6));
+        for (Item item : with) {
+            script.add(player(place, "use it with " + BuiltInRegistries.ITEM.getKey(item).getPath(), 1, () -> {
+                // several times: taming takes tries
+                for (int i = 0; i < (item == Items.BONE || item == Items.COD || item == Items.WHEAT_SEEDS ? 8 : 1) && there(it[0]); i++) {
+                    stage.hold(new ItemStack(item, 16));
+                    interact(it[0]);
+                }
+            }));
+        }
+        script.add(new Step("mount", true, true, 20, x -> {
+            ready(x, place, "mount");
+            if (!there(it[0])) return;
+            beside(it[0]);
+            if (stage.player.getVehicle() == null) stage.player.startRiding(it[0]);
+        }));
+        script.add(new Step("dismount", true, false, 2, x -> stage.player.stopRiding()));
+        script.add(alone("save and load", 20, () -> {
+            if (!there(it[0])) return;
+            CompoundTag tag = new CompoundTag();
+            if (!it[0].save(tag)) return;
+            it[0].discard();
+            Entity again = EntityType.create(tag, level).orElse(null);
+            if (again == null) throw new IllegalStateException("the entity did not load again from what it saved");
+            level.addFreshEntity(again);
+            it[0] = again;
+        }));
+        script.add(player(place, "attack it", 12, () -> {
+            stage.hold(new ItemStack(Items.IRON_SWORD));
+            if (there(it[0])) {
+                beside(it[0]);
+                stage.player.attack(it[0]);
+            }
+        }));
+        script.add(player(place, "kill it", 30, () -> {
+            if (!there(it[0])) return;
+            it[0].invulnerableTime = 0;
+            it[0].hurt(level.damageSources().playerAttack(stage.player), 100_000);
+            if (it[0] instanceof LivingEntity living ? living.isAlive() && living.getHealth() > 0 : !it[0].isRemoved()) it[0].kill();
+        }));
+        script.add(player(place, "pick up the drops", 1, () -> pickUp(place)));
+    }
+
+    private static boolean there(Entity e) {
+        return e != null && !e.isRemoved();
+    }
+
+    private void effect(Script script, int place, ResourceLocation id) {
+        net.minecraft.server.level.ServerLevel level = stage.level;
+        Holder<MobEffect> effect = BuiltInRegistries.MOB_EFFECT.getHolder(id).orElse(null);
+        if (effect == null) return;
+        script.add(new Step("effect on the player", true, true, 40, x -> {
+            ready(x, place, "effect");
+            stage.player.addEffect(new MobEffectInstance(effect, 200, 1));
+        }));
+        script.add(new Step("effect ends", true, false, 1, x -> stage.player.removeAllEffects()));
+        script.add(alone("effect on a pig", 40, () -> {
+            var pig = EntityType.PIG.spawn(level, stage.middle(place), MobSpawnType.COMMAND);
+            if (pig != null) pig.addEffect(new MobEffectInstance(effect, 30, 0));
+        }));
+    }
+
+    private void enchantment(Script script, int place, ResourceLocation id) {
+        net.minecraft.server.level.ServerLevel level = stage.level;
+        Holder<Enchantment> enchantment = level.registryAccess().registryOrThrow(Registries.ENCHANTMENT).getHolder(id).orElse(null);
+        if (enchantment == null) return;
+        script.add(new Step("enchanted item", true, true, 20, x -> {
+            ready(x, place, "enchantment");
+            List<Item> items = new ArrayList<>(List.of(Items.IRON_SWORD, Items.IRON_PICKAXE, Items.BOW, Items.IRON_CHESTPLATE, Items.IRON_HELMET,
+                    Items.IRON_LEGGINGS, Items.IRON_BOOTS, Items.CROSSBOW, Items.TRIDENT, Items.FISHING_ROD, Items.SHEARS));
+            items.addAll(own(x.subject.mod(), 40));
+            ItemStack stack = items.stream().map(ItemStack::new).filter(s -> enchantment.value().canEnchant(s)).findFirst().orElse(null);
+            if (stack == null) return;
+            stack.enchant(enchantment, enchantment.value().getMaxLevel());
+            Equipable wearable = Equipable.get(stack);
+            if (wearable != null && wearable.getEquipmentSlot().isArmor()) {
+                stage.player.setItemSlot(wearable.getEquipmentSlot(), stack);
+                return;
+            }
+            stage.hold(stack);
+            BlockPos m = stage.middle(place);
+            var pig = EntityType.PIG.spawn(level, m, MobSpawnType.COMMAND);
+            if (pig != null) {
+                beside(pig);
+                stage.player.attack(pig);
+            }
+            level.setBlock(m.north(), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+            stage.player.gameMode.destroyBlock(m.north());
+            stage.use();
+            stage.player.stopUsingItem();
+        }));
+        script.add(new Step("enchanted item put away", true, false, 1, x -> stage.player.getInventory().clearContent()));
+    }
+
+    private void advancement(Script script, int place, ResourceLocation id) {
+        script.add(player(place, "advancement earned", 1, () -> {
+            var holder = stage.server.getAdvancements().get(id);
+            if (holder == null) return;
+            for (String criterion : holder.value().criteria().keySet()) stage.player.getAdvancements().award(holder, criterion);
+        }));
+    }
+
+    private CommandDispatcher<CommandSourceStack> dispatcher() {
+        return stage.server.getCommands().getDispatcher();
+    }
+
+    /** The mod whose code answers a command below this node, or null. */
+    private String modOfCommands(CommandNode<CommandSourceStack> node, int depth) {
+        if (node.getCommand() != null) {
+            String mod = modules.get(node.getCommand().getClass().getModule());
+            if (mod != null) return mod;
+        }
+        if (depth < 4) {
+            for (CommandNode<CommandSourceStack> child : node.getChildren()) {
+                String mod = modOfCommands(child, depth + 1);
+                if (mod != null) return mod;
+            }
+        }
+        return null;
+    }
+
+    /** Command lines below a node that need no argument or a simple one. Nothing that generates, reloads or stops. */
+    private void lines(CommandNode<CommandSourceStack> node, String line, int depth, Map<String, Boolean> out) {
+        if (node.getCommand() != null && out.size() < COMMANDS_PER_ROOT) out.put(line, true);
+        if (depth >= 4) return;
+        Map<String, CommandNode<CommandSourceStack>> children = new TreeMap<>();
+        node.getChildren().forEach(c -> children.put(c.getName(), c));
+        for (CommandNode<CommandSourceStack> child : children.values()) {
+            String word = child.getName();
+            if (child instanceof ArgumentCommandNode<?, ?> argument) {
+                Object type = argument.getType();
+                word = type instanceof IntegerArgumentType ? "1" : type instanceof BoolArgumentType ? "true" : type instanceof StringArgumentType ? "a"
+                        : type instanceof EntityArgument ? "@s" : type instanceof BlockPosArgument ? "~ ~ ~" : null;
+            } else if (word.matches("(?i).*(generat|pregen|reload|stop|shutdown|delete|reset|purge).*")) {
+                word = null;
+            }
+            if (word != null) lines(child, line + " " + word, depth + 1, out);
+        }
+    }
+
+    private void command(Script script, int place, String name) {
+        CommandNode<CommandSourceStack> root = dispatcher().getRoot().getChild(name);
+        if (root == null) return;
+        Map<String, Boolean> lines = new java.util.LinkedHashMap<>();
+        lines(root, name, 0, lines);
+        for (String line : lines.keySet()) {
+            script.add(player(place, "/" + line, 1, () -> {
+                try {
+                    dispatcher().execute(line, stage.player.createCommandSourceStack().withPermission(4));
+                } catch (CommandSyntaxException e) {
+                    // the command says no: that is an answer
+                }
+            }));
+        }
+    }
+}

@@ -94,6 +94,13 @@ public final class Gaps {
         if (f.length >= 6) add(new Hook(f[0], f[1], f[2], f[3], f[4], f[5]));
     }
 
+    /** How many methods of each mod are marked. */
+    public static Map<String, Integer> markedPerMod() {
+        Map<String, Integer> out = new TreeMap<>();
+        for (List<Hook> hooks : BY_CLASS.values()) for (Hook h : hooks) out.merge(h.mod(), 1, Integer::sum);
+        return out;
+    }
+
     public static boolean hasHooks() {
         return !BY_CLASS.isEmpty();
     }

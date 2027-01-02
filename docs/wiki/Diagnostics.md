@@ -133,7 +133,43 @@ The game notes what was done to which content (block used, item used, entity hur
 The same file is rewritten whenever the ledgers are written; a server stop logs the first lines, `/legacyconnector gaps [mod]` shows it in game,
 the report bundle holds it, and the ledgers count `gap_sure` and `gap_suspect` in the LEDGER SUMMARY. Off: `diag.gaps = false` (the marks then link
 to nothing). Not covered yet: the shim lanes (1.12.2 and older), code that ran and changed nothing, content checks after load, renderers.
-A driver that plays a mod by itself needs `Gaps.trigger`, `Reach.reached` and `Gaps.compare`.
+The driver below makes the occasions by itself.
+
+### The driver
+
+`-Dlegacyconnector.drive=true` (test runs only, never set in a game; it refuses to start when a player is on the server) uses everything the hosted
+mods register, as a player does, so that the recorder has something to compare. It goes through the game's own paths (`ServerPlayerGameMode`, the
+packet handler for entity clicks, `Player.attack`, menu slot clicks, capabilities, NeoForge events) and calls no method of a mod by name: a hook the
+layer does not call stays not run. Code: `core/drive` (`DrivePlan` order and shares, `DriveEngine` scripts side by side, `DriveScripts` what is done,
+`DriveReport`; the first three kinds of logic have unit tests and no game types).
+
+| Registered | What is done with it |
+|---|---|
+| block | placed by the player; used with empty hand, sneaking, with buckets, tools and up to six items of the mod; something falls and walks on it; neighbour change, redstone, random and scheduled tick, comparator, piston, explosion nearby; broken with a tool, drops picked up |
+| block entity | items (inputs of the mod's recipe types first), fluids and energy in from every side, 200 ticks, saved and loaded, used, taken out |
+| menu (any that opens) | every slot shift clicked and clicked, a drag, buttons 0 to 7, closed some ticks later |
+| item | used on a block, in the air (held and released), on an entity; attack, mine, craft (at a crafting table), worn or carried, dropped and picked up, worn out |
+| entity | spawned, used with empty hand, food and the mod's items, mounted, saved and loaded, attacked, killed, drops picked up |
+| effect, enchantment, advancement, command | on the player and a pig; on a fitting item; awarded; run without or with simple arguments (none that generates, reloads, stops or deletes) |
+
+Dimensions, structures and screens are not part of it (screens and other client code stay "not tried").
+
+The area is a floor at 30000, 200, 30000 in the overworld. The player is a server player with no client, takes no harm and is put back before every
+step. Mob spawning is off while it runs, and an entity or block entity that throws while ticking is removed, not a crash (a block tick the game
+itself runs is not covered). It starts after the server self tests, and the automatic stop of a test server waits for it.
+
+* Order: mods take turns by what they have had; in a mod one subject of every class comes first, most untried marked methods first. The order and
+  the random seed of the driver are fixed (the world's own randomness is not).
+* Budget: `legacyconnector.driveTicks` (6000) ticks of starting new subjects; a test server sprints through them. A safety limit of wall time
+  (60 ms a tick of the budget) stops new subjects on a server that crawls, so such a run can differ from a fast one. What was not reached is listed.
+* `legacyconnector.driveMod=a,b` limits it to those mods.
+
+The log has `DRIVE START`, one `DRIVE <kind> <id>` per subject (the last one before a crash names the culprit), `DRIVE FAILED <mod> <object>
+<step>: <exception>, at <frame>, mod <frame>, layer <frame>` (the same one once; the end lists each with its count), `DRIVE DONE`, per mod how many
+marked methods are tried now and were before, the most frequent override names not tried (the next triggers to add), and the gap report
+(`DRIVE GAPS`). The same is in `logs/legacyconnector-drive.txt`.
+
+Server suites: `drive-mc1144` and `drive-mc120` (`# property: legacyconnector.drive=true`, `# expect-log: DRIVE DONE`).
 
 ## Runtime audits
 
