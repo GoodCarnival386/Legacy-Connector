@@ -368,6 +368,7 @@ public class Configuration {
         Property prop = get(category, name, defaultValue);
         prop.setLanguageKey(langKey);
         prop.comment = comment + " [default: " + defaultValue + "]";
+        prop.setValidationPattern(pattern);
         return prop.getString();
     }
 
