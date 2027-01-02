@@ -141,23 +141,28 @@ public final class NoiseChunks1182 {
         }
     }
 
-    /** A column's chunk has no structure terrain (the game's own marker for that is not visible here). */
-    private static final DensityFunctions.BeardifierOrMarker NO_STRUCTURES = new DensityFunctions.BeardifierOrMarker() {
-        @Override
-        public double compute(DensityFunction.FunctionContext context) {
-            return 0.0D;
-        }
+    /**
+     * A column's chunk has no structure terrain (the game's own marker for that is not visible here). Held by a class of its own, made on first use: a
+     * marker is a game class, and this one must load without the game's.
+     */
+    private static final class NoStructures {
+        static final DensityFunctions.BeardifierOrMarker MARKER = new DensityFunctions.BeardifierOrMarker() {
+            @Override
+            public double compute(DensityFunction.FunctionContext context) {
+                return 0.0D;
+            }
 
-        @Override
-        public double minValue() {
-            return 0.0D;
-        }
+            @Override
+            public double minValue() {
+                return 0.0D;
+            }
 
-        @Override
-        public double maxValue() {
-            return 0.0D;
-        }
-    };
+            @Override
+            public double maxValue() {
+                return 0.0D;
+            }
+        };
+    }
 
     /**
      * {@code NoiseChunk.forColumn(x, z, minCellY, cellCountY, router, settings, fluidPicker)} (1.18.2): the noise chunk of one column of cells, which
@@ -168,7 +173,7 @@ public final class NoiseChunks1182 {
         NoiseSettings noise = settings.noiseSettings();
         int cellHeight = noise.getCellHeight();
         return new NoiseChunk(1, stateFor(router, settings), x, z, NoiseSettings.create(minCellY * cellHeight, cellCountY * cellHeight,
-                noise.noiseSizeHorizontal(), noise.noiseSizeVertical()), NO_STRUCTURES, settings, fluidPicker, Blender.empty());
+                noise.noiseSizeHorizontal(), noise.noiseSizeVertical()), NoStructures.MARKER, settings, fluidPicker, Blender.empty());
     }
 
     /** {@code router.aquiferPositionalRandomFactory()} (1.18.2): the world's random state's since 1.19. */
