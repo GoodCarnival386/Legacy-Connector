@@ -208,11 +208,13 @@ public final class Forge1201Runtime {
         // the mods and channels of the other side, told before the login payloads as in Forge's handshake
         modBus.addListener(legacyconnector.v1_20_1.net.minecraftforge.network.ConnectionExchange::register);
         modBus.addListener(legacyconnector.v1_20_1.net.minecraftforge.network.ConnectionExchange::registerTask);
+        NeoForge.EVENT_BUS.addListener(legacyconnector.v1_20_1.net.minecraftforge.network.ConnectionExchange::onServerLogin);
         // the order of the tool tiers, which a data pack may give
         modBus.addListener(legacyconnector.v1_20_1.net.minecraftforge.common.TierOrderSync::register);
         NeoForge.EVENT_BUS.addListener(legacyconnector.v1_20_1.net.minecraftforge.common.TierOrderSync::onDatapackSync);
         if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
             NeoForge.EVENT_BUS.addListener(legacyconnector.v1_20_1.net.minecraftforge.common.TierOrderSync.Client::onLogin);
+            NeoForge.EVENT_BUS.addListener(legacyconnector.v1_20_1.net.minecraftforge.network.ConnectionExchange.Client::onLogin);
         }
         // raw custom payloads on channels no 1.20.1 channel object owns; the login payloads of legacy channels (configuration phase)
         modBus.addListener(org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyRawPayload::register);

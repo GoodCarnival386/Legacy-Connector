@@ -68,16 +68,30 @@ class ConnectionData1201Test {
         List<ChannelRegistrationChangeEvent> told = new ArrayList<>();
         java.util.function.Consumer<ChannelRegistrationChangeEvent> listener = told::add;
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(ChannelRegistrationChangeEvent.class, listener);
+        ResourceLocation theirs = ResourceLocation.parse("lcjoin:theirs"), unknown = ResourceLocation.parse("lcjoin:ours_alone");
+        List<ResourceLocation> onChannel = new ArrayList<>();
+        for (ResourceLocation name : List.of(theirs, unknown)) {
+            var channel = new legacyconnector.v1_20_1.net.minecraftforge.network.event.EventNetworkChannel(name);
+            java.util.function.Consumer<NetworkEvent.ChannelRegistrationChangeEvent> seen = e -> {
+                assertEquals(NetworkEvent.RegistrationChangeType.REGISTER, e.getRegistrationChangeType());
+                assertEquals(c, e.getSource().get().getNetworkManager());
+                onChannel.add(name);
+            };
+            channel.addListener(seen);
+        }
         try {
-            ConnectionExchange.handle(new ConnectionExchange.Announced(Map.of(), Map.of(CHANNEL, "3")),
-                    LoginExchange1201Test.context(c, PacketFlow.SERVERBOUND, new ArrayList<>()), () -> null);
+            var context = LoginExchange1201Test.context(c, PacketFlow.SERVERBOUND, new ArrayList<>());
+            ConnectionExchange.handle(new ConnectionExchange.Announced(Map.of(), Map.of(CHANNEL, "3", theirs, "1")), context, () -> null);
+            assertEquals(List.of(), told, "nothing before the player has joined");
+            ConnectionExchange.joined(c, context);
         } finally {
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.unregister(listener);
         }
         assertEquals(1, told.size());
         assertEquals(ChannelRegistrationChangeEvent.Type.REGISTER, told.get(0).getType());
-        assertEquals(java.util.Set.of(CHANNEL), told.get(0).getChannels());
+        assertEquals(java.util.Set.of(CHANNEL, theirs), told.get(0).getChannels());
         assertEquals(c, told.get(0).getSource());
+        assertEquals(List.of(theirs), onChannel);
     }
 
     @Test

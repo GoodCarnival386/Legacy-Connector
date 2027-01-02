@@ -6,8 +6,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.Event;
 
 /**
- * Forge 48 to 50: the other side told which channels it listens on. Posted once for a connection, when the two sides have exchanged their channels
- * ({@code ConnectionExchange}); channels do not change later here, so nothing is ever unregistered.
+ * Forge 48 to 50: the other side told which channels it listens on. Posted once for a connection, when the player has joined
+ * ({@code ConnectionExchange}, which sent the channels before); channels do not change later here, so nothing is ever unregistered.
  */
 public class ChannelRegistrationChangeEvent extends Event {
     public enum Type { REGISTER, UNREGISTER }
