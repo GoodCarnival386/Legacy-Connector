@@ -874,7 +874,9 @@ public final class Mc1201Hierarchy {
             // IConfigSpec, NeoForge's now) was taken for a class of an absent library and got no validateSpec
             // Night Config (the config library the loader ships) depends on neither: a mod's config spec extending its UnmodifiableConfigWrapper got a
             // bridge forwarding super calls to a 1.21.1 acceptConfig the wrapper never declares
-            if (name.startsWith("java/") || name.startsWith("net/neoforged/fml/") || name.startsWith("com/electronwill/nightconfig/")) return 0;
+            // nor do Mojang's own libraries: a record implementing DFU's Codec, with a codec() accessor, was taken for a PositionSourceType
+            if (name.startsWith("java/") || name.startsWith("net/neoforged/fml/") || name.startsWith("com/electronwill/nightconfig/")
+                    || name.startsWith("com/mojang/serialization/") || name.startsWith("com/mojang/datafixers/") || name.startsWith("com/mojang/brigadier/")) return 0;
             if (NativeClasses1201.info(name) == null) return 2;
         }
         int unknown = 0;
