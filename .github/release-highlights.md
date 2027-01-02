@@ -16,3 +16,7 @@
 - **Old mods and newer game rules:** experience magnets count merged orbs fully, endless effects no longer look almost over, and explosions of mods from before 1.9 have their old strength.
 - **Curios, The One Probe and JEI** work with more 1.13.2 to 1.16.5 mods: slots, trinket tooltips, probe lines and recipe drawings.
 - **More 1.16.5 to 1.20.6 mods load or work:** chat listeners, options lists, ore target lists, glowing model faces, and classes NeoForge has removed since 1.20.2.
+- **Gameplay gap recorder** (1.13.2 to 1.20.6): while you play, the game notes which parts of an old mod never ran although they should have; `/legacyconnector gaps` shows it.
+- **Brewing stands** filled by machines of mods from before 1.9 brew without blaze powder, as they did then. Filling one by hand still needs it.
+- **Zenith Attributes** (Fabric 1.20.1) no longer crashes when you move, and its longer reach works.
+- **More old Fabric mods** (1.16.5, 1.18.2): many missing game features are there again.

@@ -108,7 +108,7 @@ the PR as merged. Read the diff first: a green check is not a review.
 
 Roadmap and order of versions: `CLAUDE.md`, "Roadmap and rules". Diagnostics plan: reference dumps from the real Forge, compared with the layer's (`docs/wiki/Diagnostics.md`).
 
-## 6. Where things stand (2027-01-01, evening; update this section)
+## 6. Where things stand (2027-01-02, morning; update this section)
 
 Stable 0.6.5 (2027-01-01), built from master `8ac6d937b6`; 0.6.4 came out a few hours before it and had the fault with worlds of 0.6.3. maxgamer134 works daily through pull requests, mostly with Claude Code too; agree on who takes what on the issue itself.
 
@@ -122,18 +122,30 @@ the cause is unknown without it, and let the reporter confirm the rest.
 
 **0.6.5** holds rounds 8 to 17. **Known fault in 0.6.4 and 0.6.5:** a mod for 1.6.4 or older that reads a decimal number from its settings as a whole number stopped at the start. Repaired on master in round 19.
 
-**On master since 0.6.5** (the next release would be 0.6.6; the maintainer has been asked and has not answered). The list in plain words is `.github/release-highlights.md`; rounds 18 to 42 are in, nightly 910. In short:
+**On master since 0.6.5** (the next release would be 0.6.6; the maintainer has been asked and has not answered). The list in plain words is `.github/release-highlights.md`; rounds 18 to 58 are in, nightly 914. In short:
 - the settings fault above; the maintainer's own FTB Infinity pack (EnderCore's mod list, cursor, tooltips, AE2's meteors, village walls); RedPower floor and Assembler buttons (#312); Mending on Tinkers' tools (#935, closed);
 - recipe pages of 1.13.2 to 1.18.2 mods in JEI, recipe results named by tag, The Midnight (#853, waiting for its reporter), render hooks of a mod that failed to set up are left out instead of ending the game;
 - 1.20.2 to 1.20.6: data packs, networking; Fabric: all 17 sets pass with Create for 1.19.2, Trinkets keeps its items.
 
-**In test, round 43** (branch `lead-round43`): dependencies and events of NeoForge 1.20.2 to 1.20.4 mods, Mending and chat events for Fabric, MCA's chat listener, missing members for 1.14.4 to 1.19.2.
+- rounds 43 to 58: Zenith (Fabric 1.20.1) loads again and no longer crashes when the player moves (nightlies up to 910 did not load it, 911 and 912 crashed); Concerto's options screen; Curios, The One Probe and JEI for
+  1.13.2 to 1.16.5; old game rules (merged experience orbs, endless effects, explosions, the off hand, armour of 1.8.9 mods); more members for Forge 1.14.4 to 1.20.6 and Fabric 1.16.5 to 1.20.1; the gameplay gap recorder.
 
-**In work** (agents' branches `w0101s-*`, notes in their commit messages):
-- Fabric: captured locals that NeoForge moved, chunk spawn redirect, armour textures, a client scene for reach, chat and Trinkets slots after rejoining;
-- 1.20.2 to 1.20.6: stand-ins that are never fired, data components and attachments, a scene that plays with content;
-- 1.16.5 and 1.19.2 gaps, MCA and Concerto scenes; defects without an error message in every version.
+**Decision (maintainer, 2027-01-02):** a brewing stand filled by a machine of a mod from before 1.9 brews without blaze powder (`brewing.legacyMachines`); by hand, by vanilla hoppers and by newer mods it keeps the game's rule.
+
+**Finding gaps without testing every function** (maintainer, 2027-01-02). Four tools, each with its own worklist:
+- the gameplay gap recorder (`core/degraded/Gaps`, loader `GapHooks1201`): what was done in the game against which methods of a mod ran; `logs/legacyconnector-gameplay.txt`, `/legacyconnector gaps`. Covers 1.13.2 to 1.20.6;
+  in test runs it found nothing so far, because little of a mod is used there;
+- in work: the same for the shim lanes, and an automatic driver that uses every block, item, entity and menu of a mod in a test run;
+- `tools/compat/real_forge_delta.py`: the real Forge jars of 1.7.10 and 1.12.2 against our API, lists in `tools/dev/real-forge/`;
+- `docs/wiki/Behaviour-Changes.md` with `tools/dev/agent-tasks/behaviour-changes-open.tsv`: what the game changed from Beta 1.8 to 1.21.1 and what the layer does about it.
+
+**In work** (agents' branches `w0101s-*` and `w0102s-*`, notes in their commit messages):
+- #937 Evil Minecraft (1.2.5): item textures, seat of its boat; Techguns 1.12.2: the gore effects are missing in the maintainer's game, they show in a test (scenes `techguns1122-gore*`);
+- Fabric: chunk spawn rules for 1.16.5 and 1.18.2, armour textures, probe failures of 1.16.5 and 1.18.2;
+- 1.20.2 to 1.20.6: stand-ins that differ in shape or are never fired; 1.16.5 to 1.20.1: a scan at start that takes 15 minutes with Cobblemon; Forge 1.13.2 to 1.16.5 probe failures.
 - Known and not started: The Bumblezone's 1.18.2 generator, LoTAS 1.7.10 (copies the whole world launch), Replay Mod's image library (needs `lwjgl-tinyexr`, about 625 KB, in our jar), the baseline of the suite `mixed`.
+
+A file that the loader writes into translated jars must be in `IGNORE` of `tools/dev/check_runtime_resources.py`; the gate finds it only at its end.
 
 Before every release run the sets for old versions too (`old147a`, `old147b`, `old152a`, `old164a`, `fam*`): a short release check missed the settings fault twice.
 
