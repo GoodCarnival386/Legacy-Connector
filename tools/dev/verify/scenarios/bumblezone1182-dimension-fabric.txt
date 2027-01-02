@@ -3,6 +3,7 @@
 mods: fabric-1.18.2 the_bumblezone_fabric-5.1.2
 mods: fabric-1.18.2 feature_nbt_deadlock_be_gone_fabric-2.0.0
 mods: fabric-1.18.2 cloth-config-6.5.102-fabric
+mods: . cardinal-components-api-6.1.3.jar
 mods: . connector-2.0.0-beta.17+1.21.1-full.jar
 mods: . forgified-fabric-api-0.116.15+2.3.6+1.21.1.jar
 prop: legacyconnector.fabric1182=true
