@@ -71,6 +71,11 @@ public class Minecraft {
             new legacyconnector.v1_7_10.net.minecraft.client.resources.data.IMetadataSerializer();
 
     /** Environment facts of the machine and the game (no usage data is sent). */
+    /** No usage statistics are collected or sent. */
+    public boolean isSnooperEnabled() {
+        return false;
+    }
+
     public legacyconnector.v1_7_10.net.minecraft.profiler.PlayerUsageSnooper getPlayerUsageSnooper() {
         return legacyconnector.v1_7_10.net.minecraft.profiler.PlayerUsageSnooper.mcc$CLIENT;
     }
