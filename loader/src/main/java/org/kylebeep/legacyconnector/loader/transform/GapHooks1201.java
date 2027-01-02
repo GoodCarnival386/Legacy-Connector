@@ -49,6 +49,11 @@ public final class GapHooks1201 {
 
         Set<String> gameMethods(String name);
 
+        /** Whether a library, another jar or a stand-in of the layer above the mod's class declares the method; null when that class is unknown. */
+        default Boolean elsewhereDeclares(String name, String nameAndDesc) {
+            return null;
+        }
+
         /** Whether the game method is static or final: a mod method of that name and shape is not an override of it. */
         boolean sealed(String owner, String nameAndDesc);
     }
@@ -56,6 +61,7 @@ public final class GapHooks1201 {
     private final Classes classes;
     private final String modId;
     private final Set<String> called = new HashSet<>();
+    private final Set<String> jarClasses = new HashSet<>();
     private final StringBuilder manifest = new StringBuilder();
     private int marked;
 
@@ -63,6 +69,7 @@ public final class GapHooks1201 {
         this.classes = classes;
         this.modId = modId;
         for (ClassNode c : jar) {
+            jarClasses.add(c.name);
             for (MethodNode m : c.methods) {
                 for (AbstractInsnNode in : m.instructions) {
                     if (in instanceof MethodInsnNode call) called.add(call.name + call.desc);
@@ -88,6 +95,11 @@ public final class GapHooks1201 {
             }
 
             @Override
+            public Boolean elsewhereDeclares(String name, String nameAndDesc) {
+                return h.elsewhereDeclares(name, nameAndDesc);
+            }
+
+            @Override
             public boolean sealed(String owner, String nameAndDesc) {
                 return Boolean.TRUE.equals(McMembers1201.isStatic(owner, nameAndDesc)) || Boolean.TRUE.equals(McMembers1201.isFinal(owner, nameAndDesc));
             }
@@ -107,7 +119,8 @@ public final class GapHooks1201 {
     public void apply(ClassNode node) {
         if ((node.version & 0xFFFF) < Opcodes.V1_7) return; // no invokedynamic there
         List<String> mixinTargets = mixinTargets(node);
-        List<String> gameAncestors = mixinTargets == null ? gameAncestors(node) : List.of();
+        List<String> others = new ArrayList<>();
+        List<String> gameAncestors = mixinTargets == null ? gameAncestors(node, others) : List.of();
         java.util.Map<String, String[]> lambdas = callbacks(node);
         for (MethodNode m : node.methods) {
             if ((m.access & (Opcodes.ACC_ABSTRACT | Opcodes.ACC_NATIVE)) != 0 || m.name.startsWith("<")) continue;
@@ -119,7 +132,7 @@ public final class GapHooks1201 {
             } else if (lambdas.containsKey(m.name + m.desc)) {
                 kind = lambdas.get(m.name + m.desc);
             } else if ((m.access & (Opcodes.ACC_STATIC | Opcodes.ACC_PRIVATE)) == 0 && !OBJECT_METHODS.contains(m.name)) {
-                kind = override(m, gameAncestors);
+                kind = override(m, gameAncestors, others);
             }
             if (kind != null) mark(node, m, kind[0], kind[1]);
         }
@@ -133,7 +146,8 @@ public final class GapHooks1201 {
         marked++;
     }
 
-    private List<String> gameAncestors(ClassNode node) {
+    /** The game classes above {@code node}; {@code others} gets the classes above it that are neither the game's nor the jar's. */
+    private List<String> gameAncestors(ClassNode node, List<String> others) {
         List<String> out = new ArrayList<>();
         ArrayDeque<String> todo = new ArrayDeque<>(classes.supers(node.name));
         Set<String> seen = new HashSet<>();
@@ -141,19 +155,28 @@ public final class GapHooks1201 {
             String c = todo.poll();
             if (c.equals("java/lang/Object") || !seen.add(c)) continue;
             if (classes.gameMethods(c) != null) out.add(c);
+            else if (!jarClasses.contains(c)) others.add(c);
             todo.addAll(classes.supers(c));
         }
         return out;
     }
 
-    private String[] override(MethodNode m, List<String> gameAncestors) {
+    private String[] override(MethodNode m, List<String> gameAncestors, List<String> others) {
         if (gameAncestors.isEmpty()) return null;
         String key = m.name + m.desc;
         for (String a : gameAncestors) {
             if (classes.gameMethods(a).contains(key)) return classes.sealed(a, key) ? null : new String[] {"override", a};
         }
         if (OLD_NAMES.contains(m.name) && !called.contains(key)) {
-            for (String a : gameAncestors) if (HOSTS.contains(a)) return new String[] {"stale", a};
+            // a library or stand-in above the class may be what calls it: then it is an override like any other, and unknown ones are not judged
+            boolean unknown = false;
+            for (String other : others) {
+                Boolean declares = classes.elsewhereDeclares(other, key);
+                if (Boolean.TRUE.equals(declares)) return new String[] {"override", other};
+                // the layer's own interfaces (1.17 dropped the ticking one: the layer asks the mod's tick) hide nothing
+                unknown |= declares == null && !other.startsWith("org/kylebeep/legacyconnector/");
+            }
+            if (!unknown) for (String a : gameAncestors) if (HOSTS.contains(a)) return new String[] {"stale", a};
         }
         return null;
     }

@@ -21,6 +21,8 @@ class GapHooks1201Test {
 
         @Override
         public List<String> supers(String name) {
+            if (name.equals("mod/OfLibrary")) return List.of("net/minecraft/world/item/Item", "lib/Ticking");
+            if (name.equals("mod/OfLayer")) return List.of("net/minecraft/world/item/Item", "org/kylebeep/legacyconnector/Ticking");
             return name.startsWith("mod/") ? List.of("net/minecraft/world/item/Item") : List.of();
         }
 
@@ -65,6 +67,18 @@ class GapHooks1201Test {
         for (MethodNode m : List.of(own, fixed, hidden)) assertEquals(1, m.instructions.size(), m.name);
         assertEquals("mod/Wand\tuse\t()V\toverride\tnet/minecraft/world/item/Item\tm\nmod/Wand\tuseOn\t(I)V\tstale\tnet/minecraft/world/item/Item\tm\n",
                 hooks.manifest());
+    }
+
+    @Test
+    void anUnreadableLibraryTypeMayBeTheCallerButTheLayersOwnTypesHideNothing() {
+        for (var expected : Map.of("mod/OfLibrary", false, "mod/OfLayer", true).entrySet()) {
+            ClassNode c = cls(Opcodes.V1_8);
+            c.name = expected.getKey();
+            method(c, Opcodes.ACC_PUBLIC, "useOn", "()V");
+            GapHooks1201 hooks = new GapHooks1201(GAME, "m", List.of(c));
+            hooks.apply(c);
+            assertEquals(expected.getValue(), hooks.manifest() != null, c.name);
+        }
     }
 
     @Test
