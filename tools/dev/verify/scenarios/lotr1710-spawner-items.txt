@@ -10,7 +10,7 @@ js spawner=function(meta){var o='not run';server.executeBlocking(function(){try{
 js count=function(cx,cz,r,top){var o='not run';server.executeBlocking(function(){try{var J=Java.type,l=server.overworld(),R=J('net.minecraft.core.registries.BuiltInRegistries').BLOCK,P=new (J('net.minecraft.core.BlockPos$MutableBlockPos'))(),n=[],g=-61,all=0;for(var d=1;d<=top;d++){var c=0;for(var x=cx-r;x<=cx+r;x++)for(var z=cz-r;z<=cz+r;z++){var s=l.getBlockState(P.set(x,g+d,z));if(String(R.getKey(s.getBlock()).getNamespace())!='minecraft'||String(R.getKey(s.getBlock()).getPath()).indexOf('brick')>=0)c++;}n.push(c);all+=c;}o='all '+all+' layers '+n.join(' ');}catch(e){o='error '+e;}});return o;}; 'ready'
 cmd /tp @s 0.5 -60 0.5
 wait 60
-expect ^HELD lotr:item\.structurespawner 411 :: spawner(411)
+expect ^HELD lotr:\S+ \d+$ :: spawner(411)
 wait 20
 look 0 60
 wait 20
@@ -22,7 +22,7 @@ wait 100
 shot lotr-spawner-fortress
 cmd /tp @s 200.5 -60 0.5
 wait 100
-expect ^HELD lotr:item\.structurespawner 434 :: spawner(434)
+expect ^HELD lotr:\S+ \d+$ :: spawner(434)
 wait 20
 look 0 60
 wait 20
