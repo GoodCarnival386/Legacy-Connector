@@ -51,6 +51,11 @@ public final class RemovedAfter1204 {
         return net.neoforged.neoforge.network.registration.NetworkRegistry.hasChannel(listener, payload);
     }
 
+    /** 1.20.5 added whether the player came through a transfer. */
+    public static net.minecraft.server.network.CommonListenerCookie createInitial(com.mojang.authlib.GameProfile profile) {
+        return net.minecraft.server.network.CommonListenerCookie.createInitial(profile, false);
+    }
+
     public static legacyconnector.v1_20_4.net.neoforged.neoforge.network.handling.IReplyHandler replyHandler(IPayloadContext context) {
         return new PlayPayloadContext(context).replyHandler();
     }

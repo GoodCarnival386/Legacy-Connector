@@ -17,3 +17,4 @@ net/minecraft/world/effect/MobEffect	getAttributeModifiers	()Ljava/util/Map;	Rem
 net/neoforged/neoforge/network/registration/NetworkRegistry	getInstance	()Lnet/neoforged/neoforge/network/registration/NetworkRegistry;	RemovedAfter1204	networkRegistry	-
 net/neoforged/neoforge/network/registration/NetworkRegistry	isConnected	(Lnet/minecraft/network/protocol/common/ServerCommonPacketListener;Lnet/minecraft/resources/ResourceLocation;)Z	RemovedAfter1204	isConnected	-
 net/neoforged/neoforge/network/registration/NetworkRegistry	isConnected	(Lnet/minecraft/network/protocol/common/ClientCommonPacketListener;Lnet/minecraft/resources/ResourceLocation;)Z	RemovedAfter1204	isConnected	-
+net/minecraft/server/network/CommonListenerCookie	createInitial	(Lcom/mojang/authlib/GameProfile;)Lnet/minecraft/server/network/CommonListenerCookie;	RemovedAfter1204	createInitial	-
