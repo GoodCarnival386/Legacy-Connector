@@ -3713,3 +3713,8 @@ net/minecraft/client/gui/screens/Screen	hideWidgets	([Lnet/minecraft/client/gui/
 net/minecraft/client/gui/components/tabs/TabNavigationBar	$get$layout	()Lnet/minecraft/client/gui/layouts/GridLayout;	RemovedAfter1204	tabBarGrid	(Ljava/lang/Object;)Lnet/minecraft/client/gui/layouts/GridLayout;
 # the builder's list of matchers, which mods add ranged matchers of their own to (L2 Library)
 net/minecraft/advancements/critereon/StatePropertiesPredicate$Builder	$get$matchers	()Ljava/util/List;	LegacyPropertyMatcher1201	builderMatchers	-
+# Forge 1.19.2's faces with their own glow and ambient occlusion, and the model context's texture list (Fusion)
+net/minecraft/client/renderer/block/model/BlockElementFace	<init>	(Lnet/minecraft/core/Direction;ILjava/lang/String;Lnet/minecraft/client/renderer/block/model/BlockFaceUV;IZ)V	org/kylebeep/legacyconnector/v1_19_2/migrate/Faces1192	create	-
+net/minecraft/client/renderer/block/model/BlockElementFace	$get$emissivity	()I	org/kylebeep/legacyconnector/v1_19_2/migrate/Faces1192	emissivity	-
+net/minecraft/client/renderer/block/model/BlockElementFace	$get$hasAmbientOcclusion	()Z	org/kylebeep/legacyconnector/v1_19_2/migrate/Faces1192	hasAmbientOcclusion	-
+net/neoforged/neoforge/client/model/geometry/BlockGeometryBakingContext	getTextureDependencies	(Ljava/util/function/Function;Ljava/util/Set;)Ljava/util/Collection;	org/kylebeep/legacyconnector/v1_19_2/migrate/Faces1192	textureDependencies	-
