@@ -9,7 +9,7 @@
     "EntityOwnSoundMixin", "PlayerOwnSoundMixin",
     "ServerItemRefusedMixin", "ServerToolRefusedMixin",
     "BlockableEventLoopReceiverTasksMixin", "PackFilterSectionMixin", "WorldGenSettingsStableLegacy1182Mixin", "WorldDimensionsStableLegacy1182Mixin", "DustParticleOptionsColorAccess", "DustColorTransitionOptionsColorAccess", "PlayerDisplayNameAccess",
-    "PassengerTickMixin", "QuietShapeUpdateMixin", "PlantCheckTickMixin",
+    "PassengerTickMixin", "QuietShapeUpdateMixin", "QuietFallingBlockMixin", "PlantCheckTickMixin",
     "ScoreboardNamedTeamMixin",
     "BlockStateMaterialAccess1192", "BlockStateFluidInitGuardMixin", "BlockStateSolidLegacy1192Mixin", "FlowingFluidMaterial1192Mixin", "LavaOnOldWaterMixin", "SpawnUtilGolemMaterial1192Mixin",
     "FolderSourceLegacy1192Mixin",
