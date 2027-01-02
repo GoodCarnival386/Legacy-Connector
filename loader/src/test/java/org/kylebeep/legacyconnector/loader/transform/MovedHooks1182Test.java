@@ -433,6 +433,22 @@ class MovedHooks1182Test implements Opcodes {
         assertTrue(selector(moved(later)).startsWith("apply"), selector(moved(later)));
     }
 
+    /** Architectury's and Porting Lib's spawn hooks: at the call of the mob's own finalizeSpawn, capturing the mob. 1.21.1 dropped its tag. */
+    @Test
+    void aSpawnerHookAtTheMobsFinalizeSpawnFollowsTheNewSignature() {
+        String cat = "net/minecraft/world/entity/animal/Cat", level = "Lnet/minecraft/server/level/ServerLevel;", pos = "Lnet/minecraft/core/BlockPos;";
+        String args = "Lnet/minecraft/world/level/ServerLevelAccessor;Lnet/minecraft/world/DifficultyInstance;Lnet/minecraft/world/entity/MobSpawnType;"
+                + "Lnet/minecraft/world/entity/SpawnGroupData;";
+        ClassNode n = mixin("net/minecraft/world/entity/npc/CatSpawner");
+        handler(n, "(" + pos + level + CIR + "L" + cat + ";)V", INJECT, "spawnCat",
+                at("INVOKE", "L" + cat + ";finalizeSpawn(" + args + "Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/world/entity/SpawnGroupData;"),
+                "locals", new String[] {"Lorg/spongepowered/asm/mixin/injection/callback/LocalCapture;", "CAPTURE_FAILHARD"});
+        AnnotationNode a = injector(moved(n));
+        assertEquals("L" + cat + ";finalizeSpawn(" + args + ")Lnet/minecraft/world/entity/SpawnGroupData;",
+                value((AnnotationNode) ((List<?>) value(a, "at")).get(0), "target"));
+        assertTrue(java.util.Arrays.asList((String[]) value(a, "locals")).contains("CAPTURE_FAILSOFT"), "a changed body only skips it");
+    }
+
     /** Sprites a mod adds to an atlas while its names are collected (Watut's icons, 1.18.2 and 1.19.2). */
     @Test
     void theSpritesAddedWhileAnAtlasIsStitchedMoveToTheLayersMethod() {

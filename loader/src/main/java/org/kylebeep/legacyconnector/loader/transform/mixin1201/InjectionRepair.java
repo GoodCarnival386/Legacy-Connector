@@ -4744,9 +4744,9 @@ public final class InjectionRepair {
         if (lk.gone()) return Outcome.dead("method " + name + " does not exist in " + owner.replace('/', '.') + " (1.21.1)");
         if (lk.chain().contains(rest)) return Outcome.EXACT;
         if (!lk.chainComplete()) return Outcome.KEEP;
-        // the call of a method an M row re-signs: an @Inject only stands beside it (one that captures the host's locals counts on the old body)
-        TargetRemap.Entry row = INJECT.equals(injector) && injectorAnnotations(handler).stream().noneMatch(InjectionRepair::hasLocalsCapture)
-                ? TargetRemap.method(owner, name, rest, idx.allSupers(owner)) : null;
+        // the call of a method an M row re-signs, on the class or one that inherits it (Cat.finalizeSpawn, CatSpawner hooks): an @Inject only stands
+        // beside it. Captured locals that differ in the 1.21.1 body skip the injection, as every local capture is made FAILSOFT
+        TargetRemap.Entry row = INJECT.equals(injector) ? TargetRemap.method(owner, name, rest, idx.allSupers(owner)) : null;
         if (row != null && lk.chain().contains(row.newDesc())) return Outcome.repair("L" + owner + ";" + name + row.newDesc(), List.of());
         // an injector that only stands at the call or takes its value: a registry value the call passes in a Holder now (gameEvent, hasEffect) moves nothing
         String held = AT_SELECTOR_ONLY.contains(injector) ? holderOverload(rest, lk.chain()) : null;
