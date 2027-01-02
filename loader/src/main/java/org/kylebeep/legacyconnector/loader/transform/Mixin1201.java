@@ -2898,8 +2898,10 @@ final class Mixin1201 {
      * one of its super classes declares the method (a class method wins over defaults) or the mixin declares it itself. Returns the methods added.
      */
     static int resolveDefaultConflicts(ClassNode node, String target, Mc1201Hierarchy h) {
-        if ((node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0 || node.interfaces == null || node.interfaces.isEmpty()) return 0;
-        if (!h.isMinecraft(target)) return 0;
+        if (node.interfaces == null || node.interfaces.isEmpty() || !h.isMinecraft(target)) return 0;
+        // an interface mixin puts its interfaces on a game interface (Porting Lib's LevelReaderExtensions on LevelReader): the method it gets is then a
+        // default of that interface, which is more specific than both
+        if ((node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0 && !Boolean.TRUE.equals(h.isInterface(target))) return 0;
         java.util.Set<String> own = new java.util.HashSet<>();
         for (MethodNode m : node.methods) own.add(m.name + m.desc);
         int added = 0;
