@@ -770,7 +770,7 @@
     "FurnaceMenuFuelHookMixin",
     "PlayerFoodHook1710Mixin",
     "LivingUseLengthHookMixin",
-    "BlockGetterClipHookMixin", "BlockGetterTrace1132Mixin", "WalkNodeEvaluatorLegacyEvaluate1201Mixin", "EnchantmentLegacySoulSpeed1201Mixin", "LivingEntityLegacySoulSpeed1201Mixin",
+    "BlockGetterClipHookMixin", "BlockGetterTrace1132Mixin", "WalkNodeEvaluatorLegacyEvaluate1201Mixin", "WalkNodeEvaluatorOutsidePathMixin", "EnchantmentLegacySoulSpeed1201Mixin", "LivingEntityLegacySoulSpeed1201Mixin",
     "CommonHooksMissingMappings1201Mixin", "VanillaFluidTypeFallbackMixin", "NullSoundMixin", "LevelStorageAccessMissingContentMixin",
     "LevelStorageAccessNumbersMixin", "ChunkStorageOriginalWorldMixin", "ChunkMapShippedSaveMixin", "ChunkStorageUnitWorldsMixin", "SimpleRegionStorageUnitWorldsMixin", "PlayerDataStorageUnitWorldsMixin", "PlayerDataStorageNewPlayerMixin", "PlayerDataStorageOriginalWorldMixin", "LevelStorageSourceOriginalWorldMixin", "EntityOriginalWorldMixin", "LegacyStructuresOriginalWorldMixin", "PlayerListOriginalDimensionMixin", "BaseMappedRegistryAliasesAccessor", "CraftingMenuAccess1122", "MerchantMenuAccess1122", "MerchantMenuOtherTraderMixin", "MenuViewsMixin", "CraftingWindowMixin", "ItemCombinerMenuAccess1122", "EnchantmentMenuAccess1122", "EnchantmentMenuTreasureMixin",
     "LevelStorageAccessSaveVersionMixin",
