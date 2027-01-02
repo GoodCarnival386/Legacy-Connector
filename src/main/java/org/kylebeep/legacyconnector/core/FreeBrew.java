@@ -20,11 +20,25 @@ public final class FreeBrew {
         void legacyconnector$fed();
     }
 
+    /** Set while a player's click in a container is handled: what it puts anywhere, a mod's own window included, was put there by hand. */
+    private static final ThreadLocal<Boolean> BY_HAND = ThreadLocal.withInitial(() -> false);
+
     private FreeBrew() {}
+
+    /** Runs {@code click}, a player's click in a container. */
+    public static void byHand(Runnable click) {
+        boolean outer = BY_HAND.get();
+        BY_HAND.set(true);
+        try {
+            click.run();
+        } finally {
+            BY_HAND.set(outer);
+        }
+    }
 
     /** An old mod put {@code stack} into {@code slot} of {@code container}; nothing happens for another container. */
     public static void fed(Container container, int slot, ItemStack stack) {
-        if (container instanceof Stand stand && slot >= 0 && slot < SLOTS && !stack.isEmpty() && LegacyConfig.freeBrewing()) stand.legacyconnector$fed();
+        if (container instanceof Stand stand && slot >= 0 && slot < SLOTS && !stack.isEmpty() && !BY_HAND.get() && LegacyConfig.freeBrewing()) stand.legacyconnector$fed();
     }
 
     /** What {@link #starts} compares with. */
