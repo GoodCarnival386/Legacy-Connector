@@ -1412,6 +1412,17 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         }
     }
 
+    /**
+     * The chunk a write into a stand-in goes into ({@code EmptyChunk}): loaded or made now, as 1.7.10's provider did for every chunk it was asked for, also
+     * from a tick. False where that could not end: in the events of a chunk that comes or goes, under a lock generation takes, on a stopped server.
+     */
+    public static boolean mcc$loadForStandIn(ServerLevel sl, int cx, int cz) {
+        if (!org.kylebeep.legacyconnector.core.Servers.live(sl.getServer()) || legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityChest.MCC_CHUNK_LOADING.get()
+                || org.kylebeep.legacyconnector.core.UnloadingChunk.inEvent() || !org.kylebeep.legacyconnector.core.worldgen.LegacySearches.mayLoad(sl, cx, cz)
+                || org.kylebeep.legacyconnector.core.worldgen.GenerationMonitors.heldHere()) return false;
+        return org.kylebeep.legacyconnector.core.StandInLoads.load(sl, cx, cz, () -> mcc$loadNow(sl, cx, cz) != null);
+    }
+
     /** The chunk that a write of one explicit action goes into: loaded with the scope lifted, where the level would load it for the write with the scope still on. */
     private static void mcc$loadForWrite(LevelAccessor level, int x, int z) {
         if (level instanceof ServerLevel sl && mcc$mayLoadChunks(sl) && !mcc$chunkReady(sl, x >> 4, z >> 4)
@@ -3596,7 +3607,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         var chunk = mcc$chunkOrNull(cx, cz);
         // 1.7.10 never answered null here (Mystcraft's MystWorldGenerator reads isTerrainPopulated of the result): an empty chunk
         // stands in for one a generation region or another thread cannot reach
-        return chunk != null ? chunk : new legacyconnector.v1_7_10.net.minecraft.world.chunk.EmptyChunk(this, cx, cz);
+        return chunk != null ? chunk : new legacyconnector.v1_7_10.net.minecraft.world.chunk.EmptyChunk(this, cx, cz).mcc$standInForUnloaded();
     }
 
     /** The last chunk a world of a mod's own did not have. */
