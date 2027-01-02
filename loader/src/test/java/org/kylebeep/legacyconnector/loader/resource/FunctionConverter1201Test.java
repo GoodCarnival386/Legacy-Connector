@@ -197,4 +197,12 @@ class FunctionConverter1201Test {
         // a command that was incomplete already stays, it does not fail the jar
         assertEquals("particle dust 1", FunctionConverter1201.convertCommand("particle dust 1"));
     }
+
+    @org.junit.jupiter.api.Test
+    void clearKeepsMatchingStacksThatHoldMoreThanTheNamedData() {
+        assertTrue(FunctionConverter1201.convertCommand("clear @s minecraft:stick{gui:1b}").startsWith("clear @s minecraft:stick[minecraft:custom_data~{gui:1b"));
+        assertTrue(FunctionConverter1201.convertCommand("clear @s #minecraft:items{data:{gui:\"a\"}}").startsWith("clear @s #minecraft:items[minecraft:custom_data~{"));
+        assertEquals("attribute @s minecraft:generic.armor modifier add legacy:00000001-0000-0000-0000-000000000000 -1 add_value",
+                FunctionConverter1201.convertCommand("attribute @s minecraft:generic.armor modifier add 1-0-0-0-0 n -1 add_value"));
+    }
 }

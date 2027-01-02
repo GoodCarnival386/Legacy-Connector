@@ -101,7 +101,7 @@ public final class FunctionConverter1201 {
     }
 
     /** An item argument with NBT where a command takes an item ({@code give <target> <item>{...}}, {@code ... with <item>{...}}, {@code clear <target> <item>{...}}). */
-    private static final Pattern ITEM_ARGUMENT_NBT = Pattern.compile("\\b(give\\s+\\S+\\s+|\\bwith\\s+|clear\\s+\\S+\\s+|mine\\s+\\S+\\s+\\S+\\s+\\S+\\s+)([a-z0-9_.-]+:[a-z0-9_./-]+|[a-z0-9_./-]+)\\{");
+    private static final Pattern ITEM_ARGUMENT_NBT = Pattern.compile("\\b(give\\s+\\S+\\s+|\\bwith\\s+|clear\\s+\\S+\\s+|mine\\s+\\S+\\s+\\S+\\s+\\S+\\s+)(#?[a-z0-9_.-]+:[a-z0-9_./-]+|#?[a-z0-9_./-]+)\\{");
 
     /**
      * 1.20.1 item arguments carried NBT ({@code aether:zanite_pickaxe{Unbreakable:1}}); 1.21.1's take components ({@code [minecraft:unbreakable={}]}). The
@@ -118,9 +118,15 @@ public final class FunctionConverter1201 {
             String id = resourceId(m.group(2));
             String converted = null;
             try {
-                JsonObject components = ItemComponents1201.toComponents(id, Snbt1201.parseCompound(command.substring(open, close + 1)));
-                if (components != null && !m.group(1).startsWith("clear")) ItemComponents1201.mark(components); // "clear" tests stacks, it makes none
-                if (components != null) converted = id + componentList(components);
+                boolean test = m.group(1).startsWith("clear"); // it tests stacks, it makes none
+                boolean tagged = m.group(2).startsWith("#");
+                JsonObject components = tagged && !test ? null : ItemComponents1201.toComponents(tagged ? null : id, Snbt1201.parseCompound(command.substring(open, close + 1)));
+                // a tag names no item, so only the keys that are the mod's own can be asked for
+                if (components != null && tagged && !(components.size() == 1 && components.has("minecraft:custom_data"))) components = null;
+                if (components != null && !test) ItemComponents1201.mark(components);
+                if (components != null) converted = (tagged ? m.group(2) : id) + componentList(components);
+                // 1.20.1 removed stacks whose tag held these keys among others; "=" would ask for a stack whose data is nothing else
+                if (converted != null && test) converted = converted.replace("minecraft:custom_data=", "minecraft:custom_data~");
             } catch (RuntimeException e) {
                 converted = null;
             }
@@ -299,7 +305,7 @@ public final class FunctionConverter1201 {
     }
 
     private static final Pattern MODIFIER_ADD = Pattern.compile("(\\bmodifier\\s+add\\s+)([0-9a-fA-F]+(?:-[0-9a-fA-F]+){4})\\s+"
-            + "(?:\"(?:\\\\.|[^\"\\\\])*\"|'(?:\\\\.|[^'\\\\])*'|[^\\s\"']+)\\s+(\\S+)\\s+(add|multiply_base|multiply)(?![a-z_])");
+            + "(?:\"(?:\\\\.|[^\"\\\\])*\"|'(?:\\\\.|[^'\\\\])*'|[^\\s\"']+)\\s+(\\S+)\\s+(add|multiply_base|multiply|add_value|add_multiplied_base|add_multiplied_total)(?![a-z_])");
     private static final Pattern MODIFIER_OF = Pattern.compile("(\\bmodifier\\s+(?:remove|value\\s+get)\\s+)([0-9a-fA-F]+(?:-[0-9a-fA-F]+){4})");
 
     /** {@code attribute ... modifier add <uuid> <name> <value> <operation>} is {@code add <id> <value> <operation>} in 1.21, with new operation names. */
@@ -308,7 +314,12 @@ public final class FunctionConverter1201 {
         Matcher m = MODIFIER_ADD.matcher(command);
         StringBuffer out = new StringBuffer();
         while (m.find()) {
-            String operation = m.group(4).equals("add") ? "add_value" : m.group(4).equals("multiply_base") ? "add_multiplied_base" : "add_multiplied_total";
+            String operation = switch (m.group(4)) { // 1.20.5 wrote the new names already, with the uuid and name still
+                case "add" -> "add_value";
+                case "multiply_base" -> "add_multiplied_base";
+                case "multiply" -> "add_multiplied_total";
+                default -> m.group(4);
+            };
             m.appendReplacement(out, Matcher.quoteReplacement(m.group(1) + modifier(m.group(2)) + " " + m.group(3) + " " + operation));
         }
         m.appendTail(out);
