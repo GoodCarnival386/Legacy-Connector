@@ -19,6 +19,7 @@ SHIM_PREFIXES = ("legacyconnector.", "org.kylebeep.legacyconnector.", "net.minec
                  "codechicken.nei.", "codechicken.lib.", "baubles.", "mcp.mobius.waila.")
 LIB_PREFIXES = ("java.", "javax.", "sun.", "jdk.", "com.sun.", "com.google.", "org.apache.", "org.objectweb.", "org.lwjgl.", "io.netty.",
                 "joptsimple.", "org.spongepowered.", "com.mojang.", "org.slf4j.", "gnu.", "paulscode.", "org.w3c.", "org.xml.")
+LAYER_PREFIX = re.compile(r"^legacyconnector(_synth)?\.v[0-9b_]+\.")
 INTERMEDIARY = re.compile(r"net\.minecraft\.(.*\.)?class_\d+")
 WEAK_SEGMENTS = {"api", "common", "core", "lib", "util", "mod", "mods"}
 # dependency ids the game, the layer or the native mods a pack installs beside it answer (Forge1201Holdbacks' builtins and aliases; Fabric API for
@@ -301,10 +302,29 @@ def verdict(index, jar, symbols, mc, defects=()):
     return {k: v[:MAX_SYMBOLS] for k, v in sorted(out.items())}
 
 
+def absent_stubs(index, rec):
+    """The placeholders of a record that stand for classes of a mod no jar of the set holds, when they are most of them: such a jar links only
+    because a class of the absent mod is made up for it, so it is that mod which is missing and not features of the game."""
+    stubs = rec.get("stubbed") or []
+    foreign = []
+    for s in stubs:
+        plain = LAYER_PREFIX.sub("", s)
+        cls = index.class_of(plain)[0]
+        if plain.startswith(SHIM_PREFIXES + LIB_PREFIXES + ("scala.", "kotlin.")) or cls in index.owners or "." not in deps.package_of(plain):
+            continue
+        foreign.append(plain)
+    return foreign[:MAX_SYMBOLS] if len(foreign) * 2 >= len(stubs) and len(foreign) >= MAX_MEMBERS else []
+
+
 def annotate(records, index, defects=None, symbols=None):
     """Sets rec["gapOrigin"] on the unresolved records that have none. symbols: {jar: all its symbols} where rec["missing"] is cut short.
     defects: probe.mod_defects()."""
     for rec in records:
+        if not rec.get("gapOrigin") and rec.get("result") == "links":
+            foreign = absent_stubs(index, rec)
+            if foreign:
+                rec["gapOrigin"] = {"absent": foreign}
+            continue
         syms = (symbols or {}).get(rec.get("jar")) or rec.get("missing") or []
         if rec.get("gapOrigin") or not syms or rec.get("result") not in ("unresolved", "missing-dependency"):
             continue

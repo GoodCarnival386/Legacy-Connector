@@ -76,6 +76,17 @@ class Origins(unittest.TestCase):
     def origin(self, symbol, mc="1.20.1"):
         return gap_origin.classify(self.index, "mod.jar", symbol, mc)
 
+    def test_placeholders_for_an_absent_mod_are_that_mod_missing(self):
+        gone = [f"legacyconnector_synth.v1_12_2.morph.avaritia.item.Tool{n}.<init>()V" for n in range(12)]
+        rec = {"mc": "1.12.2", "jar": "mod.jar", "mods": [{"id": "mod", "name": "Mod"}], "result": "links", "synthesizedMembers": 12, "stubbed": gone}
+        gap_origin.annotate([rec], self.index)
+        self.assertEqual(probe.kind(rec), "gap_dep")
+        game = dict(rec, stubbed=[f"legacyconnector.v1_12_2.net.minecraft.block.Block.m{n}()V" for n in range(12)])
+        del game["gapOrigin"]
+        gap_origin.annotate([game], self.index)
+        self.assertEqual(probe.kind(game), "stubs")
+
+
     def test_a_bundled_library_is_not_another_mods(self):
         tmp = pathlib.Path(tempfile.mkdtemp(prefix="origin-lib-"))
         self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
