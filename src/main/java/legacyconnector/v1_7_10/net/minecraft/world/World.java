@@ -1796,6 +1796,13 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         if (isRemote) org.kylebeep.legacyconnector.v1_6_4.bridge.OneWorld125.wrote(this, x, y, z, block, meta, flags);
         boolean genDeep = inDeepPass();
         if (mcc$pastTheEdge(genLevel, x, y, z)) return false;
+        // (air with a metadata of its own was a change up to 1.7.10: that one goes the usual way)
+        if (meta == 0 && block == legacyconnector.v1_7_10.net.minecraft.init.Blocks.air && genLevel instanceof ServerLevel stands
+                && !org.kylebeep.legacyconnector.api.internal.LegacyPlacements.replaced(net.minecraft.world.level.block.Blocks.AIR.defaultBlockState())
+                && !org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesWorld.SET_BLOCK_PRE.listed()) {
+            Boolean answer = org.kylebeep.legacyconnector.core.AirOverAir.answer(stands, pos(x, y, z));
+            if (answer != null) return answer;
+        }
         mcc$loadForWrite(genLevel, x, z);
         BlockState asked = BlockBridge.toModern(block, meta);
         BlockPos p = pos(x, y, z);

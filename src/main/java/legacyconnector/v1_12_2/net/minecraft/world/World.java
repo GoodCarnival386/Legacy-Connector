@@ -1314,6 +1314,10 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             if (placed == null) return false;
             if (placed != asked) return mcc$setModernState(pos, placed, mcc$quiet() ? (flags & ~1) | 16 : flags);
         }
+        if (state.getBlock() == legacyconnector.v1_12_2.net.minecraft.init.Blocks.AIR && acc() instanceof ServerLevel stands) {
+            Boolean answer = org.kylebeep.legacyconnector.core.AirOverAir.answer(stands, modern(pos));
+            if (answer != null) return answer;
+        }
         return mcc$writeState(pos, state, flags, false);
     }
 
