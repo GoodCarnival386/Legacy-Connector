@@ -116,4 +116,29 @@ class ReshapedLambdasTest {
             assertEquals(Type.getMethodType(heard + "F)V"), listener.bsmArgs[0], version.toString());
         }
     }
+
+    /** A reference to a method that takes Objects ({@code factory::apply}) was handed the int boxed by the metafactory; the adapter boxes it too. */
+    @Test
+    void anIntForAGenericParameterIsBoxed() {
+        node.version = Opcodes.V17;
+        node.name = "dev/example/Mod";
+        node.superName = "java/lang/Object";
+        node.interfaces = new ArrayList<>();
+        String factory = "net/fabricmc/fabric/api/screenhandler/v1/ExtendedScreenHandlerType$ExtendedFactory", function = "org/apache/commons/lang3/function/TriFunction";
+        String old = "(ILnet/minecraft/world/entity/player/Inventory;Lnet/minecraft/network/FriendlyByteBuf;)Lnet/minecraft/world/inventory/AbstractContainerMenu;";
+        var lambda = new InvokeDynamicInsnNode("create", "(L" + function + ";)L" + factory + ";",
+                new Handle(Opcodes.H_INVOKESTATIC, "java/lang/invoke/LambdaMetafactory", "metafactory",
+                        "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;"
+                                + "Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;", false),
+                Type.getMethodType(old), new Handle(Opcodes.H_INVOKEINTERFACE, function, "apply",
+                        "(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;", true), Type.getMethodType(old));
+        site.instructions.add(new InsnNode(Opcodes.ACONST_NULL));
+        site.instructions.add(lambda);
+        site.instructions.add(new InsnNode(Opcodes.POP));
+        site.instructions.add(new InsnNode(Opcodes.RETURN));
+        site.maxStack = 1;
+        node.methods.add(site);
+        Mc1201Migration.apply(node, new Mc1201Hierarchy().add(node), Mc1201Tables.loadChain(ForwardStage.chainFrom("fabric-1.20.1")));
+        assertTrue(calls(adapter(lambda), "java/lang/Integer", "valueOf"));
+    }
 }

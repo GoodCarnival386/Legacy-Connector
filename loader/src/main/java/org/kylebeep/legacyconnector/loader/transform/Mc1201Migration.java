@@ -1935,10 +1935,7 @@ public final class Mc1201Migration {
                     }
                 }
                 int at = captured.length + i;
-                if (!src.equals("-") && at < implArgs.length && (implArgs[at].getSort() == Type.OBJECT || implArgs[at].getSort() == Type.ARRAY)
-                        && !implArgs[at].equals(onStack) && !implArgs[at].getInternalName().equals("java/lang/Object")) {
-                    a.visitTypeInsn(Opcodes.CHECKCAST, implArgs[at].getInternalName());
-                }
+                if (at < implArgs.length) adaptArgument(a, onStack, implArgs[at], !src.equals("-"));
             }
         }
         for (int i = 0; sources == null && i < newParams.length; i++) {
@@ -1957,10 +1954,7 @@ public final class Mc1201Migration {
                 onStack = oldParams[i];
             }
             int at = captured.length + i;
-            if (at < implArgs.length && (implArgs[at].getSort() == Type.OBJECT || implArgs[at].getSort() == Type.ARRAY) && !implArgs[at].equals(onStack)
-                    && !implArgs[at].getInternalName().equals("java/lang/Object")) {
-                a.visitTypeInsn(Opcodes.CHECKCAST, implArgs[at].getInternalName());
-            }
+            if (at < implArgs.length) adaptArgument(a, onStack, implArgs[at], true);
         }
         a.visitMethodInsn(op, impl.getOwner(), impl.getName(), impl.getDesc(), impl.isInterface());
         String rc = sources != null ? (conv.length > 0 ? conv[0] : "-") : conv.length > newParams.length ? conv[newParams.length] : "-";
@@ -1979,6 +1973,15 @@ public final class Mc1201Migration {
         d.bsmArgs[1] = new org.objectweb.asm.Handle(Opcodes.H_INVOKESTATIC, c.current.name, name, adapterDesc, (c.current.access & Opcodes.ACC_INTERFACE) != 0);
         d.bsmArgs[2] = newSam;
         return true;
+    }
+
+    /**
+     * The value on the stack as the implementation's parameter takes it, as the metafactory made it: boxed, unboxed or widened when either side is a
+     * primitive ({@code function::apply} of a factory with an {@code int} parameter passes an {@code Integer}), otherwise cast when {@code cast} asks.
+     */
+    private static void adaptArgument(MethodNode m, Type from, Type to, boolean cast) {
+        if (from.getSort() < Type.ARRAY || to.getSort() < Type.ARRAY) adaptResult(m, from, to);
+        else if (cast && !to.equals(from) && !to.getInternalName().equals("java/lang/Object")) m.visitTypeInsn(Opcodes.CHECKCAST, to.getInternalName());
     }
 
     /**
