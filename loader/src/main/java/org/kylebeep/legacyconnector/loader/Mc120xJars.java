@@ -81,6 +81,32 @@ public final class Mc120xJars {
         return false;
     }
 
+    private static final java.util.regex.Pattern SRG_ID = java.util.regex.Pattern.compile("[mf]_\\d+_");
+
+    /**
+     * 1.20.4 for a Forge jar that states no Minecraft version and names an SRG id 1.20.1 does not have ({@code newerIds}): it was compiled against a later
+     * game, and taken for a 1.20.1 one it keeps those names unmapped, so calls fail and overrides are never called. Null otherwise.
+     */
+    static String bySrgIds(java.util.zip.ZipFile zip, Path path, String mc, java.util.function.Supplier<java.util.Set<String>> newerIds) {
+        if (mc != null && !mc.isBlank() && !mc.contains("${") && !LegacyJarInspector.namesNoVersion(mc)) return null;
+        if (folderOf(path) != null || !enabled("1.20.4")) return null;
+        java.util.Set<String> ids = null;
+        for (var entries = zip.entries(); entries.hasMoreElements();) {
+            var entry = entries.nextElement();
+            if (!entry.getName().endsWith(".class")) continue;
+            try (var in = zip.getInputStream(entry)) {
+                var found = SRG_ID.matcher(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.ISO_8859_1));
+                while (found.find()) {
+                    if (ids == null) ids = newerIds.get();
+                    if (ids.contains(found.group())) return "1.20.4";
+                }
+            } catch (java.io.IOException e) {
+                return null; // the translation reports a jar it cannot read
+            }
+        }
+        return null;
+    }
+
     private static String detect(Path path, String mc, int forgeMajor, String neoForgeRange) {
         String folder = folderOf(path);
         boolean stated = mc != null && !mc.isBlank() && !mc.contains("${") && !LegacyJarInspector.namesNoVersion(mc);
