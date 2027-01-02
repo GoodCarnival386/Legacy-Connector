@@ -18,6 +18,11 @@ public interface ISaveHandler {
     default void saveWorldInfo(WorldInfo info) {
     }
 
+    /** The chunk loader of a dimension's folder (the game's own handler: Anvil region files, which mods read to find that folder); none otherwise. */
+    default legacyconnector.v1_7_10.net.minecraft.world.chunk.storage.IChunkLoader getChunkLoader(legacyconnector.v1_7_10.net.minecraft.world.WorldProvider provider) {
+        return null;
+    }
+
     File getMapFileFromName(String name);
 
     String getWorldDirectoryName();
