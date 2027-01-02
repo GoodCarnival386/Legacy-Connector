@@ -1,5 +1,6 @@
 package org.kylebeep.legacyconnector.core;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -33,6 +34,23 @@ class FreeBrewTest {
         more.set(1, new ItemStack(Items.GLASS_BOTTLE));
         assertFalse(FreeBrew.starts(filled, more, 0, 0), "a hand added a bottle");
         assertFalse(FreeBrew.starts(filled, stand(3), 100, 0), "already brewing");
+    }
+
+    @Test
+    void aPlayersClickInAModsWindowIsByHand() {
+        class Counting extends net.minecraft.world.SimpleContainer implements FreeBrew.Stand {
+            int fed;
+
+            @Override
+            public void legacyconnector$fed() {
+                fed++;
+            }
+        }
+        var container = new Counting();
+        FreeBrew.byHand(() -> FreeBrew.fed(container, 3, new ItemStack(Items.NETHER_WART)));
+        assertEquals(0, container.fed);
+        FreeBrew.fed(container, 3, new ItemStack(Items.NETHER_WART));
+        assertEquals(1, container.fed, "the mod's machine, once the click is over");
     }
 
     @Test

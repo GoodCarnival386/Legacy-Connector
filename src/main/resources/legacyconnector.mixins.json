@@ -766,7 +766,7 @@
     "FoodDataEndsHookMixin",
     "LivingEntityHealHookMixin",
     "CactusStayHookMixin",
-    "FurnaceFuelHookMixin", "BrewingStandFreeBrewMixin",
+    "FurnaceFuelHookMixin", "BrewingStandFreeBrewMixin", "ContainerClickByHandMixin", "OffHandNoWindowMixin",
     "FurnaceMenuFuelHookMixin",
     "PlayerFoodHook1710Mixin",
     "LivingUseLengthHookMixin",
