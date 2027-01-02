@@ -1685,6 +1685,15 @@ What it cannot see (so a clean run is not "the game works"):
   resolve (unknown types count as assignable; an unresolved class in a control-flow merge skips that method).
 - Methods the analyzer skips because of its limits are counted in `methods skipped`; none were skipped in the sets above.
 
+## Call cycles (`tools/compat/FindCallCycles.java`)
+
+Finds, without a game, calls that come back to themselves through the layer: a mod method calls a helper, and the helper calls the same method on
+the same object again (a `StackOverflowError` in game). Compile the one file against ASM (`asm`, `asm-tree`, `asm-analysis`) and run it over
+*translated* jars (`checkLegacyMod` with `-Dlegacyconnector.check.keep=<dir>`):
+`FindCallCycles [--hooks] --game <merged game jar> --layer <loader and runtime classes> --mods <jar or dir>...`.
+A cycle marked `guarded` passes a method that asks `SuperCalls.reentered`. Other guards (a `ThreadLocal` flag, a condition) are not seen, so read each
+finding before changing anything. `--hooks` ignores which object is called and follows the layer's mixins instead.
+
 ## Link audit (whole pack against the real class path)
 
 `tools/dev/LinkAudit.java` checks a folder of translated jars (the survey's `-Pgap.translated.dir`) against the class path the game runs on, without the game:

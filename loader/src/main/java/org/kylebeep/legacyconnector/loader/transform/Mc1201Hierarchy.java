@@ -820,6 +820,20 @@ public final class Mc1201Hierarchy {
     }
 
     /** True when {@code name} is {@code ancestor} or inherits from it through any mix of mod and Minecraft classes. */
+    /** Whether the event class takes a cancel flag: it or a class of the jar above it is annotated {@code @Cancelable}, or a class above is NeoForge's cancelable one. */
+    boolean cancelableEvent(ClassNode node) {
+        for (ClassNode n = node; n != null; n = n.superName == null ? null : mod.get(n.superName)) {
+            for (var list : java.util.Arrays.asList(n.visibleAnnotations, n.invisibleAnnotations)) {
+                if (list != null) for (var a : list) {
+                    if (ForgeApiRewrites1201.CANCELABLE.equals(a.desc) || ForgeApiRewrites1201.CANCELABLE_REMAPPED.equals(a.desc)) return true;
+                }
+            }
+            if (n.interfaces.contains(ForgeApiRewrites1201.CANCELLABLE_EVENT)) return true;
+            if (n.superName != null && !mod.containsKey(n.superName) && isSubclassOf(n.superName, ForgeApiRewrites1201.CANCELLABLE_EVENT)) return true;
+        }
+        return false;
+    }
+
     public boolean isSubclassOf(String name, String ancestor) {
         return walk(name, ancestor, new HashSet<>()) == 1;
     }
