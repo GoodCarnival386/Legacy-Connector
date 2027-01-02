@@ -103,6 +103,32 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
         return unloadedStandIn && !mcc$alone();
     }
 
+    /** The provider's answer for a chunk that is not loaded (a mod's own {@code new Chunk} is a chunk it fills, not one of the world's). */
+    private boolean mcc$provided;
+
+    public Chunk mcc$standInForUnloaded() {
+        mcc$provided = true;
+        return this;
+    }
+
+    /**
+     * 1.12.2 had no chunk without its blocks: code that asked for one got it loaded, or made. A stand-in answers for a chunk that is not loaded; once the
+     * real one is there it passes everything on to it. With {@code load} (a write, or the sections taken to write into) it is loaded now: what was written
+     * into the stand-in was lost (a dungeon built from a world tick lost the parts in unloaded chunks). Null when this is no stand-in, off the server's
+     * thread, during generation, or while the chunk is not to be had.
+     */
+    private Chunk mcc$real(boolean load) {
+        if (!mcc$provided || access != null || !mcc$standIn() || world == null || !(world.mcc$access() instanceof net.minecraft.server.level.ServerLevel sl)
+                || !sl.getServer().isSameThread() || !World.mcc$notGenerating()) return null;
+        net.minecraft.world.level.chunk.LevelChunk have = sl.getChunkSource().getChunkNow(x, z);
+        if (have == null) {
+            if (!load || World.mcc$inChunkLoad.get() != null || org.kylebeep.legacyconnector.core.worldgen.GenerationMonitors.heldHere()
+                    || !org.kylebeep.legacyconnector.core.LegacyChunkRead.ready(sl, x << 4, z << 4)) return null;
+            have = sl.getChunk(x, z);
+        }
+        return mcc$of(world, have);
+    }
+
     /** The tile entities of such a chunk, and of one a generator is making, which the world does not have yet. */
     private Map<BlockPos, TileEntity> mcc$ownTiles;
 
@@ -341,6 +367,8 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
 
     public IBlockState getBlockState(int bx, int by, int bz) {
         if (access == null) {
+            Chunk real = mcc$real(false);
+            if (real != null) return real.getBlockState(bx, by, bz);
             ChunkPrimer primer = this.primer;
             return primer == null ? org.kylebeep.legacyconnector.v1_12_2.bridge.Vanilla1122.airState() : primer.getBlockState(bx & 15, by, bz & 15);
         }
@@ -352,6 +380,8 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
 
     /** Sets a block in the chunk without neighbour updates; returns the previous state, or null when nothing changed. */
     public IBlockState setBlockState(BlockPos pos, IBlockState state) {
+        Chunk real = mcc$real(true);
+        if (real != null) return real.setBlockState(pos, state);
         return mcc$alone() ? mcc$setAlone(pos, state) : mcc$setPlain(pos, state);
     }
 
@@ -461,6 +491,8 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
     }
 
     public TileEntity getTileEntity(BlockPos pos, EnumCreateEntityType type) {
+        Chunk real = mcc$real(false);
+        if (real != null) return real.getTileEntity(pos, type);
         if (mcc$isBuilt()) {
             TileEntity te = mcc$ownTiles().get(pos);
             if (te != null && te.isInvalid()) {
@@ -498,6 +530,11 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
     }
 
     public void addTileEntity(BlockPos pos, TileEntity te) {
+        Chunk real = te == null ? null : mcc$real(true);
+        if (real != null) {
+            real.addTileEntity(pos, te);
+            return;
+        }
         if (te != null && mcc$isBuilt()) {
             if (te.getWorld() != world) te.setWorld(world);
             te.setPos(pos);
@@ -518,6 +555,11 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
     }
 
     public void removeTileEntity(BlockPos pos) {
+        Chunk real = mcc$real(false);
+        if (real != null) {
+            real.removeTileEntity(pos);
+            return;
+        }
         if (mcc$isBuilt()) {
             TileEntity te = loaded ? mcc$ownTiles().remove(pos) : null;
             if (te != null) te.invalidate();
@@ -659,6 +701,8 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
     }
 
     public BlockPos getPrecipitationHeight(BlockPos pos) {
+        Chunk real = mcc$real(false);
+        if (real != null) return real.getPrecipitationHeight(pos);
         // 1.12.2 went down to the first block that blocks movement or is a liquid; light has no part in it
         int bx = pos.getX() & 15, bz = pos.getZ() & 15, top = 0;
         if (mcc$isBuilt()) {
@@ -849,6 +893,8 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
      * that is still being generated has no such array: there an empty section is a view too, so a generator needs not store one of its own.
      */
     public legacyconnector.v1_12_2.net.minecraft.world.chunk.storage.ExtendedBlockStorage[] getBlockStorageArray() {
+        Chunk real = mcc$real(true);
+        if (real != null) return real.getBlockStorageArray();
         legacyconnector.v1_12_2.net.minecraft.world.chunk.storage.ExtendedBlockStorage[] out;
         if (access instanceof net.minecraft.world.level.chunk.LevelChunk lc && lc.getLevel() instanceof net.minecraft.server.level.ServerLevel sl) {
             out = org.kylebeep.legacyconnector.v1_12_2.bridge.ChunkSections1122.array(sl, lc, this);
