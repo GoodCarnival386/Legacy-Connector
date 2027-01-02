@@ -184,6 +184,20 @@ class GapRows1201Test {
     }
 
     @Test
+    void theAreaLightAndPlayerQuestionsOf113() {
+        String helpers = "org/kylebeep/legacyconnector/v1_13_2/migrate/World1132.";
+        String level = "net/minecraft/world/level/Level";
+        assertEquals(helpers + "areaLoaded(Lnet/minecraft/world/level/LevelReader;IIIIIIZ)Z",
+                translated("1.13.2", Opcodes.INVOKEVIRTUAL, level, "func_175663_a", "(IIIIIIZ)Z"));
+        String light = "Lnet/minecraft/world/level/LightLayer;Lnet/minecraft/core/BlockPos;)I";
+        assertEquals(helpers + "lightFor(Lnet/minecraft/world/level/BlockAndTintGetter;" + light,
+                translated("1.13.2", Opcodes.INVOKEVIRTUAL, level, "func_175705_a", "(" + light));
+        String player = "Lnet/minecraft/world/entity/Entity;D)Lnet/minecraft/world/entity/player/Player;";
+        assertEquals(helpers + "closestPlayer(Lnet/minecraft/world/level/EntityGetter;" + player,
+                translated("1.13.2", Opcodes.INVOKEINTERFACE, "net/minecraft/world/level/LevelAccessor", "func_72890_a", "(" + player));
+    }
+
+    @Test
     void theLitItemDrawOf114() {
         String hooks = "net/neoforged/neoforge/client/ClientHooks";
         String desc = "(Lnet/minecraft/client/renderer/entity/ItemRenderer;Lnet/minecraft/client/resources/model/BakedModel;ILnet/minecraft/world/item/ItemStack;)V";
