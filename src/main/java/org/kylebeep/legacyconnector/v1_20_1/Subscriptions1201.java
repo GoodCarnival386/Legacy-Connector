@@ -36,6 +36,7 @@ public final class Subscriptions1201 {
 
     /** True the first time {@code target} is registered on {@code bus}; false when it already is (Forge's register returned without adding anything). */
     public static boolean claim(Object bus, Object target) {
+        org.kylebeep.legacyconnector.core.degraded.Gaps.registered(target);
         return targets(bus).add(target);
     }
 

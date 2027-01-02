@@ -128,7 +128,7 @@ public final class GapHooks1201 {
             if (mixinTargets != null) kind = mixinHandler(m, mixinTargets);
             else if (subscribes(m)) {
                 Type[] args = Type.getArgumentTypes(m.desc);
-                if (args.length == 1 && args[0].getSort() == Type.OBJECT) kind = new String[] {"listener", args[0].getInternalName()};
+                if (args.length == 1 && args[0].getSort() == Type.OBJECT) kind = new String[] {(m.access & Opcodes.ACC_STATIC) != 0 ? "static" : "listener", args[0].getInternalName()};
             } else if (lambdas.containsKey(m.name + m.desc)) {
                 kind = lambdas.get(m.name + m.desc);
             } else if ((m.access & (Opcodes.ACC_STATIC | Opcodes.ACC_PRIVATE)) == 0 && !OBJECT_METHODS.contains(m.name)) {
@@ -241,7 +241,7 @@ public final class GapHooks1201 {
                 } else if (itf.equals("java/util/function/Consumer")) {
                     Type[] args = made.getArgumentTypes();
                     if (args.length == 1 && args[0].getSort() == Type.OBJECT && args[0].getInternalName().endsWith("Event")
-                            && args[0].getInternalName().startsWith("net/neoforged/")) kind = new String[] {"listener", args[0].getInternalName()};
+                            && args[0].getInternalName().startsWith("net/neoforged/")) kind = new String[] {"consumer", args[0].getInternalName()};
                 }
                 if (kind != null) out.put(impl.getName() + impl.getDesc(), kind);
             }

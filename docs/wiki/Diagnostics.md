@@ -131,6 +131,7 @@ The game notes what was done to which content (block used, item used, entity hur
 
 * `GAP` (sure): the occasion came, the game calls that method every time, it never ran; or a stale method of that name.
 * `suspect`: the game calls it in most cases (`useOn`, `setPlacedBy`, `hurtEnemy`, ...), a listener whose event was posted, a block entity ticker.
+  A `@SubscribeEvent` method on NeoForge's bus counts only when its class (static methods) or an object of it (instance methods) was put on a bus.
 * `not tried`: the occasion never came (never a gap). Stale methods are named there.
 
 The same file is rewritten whenever the ledgers are written; a server stop logs the first lines, `/legacyconnector gaps [mod]` shows it in game,
