@@ -267,7 +267,12 @@ final class DriveStage {
         player.getInventory().clearContent();
         player.inventoryMenu.setCarried(ItemStack.EMPTY);
         player.getInventory().selected = 0;
-        player.removeAllEffects();
+        try {
+            player.removeAllEffects();
+        } catch (RuntimeException e) {
+            // an effect whose removal changes the effects: its own step reports that, and every later step must not fail of it
+            player.getActiveEffectsMap().clear();
+        }
         player.setHealth(player.getMaxHealth());
         player.getFoodData().setFoodLevel(12); // hungry enough to eat
         place(stand, lookAt);
