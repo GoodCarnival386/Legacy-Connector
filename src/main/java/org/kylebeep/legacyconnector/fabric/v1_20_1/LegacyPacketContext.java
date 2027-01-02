@@ -1,7 +1,5 @@
 package org.kylebeep.legacyconnector.fabric.v1_20_1;
 
-import net.fabricmc.api.EnvType;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.thread.BlockableEventLoop;
 import net.minecraft.world.entity.player.Player;
 
@@ -10,8 +8,4 @@ public interface LegacyPacketContext {
     Player getPlayer();
 
     BlockableEventLoop<?> getTaskQueue();
-
-    default EnvType getPacketEnvironment() {
-        return getPlayer() instanceof ServerPlayer ? EnvType.SERVER : EnvType.CLIENT;
-    }
 }
