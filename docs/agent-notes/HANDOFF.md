@@ -7,9 +7,36 @@ Rules and commands live in [`CLAUDE.md`](../../CLAUDE.md) and [`AGENTS.md`](../.
 
 - [ ] GitHub: **admin** on `KyleBeep/Legacy-Connector` (settings, secrets) and write on [`Legacy-Connector-Extras`](https://github.com/KyleBeep/Legacy-Connector-Extras). Write access alone is enough to code, merge and start workflows.
 - [ ] Modrinth and CurseForge: member of both projects, with the right to upload versions and edit the description.
-- [ ] Repository secrets: `MODRINTH_TOKEN`, `CURSEFORGE_TOKEN` (publishing) and `CLAUDE_CODE_OAUTH_TOKEN` (the Claude workflows) belong to the owner's accounts. The new lead puts in their own. Never commit one.
+- [ ] Repository secrets: `MODRINTH_TOKEN`, `CURSEFORGE_TOKEN` (publishing) and `CLAUDE_CODE_OAUTH_TOKEN` (the Claude workflows) belong to the owner's accounts. The new lead puts in their own, see [Store tokens](#store-tokens-so-that-a-release-uploads-itself). Never commit one.
 - [ ] Decide who may release. So far only the maintainer orders a stable release.
 - [ ] Anything that exists only on the old machine is pushed (section 7).
+
+### Store tokens, so that a release uploads itself
+
+A stable release uploads its jar to CurseForge and Modrinth by itself: `release.yml` starts `publish.yml`, which uses the two secrets below. Nobody uploads files by hand. Nightlies never go to the stores.
+
+**CurseForge**
+
+1. The owner opens the project on [authors.curseforge.com](https://authors.curseforge.com), tab **Members**, **Add Member**, and picks a role that may upload files. The new lead accepts the invitation.
+   (CurseForge does not document which role is enough. If uploads are refused, this is the first thing to check.)
+2. The new lead signs in with **their own** account and makes a token at [authors.curseforge.com/#/settings/api-tokens](https://authors.curseforge.com/#/settings/api-tokens). Copy it at once into a password manager; whether the page shows it again is not documented.
+   Use a token from this page: that is the one the upload service asks for. A key from another CurseForge site is not documented to work.
+3. Put it into the repository (needs admin): GitHub, **Settings > Secrets and variables > Actions**, edit `CURSEFORGE_TOKEN`. Or `gh secret set CURSEFORGE_TOKEN -R KyleBeep/Legacy-Connector`, which asks for the value, so that it does not end up in the shell history.
+4. Nothing else changes: the project number `1763521` is in `publish.yml`. (A project's number is in the address of its overview page.)
+5. Check the token without uploading anything. The answer must be `200`:
+   `read -rs T; curl -s -o /dev/null -w '%{http_code}\n' -H "X-Api-Token: $T" https://minecraft.curseforge.com/api/game/versions; unset T`
+   This shows that the token is valid, not that the account may upload to this project. Only the next release shows that.
+
+**Modrinth:** the same with `MODRINTH_TOKEN`. Be a member of the project, then make a personal access token in Modrinth's account settings with the rights to create versions and to **write projects** (the description is updated with it too).
+Note its end date and renew it before.
+
+**If a store fails during a release:** open the failed "Publish release" run, mend the token, then repeat only that store, or the other one gets the file twice:
+`gh workflow run publish.yml -R KyleBeep/Legacy-Connector -f tag=v<version> -f only=curseforge`
+
+**What stays by hand:** the CurseForge **description**. The documented upload service has no call for it. After every change of `description.md`, paste `.github/description/curseforge.md` into the project's description editor (Markdown mode). Modrinth's
+description updates itself (`sync-description.yml`). Gallery pictures on both stores are by hand as well.
+
+When the new tokens work, the previous owner deletes theirs on both sites.
 
 ## 2. Set up a machine (about an hour)
 
@@ -93,16 +120,20 @@ the cause is unknown without it, and let the reporter confirm the rest.
 
 **Rotation:** agents go through all open issues until none is left; their rules are in `.claude/lead-scripts/coding-only-0101.md` of the main checkout. Most issues wait for their reporters.
 
-**New in 0.6.5** (rounds 8 to 17, nightly 901, `c12663e12e`): the fix for 0.6.4's fault with worlds of 0.6.3 (pull request 932, in nightlies from 898 on), all Fabric versions on by default, support for
-1.20.2 to 1.20.6 tried in a client (player data, looks, screens), moving RedPower contraptions (#312), the TV's sounds (#705), the head after a flight (#103). All of this is in 0.6.5.
+**0.6.5** holds rounds 8 to 17. **Known fault in 0.6.4 and 0.6.5:** a mod for 1.6.4 or older that reads a decimal number from its settings as a whole number stopped at the start. Repaired on master in round 19.
 
-| Branch (local, one agent each) | Work |
-|---|---|
-| `w0101s-312b` | RedPower 1.2.5: a button on the ground is a full block while carried |
-| `w0101s-839` | SoniCraft Frontiers: invisible monsters, skills without effect; a client class loaded on a server stops the 1.12.2 world types. maxgamer134 has `claude/play-839` |
-| `w0101s-935` | Tinkers with Enchants: Mending and the glint on the native Tinkers' |
-| `w0101s-fabric2` | Fabric: porting_lib (Zenith Renewed, suite `fabric1201-j` fails until then), RelicEx, the message when Sinytra Connector is missing |
-| `w0101s-gaps2`, `w0101s-abstract`, `w0101s-stubs`, `w0101s-oldstubs` | missing members 1.13.2 to 1.20.1, abstract methods left open, empty stubs 1.7.10 to 1.12.2 and 1.0 to 1.6.4 (#751) |
+**On master since 0.6.5** (the next release would be 0.6.6; the maintainer has been asked and has not answered):
+- the settings fault above; RedPower floor buttons (#312); the glint and Mending on the native Tinkers' Construct (#935): our rule for older mods had taken the durability off its tools, since 0.6.0;
+- mods for 1.12.2 and older no longer find classes that only newer games have;
+- arms while gliding with Fisk's Superheroes (#103), missing members for 1.13.2 to 1.20.1, Techguns client scenes.
+
+**In work, rounds 24 and 25** (branches `lead-round24`, later `lead-round25`; the agents' branches are called `w0101s-*`):
+- the maintainer's own FTB Infinity pack: EnderCore's mod list does not open, cursor, tooltips name "Minecraft" as the mod, glass and lag at AE2's meteors, generated blocks that wait for their chunk;
+- item numbers of 1.5.2 and older (suite `old147b`), entity spawn data for 1.4.7 to 1.6.4, FPGA Programmer pictures (#138, seen fixed in a client), PortalMod beside Fisk's Superheroes (#103);
+- Techguns 1.12.2: the jetpack keeps lifting when switched off; laser and fragmentation grenade did no damage in the test. Everything else in its eleven scenes passes;
+- recipe pages of 1.16.5 mods in JEI, Fabric leftovers, missing members and hooks that are never called (#751).
+
+Before every release run the sets for old versions too (`old147a`, `old147b`, `old152a`, `old164a`, `fam*`): a short release check missed the settings fault twice.
 
 **Website (maintainer, 2027-01-01):** the automated results show Modrinth downloads only: no local pack runs, no libraries with a native 1.21.1 build, no mods whose dependency was missing.
 Missing dependencies are noted in `docs/data/probe-wanted.json` (on `site-data`) and pinned in `tools/compat/probe-deps.tsv`; a mod that needs another build of its library is probed again beside it (`probe-builds.tsv`).
