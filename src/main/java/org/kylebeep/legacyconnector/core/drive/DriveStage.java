@@ -1,15 +1,20 @@
 package org.kylebeep.legacyconnector.core.drive;
 
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.TicketType;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
@@ -37,7 +42,11 @@ final class DriveStage {
     private DriveReport report;
     private boolean mobSpawning;
     private boolean removeEntities, removeBlockEntities;
-    private final List<long[]> forced = new ArrayList<>();
+    /** The driver's own ticket: a mod's data pack may run {@code forceload remove all} every tick, which takes forced chunks away again. */
+    private static final TicketType<ChunkPos> TICKET = TicketType.create("legacyconnector_drive", Comparator.comparingLong(ChunkPos::toLong));
+    /** A region ticket's distance that makes its chunk entity ticking (level 31, as a forced chunk). */
+    private static final int DISTANCE = 2;
+    private final List<ChunkPos> held = new ArrayList<>();
     private String current = "";
 
     DriveStage(MinecraftServer server, int places) {
@@ -58,7 +67,9 @@ final class DriveStage {
     void load() {
         for (int x = (X >> 4) - 1; x <= (X + SIDE * SPACING >> 4) + 1; x++) {
             for (int z = (Z >> 4) - 1; z <= (Z + SIDE * SPACING >> 4) + 1; z++) {
-                if (level.setChunkForced(x, z, true)) forced.add(new long[] {x, z});
+                ChunkPos at = new ChunkPos(x, z);
+                level.getChunkSource().addRegionTicket(TICKET, at, DISTANCE, at, true);
+                held.add(at);
             }
         }
     }
@@ -68,6 +79,21 @@ final class DriveStage {
             if (!level.isPositionEntityTicking(corner(i)) || !level.isPositionEntityTicking(corner(i).offset(SIZE, 0, SIZE))) return false;
         }
         return true;
+    }
+
+    /** For the failure line: the chunks under the places that are not entity ticking, with what the chunk map knows of the first ones. */
+    String missing() {
+        Set<ChunkPos> missing = new LinkedHashSet<>();
+        for (int i = 0; i < places; i++) {
+            for (BlockPos at : List.of(corner(i), corner(i).offset(SIZE, 0, SIZE))) {
+                if (!level.isPositionEntityTicking(at)) missing.add(new ChunkPos(at));
+            }
+        }
+        StringBuilder out = new StringBuilder(missing.size() + " chunks not entity ticking, " + level.getChunkSource().getLoadedChunksCount()
+                + " loaded in the level");
+        missing.stream().limit(6).forEach(c -> out.append("; ").append(c).append(level.hasChunk(c.x, c.z) ? " full" : " not full")
+                .append(" [").append(level.getChunkSource().getChunkDebugData(c).strip().replaceAll("\\s+", " ")).append(']'));
+        return out.toString();
     }
 
     void open(DriveReport report) {
@@ -105,8 +131,8 @@ final class DriveStage {
         AABB around = new AABB(X - 32, level.getMinBuildHeight(), Z - 32, X + SIDE * SPACING + 32, level.getMaxBuildHeight(), Z + SIDE * SPACING + 32);
         guarded("area", "clear", () -> level.getEntitiesOfClass(Entity.class, around, e -> !(e instanceof net.minecraft.world.entity.player.Player))
                 .forEach(Entity::discard));
-        for (long[] c : forced) level.setChunkForced((int) c[0], (int) c[1], false);
-        forced.clear();
+        for (ChunkPos c : held) level.getChunkSource().removeRegionTicket(TICKET, c, DISTANCE, c, true);
+        held.clear();
         level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(mobSpawning, server);
         NeoForgeConfig.SERVER.removeErroringEntities.set(removeEntities);
         NeoForgeConfig.SERVER.removeErroringBlockEntities.set(removeBlockEntities);

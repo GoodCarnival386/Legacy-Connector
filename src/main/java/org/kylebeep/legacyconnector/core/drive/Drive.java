@@ -92,7 +92,7 @@ public final class Drive {
         }
         if (!stage.loaded()) {
             if (System.currentTimeMillis() - asked > CHUNK_MILLIS) {
-                LOG.error("DRIVE FAILED: the chunks of the driver's area did not load in {} s", CHUNK_MILLIS / 1000);
+                LOG.error("DRIVE FAILED: the chunks of the driver's area did not load in {} s: {}", CHUNK_MILLIS / 1000, stage.missing());
                 end(server);
             }
             return;
