@@ -42,7 +42,7 @@ import sys as _sys; [_s.reconfigure(encoding="utf-8", errors="replace") for _s i
 import argparse, datetime, glob, io, json, os, pathlib, re, subprocess, sys, tempfile, zipfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-import compact_mods, engine_mods, fabric_probe, gap_origin, load_path, other_builds, native_lookup, soft_links  # noqa: E402
+import compact_mods, engine_mods, fabric_probe, gap_origin, leave_out, load_path, other_builds, native_lookup, soft_links  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 NATIVE = {"lookup": None}   # set by main(): the native_lookup.Lookup used for the mc versions in native_lookup.NATIVE_MC
@@ -1132,7 +1132,7 @@ def history(records, mc, date, layer, source=""):
         seen[x["mc"]] = seen.get(x["mc"], 0) + 1
         if seen[x["mc"]] > KEEP_MODS:
             x["mods"] = []
-    return h, counts, vs
+    return leave_out.clean(h), counts, vs
 
 
 def probe_other_builds(records, mc, jar_files, index, detail=None):
@@ -1300,6 +1300,7 @@ def main():
         if res and not a.dry_run and not a.source:   # the site's Missing resources tab shows the main corpus; labelled sources (CI) keep to the history
             data = json.loads(RESOURCES.read_text(encoding="utf-8")) if RESOURCES.exists() else {"runs": {}}
             data["runs"][a.mc] = res
+            data = leave_out.clean(data)
             RESOURCES.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
             print(f"missing resources: {len(res['mods'])} mods, {sum(m['layer'] for m in res['mods'])} lost in translation, {sum(m['mod'] for m in res['mods'])} the mods' own")
         if vs:

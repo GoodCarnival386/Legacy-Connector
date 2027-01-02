@@ -22613,11 +22613,11 @@
    "date": "2026-11-30",
    "version": "0.5.3-nightly.36.33f60dc",
    "counts": {
-    "links": 554,
+    "links": 549,
     "soft": 0,
     "stubs": 28,
     "gap_shim": 2,
-    "gap_mod": 15,
+    "gap_mod": 14,
     "gap_lib": 5,
     "gap_version": 0,
     "obsolete": 0,
@@ -25751,42 +25751,6 @@
      ""
     ],
     [
-     "Scape and Run Parasites",
-     "1.10.9",
-     "links",
-     "",
-     8,
-     24,
-     [
-      "[layer] model srparasites:block/shrouded_glass_pane_post_ends.json has missing parent block/glass_pane_post_ends",
-      "[layer] model srparasites:block/sepia_glass_pane_post_ends.json has missing parent block/glass_pane_post_ends"
-     ]
-    ],
-    [
-     "Scape and Run: Meshi",
-     "2.3.1",
-     "links",
-     ""
-    ],
-    [
-     "Scape and Run: Parasites Extra",
-     "1.9.8",
-     "gap_mod",
-     "com.dhanantry.scapeandrunparasites.init.SRPBlocks.Gore:Lcom.dhanantry.scapeandrunparasites.block.BlockGore;"
-    ],
-    [
-     "Scape and Run: Parasites Meteor",
-     "1.10.7",
-     "links",
-     ""
-    ],
-    [
-     "Scape and Run: Parasites Quark",
-     "1.10.4.2",
-     "links",
-     ""
-    ],
-    [
      "Scarecrows' Territory",
      "1.1.12a",
      "links",
@@ -26025,12 +25989,6 @@
     ],
     [
      "SquidNoGlitch",
-     "1.0.0",
-     "links",
-     ""
-    ],
-    [
-     "SRP Addon Immalleable Generator",
      "1.0.0",
      "links",
      ""
@@ -26612,11 +26570,11 @@
     ]
    ],
    "assets": {
-    "checked": 604,
-    "modsWithLayerProblems": 18,
-    "layerRefs": 89,
-    "modsWithOwnProblems": 73,
-    "ownRefs": 3398
+    "checked": 598,
+    "modsWithLayerProblems": 17,
+    "layerRefs": 81,
+    "modsWithOwnProblems": 72,
+    "ownRefs": 3374
    },
    "source": "modrinth",
    "vs": {
@@ -26639,11 +26597,11 @@
    "date": "2026-11-30",
    "version": "0.5.4",
    "counts": {
-    "links": 554,
+    "links": 549,
     "soft": 0,
     "stubs": 28,
     "gap_shim": 2,
-    "gap_mod": 15,
+    "gap_mod": 14,
     "gap_lib": 5,
     "gap_version": 0,
     "obsolete": 0,
@@ -29777,42 +29735,6 @@
      ""
     ],
     [
-     "Scape and Run Parasites",
-     "1.10.9",
-     "links",
-     "",
-     8,
-     24,
-     [
-      "[layer] model srparasites:block/shrouded_glass_pane_post_ends.json has missing parent block/glass_pane_post_ends",
-      "[layer] model srparasites:block/sepia_glass_pane_post_ends.json has missing parent block/glass_pane_post_ends"
-     ]
-    ],
-    [
-     "Scape and Run: Meshi",
-     "2.3.1",
-     "links",
-     ""
-    ],
-    [
-     "Scape and Run: Parasites Extra",
-     "1.9.8",
-     "gap_mod",
-     "com.dhanantry.scapeandrunparasites.init.SRPBlocks.Gore:Lcom.dhanantry.scapeandrunparasites.block.BlockGore;"
-    ],
-    [
-     "Scape and Run: Parasites Meteor",
-     "1.10.7",
-     "links",
-     ""
-    ],
-    [
-     "Scape and Run: Parasites Quark",
-     "1.10.4.2",
-     "links",
-     ""
-    ],
-    [
      "Scarecrows' Territory",
      "1.1.12a",
      "links",
@@ -30051,12 +29973,6 @@
     ],
     [
      "SquidNoGlitch",
-     "1.0.0",
-     "links",
-     ""
-    ],
-    [
-     "SRP Addon Immalleable Generator",
      "1.0.0",
      "links",
      ""
@@ -30638,11 +30554,11 @@
     ]
    ],
    "assets": {
-    "checked": 604,
-    "modsWithLayerProblems": 18,
-    "layerRefs": 89,
-    "modsWithOwnProblems": 73,
-    "ownRefs": 3398
+    "checked": 598,
+    "modsWithLayerProblems": 17,
+    "layerRefs": 81,
+    "modsWithOwnProblems": 72,
+    "ownRefs": 3374
    },
    "source": "modrinth",
    "vs": {
@@ -30659,11 +30575,11 @@
    "date": "2026-12-06",
    "version": "0.5.5-nightly.38.546ab15",
    "counts": {
-    "links": 554,
+    "links": 549,
     "soft": 0,
     "stubs": 30,
     "gap_shim": 1,
-    "gap_mod": 16,
+    "gap_mod": 15,
     "gap_lib": 3,
     "gap_version": 0,
     "obsolete": 0,
@@ -33803,42 +33719,6 @@
      ""
     ],
     [
-     "Scape and Run Parasites",
-     "1.10.9",
-     "links",
-     "",
-     8,
-     24,
-     [
-      "[layer] model srparasites:block/shrouded_glass_pane_post_ends.json has missing parent block/glass_pane_post_ends",
-      "[layer] model srparasites:block/sepia_glass_pane_post_ends.json has missing parent block/glass_pane_post_ends"
-     ]
-    ],
-    [
-     "Scape and Run: Meshi",
-     "2.3.1",
-     "links",
-     ""
-    ],
-    [
-     "Scape and Run: Parasites Extra",
-     "1.9.8",
-     "gap_mod",
-     "com.dhanantry.scapeandrunparasites.init.SRPBlocks.Gore:Lcom.dhanantry.scapeandrunparasites.block.BlockGore;"
-    ],
-    [
-     "Scape and Run: Parasites Meteor",
-     "1.10.7",
-     "links",
-     ""
-    ],
-    [
-     "Scape and Run: Parasites Quark",
-     "1.10.4.2",
-     "links",
-     ""
-    ],
-    [
      "Scarecrows' Territory",
      "1.1.12a",
      "links",
@@ -34077,12 +33957,6 @@
     ],
     [
      "SquidNoGlitch",
-     "1.0.0",
-     "links",
-     ""
-    ],
-    [
-     "SRP Addon Immalleable Generator",
      "1.0.0",
      "links",
      ""
@@ -34670,11 +34544,11 @@
     ]
    ],
    "assets": {
-    "checked": 604,
-    "modsWithLayerProblems": 18,
-    "layerRefs": 89,
-    "modsWithOwnProblems": 73,
-    "ownRefs": 3398
+    "checked": 598,
+    "modsWithLayerProblems": 17,
+    "layerRefs": 81,
+    "modsWithOwnProblems": 72,
+    "ownRefs": 3374
    },
    "source": "modrinth",
    "vs": {
@@ -34948,11 +34822,11 @@
    "date": "2026-12-07",
    "version": "0.5.5-nightly.39.4ae7865",
    "counts": {
-    "links": 554,
+    "links": 549,
     "soft": 0,
     "stubs": 30,
     "gap_shim": 1,
-    "gap_mod": 16,
+    "gap_mod": 15,
     "gap_lib": 3,
     "gap_version": 0,
     "obsolete": 0,
@@ -38092,42 +37966,6 @@
      ""
     ],
     [
-     "Scape and Run Parasites",
-     "1.10.9",
-     "links",
-     "",
-     8,
-     24,
-     [
-      "[layer] model srparasites:block/shrouded_glass_pane_post_ends.json has missing parent block/glass_pane_post_ends",
-      "[layer] model srparasites:block/sepia_glass_pane_post_ends.json has missing parent block/glass_pane_post_ends"
-     ]
-    ],
-    [
-     "Scape and Run: Meshi",
-     "2.3.1",
-     "links",
-     ""
-    ],
-    [
-     "Scape and Run: Parasites Extra",
-     "1.9.8",
-     "gap_mod",
-     "com.dhanantry.scapeandrunparasites.init.SRPBlocks.Gore:Lcom.dhanantry.scapeandrunparasites.block.BlockGore;"
-    ],
-    [
-     "Scape and Run: Parasites Meteor",
-     "1.10.7",
-     "links",
-     ""
-    ],
-    [
-     "Scape and Run: Parasites Quark",
-     "1.10.4.2",
-     "links",
-     ""
-    ],
-    [
      "Scarecrows' Territory",
      "1.1.12a",
      "links",
@@ -38366,12 +38204,6 @@
     ],
     [
      "SquidNoGlitch",
-     "1.0.0",
-     "links",
-     ""
-    ],
-    [
-     "SRP Addon Immalleable Generator",
      "1.0.0",
      "links",
      ""
@@ -38959,11 +38791,11 @@
     ]
    ],
    "assets": {
-    "checked": 604,
-    "modsWithLayerProblems": 18,
-    "layerRefs": 89,
-    "modsWithOwnProblems": 73,
-    "ownRefs": 3398
+    "checked": 598,
+    "modsWithLayerProblems": 17,
+    "layerRefs": 81,
+    "modsWithOwnProblems": 72,
+    "ownRefs": 3374
    },
    "source": "modrinth",
    "vs": {
@@ -39237,11 +39069,11 @@
    "date": "2026-12-10",
    "version": "0.5.6-nightly.40.77ac563",
    "counts": {
-    "links": 556,
+    "links": 551,
     "soft": 0,
     "stubs": 29,
     "gap_shim": 1,
-    "gap_mod": 15,
+    "gap_mod": 14,
     "gap_lib": 3,
     "gap_version": 0,
     "obsolete": 0,
@@ -42375,42 +42207,6 @@
      ""
     ],
     [
-     "Scape and Run Parasites",
-     "1.10.9",
-     "links",
-     "",
-     8,
-     24,
-     [
-      "[layer] model srparasites:block/shrouded_glass_pane_post_ends.json has missing parent block/glass_pane_post_ends",
-      "[layer] model srparasites:block/sepia_glass_pane_post_ends.json has missing parent block/glass_pane_post_ends"
-     ]
-    ],
-    [
-     "Scape and Run: Meshi",
-     "2.3.1",
-     "links",
-     ""
-    ],
-    [
-     "Scape and Run: Parasites Extra",
-     "1.9.8",
-     "gap_mod",
-     "com.dhanantry.scapeandrunparasites.init.SRPBlocks.Gore:Lcom.dhanantry.scapeandrunparasites.block.BlockGore;"
-    ],
-    [
-     "Scape and Run: Parasites Meteor",
-     "1.10.7",
-     "links",
-     ""
-    ],
-    [
-     "Scape and Run: Parasites Quark",
-     "1.10.4.2",
-     "links",
-     ""
-    ],
-    [
      "Scarecrows' Territory",
      "1.1.12a",
      "links",
@@ -42655,12 +42451,6 @@
     ],
     [
      "SquidNoGlitch",
-     "1.0.0",
-     "links",
-     ""
-    ],
-    [
-     "SRP Addon Immalleable Generator",
      "1.0.0",
      "links",
      ""
@@ -43248,11 +43038,11 @@
     ]
    ],
    "assets": {
-    "checked": 604,
-    "modsWithLayerProblems": 18,
-    "layerRefs": 89,
-    "modsWithOwnProblems": 73,
-    "ownRefs": 3398
+    "checked": 598,
+    "modsWithLayerProblems": 17,
+    "layerRefs": 81,
+    "modsWithOwnProblems": 72,
+    "ownRefs": 3374
    },
    "source": "modrinth",
    "vs": {
@@ -43531,11 +43321,11 @@
    "date": "2026-12-20",
    "version": "0.6.0-nightly.45.ae33453",
    "counts": {
-    "links": 552,
+    "links": 547,
     "soft": 0,
     "stubs": 27,
     "gap_shim": 0,
-    "gap_mod": 15,
+    "gap_mod": 14,
     "gap_lib": 3,
     "gap_version": 0,
     "obsolete": 0,
@@ -46703,42 +46493,6 @@
      ""
     ],
     [
-     "Scape and Run Parasites",
-     "1.10.9",
-     "links",
-     "",
-     8,
-     24,
-     [
-      "[layer] model srparasites:block/shrouded_glass_pane_post_ends.json has missing parent block/glass_pane_post_ends",
-      "[layer] model srparasites:block/sepia_glass_pane_post_ends.json has missing parent block/glass_pane_post_ends"
-     ]
-    ],
-    [
-     "Scape and Run: Meshi",
-     "2.3.1",
-     "links",
-     ""
-    ],
-    [
-     "Scape and Run: Parasites Extra",
-     "1.9.8",
-     "gap_mod",
-     "com.dhanantry.scapeandrunparasites.init.SRPBlocks.Gore:Lcom.dhanantry.scapeandrunparasites.block.BlockGore;"
-    ],
-    [
-     "Scape and Run: Parasites Meteor",
-     "1.10.7",
-     "links",
-     ""
-    ],
-    [
-     "Scape and Run: Parasites Quark",
-     "1.10.4.2",
-     "links",
-     ""
-    ],
-    [
      "Scarecrows' Territory",
      "1.2.0",
      "links",
@@ -46971,12 +46725,6 @@
     ],
     [
      "SquidNoGlitch",
-     "1.0.0",
-     "links",
-     ""
-    ],
-    [
-     "SRP Addon Immalleable Generator",
      "1.0.0",
      "links",
      ""
@@ -47558,11 +47306,11 @@
     ]
    ],
    "assets": {
-    "checked": 597,
-    "modsWithLayerProblems": 18,
-    "layerRefs": 92,
-    "modsWithOwnProblems": 72,
-    "ownRefs": 3365
+    "checked": 591,
+    "modsWithLayerProblems": 17,
+    "layerRefs": 84,
+    "modsWithOwnProblems": 71,
+    "ownRefs": 3341
    },
    "source": "modrinth",
    "vs": {
@@ -47631,11 +47379,11 @@
    "date": "2026-12-21",
    "version": "0.6.0-nightly.47.4ccd48b",
    "counts": {
-    "links": 558,
+    "links": 553,
     "soft": 0,
     "stubs": 27,
     "gap_shim": 1,
-    "gap_mod": 17,
+    "gap_mod": 16,
     "gap_lib": 3,
     "gap_version": 0,
     "obsolete": 0,
@@ -50845,42 +50593,6 @@
      ""
     ],
     [
-     "Scape and Run Parasites",
-     "1.10.9",
-     "links",
-     "",
-     8,
-     24,
-     [
-      "[layer] model srparasites:block/shrouded_glass_pane_post_ends.json has missing parent block/glass_pane_post_ends",
-      "[layer] model srparasites:block/sepia_glass_pane_post_ends.json has missing parent block/glass_pane_post_ends"
-     ]
-    ],
-    [
-     "Scape and Run: Meshi",
-     "2.3.1",
-     "links",
-     ""
-    ],
-    [
-     "Scape and Run: Parasites Extra",
-     "1.9.8",
-     "gap_mod",
-     "com.dhanantry.scapeandrunparasites.init.SRPBlocks.Gore:Lcom.dhanantry.scapeandrunparasites.block.BlockGore;"
-    ],
-    [
-     "Scape and Run: Parasites Meteor",
-     "1.10.7",
-     "links",
-     ""
-    ],
-    [
-     "Scape and Run: Parasites Quark",
-     "1.10.4.2",
-     "links",
-     ""
-    ],
-    [
      "Scarecrows' Territory",
      "1.2.0",
      "links",
@@ -51113,12 +50825,6 @@
     ],
     [
      "SquidNoGlitch",
-     "1.0.0",
-     "links",
-     ""
-    ],
-    [
-     "SRP Addon Immalleable Generator",
      "1.0.0",
      "links",
      ""
@@ -51727,11 +51433,11 @@
     ]
    ],
    "assets": {
-    "checked": 606,
-    "modsWithLayerProblems": 18,
-    "layerRefs": 92,
-    "modsWithOwnProblems": 75,
-    "ownRefs": 3381
+    "checked": 600,
+    "modsWithLayerProblems": 17,
+    "layerRefs": 84,
+    "modsWithOwnProblems": 74,
+    "ownRefs": 3357
    },
    "source": "modrinth",
    "vs": {
@@ -51754,11 +51460,11 @@
    "date": "2026-12-21",
    "version": "0.6.0-nightly.48.76ba1d8",
    "counts": {
-    "links": 558,
+    "links": 553,
     "soft": 0,
     "stubs": 26,
     "gap_shim": 2,
-    "gap_mod": 17,
+    "gap_mod": 16,
     "gap_lib": 3,
     "gap_version": 0,
     "obsolete": 0,
@@ -54968,42 +54674,6 @@
      ""
     ],
     [
-     "Scape and Run Parasites",
-     "1.10.9",
-     "links",
-     "",
-     8,
-     24,
-     [
-      "[layer] model srparasites:block/shrouded_glass_pane_post_ends.json has missing parent block/glass_pane_post_ends",
-      "[layer] model srparasites:block/sepia_glass_pane_post_ends.json has missing parent block/glass_pane_post_ends"
-     ]
-    ],
-    [
-     "Scape and Run: Meshi",
-     "2.3.1",
-     "links",
-     ""
-    ],
-    [
-     "Scape and Run: Parasites Extra",
-     "1.9.8",
-     "gap_mod",
-     "com.dhanantry.scapeandrunparasites.init.SRPBlocks.Gore:Lcom.dhanantry.scapeandrunparasites.block.BlockGore;"
-    ],
-    [
-     "Scape and Run: Parasites Meteor",
-     "1.10.7",
-     "links",
-     ""
-    ],
-    [
-     "Scape and Run: Parasites Quark",
-     "1.10.4.2",
-     "links",
-     ""
-    ],
-    [
      "Scarecrows' Territory",
      "1.2.0",
      "links",
@@ -55236,12 +54906,6 @@
     ],
     [
      "SquidNoGlitch",
-     "1.0.0",
-     "links",
-     ""
-    ],
-    [
-     "SRP Addon Immalleable Generator",
      "1.0.0",
      "links",
      ""
@@ -55850,11 +55514,11 @@
     ]
    ],
    "assets": {
-    "checked": 606,
-    "modsWithLayerProblems": 18,
-    "layerRefs": 92,
-    "modsWithOwnProblems": 75,
-    "ownRefs": 3381
+    "checked": 600,
+    "modsWithLayerProblems": 17,
+    "layerRefs": 84,
+    "modsWithOwnProblems": 74,
+    "ownRefs": 3357
    },
    "source": "modrinth",
    "vs": {
@@ -55877,11 +55541,11 @@
    "date": "2026-12-22",
    "version": "0.6.1-nightly.49.fe18dc4",
    "counts": {
-    "links": 562,
+    "links": 557,
     "soft": 0,
     "stubs": 24,
     "gap_shim": 1,
-    "gap_mod": 15,
+    "gap_mod": 13,
     "gap_lib": 2,
     "gap_version": 0,
     "obsolete": 0,
@@ -56707,15 +56371,6 @@
      [
       "[layer] model cosmeticbeds:item/cosmetic_bed.json has missing parent item/bed"
      ]
-    ],
-    [
-     "Cotesia Glomerata",
-     "1.3.4h1",
-     "gap_mod",
-     "com.dhanantry.scapeandrunparasites.init.SRPBlocks.Gore:Lcom.dhanantry.scapeandrunparasites.block.BlockGore;",
-     0,
-     2,
-     []
     ],
     [
      "Cozy's Improved Cats",
@@ -59100,42 +58755,6 @@
      ""
     ],
     [
-     "Scape and Run Parasites",
-     "1.10.9",
-     "links",
-     "",
-     8,
-     23,
-     [
-      "[layer] model srparasites:block/shrouded_glass_pane_post_ends.json has missing parent block/glass_pane_post_ends",
-      "[layer] model srparasites:block/sepia_glass_pane_post_ends.json has missing parent block/glass_pane_post_ends"
-     ]
-    ],
-    [
-     "Scape and Run: Meshi",
-     "2.3.1",
-     "links",
-     ""
-    ],
-    [
-     "Scape and Run: Parasites Extra",
-     "1.9.8",
-     "gap_mod",
-     "com.dhanantry.scapeandrunparasites.init.SRPBlocks.Gore:Lcom.dhanantry.scapeandrunparasites.block.BlockGore;"
-    ],
-    [
-     "Scape and Run: Parasites Meteor",
-     "1.10.7",
-     "links",
-     ""
-    ],
-    [
-     "Scape and Run: Parasites Quark",
-     "1.10.4.2",
-     "links",
-     ""
-    ],
-    [
      "Scarecrows' Territory",
      "1.2.0",
      "links",
@@ -59368,12 +58987,6 @@
     ],
     [
      "SquidNoGlitch",
-     "1.0.0",
-     "links",
-     ""
-    ],
-    [
-     "SRP Addon Immalleable Generator",
      "1.0.0",
      "links",
      ""
@@ -59976,11 +59589,11 @@
     ]
    ],
    "assets": {
-    "checked": 604,
-    "modsWithLayerProblems": 18,
-    "layerRefs": 92,
-    "modsWithOwnProblems": 76,
-    "ownRefs": 3382
+    "checked": 597,
+    "modsWithLayerProblems": 17,
+    "layerRefs": 84,
+    "modsWithOwnProblems": 74,
+    "ownRefs": 3357
    },
    "source": "modrinth",
    "vs": {
@@ -60023,11 +59636,11 @@
    "date": "2026-12-23",
    "version": "0.6.2-nightly.54.26e5533",
    "counts": {
-    "links": 566,
+    "links": 561,
     "soft": 0,
     "stubs": 23,
     "gap_shim": 1,
-    "gap_mod": 12,
+    "gap_mod": 10,
     "gap_lib": 2,
     "gap_version": 0,
     "obsolete": 0,
@@ -60853,15 +60466,6 @@
      [
       "[layer] model cosmeticbeds:item/cosmetic_bed.json has missing parent item/bed"
      ]
-    ],
-    [
-     "Cotesia Glomerata",
-     "1.3.4h1",
-     "gap_mod",
-     "com.dhanantry.scapeandrunparasites.init.SRPBlocks.Gore:Lcom.dhanantry.scapeandrunparasites.block.BlockGore;",
-     0,
-     4,
-     []
     ],
     [
      "Cozy's Improved Cats",
@@ -63246,42 +62850,6 @@
      ""
     ],
     [
-     "Scape and Run Parasites",
-     "1.10.9",
-     "links",
-     "",
-     8,
-     24,
-     [
-      "[layer] model srparasites:block/shrouded_glass_pane_post_ends.json has missing parent block/glass_pane_post_ends",
-      "[layer] model srparasites:block/sepia_glass_pane_post_ends.json has missing parent block/glass_pane_post_ends"
-     ]
-    ],
-    [
-     "Scape and Run: Meshi",
-     "2.3.1",
-     "links",
-     ""
-    ],
-    [
-     "Scape and Run: Parasites Extra",
-     "1.9.8",
-     "gap_mod",
-     "com.dhanantry.scapeandrunparasites.init.SRPBlocks.Gore:Lcom.dhanantry.scapeandrunparasites.block.BlockGore;"
-    ],
-    [
-     "Scape and Run: Parasites Meteor",
-     "1.10.7",
-     "links",
-     ""
-    ],
-    [
-     "Scape and Run: Parasites Quark",
-     "1.10.4.2",
-     "links",
-     ""
-    ],
-    [
      "Scarecrows' Territory",
      "1.2.0",
      "links",
@@ -63514,12 +63082,6 @@
     ],
     [
      "SquidNoGlitch",
-     "1.0.0",
-     "links",
-     ""
-    ],
-    [
-     "SRP Addon Immalleable Generator",
      "1.0.0",
      "links",
      ""
@@ -64122,11 +63684,11 @@
     ]
    ],
    "assets": {
-    "checked": 604,
-    "modsWithLayerProblems": 18,
-    "layerRefs": 92,
-    "modsWithOwnProblems": 76,
-    "ownRefs": 3385
+    "checked": 597,
+    "modsWithLayerProblems": 17,
+    "layerRefs": 84,
+    "modsWithOwnProblems": 74,
+    "ownRefs": 3357
    },
    "source": "modrinth",
    "vs": {

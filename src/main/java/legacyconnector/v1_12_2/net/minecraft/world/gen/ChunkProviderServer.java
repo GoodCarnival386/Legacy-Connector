@@ -164,7 +164,7 @@ public class ChunkProviderServer implements IChunkProvider {
     /**
      * The chunk if it is loaded, else an empty chunk view. 1.12 loaded and generated any chunk here; a synchronous load from a legacy
      * tick handler never completed on the modern server (even for chunks it was already generating) and froze it for good
-     * (SRParasites' spawner picks random chunks around players every tick). Inside one explicit action it is loaded ({@link World#mcc$loadForAction}), and one
+     * (a mod's spawner picks random chunks around players every tick). Inside one explicit action it is loaded ({@link World#mcc$loadForAction}), and one
      * that a tick handler fetches in every tick is loaded and kept ({@link org.kylebeep.legacyconnector.core.ExplicitLoads#fetched}).
      */
     @Override

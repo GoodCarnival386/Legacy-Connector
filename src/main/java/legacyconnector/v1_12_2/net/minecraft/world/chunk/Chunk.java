@@ -150,7 +150,7 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
                 && legacyconnector.v1_12_2.net.minecraft.world.World.mcc$notGenerating()
                 && world.mcc$access() instanceof net.minecraft.server.level.ServerLevel sl && sl.getServer().isSameThread()) {
             // 1.12 provided (loaded and generated) any chunk: answer with the real height (Midnight rifts place their far end with it)
-            // A loaded chunk answers for free; generating one synchronously is budgeted per tick: SRParasites' spawner asks about random
+            // A loaded chunk answers for free; generating one synchronously is budgeted per tick: a mod's spawner that asks about random
             // chunks around every player on every world tick, which generated hundreds of chunks (seconds per tick, thousands of
             // extra loaded chunks) when each of those asks generated.
             var have = sl.getChunkSource().getChunkNow(x, z);

@@ -26,7 +26,6 @@ import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.entity.IEntityWithComplexSpawn;
 import org.kylebeep.legacyconnector.v1_12_2.UnitIds1122;
 import org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122;
-import org.kylebeep.legacyconnector.v1_12_2.compat.srparasites.SrpStationary1122;
 
 /**
  * Host of a 1.12.2 living entity. Being a vanilla {@link PathfinderMob} gives the legacy entity real navigation, movement, look and
@@ -38,7 +37,6 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
     static final EntityDataAccessor<CompoundTag> DATA = SynchedEntityData.defineId(MobHost1122.class, EntityDataSerializers.COMPOUND_TAG);
 
     private Entity legacy;
-    private boolean srpStationary;
     private float width = -1.0F;
     private float height = -1.0F;
     /** The legacy entity gave a size of its own, 0 x 0 too. No start value: the game asks for the dimensions before this class is constructed. */
@@ -369,11 +367,7 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
         EntityLivingBase l = living();
         if (l == null) super.aiStep();
         else {
-            boolean anchorStationary = srpStationary && !level().isClientSide();
-            double anchorX = anchorStationary ? Entity.mcc$get$prevPosX(legacy) : 0.0D;
-            double anchorZ = anchorStationary ? Entity.mcc$get$prevPosZ(legacy) : 0.0D;
             l.onLivingUpdate();
-            if (anchorStationary) SrpStationary1122.restoreHorizontalPosition(legacy, anchorX, anchorZ);
         }
     }
 
@@ -1491,7 +1485,7 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
 
     /**
      * The sound category of the legacy entity: 1.12's EntityMob (and mods overriding getSoundCategory) play as HOSTILE, but a host is a
-     * PathfinderMob, whose modern ambient/hurt/death/step sounds played as NEUTRAL (Scape and Run: Parasites' mobs followed the "Friendly
+     * PathfinderMob, whose modern ambient/hurt/death/step sounds played as NEUTRAL (a mod's monsters followed the "Friendly
      * Creatures" slider, #110). The legacy default asks the host back, hence the guard.
      */
     @Override
@@ -1888,7 +1882,6 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
         Entity read = SpawnData1122.read(this, legacy, buf);
         if (legacy == null && read != null) {
             legacy = read;
-            srpStationary = SrpStationary1122.isStationary(legacy);
             EntityBridge1122.bind(legacy, this);
         }
     }
