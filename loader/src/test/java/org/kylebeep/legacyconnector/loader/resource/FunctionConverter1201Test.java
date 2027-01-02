@@ -199,6 +199,15 @@ class FunctionConverter1201Test {
     }
 
     @org.junit.jupiter.api.Test
+    void effectParticlesTakeTheirColourAsAnOption() {
+        assertEquals("particle minecraft:entity_effect{color:[1.0,0.902,0.0,0.15]} ~ ~ ~ 0 0 0 1 0 normal",
+                FunctionConverter1201.convertCommand("particle ambient_entity_effect ~ ~ ~ 1.000 0.902 0.000 1 0 normal"));
+        assertEquals("execute as @a run particle minecraft:entity_effect{color:[1.0,1.0,1.0,1.0]} ~ ~ ~",
+                FunctionConverter1201.convertCommand("execute as @a run particle minecraft:entity_effect ~ ~ ~"));
+        assertEquals("particle entity_effect{color:[1,0,0,1]} ~ ~ ~", FunctionConverter1201.convertCommand("particle entity_effect{color:[1,0,0,1]} ~ ~ ~"));
+    }
+
+    @org.junit.jupiter.api.Test
     void clearKeepsMatchingStacksThatHoldMoreThanTheNamedData() {
         assertTrue(FunctionConverter1201.convertCommand("clear @s minecraft:stick{gui:1b}").startsWith("clear @s minecraft:stick[minecraft:custom_data~{gui:1b"));
         assertTrue(FunctionConverter1201.convertCommand("clear @s #minecraft:items{data:{gui:\"a\"}}").startsWith("clear @s #minecraft:items[minecraft:custom_data~{"));
