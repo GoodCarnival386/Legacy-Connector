@@ -1432,3 +1432,6 @@ net/minecraft/server/packs/repository/PackRepository	<init>	(Lorg/kylebeep/legac
 # a block's tick delay: every kind of block had its own until 1.15.2 (1.16.5 kept Block's only)
 net/minecraft/world/level/block/Block	getTickDelay	(Lnet/minecraft/world/level/LevelReader;)I	org/kylebeep/legacyconnector/v1_15_2/migrate/Misc1152	tickDelay	-
 net/minecraft/world/level/block/Block	getTickDelay	(Lnet/minecraft/world/level/LevelReader;)I@special	org/kylebeep/legacyconnector/v1_15_2/migrate/Misc1152	tickDelaySuper	-
+# Forge 31's SubmodelModelData, made empty and filled
+net/neoforged/neoforge/client/model/CompositeModel$Data	<init>	()V	org/kylebeep/legacyconnector/v1_15_2/client/Submodels1152	create	-
+net/neoforged/neoforge/client/model/CompositeModel$Data	putSubmodelData	(Ljava/lang/String;Lnet/neoforged/neoforge/client/model/data/ModelData;)V	org/kylebeep/legacyconnector/v1_15_2/client/Submodels1152	put	-

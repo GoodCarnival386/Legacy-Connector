@@ -93,4 +93,12 @@ class GapRows1201Test {
         assertEquals("org/kylebeep/legacyconnector/v1_14_4/migrate/Draw1144.renderLitItem" + desc,
                 translated("1.14.4", Opcodes.INVOKESTATIC, hooks, "renderLitItem", desc));
     }
+
+    @Test
+    void theCompositeModelsPartDataOf115() {
+        String data = "net/neoforged/neoforge/client/model/CompositeModel$Data";
+        String desc = "(Ljava/lang/String;Lnet/neoforged/neoforge/client/model/data/ModelData;)V";
+        assertEquals("org/kylebeep/legacyconnector/v1_15_2/client/Submodels1152.put(L" + data + ";" + desc.substring(1),
+                translated("1.15.2", Opcodes.INVOKEVIRTUAL, data, "putSubmodelData", desc));
+    }
 }
