@@ -345,4 +345,9 @@ public class FMLClientHandler implements legacyconnector.v1_12_2.net.minecraftfo
         if (comparator == null) return;
         getClient().launchIntegratedServer(comparator.getFileName(), comparator.getDisplayName(), null);
     }
+
+    /** Whether FML is showing a loading error in place of the game: a mod that fails is left out here and reported, so the game never is. */
+    public boolean hasError() {
+        return false;
+    }
 }
