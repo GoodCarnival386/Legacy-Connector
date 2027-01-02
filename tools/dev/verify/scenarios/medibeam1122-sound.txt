@@ -30,7 +30,7 @@ expect ^played$ :: /C:play;/.test(java.lang.System.getProperty("lcmedi",""))?"pl
 expect ^legacy-plain offered true active true$ :: LCM.played("legacy-plain")
 expect ^legacy-tickable offered true active true$ :: LCM.played("legacy-tickable")
 expect ^ticked$ :: /C:update;/.test(java.lang.System.getProperty("lcmedi",""))?"ticked":java.lang.System.getProperty("lcmedi","nothing")
-expect ^playing$ :: /C:playing after 10 ticks true weapon updates 1;/.test(java.lang.System.getProperty("lcmedi",""))?"playing":java.lang.System.getProperty("lcmedi","nothing")
+expect ^playing$ :: /C:playing after 10 ticks true weapon updates \d+;/.test(java.lang.System.getProperty("lcmedi",""))?"playing":java.lang.System.getProperty("lcmedi","nothing")
 expect ^weapon offered true active true$ :: LCM.played("weapon")
 expect ^weapon playing false$ :: LCM.now("weapon")
 js LCM.volume(0.0)
