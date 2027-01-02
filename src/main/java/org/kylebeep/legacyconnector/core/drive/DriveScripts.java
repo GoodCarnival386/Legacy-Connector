@@ -338,7 +338,8 @@ final class DriveScripts {
     private void block(Script script, int place, Block b, ItemStack placing) {
         net.minecraft.server.level.ServerLevel level = stage.level;
         BlockPos m = stage.middle(place);
-        BlockState[] placed = {null};
+        // the default state until placing said better: a "place" step that throws leaves the later steps something to set down
+        BlockState[] placed = {b.defaultBlockState()};
         Runnable restore = () -> {
             if (placed[0] != null && !level.getBlockState(m).is(b)) {
                 stage.clear(place, true);
@@ -535,7 +536,11 @@ final class DriveScripts {
             be.getUpdatePacket();
             if (be instanceof Nameable named) named.getDisplayName();
             // full now: what a comparator reads
-            comparator(m, level.getBlockState(m).getBlock());
+            BlockState placed = level.getBlockState(m);
+            if (placed.isAir()) throw new IllegalStateException("a block entity is left where no block is");
+            comparator(m, placed.getBlock());
+            // placing the comparator updates the block: one that wants a support (a crank, a wire connector) drops, and there is nothing to load
+            if (!level.getBlockState(m).is(placed.getBlock())) return;
             level.removeBlockEntity(m);
             BlockEntity again = BlockEntity.loadStatic(m, level.getBlockState(m), tag, level.registryAccess());
             if (again == null) throw new IllegalStateException("the block entity did not load again from what it saved");
