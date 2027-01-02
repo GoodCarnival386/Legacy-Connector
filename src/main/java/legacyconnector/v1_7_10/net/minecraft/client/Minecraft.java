@@ -373,7 +373,9 @@ public class Minecraft {
 
     public static boolean mcc$get$inGameHasFocus(Minecraft m) {
         // a hidden test client never grabs the mouse (TestWindow): with no screen open it stands for the focused game a player has
-        return mc().screen == null && (mc().mouseHandler.isMouseGrabbed() || org.kylebeep.legacyconnector.v1_7_10.client.TestWindow.hidden());
+        return mc().screen == null && (mc().mouseHandler.isMouseGrabbed()
+                // a mod that freed the pointer itself (Mouse.setGrabbed) left the game focused
+                || org.kylebeep.legacyconnector.core.client.ModCursorClient.CURSOR.freed() || org.kylebeep.legacyconnector.v1_7_10.client.TestWindow.hidden());
     }
 
     public static void mcc$set$inGameHasFocus(Minecraft m, boolean focus) {

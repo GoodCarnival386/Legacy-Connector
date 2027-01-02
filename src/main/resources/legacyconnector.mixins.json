@@ -785,6 +785,7 @@
   ],
   "client": [
     "HumanoidPoseLeftoversMixin",
+    "MinecraftModCursorMixin", "MouseHandlerModCursorMixin",
     "ClientLevelTellsMixin", "ClientSentSoundsMixin",
     "ClientLevelOldRemove1165Mixin",
     "TextureAtlasParticleNamesMixin", "ExtendedButtonShortLabelMixin", "MaterialUnknownAtlasMixin",
