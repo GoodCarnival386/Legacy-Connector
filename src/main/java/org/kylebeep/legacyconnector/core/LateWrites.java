@@ -230,6 +230,7 @@ public final class LateWrites {
             there = null;
         }
         if (there != null) there.setBlockState(state);
+        else if (!state.hasBlockEntity()) chunk.removeBlockEntity(pos); // the note of one generation wrote and none was made for
         else make(chunk, pos, state);
     }
 
