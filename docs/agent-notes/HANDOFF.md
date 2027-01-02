@@ -108,7 +108,7 @@ the PR as merged. Read the diff first: a green check is not a review.
 
 Roadmap and order of versions: `CLAUDE.md`, "Roadmap and rules". Diagnostics plan: reference dumps from the real Forge, compared with the layer's (`docs/wiki/Diagnostics.md`).
 
-## 6. Where things stand (2027-01-02, about 11:00 UTC; update this section)
+## 6. Where things stand (2027-01-02, about 12:30 UTC; update this section)
 
 Stable 0.6.5 (2027-01-01), built from master `8ac6d937b6`; 0.6.4 came out a few hours before it and had the fault with worlds of 0.6.3. maxgamer134 works daily through pull requests, mostly with Claude Code too; agree on who takes what on the issue itself.
 
@@ -122,7 +122,7 @@ the cause is unknown without it, and let the reporter confirm the rest.
 
 **0.6.5** holds rounds 8 to 17. **Known fault in 0.6.4 and 0.6.5:** a mod for 1.6.4 or older that reads a decimal number from its settings as a whole number stopped at the start. Repaired on master in round 19.
 
-**On master since 0.6.5** (the next release would be 0.6.6; the maintainer has been asked and has not answered). The list in plain words is `.github/release-highlights.md`; rounds 18 to 84 are in, nightly 918; 86 to 91 are in test. In short:
+**On master since 0.6.5** (the next release would be 0.6.6; the maintainer has been asked and has not answered). The list in plain words is `.github/release-highlights.md`; rounds 18 to 98 are in; 99 and later are in test. In short:
 - the settings fault above; the maintainer's own FTB Infinity pack (EnderCore's mod list, cursor, tooltips, AE2's meteors, village walls); RedPower floor and Assembler buttons (#312); Mending on Tinkers' tools (#935, closed);
 - recipe pages of 1.13.2 to 1.18.2 mods in JEI, recipe results named by tag, The Midnight (#853, waiting for its reporter), render hooks of a mod that failed to set up are left out instead of ending the game;
 - 1.20.2 to 1.20.6: data packs, networking; Fabric: all 17 sets pass, Trinkets keeps its items. Create for 1.19.2 passes on a server only: in a client it is taken out (two `isAreaLoaded` defaults, scene `fabric1192-armor`; being repaired).
@@ -133,6 +133,9 @@ the cause is unknown without it, and let the reporter confirm the rest.
   the scan at start that did not end with Cobblemon 1.19.2 (82 s now), and five Fabric mods the probe rated worse. The loader's unit tests have 1.5 GB since then (they ended in "Java heap space").
 - rounds 74 to 84: #178 (one-off moving sounds of old mods were never started far from 0,0,0), #939 (mobs on the old AI walk at 0.1; seen right in a client), #787 (a craft's energy was taken for its name tag; it was
   despawned like an animal), #749 (the mod's button on the create-world screen), the real Forge lists (`real_forge_delta.py`, `tools/dev/real-forge/`), the driver and its client part.
+- rounds 85 to 98: #938 (chunks made by a thread of the mod, doors, mobs that stood still because the speed of a path was lost: `PathNavigate.speed`), #941 (Lord of the Rings 1.7.10: the fog asked for the biome colour
+  216 times a frame and the chunk's 256 biomes were read anew for each), #937 (numbered sheets `items1.png`), seven of nine points of #940, old item handlers without `getSlotLimit`, the comparison with the real Forge jars
+  finished, older interface members for Forge and Fabric, and the driver's finds of all versions.
 - `tools/dev/shim-members.txt.gz`: write it only from an index of Gradle's own build. One written from a hand-made compile failed the gate twice (52 static arrays that build alone had).
 
 **Decision (maintainer, 2027-01-02):** a brewing stand filled by a machine of a mod from before 1.9 brews without blaze powder (`brewing.legacyMachines`); by hand, by vanilla hoppers and by newer mods it keeps the game's rule.
@@ -146,12 +149,13 @@ the cause is unknown without it, and let the reporter confirm the rest.
 - `docs/wiki/Behaviour-Changes.md` with `tools/dev/agent-tasks/behaviour-changes-open.tsv`: what the game changed from Beta 1.8 to 1.21.1 and what the layer does about it.
 
 **In work** (agents' branches `w0101s-*` and `w0102s-*`, notes in their commit messages):
-- #937 Evil Minecraft (1.2.5): nightly 917 runs the edited item and block classes, but the sheets `items1.png` and `terrain1.png` are still not cut (their names are put together at run time); `w0102s-i937d`;
-- #938 Chocolate Quest Repoured (1.12.2): round 85 (`w0101-round85`, gate passes, not merged): its skeleton still stands still in the scene `cqr1122-walk`; `w0102s-i938c`, then the same chunk fault in 1.7.10 (`w0102s-i938b`);
-- #940 SCPCraft (1.4.6): seven of nine points in round 86; blinking and the SCP-409 damage are lines the mod wrote into the game's own methods;
-- #787: why the craft shifts sideways is not known, the reporter is asked for details;
-- Create for Fabric 1.19.2: loads since round 77, the game stopped when a player joined (`getStepHeight`); round 90 has the fix, scene `fabric1192-armor`. `tools/compat/check_mixin_interfaces.py` finds such clashes offline;
-- old item handlers (1.8.9 to 1.10.2) without `getSlotLimit`: round 91;
+- #938 Chocolate Quest Repoured (1.12.2): the second generator pass for the deep layer may make a second copy of each dungeon, because the mod builds later than it plans; `w0102s-i938g`;
+- #941: swinging at the air, spawner items and villages on a superflat world, animated ores: round 99, scenes `lotr1710-swing`, `lotr1710-spawner-items`; the same "never below 0" faults elsewhere: `w0102s-belowzero`;
+- #942 (1.12.2): mixin files a mod asks for only beside another mod are applied although that mod is missing; `w0102s-i942`;
+- #940 SCPCraft (1.4.6): blinking and the SCP-409 damage are lines the mod wrote into the game's own methods; `w0102s-i937e`;
+- #787: energy, vanishing and name tags are confirmed by the reporter; the craft still jumps every 3 to 4 seconds (video on the issue); `w0102s-i787b`;
+- Create for Fabric 1.19.2: armour and moving parts are drawn (round 99, scene `fabric1192-armor`);
+- overrides the 1.21.1 game no longer calls, for the in-place versions: `w0102s-deadoverrides`; the driver in a real client: `w0102s-driver7`;
 - Techguns 1.12.2: the maintainer misses the gore effects; in the scenes `techguns1122-gore*` every kill that should show them does. Nothing to repair without a log of that game;
 - large jars (Pixelmon 1.16.5) need more than 2 GB to translate, because all their files are held in memory;
 - Fabric: chunk spawn rules for 1.16.5 and 1.18.2, armour textures, probe failures of 1.16.5 and 1.18.2;
