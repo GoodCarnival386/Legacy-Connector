@@ -165,18 +165,20 @@ layer does not call stays not run. Code: `core/drive` (`DrivePlan` order and sha
 | a bed | slept in at night, woken |
 | a ridden entity | steered with the client's input packets (and moved, if its rider's client moves it) |
 | any entity | to the Nether and back |
-| effect, enchantment, advancement, command | on the player and a pig; on a fitting item; awarded; run without or with simple arguments (none that generates, reloads, stops or deletes) |
+| effect, enchantment, advancement, command | on the player and a pig; on a fitting item; awarded; run without or with simple arguments (none that generates, reloads, stops, deletes, crashes, kills, hangs or profiles) |
 
 Dimensions and structure generation are not part of it. What only a client runs (renderers, tooltips, client setup listeners, button handlers) stays
 not tried on a server: that is the client part's, or nothing's. The log lists every name not tried, per mod (`untried <mod>: ...`). Screens are the client part (below).
 
 The area is a floor at 30000, 200, 30000 in the overworld. The player is a server player with no client, takes no harm and is put back before every
-step. Mob spawning is off while it runs, and an entity or block entity that throws while ticking is removed, not a crash (a block tick the game
-itself runs is not covered). It starts after the server self tests, and the automatic stop of a test server waits for it.
+step. Mob spawning is off while it runs. What throws in a tick does not end the run (`mixin/Drive*GuardMixin`, only while a drive runs): an entity or
+block entity that throws is reported and taken out, anything else of a tick or a queued task is reported as `- server`. An endless loop still ends it.
+Not counted: exceptions that say they are meant, and a stack without data failing on its missing data (listed as `DRIVE set aside`). It starts after the server self tests, and the automatic stop of a test server waits for it.
 
 * Order: mods take turns by what they have had, and so do the kinds inside a mod; one subject of every class comes first, most untried marked methods first. Up to 36 subjects are driven side by side, each on its own floor. The order and
-  the random seed of the driver are fixed (the world's own randomness is not).
-* Budget: by default all there is (40 ticks a subject allowed, 6000 at least) and no new subject after 5 minutes of wall time;
+  the random seed of the driver are fixed (the world's own randomness is not). A further block or item of a class already driven gets a short script
+  (place, use, neighbour, break; use, craft, carry), and a window of a kind is gone through once for each subject.
+* Budget: by default all there is (40 ticks a subject allowed, 6000 at least) and no new subject after 10 minutes of wall time;
   `legacyconnector.driveTicks` sets the ticks instead (then 60 ms a tick is the wall limit). A test server sprints through them. A run cut off by the
   clock can differ from a fast one. What was not reached is listed.
 * `legacyconnector.driveMod=a,b` limits it to those mods.

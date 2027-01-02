@@ -83,6 +83,11 @@ public final class DrivePlan {
         return s;
     }
 
+    /** Whether this is the one of its class that comes first; a further one of it is driven briefly. */
+    public boolean firstOfItsClass(Subject s) {
+        return firstOfClass.contains(s);
+    }
+
     public int left() {
         return queues.values().stream().flatMap(k -> k.values().stream()).mapToInt(Deque::size).sum();
     }

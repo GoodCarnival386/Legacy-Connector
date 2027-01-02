@@ -26,7 +26,6 @@ import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.NeoForgeConfig;
 import net.neoforged.neoforge.event.EventHooks;
 import org.kylebeep.legacyconnector.core.TestChunks;
 
@@ -45,7 +44,6 @@ final class DriveStage {
     DriveScripts scripts;
     private DriveReport report;
     private boolean mobSpawning;
-    private boolean removeEntities, removeBlockEntities;
     private final List<ChunkPos> held = new ArrayList<>();
     private String current = "";
 
@@ -121,11 +119,6 @@ final class DriveStage {
         this.report = report;
         mobSpawning = level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING);
         level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, server);
-        // a ticking entity or block entity that throws is taken out and logged, instead of ending the server
-        removeEntities = NeoForgeConfig.SERVER.removeErroringEntities.get();
-        removeBlockEntities = NeoForgeConfig.SERVER.removeErroringBlockEntities.get();
-        NeoForgeConfig.SERVER.removeErroringEntities.set(true);
-        NeoForgeConfig.SERVER.removeErroringBlockEntities.set(true);
         enter();
     }
 
@@ -155,8 +148,6 @@ final class DriveStage {
         for (ChunkPos c : held) TestChunks.release(level, c);
         held.clear();
         level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(mobSpawning, server);
-        NeoForgeConfig.SERVER.removeErroringEntities.set(removeEntities);
-        NeoForgeConfig.SERVER.removeErroringBlockEntities.set(removeBlockEntities);
     }
 
     private Runnable cleared(int place) {

@@ -105,6 +105,8 @@ final class DriveScripts {
     /** The stacks the mods' creative tabs list beside the plain item (subject id to stack), and a subject's class per registered id. */
     private final Map<String, ItemStack> variants = new LinkedHashMap<>();
     private static final int VARIANTS_PER_ITEM = 8;
+    /** Items the creative tabs only list with data: a tool whose parts are its data is nothing without it. The stack used for the plain item. */
+    private final Map<Item, ItemStack> listed = new HashMap<>();
 
     DriveScripts(DriveStage stage, Set<String> mods) {
         this.stage = stage;
@@ -167,7 +169,7 @@ final class DriveScripts {
         for (CommandNode<CommandSourceStack> root : dispatcher().getRoot().getChildren()) {
             String mod = CommandOwners.of(root.getName());
             if (mod == null) mod = modOfCommands(root, 0);
-            if (mod != null && mods.contains(mod)) out.add(new Subject(mod, Kind.COMMAND, root.getName(), root.getName(), 0));
+            if (mod != null && mods.contains(mod) && !DriveReport.harmfulWord(root.getName())) out.add(new Subject(mod, Kind.COMMAND, root.getName(), root.getName(), 0));
         }
         for (var advancement : stage.server.getAdvancements().getAllAdvancements()) {
             ResourceLocation id = advancement.id();
@@ -186,6 +188,7 @@ final class DriveScripts {
         Map<String, String> classes = new HashMap<>();
         for (Subject s : out) classes.put(s.kind() + " " + s.id(), s.classKey());
         Map<Item, List<ItemStack>> found = new LinkedHashMap<>();
+        Set<Item> plainListed = new java.util.HashSet<>();
         for (ResourceLocation tabId : BuiltInRegistries.CREATIVE_MODE_TAB.keySet().stream().sorted().toList()) {
             CreativeModeTab tab = BuiltInRegistries.CREATIVE_MODE_TAB.get(tabId);
             if (tab.getType() != CreativeModeTab.Type.CATEGORY) continue;
@@ -193,7 +196,9 @@ final class DriveScripts {
                 tab.buildContents(shown);
                 for (ItemStack stack : tab.getDisplayItems()) {
                     Item item = stack.getItem();
-                    if (!mods.contains(BuiltInRegistries.ITEM.getKey(item).getNamespace()) || ItemStack.isSameItemSameComponents(stack, new ItemStack(item))) {
+                    if (!mods.contains(BuiltInRegistries.ITEM.getKey(item).getNamespace())) continue;
+                    if (ItemStack.isSameItemSameComponents(stack, new ItemStack(item))) {
+                        plainListed.add(item);
                         continue;
                     }
                     List<ItemStack> of = found.computeIfAbsent(item, k -> new ArrayList<>());
@@ -204,6 +209,7 @@ final class DriveScripts {
             }
         }
         found.forEach((item, stacks) -> {
+            if (!plainListed.contains(item)) listed.put(item, stacks.get(0));
             ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);
             Kind kind = item instanceof BlockItem ? Kind.BLOCK : Kind.ITEM;
             ResourceLocation plain = item instanceof BlockItem block ? BuiltInRegistries.BLOCK.getKey(block.getBlock()) : id;
@@ -214,6 +220,12 @@ final class DriveScripts {
                 out.add(new Subject(id.getNamespace(), kind, subject, cls, 0));
             }
         });
+    }
+
+    /** A stack of an item as a player gets it. */
+    private ItemStack stack(Item item) {
+        ItemStack with = listed.get(item);
+        return with == null ? new ItemStack(item) : with.copy();
     }
 
     /** The mods' items, what is crafted by which recipe and what the mods' own recipe types take. */
@@ -271,7 +283,8 @@ final class DriveScripts {
 
     // ---- the scripts ----
 
-    Script script(Subject s, int place) {
+    /** @param brief a further one of a class already driven: only what its own data can change */
+    Script script(Subject s, int place, boolean brief) {
         Script script = new Script(s);
         script.add(new Step("prepare", false, false, 1, x -> stage.clear(place, true)));
         ItemStack variant = variants.get(s.id());
@@ -279,9 +292,14 @@ final class DriveScripts {
         switch (s.kind()) {
             case BLOCK -> {
                 Block block = variant == null ? BuiltInRegistries.BLOCK.get(id) : ((BlockItem) variant.getItem()).getBlock();
-                block(script, place, block, variant == null ? new ItemStack(block.asItem()) : variant);
+                if (brief) briefBlock(script, place, block, variant == null ? stack(block.asItem()) : variant);
+                else block(script, place, block, variant == null ? stack(block.asItem()) : variant);
             }
-            case ITEM -> item(script, place, variant == null ? new ItemStack(BuiltInRegistries.ITEM.get(id)) : variant);
+            case ITEM -> {
+                ItemStack proto = variant == null ? stack(BuiltInRegistries.ITEM.get(id)) : variant;
+                if (brief) briefItem(script, place, proto);
+                else item(script, place, proto);
+            }
             case ENTITY -> entity(script, place, BuiltInRegistries.ENTITY_TYPE.get(id));
             case EFFECT -> effect(script, place, id);
             case ENCHANTMENT -> enchantment(script, place, id);
@@ -366,7 +384,7 @@ final class DriveScripts {
     private void dress(String mod) {
         int slot = 0;
         for (Item item : own(mod, 200)) {
-            ItemStack stack = new ItemStack(item);
+            ItemStack stack = stack(item);
             Equipable wearable = Equipable.get(stack);
             EquipmentSlot at = wearable == null ? null : wearable.getEquipmentSlot();
             if (at != null && at != EquipmentSlot.MAINHAND && stage.player.getItemBySlot(at).isEmpty()) stage.player.setItemSlot(at, stack);
@@ -409,9 +427,10 @@ final class DriveScripts {
     private void block(Script script, int place, Block b, ItemStack placing) {
         net.minecraft.server.level.ServerLevel level = stage.level;
         BlockPos m = stage.middle(place);
-        BlockState[] placed = {null};
+        // the default one until the placing tells better: a placing that throws must not leave the later steps with nothing to set
+        BlockState[] placed = {b.defaultBlockState()};
         Runnable restore = () -> {
-            if (placed[0] != null && !level.getBlockState(m).is(b)) {
+            if (!level.getBlockState(m).is(b)) {
                 stage.clear(place, true);
                 level.setBlock(m, placed[0], Block.UPDATE_ALL);
             }
@@ -432,7 +451,7 @@ final class DriveScripts {
                 Items.GLASS_BOTTLE, Items.IRON_INGOT, Items.NETHERITE_AXE, Items.NETHERITE_SHOVEL, Items.NETHERITE_HOE));
         with.addAll(own(script.subject.mod(), 6));
         for (Item item : with) {
-            script.add(player(place, "use with " + BuiltInRegistries.ITEM.getKey(item).getPath(), 1, () -> use(place, new ItemStack(item), false, restore)));
+            script.add(player(place, "use with " + BuiltInRegistries.ITEM.getKey(item).getPath(), 1, () -> use(place, stack(item), false, restore)));
         }
         script.add(alone("fall on it", 20, () -> {
             restore.run();
@@ -698,6 +717,10 @@ final class DriveScripts {
     private void menu(Script script, String from) {
         AbstractContainerMenu menu = stage.player.containerMenu;
         if (menu == stage.player.inventoryMenu) return;
+        if (!script.windows.add(menu.getClass().getName())) { // gone through already: the same window again
+            stage.player.closeContainer();
+            return;
+        }
         script.keepPlayer();
         script.then(List.of(new Step("window of " + from, true, true, 10, x -> clicks(x.subject.mod())),
                 new Step("close the window of " + from, true, false, 1, x -> stage.player.closeContainer())));
@@ -708,14 +731,19 @@ final class DriveScripts {
         AbstractContainerMenu menu = player.containerMenu;
         if (menu == player.inventoryMenu) return; // it closed by itself
         int n = 9;
-        for (Item item : own(mod, 6)) player.getInventory().setItem(n++, new ItemStack(item));
+        for (Item item : own(mod, 6)) player.getInventory().setItem(n++, stack(item));
         for (ItemStack s : machineInputs.getOrDefault(mod, List.of())) if (n < 30) player.getInventory().setItem(n++, s.copy());
-        player.getInventory().setItem(0, new ItemStack(Items.COAL, 64));
-        player.getInventory().setItem(1, new ItemStack(Items.IRON_INGOT, 64));
-        player.getInventory().setItem(2, new ItemStack(Items.WATER_BUCKET));
+        // not into the hand, and the hand's slot is not clicked: a window opened from the held item stays with it, as a mod's own slot lock has it
+        int held = player.getInventory().selected, hand = 0;
+        for (ItemStack s : List.of(new ItemStack(Items.COAL, 64), new ItemStack(Items.IRON_INGOT, 64), new ItemStack(Items.WATER_BUCKET))) {
+            if (hand == held) hand++;
+            player.getInventory().setItem(hand++, s);
+        }
         int slots = Math.min(menu.slots.size(), MENU_SLOTS);
-        for (int i = 0; i < slots && player.containerMenu == menu; i++) menu.clicked(i, 0, ClickType.QUICK_MOVE, player);
+        java.util.function.IntPredicate ofHand = i -> menu.slots.get(i).container == player.getInventory() && menu.slots.get(i).getContainerSlot() == held;
+        for (int i = 0; i < slots && player.containerMenu == menu; i++) if (!ofHand.test(i)) menu.clicked(i, 0, ClickType.QUICK_MOVE, player);
         for (int i = 0; i < slots && player.containerMenu == menu; i++) {
+            if (ofHand.test(i)) continue;
             menu.clicked(i, 0, ClickType.PICKUP, player);
             menu.clicked(i, 1, ClickType.PICKUP, player);
             menu.clicked(i, 0, ClickType.PICKUP, player);
@@ -728,6 +756,46 @@ final class DriveScripts {
             menu.setCarried(ItemStack.EMPTY);
         }
         for (int button = 0; button < 8 && player.containerMenu == menu; button++) menu.clickMenuButton(player, button);
+    }
+
+    /** Placed, used with an empty hand, told of a neighbour, broken. */
+    private void briefBlock(Script script, int place, Block b, ItemStack placing) {
+        net.minecraft.server.level.ServerLevel level = stage.level;
+        BlockPos m = stage.middle(place);
+        script.add(player(place, "place", 1, () -> {
+            if (!placing.isEmpty()) {
+                stage.hold(placing.copy());
+                stage.useOn(m.below(), Direction.UP);
+            }
+            if (!level.getBlockState(m).is(b)) level.setBlock(m, b.defaultBlockState(), Block.UPDATE_ALL);
+        }));
+        script.add(player(place, "use with empty hand", 1, () -> {
+            if (level.getBlockState(m).is(b)) stage.useOn(m, Direction.WEST);
+        }));
+        script.add(alone("neighbour change", 2, () -> {
+            level.setBlock(m.east(), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+            level.setBlock(m.east(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        }));
+        script.add(player(place, "break", 1, () -> {
+            if (level.getBlockState(m).is(b)) stage.player.gameMode.destroyBlock(m);
+        }));
+    }
+
+    /** Used on a block and in the air, crafted if a recipe makes it, carried. */
+    private void briefItem(Script script, int place, ItemStack proto) {
+        BlockPos m = stage.middle(place);
+        script.add(player(place, "use on a block", 1, () -> {
+            stage.hold(proto.copy());
+            stage.useOn(m.below(), Direction.UP);
+        }));
+        script.add(player(place, "use in the air", 1, () -> {
+            stage.hold(proto.copy());
+            stage.use();
+            stage.player.releaseUsingItem();
+        }));
+        RecipeHolder<CraftingRecipe> recipe = crafted.get(proto.getItem());
+        if (recipe != null) script.add(player(place, "craft it", 1, () -> craft(place, recipe.value())));
+        script.add(player(place, "carry it", 1, () -> stage.hold(proto.copy())));
     }
 
     private void item(Script script, int place, ItemStack proto) {
@@ -745,7 +813,9 @@ final class DriveScripts {
             stage.player.getInventory().setItem(9, new ItemStack(Items.ARROW, 16));
             stage.player.getFoodData().setFoodLevel(6); // a full player eats nothing
             stage.use();
-            int hold = stage.player.isUsingItem() ? Math.min(40, stage.player.getUseItem().getUseDuration(stage.player)) : 0;
+            // long enough to finish eating or drinking; what is held longer (a bow) is let go after a second
+            int duration = stage.player.isUsingItem() ? stage.player.getUseItem().getUseDuration(stage.player) : 0;
+            int hold = duration <= 40 ? duration : 20;
             x.then(List.of(new Step("hold it", true, true, hold, y -> {}), new Step("release it", true, false, 2, y -> {
                 if (stage.player.isUsingItem()) stage.player.releaseUsingItem();
                 menu(y, "use in the air");
@@ -778,7 +848,7 @@ final class DriveScripts {
         ItemStack probe = proto.copy();
         Equipable wearable = Equipable.get(probe);
         EquipmentSlot slot = wearable == null ? null : wearable.getEquipmentSlot();
-        script.add(new Step(slot != null && slot.isArmor() ? "wear it" : "carry it", true, true, 25, x -> {
+        script.add(new Step(slot != null && slot.isArmor() ? "wear it" : "carry it", true, true, slot != null && slot.isArmor() ? 12 : 4, x -> {
             ready(x, place, "carry");
             if (slot != null && slot.isArmor()) stage.player.setItemSlot(slot, proto.copy());
             else {
@@ -860,7 +930,7 @@ final class DriveScripts {
             script.add(player(place, "use it with " + BuiltInRegistries.ITEM.getKey(item).getPath(), 1, () -> {
                 // several times: taming takes tries
                 for (int i = 0; i < (item == Items.BONE || item == Items.COD || item == Items.WHEAT_SEEDS ? 8 : 1) && there(it[0]); i++) {
-                    stage.hold(new ItemStack(item, 16));
+                    stage.hold(stack(item).copyWithCount(16));
                     interact(it[0]);
                 }
             }));
@@ -1002,7 +1072,7 @@ final class DriveScripts {
                 Object type = argument.getType();
                 word = type instanceof IntegerArgumentType ? "1" : type instanceof BoolArgumentType ? "true" : type instanceof StringArgumentType ? "a"
                         : type instanceof EntityArgument ? "@s" : type instanceof BlockPosArgument ? "~ ~ ~" : null;
-            } else if (word.matches("(?i).*(generat|pregen|reload|stop|shutdown|delete|reset|purge).*")) {
+            } else if (DriveReport.harmfulWord(word)) {
                 word = null;
             }
             if (word != null) lines(child, line + " " + word, depth + 1, out);

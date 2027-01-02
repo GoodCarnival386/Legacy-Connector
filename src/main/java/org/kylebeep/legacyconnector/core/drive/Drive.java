@@ -37,7 +37,7 @@ public final class Drive {
     private static final long CHUNK_MILLIS = 120_000;
     private static final long MILLIS_PER_BUDGET_TICK = 60;
     private static final int LEAST_TICKS = 6000, TICKS_PER_SUBJECT = 40;
-    private static final long MOST_MILLIS = 300_000;
+    private static final long MOST_MILLIS = 600_000;
 
     private static boolean wanted;
     private static boolean over;
@@ -85,6 +85,17 @@ public final class Drive {
     /** Whether the server part has yet to end. */
     static boolean running() {
         return wanted && !over;
+    }
+
+    /** True while a drive runs: what throws in a tick is then reported and the server goes on (the {@code Drive*GuardMixin}s). */
+    public static boolean guards() {
+        return engine != null && !over;
+    }
+
+    /** Something of a tick threw while a drive ran. */
+    public static void crashed(String mod, String object, String step, Throwable t) {
+        if (t instanceof OutOfMemoryError e) throw e;
+        stage.failed(mod, object, step, t);
     }
 
     /** True while a test run that asked for the driver has not seen it end: the automatic stop of the test server waits. */
@@ -146,7 +157,7 @@ public final class Drive {
             DrivePlan.Subject s = plan.next();
             if (s == null) return null;
             LOG.info("DRIVE {} {} ({} left)", s.kind().name().toLowerCase(java.util.Locale.ROOT), s.id(), plan.left());
-            return scripts.script(s, place);
+            return scripts.script(s, place, !plan.firstOfItsClass(s));
         }, (script, step, t) -> stage.failed(script.subject.mod(), script.subject.id(), step, t));
         LOG.info("DRIVE START: {} subjects of {} mods ({}), {} ticks", subjects.size(), mods.size(), String.join(", ", mods), budget);
     }
@@ -208,6 +219,9 @@ public final class Drive {
         out.add("DRIVE DONE: " + engine.started() + " subjects driven, " + plan.left() + " not reached, " + engine.abandoned() + " cut off, "
                 + report.failureCount() + " different failures, " + engine.ticks() + " ticks");
         out.addAll(report.failureLines());
+        if (report.setAside() > 0) {
+            out.add("DRIVE set aside: " + report.setAside() + " exceptions that say they are meant, or that a stack without data causes in the original too");
+        }
         out.addAll(plan.notReached());
         Map<String, Integer> marked = new HashMap<>(Gaps.markedPerMod());
         out.addAll(DriveReport.tried(new java.util.TreeMap<>(marked), before, after));
