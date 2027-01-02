@@ -5473,7 +5473,7 @@ final class Mixin1201 {
                         if (row == null || newOwner != null && !newOwner.equals(row[1])) return null;
                         newOwner = row[1];
                         // a stand-in has the overloads the table names; a hook of another shape would be an invalid handler, which ends the game
-                        if (row[1].startsWith("org/kylebeep/") && noOverloadFor(rowsAt(rows, a), selected, a, m.desc)) {
+                        if (row[1].startsWith("org/kylebeep/") && noOverloadFor(rowsAt(rows, a), selected, newOwner, a, m.desc)) {
                             return target + "." + selected + " moved to " + newOwner + "; the handler takes arguments no overload there has, so the mixin is left out";
                         }
                         String[] helper = org.kylebeep.legacyconnector.loader.transform.mixin1201.TargetRemap.receiverHelper(row);
@@ -5744,19 +5744,22 @@ final class Mixin1201 {
         return -1;
     }
 
-    /** An @Inject handler takes arguments, and the rows name overloads of the method, none with that many. */
-    private static boolean noOverloadFor(List<String[]> rows, String name, AnnotationNode injector, String handlerDesc) {
+    /**
+     * An @Inject handler takes arguments, and the new owner's overloads of the method, known to be all of them (the rows' flag {@code overloads}),
+     * have none with that many: Mixin refuses such a handler. Any other stand-in may have methods no row names, and its mixin moves as before.
+     */
+    private static boolean noOverloadFor(List<String[]> rows, String name, String newOwner, AnnotationNode injector, String handlerDesc) {
         if (!injector.desc.endsWith("/Inject;")) return false;
         int before = beforeCallback(Type.getArgumentTypes(handlerDesc));
         if (before <= 0) return false;
-        boolean named = false;
+        boolean all = false;
         for (String[] r : rows) {
             int paren = r[0].indexOf('(');
-            if (paren < 0 || !r[0].substring(0, paren).equals(name)) continue;
+            if (paren < 0 || !r[1].equals(newOwner) || !r[0].substring(0, paren).equals(name)) continue;
             if (Type.getArgumentTypes(r[0].substring(paren)).length == before) return false;
-            named = true;
+            all |= r.length > 4 && List.of(r[4].split(",")).contains("overloads");
         }
-        return named;
+        return all;
     }
 
     /** True when the handler's parameters begin with the target method's (an injector handler's own parameters follow them). */
