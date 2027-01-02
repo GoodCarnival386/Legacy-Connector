@@ -46,8 +46,8 @@ and most point releases. Rows that come from general knowledge of a release's ad
 
 | Change (old, new) | Who depends | Mark | Where |
 |---|---|---|---|
-| An empty slot is null; 1.11 has an empty stack | every 1.10.2-and-older mod | handled | `loader` `transform/Forward1102`, `v1_10_2/bridge/Redirects1102.java` |
-| Entities named `SavedName`; 1.11 uses `namespace:id` | mods that spawn or save by name | handled | `core/LegacyEntitySizes.java:38`, `v1_12_2` `GameNamed1122` |
+| An empty slot is null; 1.11 has an empty stack | every 1.10.2-and-older mod | handled | `loader/.../transform/Forward1102.java`, `v1_10_2/bridge/Redirects1102.java` |
+| Entities named `SavedName`; 1.11 uses `namespace:id` | mods that spawn or save by name | handled | `core/LegacyEntitySizes.java:38`, `v1_12_2/bridge/GameNamed1122.java` |
 | Entity cramming limit 24 | mob farm mods | native | none |
 
 ### 1.12 ([source](https://minecraft.wiki/w/Java_Edition_1.12)), old side 1.11.2
@@ -57,3 +57,52 @@ and most point releases. Rows that come from general knowledge of a release's ad
 | Achievements, then advancements | mods with achievement trees | handled | [Bridges](Bridges.md) |
 | Custom game rules can be added by mods (removed in 1.13) | many 1.7.10 and 1.12.2 mods | handled | `shim 1710/net/minecraft/world/GameRules.java:162` |
 | Recipe book; recipes unlock | recipe mods | native | none |
+
+## 1.13 to 1.16
+
+### 1.13 ([source](https://minecraft.wiki/w/Java_Edition_1.13)), old side 1.12.2
+
+| Change (old, new) | Who depends | Mark | Where |
+|---|---|---|---|
+| Numeric ids and metadata; now flattened ids and states | every mod up to 1.12.2 | handled | `core/flatten/VanillaFlattening.java:320` |
+| Water is a block of its own; now blocks can be waterlogged | legacy stairs, slabs, fences and the like | handled | [Bridges](Bridges.md), "Waterlogging of legacy blocks" |
+| Liquids wash a block away by its material; now by shape and per-block answers | small mod blocks | handled | `core/WaterKinds.java:28`, `core/LavaOnOldWater.java:19` |
+| Leaves decay away from `log` blocks (distance 4); now the `logs` tag, distance 6 | mod trees and vanilla leaves beside mod logs | handled (mod logs join `minecraft:logs`) | `v1_7_10/bridge/BlockTagMirror.java:30` |
+| Neighbour updates and tick order differ | redstone and transport mods | handled for the cases found | `core/NeighbourUpdates.java:22`, `core/LegacyTickTurns.java:14` |
+| Items sink in water; now they float | item transport built of water | native | none |
+| Undead mobs float; now sink, and zombies turn into drowned | mod mobs | native | none |
+| Command syntax rewritten | mods that run commands from code or command blocks | handled | `core/CommandAnswers.java:21`, [Bridges](Bridges.md), "Commands old mods run from code" |
+| Unknown game rules are refused | mods with own rules | handled | `shim 1122/net/minecraft/world/GameRules.java` |
+| Potion ids and spawn egg damage; now separate items | mods and saves with numbers | handled | `core/flatten/VanillaFlattening.java:538` |
+| Tool class decides mining speed by tags; legacy materials | tools on mod blocks and mod tools on vanilla blocks | handled | `v1_12_2/bridge/ToolTags1122.java:203`, [Bridges](Bridges.md), "Mining tags" |
+
+### 1.14 ([source](https://minecraft.wiki/w/Java_Edition_1.14)), old side 1.13.2
+
+| Change (old, new) | Who depends | Mark | Where |
+|---|---|---|---|
+| Villages are doors; now beds and job blocks. Professions changed | village mods | handled (`villagers.jobSites`, `villages.legacyBuildings`); village detection by a mod that counts doors is **open** | `core/LegacyConfig.java` |
+| Block drops are code; now loot tables | mods changing vanilla drops | handled (harvest events) | `core/OldOreDrops.java:15` |
+| Light engine rewritten, light updates are late | mods that read light right after writing a block | handled for the cases found | `core/LandBreath.java`, `core/SkyDarken.java` |
+| Vanilla recipes list items, not ore dictionary names | modpacks relying on mod ores in vanilla recipes | handled (1.7.10); 1.12.2 mods register tags | [Recipes](Recipes.md), "Vanilla recipes take legacy ore items" |
+| Sneaking height 1.65; now 1.5 | none known | native | none |
+
+### 1.15 ([source](https://minecraft.wiki/w/Java_Edition_1.15)), old side 1.14.4
+
+| Change (old, new) | Who depends | Mark | Where |
+|---|---|---|---|
+| Biomes per column (one byte); now per 4x4x4 cell | biome changing tools and worldgen | handled (legacy arrays are mapped) | `shim 1710/net/minecraft/world/chunk/Chunk.java:744` |
+| TNT always drops its blocks; now optional | none known | native | none |
+
+### 1.16 ([source](https://minecraft.wiki/w/Java_Edition_1.16), [1.16.2](https://minecraft.wiki/w/Java_Edition_1.16.2)), old side 1.15.2
+
+| Change (old, new) | Who depends | Mark | Where |
+|---|---|---|---|
+| UUIDs as two longs (`UUIDMost`/`UUIDLeast`); now four ints | mods reading entity NBT | handled for the entity's own id; **open** for owner keys read from vanilla mobs' tags | `shim 1122/net/minecraft/entity/Entity.java:1429`, `core/OldKeys.java:16` |
+| Attribute ids renamed | mods naming attributes in NBT or by string | handled | `core/OldModifierIds.java:18` |
+| Attribute modifiers are saved by a flag; now permanent or transient | 1.14.4 and 1.15.2 mods | handled | `v1_15_2/migrate/Modifiers1152.java` |
+| Damage tags (`setDamageBypassesArmor`, ...) | mods with own damage sources | handled | `shim 1122/net/minecraft/util/DamageSource.java:253` |
+| Tool needed to drop is decided by material; now per block tag | mod tools and blocks | handled | `v1_12_2/bridge/ToolTags1122.java:203` |
+| Beds set spawn only at night; now any time | mod beds | handled | `core/HostedBeds.java:24` |
+| Fishing treasure needs open water | fish farm mods | native | none |
+| Chat and translation components are objects in JSON | mods building chat JSON | handled | `core/OldText.java:12` |
+| Lava is slower to enter, pushes entities | mods with lava | native | `core/LavaHop.java` |
