@@ -293,29 +293,40 @@ public final class FabricTranslator {
         Set<String> roots = new java.util.TreeSet<>(before);
         for (Unit u : units) {
             if (u.meta != null && NativeLibraries1201.table().containsKey(u.meta.id())) roots.addAll(NativeLibraries1201.rootsOf(u.classes));
+            // an older Cardinal Components, usually nested: the rows for its successor (6, for 1.21.1) would send calls to methods it does not have
+            if (u.classes.stream().anyMatch(OLD_COMPONENTS::contains)) roots.addAll(COMPONENT_ROOTS);
         }
         Mc1201Tables.setFallbackRoots(roots);
         return before;
     }
+
+    /** The component interface of Cardinal Components before 6, under its three packages over the years; and those packages. */
+    private static final Set<String> OLD_COMPONENTS = Set.of("org/ladysnake/cca/api/v3/component/Component",
+            "dev/onyxstudios/cca/api/v3/component/Component", "nerdhub/cardinal/components/api/component/Component");
+    private static final Set<String> COMPONENT_ROOTS = Set.of("org/ladysnake/cca/", "dev/onyxstudios/cca/", "nerdhub/cardinal/");
 
     /** A class in Forge's packages: on Fabric only a library has one (Forge Config API Port is Forge's config classes under their names). */
     private static boolean forgeNamed(String name) {
         return name.startsWith("net/minecraftforge/");
     }
 
-    /** The {@link #forgeNamed} classes of a jar and of its nested jars: they keep their names in every jar of the set. */
-    static Set<String> forgeNamed(Path jar) throws IOException {
+    /**
+     * The classes of a jar and of its nested jars that change how every jar of the set is translated: the {@link #forgeNamed} ones, which keep their
+     * names, and an {@link #OLD_COMPONENTS old component interface}, which turns its successor's rows off. Part of the cache key.
+     */
+    static Set<String> setWide(Path jar) throws IOException {
         Set<String> out = new java.util.TreeSet<>();
         ArchiveBudget budget = new ArchiveBudget(MAX_ENTRY, MAX_JAR);
-        forgeNamed(read(Files.readAllBytes(jar), budget), 0, budget, out);
+        setWide(read(Files.readAllBytes(jar), budget), 0, budget, out);
         return out;
     }
 
-    private static void forgeNamed(Map<String, byte[]> entries, int depth, ArchiveBudget budget, Set<String> out) throws IOException {
+    private static void setWide(Map<String, byte[]> entries, int depth, ArchiveBudget budget, Set<String> out) throws IOException {
         for (var e : entries.entrySet()) {
             String n = e.getKey();
-            if (n.endsWith(".class") && forgeNamed(n)) out.add(n.substring(0, n.length() - 6));
-            else if (depth < MAX_DEPTH && n.startsWith("META-INF/jars/") && n.endsWith(".jar")) forgeNamed(read(e.getValue(), budget), depth + 1, budget, out);
+            String c = n.endsWith(".class") ? n.substring(0, n.length() - 6) : null;
+            if (c != null && (forgeNamed(c) || OLD_COMPONENTS.contains(c))) out.add(c);
+            else if (depth < MAX_DEPTH && n.startsWith("META-INF/jars/") && n.endsWith(".jar")) setWide(read(e.getValue(), budget), depth + 1, budget, out);
         }
     }
 
@@ -333,7 +344,12 @@ public final class FabricTranslator {
     }
 
     private void scan() throws IOException {
-        for (Unit u : units) if (u.scan == null) u.scan = u.classes.isEmpty() ? List.of() : transformer(u).scan(legacyJar(u)); // a library without Minecraft code (Kotlin's) too: its classes are there
+        Set<String> before = useOwnLibraries(); // what a jar declares is read with the rows its own translation has
+        try {
+            for (Unit u : units) if (u.scan == null) u.scan = u.classes.isEmpty() ? List.of() : transformer(u).scan(legacyJar(u)); // a library without Minecraft code (Kotlin's) too: its classes are there
+        } finally {
+            Mc1201Tables.setFallbackRoots(before);
+        }
     }
 
     private Forge1201Transformer transformer(Unit u) {

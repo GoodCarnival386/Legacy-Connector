@@ -843,7 +843,7 @@ class FabricTranslatorTest {
             entries.put("fabric.mod.json", bytes("{\"id\":\"mod\",\"version\":\"1\",\"depends\":{\"minecraft\":\"1.19.2\"}" + nested + "}"));
             Path jar = temp.resolve(shipped + ".jar");
             Files.write(jar, FabricTranslator.zip(entries));
-            assertEquals(shipped ? java.util.Set.of(config, type) : java.util.Set.of(), FabricTranslator.forgeNamed(jar));
+            assertEquals(shipped ? java.util.Set.of(config, type) : java.util.Set.of(), FabricTranslator.setWide(jar));
             FabricTranslator translator = new FabricTranslator(ShimIndex.empty(), Files.createDirectory(temp.resolve("work-" + shipped)), table());
             translator.add(jar);
             var result = translator.translate(temp.resolve("out-" + shipped)).get(0);
@@ -853,6 +853,43 @@ class FabricTranslatorTest {
             assertEquals(shipped, now.startsWith("(L" + type + ";"), now);
             if (shipped) assertTrue(FabricTranslator.read(out.get("META-INF/jars/port.jar")).containsKey(config + ".class"));
         }
+    }
+
+    /** Trinkets nests Cardinal Components 5: the rows for 6 must not rewrite the calls of that library, or components are never read or written. */
+    @Test
+    void anOlderComponentLibraryTheSetNestsKeepsItsSignatures(@TempDir Path temp) throws Exception {
+        String component = "org/ladysnake/cca/api/v3/component/Component", tag = "(Lnet/minecraft/nbt/CompoundTag;)V";
+        ClassWriter api = new ClassWriter(0);
+        api.visit(Opcodes.V17, Opcodes.ACC_PUBLIC | Opcodes.ACC_INTERFACE | Opcodes.ACC_ABSTRACT, component, null, "java/lang/Object", null);
+        api.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_ABSTRACT, "readFromNbt", tag, null, null).visitEnd();
+        api.visitEnd();
+        ClassWriter w = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        w.visit(Opcodes.V17, Opcodes.ACC_PUBLIC, "org/ladysnake/cca/impl/Holder", null, "java/lang/Object", null);
+        var m = w.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "load", "(L" + component + ";Lnet/minecraft/nbt/CompoundTag;)V", null, null);
+        m.visitCode();
+        m.visitVarInsn(Opcodes.ALOAD, 0);
+        m.visitVarInsn(Opcodes.ALOAD, 1);
+        m.visitMethodInsn(Opcodes.INVOKEINTERFACE, component, "readFromNbt", tag, true);
+        m.visitInsn(Opcodes.RETURN);
+        m.visitMaxs(0, 0);
+        m.visitEnd();
+        w.visitEnd();
+        // the library's own container calls its own interface; the mod nests the library
+        byte[] library = FabricTranslator.zip(Map.of(component + ".class", api.toByteArray(), "org/ladysnake/cca/impl/Holder.class", w.toByteArray(), "fabric.mod.json",
+                bytes("{\"id\":\"cardinal-components-base\",\"version\":\"5.2.0\"}")));
+        Path jar = temp.resolve("mod.jar");
+        Files.write(jar, FabricTranslator.zip(Map.of("META-INF/jars/cca.jar", library, "fabric.mod.json",
+                bytes("{\"id\":\"mod\",\"version\":\"1\",\"depends\":{\"minecraft\":\"1.20.1\"},\"jars\":[{\"file\":\"META-INF/jars/cca.jar\"}]}"))));
+        assertEquals(java.util.Set.of(component), FabricTranslator.setWide(jar));
+        FabricTranslator translator = new FabricTranslator(ShimIndex.empty(), Files.createDirectory(temp.resolve("work")), table());
+        translator.add(jar);
+        var result = translator.translate(temp.resolve("out")).get(0);
+        assertNull(result.failure);
+        var nested = FabricTranslator.read(FabricTranslator.read(Files.readAllBytes(result.output)).get("META-INF/jars/cca.jar"));
+        var calls = java.util.Arrays.stream(method(node(nested.get("org/ladysnake/cca/impl/Holder.class")), "load").instructions.toArray())
+                .filter(i -> i instanceof org.objectweb.asm.tree.MethodInsnNode m2 && m2.name.equals("readFromNbt"))
+                .map(i -> ((org.objectweb.asm.tree.MethodInsnNode) i).desc).toList();
+        assertEquals(List.of("(Lnet/minecraft/nbt/CompoundTag;)V"), calls);
     }
 
     private static byte[] small(String id, String other, String text) throws Exception {
