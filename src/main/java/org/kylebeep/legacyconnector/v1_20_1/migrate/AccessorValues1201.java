@@ -99,13 +99,14 @@ public final class AccessorValues1201 {
     public static RenderStateShard.TextureStateShard textureState(RenderType.CompositeState state) {
         try {
             Object shard = ObfuscationReflectionHelper.findField(RenderType.CompositeState.class, "textureState").get(state);
-            return shard instanceof RenderStateShard.TextureStateShard texture ? texture : NoTexture.SHARD;
+            return shard instanceof RenderStateShard.TextureStateShard texture ? texture : ClientNoTexture.SHARD;
         } catch (IllegalAccessException e) {
             throw new IllegalStateException("Legacy Connector: the texture of a render type cannot be read", e);
         }
     }
 
-    private static final class NoTexture {
+    /** Of its own, so that a dedicated server, which calls other helpers of this class, never loads it. */
+    private static final class ClientNoTexture {
         static final RenderStateShard.TextureStateShard SHARD = new RenderStateShard.TextureStateShard(MissingTextureAtlasSprite.getLocation(), false, false) {
             @Override
             protected Optional<ResourceLocation> cutoutTexture() {
