@@ -71,7 +71,7 @@ porting notes that were used.
 | Change (old, new) | Who depends | Mark | Where | Sure |
 |---|---|---|---|---|
 | Numeric ids and metadata; now flattened ids and states | every mod up to 1.12.2 | handled | `core/flatten/VanillaFlattening.java:320` | traced |
-| Water is a block of its own; now blocks can be waterlogged | legacy stairs, slabs, fences and the like | handled for 1.7.10 and older; **open**: 1.8.9 to 1.12.2 blocks (other than rails) cannot be waterlogged | [Bridges](Bridges.md), "Waterlogging of legacy blocks" | traced |
+| Water is a block of its own; now blocks can be waterlogged | legacy stairs, slabs, fences and the like | handled: 1.7.10 and older blocks get waterlogging where vanilla has it; 1.8.9 to 1.12.2 blocks (other than rails) stay as in their own games, which had none | [Bridges](Bridges.md), "Waterlogging of legacy blocks" | traced |
 | Liquids wash a block away by its material; now by shape and per-block answers | small mod blocks | handled | `core/WaterKinds.java:28`, `core/LavaOnOldWater.java:19` | traced |
 | Leaves decay away from `log` blocks (distance 4); now the `logs` tag, distance 6 | mod trees and vanilla leaves beside mod logs | handled (mod logs join `minecraft:logs`) | `v1_7_10/bridge/BlockTagMirror.java:30`, `v1_12_2/bridge/ToolTags1122.java` | traced |
 | Neighbour updates and tick order differ | redstone and transport mods | handled for the cases found | `core/NeighbourUpdates.java:22`, `core/LegacyTickTurns.java:14` | traced |
@@ -105,7 +105,7 @@ porting notes that were used.
 
 | Change (old, new) | Who depends | Mark | Where | Sure |
 |---|---|---|---|---|
-| UUIDs as two longs (`UUIDMost`/`UUIDLeast`); now four ints | mods reading entity NBT | handled (the shims' views of vanilla pets write `OwnerUUID`); **open** for 1.14.4 and 1.15.2 mods in place | `shim 1122/net/minecraft/entity/Entity.java:1429`, `v1_7_10/bridge/VanillaMobViews.java:63` | traced |
+| UUIDs as two longs (`UUIDMost`/`UUIDLeast`); now four ints | mods reading entity NBT | handled (the shims' views of vanilla pets write `OwnerUUID`; so does a tag a 1.13.2 to 1.15.2 mod has an entity save) | `shim 1122/net/minecraft/entity/Entity.java:1429`, `v1_7_10/bridge/VanillaMobViews.java:63`, `v1_15_2/migrate/EntityMembers1152.java` | traced |
 | Attribute ids renamed | mods naming attributes in NBT or by string | handled | `core/OldModifierIds.java:18` | traced |
 | Attribute modifiers are saved by a flag; now permanent or transient | 1.14.4 and 1.15.2 mods | handled | `v1_15_2/migrate/Modifiers1152.java` | traced |
 | Damage tags (`setDamageBypassesArmor`, ...) | mods with own damage sources | handled | `shim 1122/net/minecraft/util/DamageSource.java:253` | traced |
@@ -122,7 +122,7 @@ porting notes that were used.
 | Change (old, new) | Who depends | Mark | Where | Sure |
 |---|---|---|---|---|
 | Experience orbs merge only as entities; now one orb stands for a `count` of equal orbs | magnets and XP collectors that read an orb's value and remove it | fixed (1.7.10 and 1.12.2 families, and 1.13.2 to 1.16.5 in place) | `core/MergedOrbs.java` | traced |
-| Iron and gold ore drop themselves; now raw metal | tools that change ore drops | handled | `core/OldOreDrops.java:15` | traced |
+| Iron and gold ore drop themselves; now raw metal | tools that change ore drops | handled for loot modifiers and the older lanes' drop lists; **open**: a 1.14.4 to 1.16.5 mod that calls a block's drops itself | `core/OldOreDrops.java:15` | traced |
 | Water cauldron is one block with a level; now `water_cauldron` | machines filling or draining cauldrons | handled | `core/flatten/VanillaFlattening.java`, `shim 1122/net/minecraft/block/BlockCauldron.java` | traced |
 | Rails wash away in water; now waterloggable | legacy tracks | handled | [Bridges](Bridges.md), "Mods' tracks" | traced |
 | OpenGL fixed function removed (core profile) | every rendering mod | handled | [Rendering](Rendering.md) | traced |

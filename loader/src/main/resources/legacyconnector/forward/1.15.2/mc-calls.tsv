@@ -1435,3 +1435,6 @@ net/minecraft/world/level/block/Block	getTickDelay	(Lnet/minecraft/world/level/L
 # Forge 31's SubmodelModelData, made empty and filled
 net/neoforged/neoforge/client/model/CompositeModel$Data	<init>	()V	org/kylebeep/legacyconnector/v1_15_2/client/Submodels1152	create	-
 net/neoforged/neoforge/client/model/CompositeModel$Data	putSubmodelData	(Ljava/lang/String;Lnet/neoforged/neoforge/client/model/data/ModelData;)V	org/kylebeep/legacyconnector/v1_15_2/client/Submodels1152	put	-
+# --- a saved tag an old mod asks for holds a pet's owner as 1.13-1.15 wrote it
+net/minecraft/world/entity/Entity	saveWithoutId	(Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/nbt/CompoundTag;	org/kylebeep/legacyconnector/v1_15_2/migrate/EntityMembers1152	saveWithoutId	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/nbt/CompoundTag;
+net/minecraft/world/entity/Entity	save	(Lnet/minecraft/nbt/CompoundTag;)Z	org/kylebeep/legacyconnector/v1_15_2/migrate/EntityMembers1152	save	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/nbt/CompoundTag;)Z
