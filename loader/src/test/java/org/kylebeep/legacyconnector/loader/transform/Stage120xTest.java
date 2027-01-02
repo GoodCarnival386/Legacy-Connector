@@ -49,6 +49,32 @@ class Stage120xTest {
     }
 
     @Test
+    void aFlowersListOfStewEffectsIsTheRecordOfIt() {
+        var tables = Mc1201Tables.load(ForwardStage.G_1204);
+        assertEquals("net/minecraft/world/item/component/SuspiciousStewEffects$Entry", tables.classes.get("net/minecraft/world/level/block/SuspiciousEffectHolder$EffectEntry"));
+        assertTrue(calls(ForwardStage.G_1204).contains("net/minecraft/world/level/block/FlowerBlock\t<init>\t(Ljava/util/List;"));
+        assertFalse(calls(ForwardStage.G_1206).contains("net/minecraft/world/level/block/FlowerBlock\t<init>\t(Ljava/util/List;"));
+    }
+
+    @Test
+    void the204EventsAndConfigScreensThat205Renamed() {
+        var classes = Mc1201Tables.load(ForwardStage.G_1204).classes;
+        assertEquals("net/neoforged/neoforge/event/entity/living/FinalizeSpawnEvent", classes.get("net/neoforged/neoforge/event/entity/living/MobSpawnEvent$FinalizeSpawn"));
+        for (String gone : List.of("event/entity/player/EntityItemPickupEvent", "event/entity/player/PlayerEvent$ItemPickupEvent", "event/entity/player/FillBucketEvent",
+                "client/ConfigScreenHandler$ConfigScreenFactory")) {
+            assertEquals("legacyconnector/v1_20_1/net/minecraftforge/" + gone, classes.get("net/neoforged/neoforge/" + gone), gone);
+        }
+        assertFalse(Mc1201Tables.load(ForwardStage.G_1206).classes.containsKey("net/neoforged/neoforge/event/entity/player/FillBucketEvent"));
+    }
+
+    @Test
+    void whatScreensAndRecipePatternsLostSince() {
+        assertTrue(calls(ForwardStage.D_1201).contains("net/minecraft/client/gui/screens/Screen\thideWidgets\t"));
+        assertTrue(calls(ForwardStage.D_1201).contains("net/minecraft/client/gui/components/tabs/TabNavigationBar\t$get$layout\t"));
+        assertTrue(calls(ForwardStage.G_1204).contains("net/minecraft/world/item/crafting/ShapedRecipePattern\tdata\t"));
+    }
+
+    @Test
     void neoForgeNamesOfA120JarReachTheHostClasses() {
         var classes = Mc1201Tables.load(ForwardStage.G_1206).classes;
         assertEquals("net/neoforged/neoforge/common/ItemAbility", classes.get("net/neoforged/neoforge/common/ToolAction"));

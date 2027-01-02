@@ -148,10 +148,8 @@ public class NetworkEvent extends Event {
     }
 
     /**
-     * Forge's event when the other side registers or unregisters a channel at play time ({@code minecraft:register}). NeoForge negotiates the
-     * channels in the configuration phase and has no such packet, so nothing posts it; the class exists for listeners that test for it (a mod's own
-     * copy of Forge's {@code SimpleChannel}, Pixelmon 9: without it the test threw NoClassDefFoundError inside the login exchange and the player
-     * never joined).
+     * Forge's event when the other side registers or unregisters a channel at play time ({@code minecraft:register}). NeoForge has no such packet:
+     * the layer posts a registration on an event channel the other side announced once the player has joined ({@code ConnectionExchange}).
      */
     public static class ChannelRegistrationChangeEvent extends NetworkEvent {
         private final RegistrationChangeType changeType;

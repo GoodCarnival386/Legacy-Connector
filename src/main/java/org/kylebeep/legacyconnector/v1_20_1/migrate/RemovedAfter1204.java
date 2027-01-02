@@ -2,6 +2,7 @@ package org.kylebeep.legacyconnector.v1_20_1.migrate;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
+import java.lang.invoke.MethodHandles;
 import java.util.Optional;
 import legacyconnector.v1_20_1.ForgeApiTail1201;
 import legacyconnector.v1_20_4.net.neoforged.neoforge.network.handling.PlayPayloadContext;
@@ -62,5 +63,42 @@ public final class RemovedAfter1204 {
 
     public static legacyconnector.v1_20_4.net.neoforged.neoforge.network.handling.ISynchronizedWorkHandler workHandler(IPayloadContext context) {
         return new PlayPayloadContext(context).workHandler();
+    }
+
+    /** {@code Screen.hideWidgets}. */
+    public static void hideWidgets(net.minecraft.client.gui.components.AbstractWidget[] widgets) {
+        for (net.minecraft.client.gui.components.AbstractWidget widget : widgets) widget.visible = false;
+    }
+
+    /** The grid a tab bar lays its buttons out in, inside 1.21.1's linear layout. */
+    public static net.minecraft.client.gui.layouts.GridLayout tabBarGrid(Object bar) {
+        var linear = (net.minecraft.client.gui.layouts.LinearLayout) field(net.minecraft.client.gui.components.tabs.TabNavigationBar.class, "layout",
+                net.minecraft.client.gui.layouts.LinearLayout.class, bar);
+        return (net.minecraft.client.gui.layouts.GridLayout) field(net.minecraft.client.gui.layouts.LinearLayout.class, "wrapped",
+                net.minecraft.client.gui.layouts.GridLayout.class, linear);
+    }
+
+    /** {@code ShapedRecipePattern.data()}: the key and rows the pattern was read from, kept in the same record. */
+    @SuppressWarnings("unchecked")
+    public static Optional<Object> patternData(net.minecraft.world.item.crafting.ShapedRecipePattern pattern) {
+        return (Optional<Object>) field(net.minecraft.world.item.crafting.ShapedRecipePattern.class, "data", Optional.class, pattern);
+    }
+
+    private static Object field(Class<?> owner, String name, Class<?> type, Object target) {
+        try {
+            return MethodHandles.privateLookupIn(owner, MethodHandles.lookup()).findVarHandle(owner, name, type).get(target);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** The list a 20.4 flower's constructor was given, in the record 1.20.5 made of it. */
+    public static net.minecraft.world.item.component.SuspiciousStewEffects stewEffects(java.util.List<net.minecraft.world.item.component.SuspiciousStewEffects.Entry> effects) {
+        return new net.minecraft.world.item.component.SuspiciousStewEffects(effects);
+    }
+
+    /** {@code EffectEntry.effect()}: the effect itself, a holder of it from 1.20.5 on. */
+    public static net.minecraft.world.effect.MobEffect stewEffect(net.minecraft.world.item.component.SuspiciousStewEffects.Entry entry) {
+        return entry.effect().value();
     }
 }

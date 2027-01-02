@@ -36,3 +36,11 @@ net/neoforged/neoforge/client/gui/overlay/NamedGuiOverlay	legacyconnector/v1_20_
 net/neoforged/neoforge/client/gui/overlay/VanillaGuiOverlay	legacyconnector/v1_20_1/net/minecraftforge/client/gui/overlay/VanillaGuiOverlay
 net/neoforged/neoforge/client/gui/overlay/GuiOverlayManager	legacyconnector/v1_20_1/net/minecraftforge/client/gui/overlay/GuiOverlayManager
 net/neoforged/neoforge/client/gui/overlay/ExtendedGui	legacyconnector/v1_20_1/net/minecraftforge/client/gui/overlay/ForgeGui
+# 20.4 gave a flower a list of these; 1.20.5 renamed the record
+net/minecraft/world/level/block/SuspiciousEffectHolder$EffectEntry	net/minecraft/world/item/component/SuspiciousStewEffects$Entry
+# NeoForge 20.4 event and config screen classes 20.5 renamed or removed: 1.21.1's where it has one, else the layer's Forge 1.20.1 facade, which it posts
+net/neoforged/neoforge/event/entity/living/MobSpawnEvent$FinalizeSpawn	net/neoforged/neoforge/event/entity/living/FinalizeSpawnEvent
+net/neoforged/neoforge/event/entity/player/EntityItemPickupEvent	legacyconnector/v1_20_1/net/minecraftforge/event/entity/player/EntityItemPickupEvent
+net/neoforged/neoforge/event/entity/player/PlayerEvent$ItemPickupEvent	legacyconnector/v1_20_1/net/minecraftforge/event/entity/player/PlayerEvent$ItemPickupEvent
+net/neoforged/neoforge/event/entity/player/FillBucketEvent	legacyconnector/v1_20_1/net/minecraftforge/event/entity/player/FillBucketEvent
+net/neoforged/neoforge/client/ConfigScreenHandler$ConfigScreenFactory	legacyconnector/v1_20_1/net/minecraftforge/client/ConfigScreenHandler$ConfigScreenFactory

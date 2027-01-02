@@ -974,7 +974,8 @@ public final class LegacyJarInspector {
             String modId = t.values().get("modId");
             String ordering = t.values().getOrDefault("ordering", "NONE");
             String versionRange = t.values().get("versionRange");
-            boolean mandatory = "true".equalsIgnoreCase(t.values().get("mandatory"));
+            // Forge writes mandatory=true; NeoForge from 20.4 on writes type="required"
+            boolean mandatory = "true".equalsIgnoreCase(t.values().get("mandatory")) || "required".equalsIgnoreCase(t.values().get("type"));
             String side = t.values().getOrDefault("side", "BOTH");
             if (modId == null || modId.isBlank()) continue;
             LegacyModDecl declaration = byId.get(owner);

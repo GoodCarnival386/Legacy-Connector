@@ -17,7 +17,9 @@ RENAMED = {"common/capabilities/Capabilities": "common/capabilities/ForgeCapabil
            "network/PlayNetworkDirection": "network/NetworkDirection"}
 # gone from (or reshaped since) the later 20.2 builds and NeoForge 21.1 alike, or still there under the same name with another shape: mods built
 # against the early 20.2 builds name them
-EARLY = ("registries/ForgeRegistries", "network/PacketDistributor")
+EARLY = ("registries/ForgeRegistries", "network/PacketDistributor") + tuple("registries/" + n for n in (
+    "ForgeRegistry", "IForgeRegistry", "IForgeRegistryInternal", "IForgeRegistryModifiable", "IdMappingEvent", "MissingMappingsEvent", "ObjectHolderRegistry",
+    "tags/ITag", "tags/ITagManager"))
 HEADER = "# NeoForge 20.2 classes 1.21.1 does not have, read as their Forge 1.20.1 twins (generated: tools/gen_neo202_classes.py; for 1.20.2 jars only)\n"
 
 
