@@ -631,6 +631,8 @@ final class DriveScripts {
             if (be instanceof Nameable named) named.getDisplayName();
             // full now: what a comparator reads
             comparator(m, level.getBlockState(m).getBlock());
+            // the neighbour's change may have taken the block with it (a wall sign without its wall): nothing is left to load into
+            if (!level.getBlockState(m).hasBlockEntity()) return;
             level.removeBlockEntity(m);
             BlockEntity again = BlockEntity.loadStatic(m, level.getBlockState(m), tag, level.registryAccess());
             if (again == null) throw new IllegalStateException("the block entity did not load again from what it saved");
@@ -727,7 +729,14 @@ final class DriveScripts {
             menu.clicked(-999, AbstractContainerMenu.getQuickcraftMask(2, 0), ClickType.QUICK_CRAFT, player);
             menu.setCarried(ItemStack.EMPTY);
         }
-        for (int button = 0; button < 8 && player.containerMenu == menu; button++) menu.clickMenuButton(player, button);
+        for (int button = 0; button < 8 && player.containerMenu == menu; button++) {
+            try {
+                menu.clickMenuButton(player, button);
+            } catch (IndexOutOfBoundsException e) {
+                if (button == 0) throw e;
+                break; // the numbers are made up: a menu with three buttons has no seventh
+            }
+        }
     }
 
     private void item(Script script, int place, ItemStack proto) {
