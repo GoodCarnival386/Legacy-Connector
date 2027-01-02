@@ -92,8 +92,10 @@ public final class GapEvents {
         bus.addListener(EventPriority.LOWEST, PlayerInteractEvent.EntityInteract.class, e -> {
             if (server(e.getEntity())) entity(Trigger.ENTITY_INTERACT, e.getTarget());
         });
-        bus.addListener(EventPriority.LOWEST, PlayerContainerEvent.Open.class, e -> Gaps.trigger(Trigger.MENU_OPEN, e.getContainer().getClass(),
-                e.getContainer().getClass().getSimpleName()));
+        bus.addListener(EventPriority.LOWEST, PlayerContainerEvent.Open.class, e -> {
+            Class<?> menu = GapSubject.classOf(e.getContainer());
+            Gaps.trigger(Trigger.MENU_OPEN, menu, menu.getSimpleName());
+        });
         bus.addListener(ServerTickEvent.Post.class, e -> {
             if (Gaps.hasHooks() && e.getServer().getTickCount() % SAMPLE_TICKS == 0) sample(e.getServer());
         });
@@ -125,15 +127,15 @@ public final class GapEvents {
     }
 
     private static void block(Trigger trigger, BlockState state) {
-        if (Gaps.hasHooks()) Gaps.trigger(trigger, state.getBlock().getClass(), BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString());
+        if (Gaps.hasHooks()) Gaps.trigger(trigger, GapSubject.classOf(state.getBlock()), BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString());
     }
 
     private static void item(Trigger trigger, ItemStack stack) {
-        if (Gaps.hasHooks() && !stack.isEmpty()) Gaps.trigger(trigger, stack.getItem().getClass(), BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
+        if (Gaps.hasHooks() && !stack.isEmpty()) Gaps.trigger(trigger, GapSubject.classOf(stack.getItem()), BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
     }
 
     private static void entity(Trigger trigger, Entity entity) {
-        if (Gaps.hasHooks()) Gaps.trigger(trigger, entity.getClass(), BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString());
+        if (Gaps.hasHooks()) Gaps.trigger(trigger, GapSubject.classOf(entity), BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString());
     }
 
     /** What is there: carried items, living entities and the block entities round the players (round the spawn point when nobody is on). */
@@ -156,9 +158,9 @@ public final class GapEvents {
                     if (chunk == null) continue;
                     for (BlockEntity be : chunk.getBlockEntities().values()) {
                         String id = String.valueOf(BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(be.getType()));
-                        Gaps.trigger(Trigger.BLOCK_ENTITY_EXISTS, be.getClass(), id);
+                        Gaps.trigger(Trigger.BLOCK_ENTITY_EXISTS, GapSubject.classOf(be), id);
                         // a ticker is often a lambda of the block's class
-                        Gaps.trigger(Trigger.BLOCK_ENTITY_EXISTS, be.getBlockState().getBlock().getClass(), id);
+                        Gaps.trigger(Trigger.BLOCK_ENTITY_EXISTS, GapSubject.classOf(be.getBlockState().getBlock()), id);
                     }
                 }
             }
@@ -185,6 +187,7 @@ public final class GapEvents {
             LOG.warn("Could not read the lists of {}: {}", MANIFEST, e.toString());
         }
         for (String name : Gaps.awaitedEvents()) count(name);
+        Gaps.watchEvents();
     }
 
     @SuppressWarnings("unchecked")
@@ -243,7 +246,10 @@ public final class GapEvents {
     private static final class ClientHook {
         static void register() {
             NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ScreenEvent.Init.Post.class,
-                    e -> Gaps.trigger(Trigger.SCREEN_OPEN, e.getScreen().getClass(), e.getScreen().getClass().getSimpleName()));
+                    e -> {
+                        Class<?> screen = GapSubject.classOf(e.getScreen());
+                        Gaps.trigger(Trigger.SCREEN_OPEN, screen, screen.getSimpleName());
+                    });
             NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.player.ItemTooltipEvent.class, e -> item(Trigger.ITEM_TOOLTIP, e.getItemStack()));
         }
     }

@@ -14,7 +14,12 @@ import org.kylebeep.legacyconnector.v1_7_10.gui.LegacyMenu;
  * Hosts a legacy {@link GuiContainer}. Modern code draws slots and items and handles clicking/dragging; the
  * legacy screen draws its background (usually one textured rect), foreground text and buttons.
  */
-public class LegacyContainerScreen extends AbstractContainerScreen<LegacyMenu> {
+public class LegacyContainerScreen extends AbstractContainerScreen<LegacyMenu> implements org.kylebeep.legacyconnector.core.degraded.GapSubject {
+    @Override
+    public Object gapSubject() {
+        return legacy;
+    }
+
     private final GuiContainer legacy;
     private final boolean customKeys;
     /** The legacy {@code drawScreen} draws the window where it calls its super method (see {@link GuiContainer#drawScreen}). */

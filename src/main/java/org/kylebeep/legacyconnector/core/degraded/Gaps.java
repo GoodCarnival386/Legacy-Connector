@@ -30,24 +30,29 @@ public final class Gaps {
 
     /** What can be done to content, and which methods the game then calls. {@code sure} methods are called every time; the others mostly. */
     public enum Trigger {
-        BLOCK_USE_ITEM("block used with an item in hand", "useItemOn!", "use!"),
-        BLOCK_USE_EMPTY("block used with an empty hand", "useWithoutItem!", "use!"),
-        BLOCK_ATTACK("block hit", "attack!"),
-        BLOCK_BREAK("block broken by a player", "playerWillDestroy!", "onDestroyedByPlayer!", "onRemove!", "playerDestroy"),
-        BLOCK_PLACE("block placed by a player", "getStateForPlacement", "setPlacedBy", "onPlace"),
-        ITEM_USE("item used in the air", "use!"),
-        ITEM_USE_ON("item used on a block", "useOn", "onItemUseFirst"),
-        ITEM_HIT("entity hit with the item", "onLeftClickEntity!", "hurtEnemy"),
-        ITEM_MINE("block broken with the item", "mineBlock"),
-        ITEM_HELD("item carried by a player", "inventoryTick!"),
-        ITEM_TOOLTIP("item's tooltip shown", "appendHoverText"),
-        ENTITY_EXISTS("entity alive for two seconds or more", "tick!", "aiStep!", "baseTick!", "customServerAiStep", "registerGoals"),
-        ENTITY_HURT("entity hurt", "hurt!"),
-        ENTITY_DIED("entity died", "die!"),
-        ENTITY_INTERACT("entity used by a player", "interact", "mobInteract"),
-        BLOCK_ENTITY_EXISTS("block entity loaded", "tick!"),
-        MENU_OPEN("menu opened", "stillValid!", "broadcastChanges!"),
-        SCREEN_OPEN("screen opened", "init!", "render!", "renderBg", "renderLabels");
+        // modern names, then the legacy ones (1.7.10 and 1.12.2 MCP, Beta's), which the shim lanes' marks carry
+        BLOCK_USE_ITEM("block used with an item in hand", "useItemOn!", "use!", "onBlockActivated", "onUse"),
+        BLOCK_USE_EMPTY("block used with an empty hand", "useWithoutItem!", "use!", "onBlockActivated!", "onUse!"),
+        BLOCK_ATTACK("block hit", "attack!", "onBlockClicked!", "onBlockBreakStart!"),
+        BLOCK_BREAK("block broken by a player", "playerWillDestroy!", "onDestroyedByPlayer!", "onRemove!", "playerDestroy", "breakBlock!",
+                "removedByPlayer!", "onBlockDestroyedByPlayer", "onBlockHarvested", "onPlayerDestroy", "harvestBlock", "onBreak!"),
+        BLOCK_PLACE("block placed by a player", "getStateForPlacement", "setPlacedBy", "onPlace", "onBlockPlaced", "onBlockPlacedBy", "onBlockAdded",
+                "onPlaced"),
+        ITEM_USE("item used in the air", "use!", "onItemRightClick!"),
+        ITEM_USE_ON("item used on a block", "useOn", "onItemUseFirst", "onItemUse", "useOnBlock"),
+        ITEM_HIT("entity hit with the item", "onLeftClickEntity!", "hurtEnemy", "hitEntity", "postHit"),
+        ITEM_MINE("block broken with the item", "mineBlock", "onBlockDestroyed", "postMine"),
+        ITEM_HELD("item carried by a player", "inventoryTick!", "onUpdate!"),
+        ITEM_TOOLTIP("item's tooltip shown", "appendHoverText", "addInformation"),
+        ENTITY_EXISTS("entity alive for two seconds or more", "tick!", "aiStep!", "baseTick!", "customServerAiStep", "registerGoals", "onUpdate!",
+                "onLivingUpdate", "onEntityUpdate", "updateAITasks"),
+        ENTITY_HURT("entity hurt", "hurt!", "attackEntityFrom!", "damage!"),
+        ENTITY_DIED("entity died", "die!", "onDeath!", "onKilledBy!"),
+        ENTITY_INTERACT("entity used by a player", "interact", "mobInteract", "processInteract", "processInitialInteract", "interactFirst"),
+        BLOCK_ENTITY_EXISTS("block entity loaded", "tick!", "update!", "updateEntity"),
+        MENU_OPEN("menu opened", "stillValid!", "broadcastChanges!", "canInteractWith!", "detectAndSendChanges!", "canUse!", "sendContentUpdates!"),
+        SCREEN_OPEN("screen opened", "init!", "render!", "renderBg", "renderLabels", "initGui!", "drawScreen!", "drawGuiContainerBackgroundLayer!",
+                "drawGuiContainerForegroundLayer", "drawBackground", "drawForeground");
 
         public final String happened;
         final Map<String, Boolean> methods = new LinkedHashMap<>();
@@ -56,6 +61,13 @@ public final class Gaps {
             this.happened = happened;
             for (String n : names) methods.put(n.replace("!", ""), n.endsWith("!"));
         }
+    }
+
+    /** Every method some trigger judges. */
+    public static java.util.Set<String> methodNames() {
+        java.util.Set<String> out = new java.util.TreeSet<>();
+        for (Trigger t : Trigger.values()) out.addAll(t.methods.keySet());
+        return out;
     }
 
     public enum Tier { SURE, SUSPECT }
@@ -116,6 +128,31 @@ public final class Gaps {
     /** An event of the class a marked listener waits for was posted and not cancelled. */
     public static void posted(String event) {
         POSTED.computeIfAbsent(event, k -> new AtomicLong()).incrementAndGet();
+    }
+
+    /** Events of the shim's buses are counted by object: what awaited event classes a posted class is one of. */
+    private static volatile java.util.Set<String> awaitedLegacy = java.util.Set.of();
+    private static final ClassValue<String[]> AWAITED = new ClassValue<>() {
+        @Override
+        protected String[] computeValue(Class<?> type) {
+            List<String> out = new ArrayList<>(1);
+            for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
+                String name = c.getName().replace('.', '/');
+                if (awaitedLegacy.contains(name)) out.add(name);
+            }
+            return out.toArray(new String[0]);
+        }
+    };
+
+    /** Reads which events to count, once the lists are read. */
+    public static void watchEvents() {
+        awaitedLegacy = awaitedEvents();
+    }
+
+    /** An event was posted on one of the shim's buses. Costs one read while nothing is awaited. */
+    public static void postedObject(Object event) {
+        if (awaitedLegacy.isEmpty()) return;
+        for (String name : AWAITED.get(event.getClass())) posted(name);
     }
 
     /** The events marked listeners still wait for. */

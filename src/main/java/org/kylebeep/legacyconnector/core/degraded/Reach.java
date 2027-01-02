@@ -47,11 +47,25 @@ public final class Reach {
         site.setTarget(NOTHING); // another thread may run the old target once more: the set takes the key again
     }
 
+    /** One flag per mark of a mod on the shim: its class files are too old for the linked call above, and a flag needs no code in the marked method. */
+    private static final boolean[] FLAGS = new boolean[1 << 22];
+
+    /** The flag of a mark; the loader computes the same ({@code transform.GapMarksShim}). Two marks on one flag only hide a gap. */
+    static int flag(String key) {
+        return key.hashCode() * 0x9E3779B9 >>> 10;
+    }
+
+    /** What a mark in a mod on the shim calls, with {@link #flag} of its method. */
+    public static void h(int flag) {
+        if (!FLAGS[flag]) FLAGS[flag] = true;
+    }
+
     public static boolean reached(String key) {
-        return REACHED.contains(key);
+        return REACHED.contains(key) || FLAGS[flag(key)];
     }
 
     static void reset() {
         REACHED.clear();
+        java.util.Arrays.fill(FLAGS, false);
     }
 }
