@@ -3,6 +3,7 @@ package org.kylebeep.legacyconnector.v1_20_1.migrate;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
 import java.util.Optional;
 import legacyconnector.v1_20_1.ForgeApiTail1201;
 import legacyconnector.v1_20_4.net.neoforged.neoforge.network.handling.PlayPayloadContext;
@@ -90,6 +91,31 @@ public final class RemovedAfter1204 {
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    /** The result of a 20.4 override of {@code getPassengerAttachmentPoint}. */
+    public static net.minecraft.world.phys.Vec3 toVec3(org.joml.Vector3f point) {
+        return new net.minecraft.world.phys.Vec3(point);
+    }
+
+    /** {@code super.getPassengerAttachmentPoint(...)} of such an override: what the nearest class of the game above the mod's answers. */
+    public static org.joml.Vector3f superAttachmentPoint(net.minecraft.world.entity.Entity self, net.minecraft.world.entity.Entity passenger,
+            net.minecraft.world.entity.EntityDimensions dimensions, float scale) {
+        var type = MethodType.methodType(net.minecraft.world.phys.Vec3.class, net.minecraft.world.entity.Entity.class,
+                net.minecraft.world.entity.EntityDimensions.class, float.class);
+        for (Class<?> c = self.getClass(); c != null; c = c.getSuperclass()) {
+            if (!c.getName().startsWith("net.minecraft.")) continue;
+            try {
+                var lookup = MethodHandles.privateLookupIn(c, MethodHandles.lookup());
+                var point = (net.minecraft.world.phys.Vec3) lookup.findSpecial(c, "getPassengerAttachmentPoint", type, c).invoke(self, passenger, dimensions, scale);
+                return point.toVector3f();
+            } catch (RuntimeException | Error e) {
+                throw e;
+            } catch (Throwable e) {
+                throw new IllegalStateException(e);
+            }
+        }
+        throw new IllegalStateException("no class of the game above " + self.getClass());
     }
 
     /** Firework colours, an array before 1.20.5. */

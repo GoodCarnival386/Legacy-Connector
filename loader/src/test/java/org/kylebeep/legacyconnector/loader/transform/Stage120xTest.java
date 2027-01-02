@@ -84,6 +84,12 @@ class Stage120xTest {
     }
 
     @Test
+    void aVector3fSeatOfA204EntityIsStillAsked() {
+        assertTrue(Mc1201Tables.load(ForwardStage.G_1204).bridges.stream().anyMatch(b -> b.oldName().equals("getPassengerAttachmentPoint")));
+        assertFalse(Mc1201Tables.load(ForwardStage.G_1206).bridges.stream().anyMatch(b -> b.oldName().equals("getPassengerAttachmentPoint")));
+    }
+
+    @Test
     void neoForgeNamesOfA120JarReachTheHostClasses() {
         var classes = Mc1201Tables.load(ForwardStage.G_1206).classes;
         assertEquals("net/neoforged/neoforge/common/ItemAbility", classes.get("net/neoforged/neoforge/common/ToolAction"));
