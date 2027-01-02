@@ -9,6 +9,8 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.loading.FMLPaths;
@@ -167,10 +169,18 @@ public final class Drive {
         for (LegacyModRecord m : LegacyMods.all()) mods.add(m.modernId);
         mods.addAll(org.kylebeep.legacyconnector.v1_20_1.Forge1201Runtime.contentModIds());
         mods.addAll(Gaps.markedPerMod().keySet());
+        // a hosted mod may register under another name than its id: whatever the layer's own classes host is a hosted mod's
+        BuiltInRegistries.BLOCK.forEach(b -> hosted(mods, b, BuiltInRegistries.BLOCK.getKey(b)));
+        BuiltInRegistries.ITEM.forEach(i -> hosted(mods, i, BuiltInRegistries.ITEM.getKey(i)));
         mods.removeAll(List.of("minecraft", "neoforge", "legacyconnector"));
         String asked = only != null ? only : Flags.DRIVE_MOD.get("");
         if (!asked.isEmpty() && !asked.equals("unset")) mods.retainAll(Set.of(asked.split(",")));
         return new java.util.TreeSet<>(mods);
+    }
+
+    private static void hosted(Set<String> mods, Object content, ResourceLocation id) {
+        String type = content.getClass().getName();
+        if (type.startsWith("org.kylebeep.legacyconnector.") || type.startsWith("legacyconnector.")) mods.add(id.getNamespace());
     }
 
     private static void end(MinecraftServer server) {

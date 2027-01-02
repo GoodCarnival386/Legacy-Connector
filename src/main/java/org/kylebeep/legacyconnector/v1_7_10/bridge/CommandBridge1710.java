@@ -64,6 +64,8 @@ public final class CommandBridge1710 {
 
     private static void add(com.mojang.brigadier.CommandDispatcher<CommandSourceStack> dispatcher, String name, ICommand command) {
         dispatcher.register(build(name, command));
+        var owner = org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHosts.ownerOf(command.getClass());
+        if (owner != null) org.kylebeep.legacyconnector.core.CommandOwners.note(name, owner.modernId);
         org.kylebeep.legacyconnector.core.OldCommandHelp.add(dispatcher, name, src -> usage(command, src));
     }
 

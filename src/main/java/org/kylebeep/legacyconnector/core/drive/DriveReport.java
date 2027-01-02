@@ -91,12 +91,39 @@ public final class DriveReport {
         });
         Map<String, Integer> names = new TreeMap<>();
         for (Gaps.Hook h : after.notTried()) {
-            names.merge(h.kind().equals("override") || h.kind().equals("stale") ? h.name() : h.kind() + " " + h.detail().substring(h.detail().lastIndexOf('/') + 1),
-                    1, Integer::sum);
+            names.merge(label(h), 1, Integer::sum);
         }
         out.add("most frequent not tried: " + names.entrySet().stream().sorted(Map.Entry.<String, Integer>comparingByValue(Comparator.reverseOrder()))
                 .limit(30).map(e -> e.getKey() + " " + e.getValue()).collect(java.util.stream.Collectors.joining(", ")));
+        out.addAll(untriedNames(after.notTried()));
         return out;
+    }
+
+    /** Longest line the CI's trimmed log keeps whole, its stamp included, is 300 characters. */
+    private static final int NAMES_PER_LINE = 160;
+
+    /** Every name not tried, per mod, the most frequent first, in lines short enough to be read from a trimmed log. */
+    static List<String> untriedNames(List<Gaps.Hook> notTried) {
+        Map<String, Map<String, Integer>> mods = new TreeMap<>();
+        for (Gaps.Hook h : notTried) mods.computeIfAbsent(h.mod(), k -> new TreeMap<>()).merge(label(h), 1, Integer::sum);
+        List<String> out = new ArrayList<>();
+        mods.forEach((mod, names) -> {
+            StringBuilder line = new StringBuilder();
+            for (var e : names.entrySet().stream().sorted(Map.Entry.<String, Integer>comparingByValue(Comparator.reverseOrder())).toList()) {
+                if (line.length() > NAMES_PER_LINE) {
+                    out.add("untried " + mod + ": " + line);
+                    line.setLength(0);
+                }
+                line.append(line.isEmpty() ? "" : ", ").append(e.getKey()).append(' ').append(e.getValue());
+            }
+            if (!line.isEmpty()) out.add("untried " + mod + ": " + line);
+        });
+        return out;
+    }
+
+    /** What a hook is called in a count: the method's name, or for a callback or listener its kind and what it waits for. */
+    private static String label(Gaps.Hook h) {
+        return h.kind().equals("override") || h.kind().equals("stale") ? h.name() : h.kind() + " " + h.detail().substring(h.detail().lastIndexOf('/') + 1);
     }
 
     private static Map<String, Integer> perMod(Gaps.Result r) {

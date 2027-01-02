@@ -114,6 +114,8 @@ public final class CommandBridge1122 {
             }
             OURS.add(name);
             dispatcher.register(literal(name, command));
+            var mod = org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHosts.ownerOf(command.getClass());
+            if (mod != null) org.kylebeep.legacyconnector.core.CommandOwners.note(name, mod.modernId);
             org.kylebeep.legacyconnector.core.OldCommandHelp.add(dispatcher, name, src -> usage(command, src));
         }
     }
