@@ -30,7 +30,8 @@ and most point releases. Rows that come from general knowledge of a release's ad
 | Change (old, new) | Who depends | Mark | Where |
 |---|---|---|---|
 | Hit at any rate; now attack cooldown, and swords lose blocking | every weapon mod up to 1.8.9 | handled (`items.modernCombat` picks; old combat is the opt-in) | `core/LegacyConfig.java:185` |
-| One hand; now an off hand, and a click is tried with both | every block or item with a right click | handled (old mods' block clicks run for the main hand only; a shield in the off hand wins over a sword's "block") | `v1_7_10/adapter/LegacyBlockCore.java:1201`, `v1_7_10/adapter/ItemCallbacks.java:49` |
+| One hand; now an off hand, and a click is tried with both | every block or item with a right click | handled for block clicks (main hand only) and for a shield beside a sword; **open**: a 1.7.10 item's right-click code also runs from the off hand and then reads the main hand | `v1_7_10/adapter/LegacyBlockCore.java:1201`, `v1_7_10/adapter/ItemCallbacks.java:49` |
+| Explosion damage (impact² + impact) x 8 x size + 1; now x 7 | mod explosives and exploding mobs up to 1.8.9 | handled for explosions an old mod makes | `core/OldExplosions.java` |
 | 10 ticks of hurt cooldown, knockback numbers | PvP and mob mods | handled for mod content | `core/HurtCooldown.java:7`, `core/LegacyKnockback.java:15` |
 | Armour reduced 4% per point (cap 25); now the toughness formula (cap 30 points) | armour mods up to 1.8.9 | handled for 1.7.10 (`combat.legacyArmor`); **open** for 1.8.9 | `core/LegacyConfig.java:178` |
 | Sharpness +1.25 per level, Protection by random roll; now new formulas | mod weapons and armour | native for vanilla items and enchantments; mod enchantments keep their own numbers | `mixin/EnchantmentHelperLegacyDamageMixin.java` |
@@ -81,7 +82,7 @@ and most point releases. Rows that come from general knowledge of a release's ad
 
 | Change (old, new) | Who depends | Mark | Where |
 |---|---|---|---|
-| Villages are doors; now beds and job blocks. Professions changed | village mods | handled (`villagers.jobSites`, `villages.legacyBuildings`); village detection by a mod that counts doors is **open** | `core/LegacyConfig.java` |
+| Villages are doors; now beds and job blocks. Professions changed | village mods | handled (`villagers.jobSites`, `villages.legacyBuildings`); mods that ask for door villages get them | `core/LegacyConfig.java`, `shim 1122/net/minecraft/village/VillageCollection.java` |
 | Block drops are code; now loot tables | mods changing vanilla drops | handled (harvest events) | `core/OldOreDrops.java:15` |
 | Light engine rewritten, light updates are late | mods that read light right after writing a block | handled for the cases found | `core/LightViews.java` |
 | Vanilla recipes list items, not ore dictionary names | modpacks relying on mod ores in vanilla recipes | handled (1.7.10); 1.12.2 mods register tags | [Recipes](Recipes.md), "Vanilla recipes take legacy ore items" |
