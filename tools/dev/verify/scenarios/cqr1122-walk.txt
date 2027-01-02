@@ -20,11 +20,23 @@ cmd /gamemode survival @s
 cmd /summon cqrepoured:skeleton 0.5 149 8.5 {Rotation:[180f,0f]}
 # where the chain breaks, should the mob not come
 wait 5
-js C.trace()
+js (function(){var t=String(C.trace());java.lang.System.setProperty('lc.trace',t);return t.substring(0,230);})()
+js 'TRACE+ '+java.lang.System.getProperty('lc.trace').substring(230,450)
+js 'TRACE+ '+java.lang.System.getProperty('lc.trace').substring(450,670)
+js 'TRACE+ '+java.lang.System.getProperty('lc.trace').substring(670,890)
+js 'TRACE+ '+java.lang.System.getProperty('lc.trace').substring(890,1110)
 wait 20
-js C.trace()
+js (function(){var t=String(C.trace());java.lang.System.setProperty('lc.trace',t);return t.substring(0,230);})()
+js 'TRACE+ '+java.lang.System.getProperty('lc.trace').substring(230,450)
+js 'TRACE+ '+java.lang.System.getProperty('lc.trace').substring(450,670)
+js 'TRACE+ '+java.lang.System.getProperty('lc.trace').substring(670,890)
+js 'TRACE+ '+java.lang.System.getProperty('lc.trace').substring(890,1110)
 wait 40
-js C.trace()
+js (function(){var t=String(C.trace());java.lang.System.setProperty('lc.trace',t);return t.substring(0,230);})()
+js 'TRACE+ '+java.lang.System.getProperty('lc.trace').substring(230,450)
+js 'TRACE+ '+java.lang.System.getProperty('lc.trace').substring(450,670)
+js 'TRACE+ '+java.lang.System.getProperty('lc.trace').substring(670,890)
+js 'TRACE+ '+java.lang.System.getProperty('lc.trace').substring(890,1110)
 expect within 30 ^NEAR true :: R.onServer(function(p){var l=p.serverLevel().getEntitiesOfClass(Java.type('net.minecraft.world.entity.Mob').class, p.getBoundingBox().inflate(40));var s='';for(var i=0;i<l.size();i++){var e=l.get(i);if(String(e.getType()).indexOf('cqrepoured')>=0)return 'NEAR '+(e.distanceTo(p)<5)+' '+e.distanceTo(p).toFixed(1);}return 'NEAR none';})
 shot cqr-walk
 logabsent NullPointerException
