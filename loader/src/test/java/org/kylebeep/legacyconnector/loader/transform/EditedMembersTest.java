@@ -22,6 +22,10 @@ class EditedMembersTest {
         static final Map<Object, Map<String, Integer>> VALUES = new java.util.IdentityHashMap<>();
         static final Map<Object, String> SHEETS = new java.util.IdentityHashMap<>();
 
+        public static int getInt(Object o, int start, String field) {
+            return VALUES.getOrDefault(o, Map.of()).getOrDefault(field, start);
+        }
+
         public static int getInt(Object o, String field) {
             return VALUES.getOrDefault(o, Map.of()).getOrDefault(field, 0);
         }
@@ -166,6 +170,40 @@ class EditedMembersTest {
         Object sub = own.getConstructor().newInstance();
         assertEquals(1, mod.getMethod("sheet", item).invoke(null, sub));
         assertEquals("/gui/items1.png", own.getMethod("getTextureFile").invoke(sub));
+    }
+
+    @Test
+    void anAddedFieldStartsWithTheNumberItsConstructorGaveIt() throws Exception {
+        Map<String, byte[]> classes = new LinkedHashMap<>();
+        ClassWriter item = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        item.visit(Opcodes.V1_5, Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER, "yr", null, "java/lang/Object", null);
+        item.visitField(Opcodes.ACC_PUBLIC, "sanity", "I", null, null);
+        MethodVisitor m = code(item, Opcodes.ACC_PUBLIC, "<init>", "()V");
+        m.visitVarInsn(Opcodes.ALOAD, 0);
+        m.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false);
+        m.visitVarInsn(Opcodes.ALOAD, 0);
+        m.visitIntInsn(Opcodes.SIPUSH, 300);
+        m.visitFieldInsn(Opcodes.PUTFIELD, "yr", "sanity", "I");
+        m.visitInsn(Opcodes.RETURN);
+        m.visitMaxs(0, 0);
+        m = code(item, Opcodes.ACC_PUBLIC, "getSanity", "()I");
+        m.visitVarInsn(Opcodes.ALOAD, 0);
+        m.visitFieldInsn(Opcodes.GETFIELD, "yr", "sanity", "I");
+        m.visitInsn(Opcodes.IRETURN);
+        m.visitMaxs(0, 0);
+        classes.put("yr", end(item));
+        ClassWriter mod = begin("mod_Sanity", "java/lang/Object");
+        m = code(mod, Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "of", "(Lyr;)I");
+        m.visitVarInsn(Opcodes.ALOAD, 0);
+        m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "yr", "getSanity", "()I", false);
+        m.visitInsn(Opcodes.IRETURN);
+        m.visitMaxs(0, 0);
+        classes.put("mod_Sanity", end(mod));
+
+        EditedMembers.apply(classes, GAME, (owner, member) -> false);
+        Loader loader = new Loader(classes);
+        Class<?> made = loader.loadClass("yr");
+        assertEquals(300, loader.loadClass("mod_Sanity").getMethod("of", made).invoke(null, made.getConstructor().newInstance()));
     }
 
     @Test
