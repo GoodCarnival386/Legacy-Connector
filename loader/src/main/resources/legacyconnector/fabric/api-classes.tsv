@@ -10,3 +10,5 @@ net/fabricmc/fabric/api/client/screenhandler/v1/ScreenRegistry$Factory	net/minec
 # Mod Menu until 1.16.5 had another package; the two interfaces a mod uses are the same. Mod Menu itself is the 1.21.1 build.
 io/github/prospector/modmenu/api/ModMenuApi	com/terraformersmc/modmenu/api/ModMenuApi
 io/github/prospector/modmenu/api/ConfigScreenFactory	com/terraformersmc/modmenu/api/ConfigScreenFactory
+# --- Fabric API 1.16.5 types gone since 1.17/1.18: the dynamic tool of fabric-tool-attribute-api
+net/fabricmc/fabric/api/tool/attribute/v1/DynamicAttributeTool	org/kylebeep/legacyconnector/fabric/v1_16_5/LegacyDynamicAttributeTool

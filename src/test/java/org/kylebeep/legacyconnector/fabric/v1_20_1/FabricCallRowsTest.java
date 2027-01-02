@@ -44,7 +44,20 @@ class FabricCallRowsTest {
             checked++;
         }
         assertEquals(List.of(), wrong);
-        assertEquals(4, checked);
+        assertEquals(5, checked);
+    }
+
+    /** The added getDestroySpeed asks for the method a mod's dynamic tool has: the interface's, with 1.16's tag interface in place of the layer's. */
+    @Test
+    void theDynamicToolRowNamesTheInterfacesMethod() throws Exception {
+        Method speed = null;
+        for (Method m : org.kylebeep.legacyconnector.fabric.v1_16_5.LegacyDynamicAttributeTool.class.getDeclaredMethods()) {
+            if (m.getName().equals("getMiningSpeedMultiplier")) speed = m;
+        }
+        String written = speed.getName() + MethodType.methodType(speed.getReturnType(), speed.getParameterTypes()).toMethodDescriptorString()
+                .replace("org/kylebeep/legacyconnector/v1_17_1/migrate/Tag1171", "net/minecraft/tags/Tag");
+        assertTrue(Files.readAllLines(Path.of("loader/src/main/resources/legacyconnector/forward/fabric-1.16.5/mc-defaults.tsv")).stream()
+                .anyMatch(line -> line.endsWith("\t" + written)), written);
     }
 
     private static int helpersHaveTheDescriptorOfTheirRow(String version) throws Exception {
