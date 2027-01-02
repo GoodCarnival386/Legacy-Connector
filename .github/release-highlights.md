@@ -8,3 +8,4 @@
 - **Recipe pages of 1.13.2 to 1.18.2 mods** are shown in the current JEI.
 - **Fabric:** Yttr, Bookshelf and VeinMining load.
 - **1.20.5 and 1.20.6:** recipes and loot tables with attribute bonuses load, and conditions that ask for an enchantment check the right one.
+- **A mod that fails to set up no longer ends the game from its screen effects** (1.13.2 to 1.20.6): such hooks are left out and the log says why.

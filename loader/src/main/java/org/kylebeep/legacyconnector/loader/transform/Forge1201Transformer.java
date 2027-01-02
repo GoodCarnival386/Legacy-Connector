@@ -1988,6 +1988,8 @@ public final class Forge1201Transformer {
             // --- ATM8 client gaps: a captured target parameter that holds other values since the source version (mixin-handler-args.tsv)
             mixinResigned += HandlerArgs.apply(node, source);
             mixinResigned += LevelEventHooks1201.apply(node, LevelEvents1201Pass.era(source), result.notes);
+            // its hooks in the render classes must not end the game when the mod's own classes cannot be initialized
+            mixinResigned += RenderHookGuard1201Pass.apply(node, jar.mods.stream().map(d -> d.modernId()).toList(), result.notes);
             // the mod's mixin config plugin runs in Mixin's own bootstrap: its failures are contained (MixinPluginGuard1201)
             int pluginGuarded = MixinPluginGuard1201.apply(node);
             if (pluginGuarded > 0) result.notes.add("Mixin config plugin " + node.name + ": " + pluginGuarded + " callback(s) guarded (a failure is logged and answers 'no mixin applies', it no longer stops the game)");
@@ -2013,6 +2015,7 @@ public final class Forge1201Transformer {
         // mixin copies Mixin1201 split off (injectors of methods that moved to another class): written and listed beside their originals
         for (ClassNode copy : mixinStats.addedNodes) {
             HandlerArgs.apply(copy, source);
+            RenderHookGuard1201Pass.apply(copy, jar.mods.stream().map(d -> d.modernId()).toList(), result.notes);
             nodes.add(copy);
             jarClasses.add(copy.name);
             hierarchy.add(copy);
