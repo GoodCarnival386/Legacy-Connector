@@ -8,7 +8,8 @@ adapters, mixins) through the shim itself, so a shim method that only mods call 
 that has it, jars whose own classes call a method of that name (from a method of another name), callers, an example.
 Kinds: "uncalled" = no call site anywhere in the layer; "shim" = only shim methods that nothing outside reaches call it (read the callers: a game path the
 layer does not drive, or a helper only mods call); "absent" = the shim does not declare a vanilla method (the synthesizer supplies an empty one at most);
-"called", "reflected" (the layer holds the name as a String, as a hook asked by reflection does) and "no gap" with --all. A call from a method of the same name (super, a wrapper) does not count for "shim".
+"reflected" = a layer class holds the name as a String, as a hook asked by reflection does (the callers column names the class:
+read whether it asks this kind of object); "called" and "no gap" with --all. A call from a method of the same name (super, a wrapper) does not count for "shim".
 A caller that only stands in for a mod's own call (Redirects..., CoremodSites...) is no call: with --all, read the callers.
 NOT_GAPS below holds what real Forge's game does not call either, with the reason (read in the real Forge 1.7.10 and 1.12.2 classes).
 """
@@ -339,7 +340,7 @@ def main():
                 kind, callers = ("shim", inside) if inside else ("uncalled", set())
                 if mapped in reflected:
                     kind, callers = "reflected", reflected[mapped]
-            if kind not in ("called", "reflected") or a.all:
+            if kind != "called" or a.all:
                 result[mapped, d, kind, own[-1].rsplit("/", 1)[-1], m].add((jar, name, ",".join(sorted(callers)[:6])))
     excluded = 0
     for key in list(result):
