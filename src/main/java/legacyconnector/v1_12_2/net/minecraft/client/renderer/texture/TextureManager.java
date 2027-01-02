@@ -89,7 +89,7 @@ public class TextureManager implements ITickable, IResourceManagerReloadListener
         synchronized (this) {
             mapTextureObjects.put(textureLocation, textureObj);
         }
-        if (textureObj instanceof TextureMap) {
+        if (textureObj instanceof TextureMap map && !map.mcc$own()) {
             ATLAS_ALIASES.add(textureLocation); // the block atlas is the modern one
             mcc$loaded(textureLocation, textureObj);
             return true;
@@ -115,7 +115,7 @@ public class TextureManager implements ITickable, IResourceManagerReloadListener
     private void mcc$loaded(ResourceLocation location, ITextureObject texture) {
         if (!org.kylebeep.legacyconnector.v1_12_2.client.CoremodSitesRender1122b.TEXTURE_LOADED.listed() || !org.kylebeep.legacyconnector.v1_12_2.client.CoremodSitesRender1122b.TEXTURE_LOADED.active()) return;
         if (!com.mojang.blaze3d.systems.RenderSystem.isOnRenderThread()) return;
-        if (!(texture instanceof TextureMap)) {
+        if (!(texture instanceof TextureMap map) || map.mcc$own()) {
             try {
                 legacyconnector.v1_12_2.net.minecraft.client.renderer.GlStateManager.bindTexture(texture.getGlTextureId());
             } catch (RuntimeException | LinkageError e) {
@@ -257,7 +257,7 @@ public class TextureManager implements ITickable, IResourceManagerReloadListener
         synchronized (this) {
             old = mapTextureObjects.remove(textureLocation);
         }
-        if (old instanceof TextureMap) {
+        if (old instanceof TextureMap map && !map.mcc$own()) {
             ATLAS_ALIASES.remove(textureLocation);
             return;
         }
