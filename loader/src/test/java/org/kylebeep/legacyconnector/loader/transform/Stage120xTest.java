@@ -57,6 +57,17 @@ class Stage120xTest {
     }
 
     @Test
+    void the204EventsAndConfigScreensThat205Renamed() {
+        var classes = Mc1201Tables.load(ForwardStage.G_1204).classes;
+        assertEquals("net/neoforged/neoforge/event/entity/living/FinalizeSpawnEvent", classes.get("net/neoforged/neoforge/event/entity/living/MobSpawnEvent$FinalizeSpawn"));
+        for (String gone : List.of("event/entity/player/EntityItemPickupEvent", "event/entity/player/PlayerEvent$ItemPickupEvent", "event/entity/player/FillBucketEvent",
+                "client/ConfigScreenHandler$ConfigScreenFactory")) {
+            assertEquals("legacyconnector/v1_20_1/net/minecraftforge/" + gone, classes.get("net/neoforged/neoforge/" + gone), gone);
+        }
+        assertFalse(Mc1201Tables.load(ForwardStage.G_1206).classes.containsKey("net/neoforged/neoforge/event/entity/player/FillBucketEvent"));
+    }
+
+    @Test
     void neoForgeNamesOfA120JarReachTheHostClasses() {
         var classes = Mc1201Tables.load(ForwardStage.G_1206).classes;
         assertEquals("net/neoforged/neoforge/common/ItemAbility", classes.get("net/neoforged/neoforge/common/ToolAction"));
