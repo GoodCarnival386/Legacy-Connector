@@ -19,6 +19,11 @@ public class BakedQuad {
     /** What the vertices came to when {@link #mcc$modern} was made: a mod may write new ones into the same array. */
     public long mcc$modernOf;
 
+    /** 1.8.9's quad, which names no sprite: it is taken from the coordinates when the quad is drawn. */
+    public BakedQuad(int[] vertexDataIn, int tintIndexIn, EnumFacing faceIn) {
+        this(vertexDataIn, tintIndexIn, faceIn, null, true, DefaultVertexFormats.ITEM);
+    }
+
     @Deprecated
     public BakedQuad(int[] vertexDataIn, int tintIndexIn, EnumFacing faceIn, TextureAtlasSprite spriteIn) {
         this(vertexDataIn, tintIndexIn, faceIn, spriteIn, true, DefaultVertexFormats.ITEM);

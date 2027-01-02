@@ -27,6 +27,7 @@ S	net/minecraft/client/gui/GuiMainMenu	panoramaTimer	I	org/kylebeep/legacyconnec
 F	net/minecraft/client/Minecraft	thePlayer	player
 F	net/minecraft/client/Minecraft	theWorld	world
 F	net/minecraft/client/Minecraft	fontRendererObj	fontRenderer
+F	net/minecraft/client/gui/GuiScreen	fontRendererObj	fontRenderer
 F	net/minecraft/client/gui/GuiButton	xPosition	x
 F	net/minecraft/client/gui/GuiButton	yPosition	y
 F	net/minecraft/entity/Entity	worldObj	world
