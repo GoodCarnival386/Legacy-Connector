@@ -11,8 +11,10 @@ import mezz.jei.api.constants.RecipeTypes;
 import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.ingredients.IIngredientType;
+import mezz.jei.api.ingredients.subtypes.IIngredientSubtypeInterpreter;
 import mezz.jei.api.neoforge.NeoForgeTypes;
 import mezz.jei.api.recipe.IFocus;
+import mezz.jei.api.recipe.IRecipeManager;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.recipe.transfer.IRecipeTransferError;
@@ -21,11 +23,14 @@ import mezz.jei.api.recipe.transfer.IUniversalRecipeTransferHandler;
 import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
 import mezz.jei.api.registration.IRecipeTransferRegistration;
+import mezz.jei.api.registration.ISubtypeRegistration;
+import mezz.jei.api.runtime.IRecipesGui;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -185,6 +190,31 @@ public final class Jei7 {
                 return old.transferRecipe(menu, recipe, Layout7.of(null, slots.getSlotViews()), player, max, transfer);
             }
         });
+    }
+
+    /** {@code registerSubtypeInterpreter(Item, ISubtypeInterpreter)}; one that fails on a stack (its tag is gone) names no subtype. */
+    public static void registerSubtypeInterpreter(ISubtypeRegistration registration, Item item, SubtypeInterpreter7 interpreter) {
+        registration.registerSubtypeInterpreter(item, (IIngredientSubtypeInterpreter<ItemStack>) (stack, context) -> {
+            try {
+                String subtype = interpreter.apply(stack, context);
+                return subtype == null ? SubtypeInterpreter7.NONE : subtype;
+            } catch (RuntimeException e) {
+                return SubtypeInterpreter7.NONE;
+            }
+        });
+    }
+
+    /** {@code IRecipeManager.hideRecipe(recipe, categoryUid)}. */
+    @SuppressWarnings("unchecked")
+    public static void hideRecipe(IRecipeManager manager, Object recipe, ResourceLocation uid) {
+        RecipeType<Object> type = (RecipeType<Object>) type(uid);
+        if (type != null && type.getRecipeClass().isInstance(recipe)) manager.hideRecipes(type, List.of(recipe));
+    }
+
+    /** {@code IRecipesGui.getIngredientUnderMouse()}: an item or a fluid stack, or null. */
+    public static Object getIngredientUnderMouse(IRecipesGui gui) {
+        Optional<?> item = gui.getIngredientUnderMouse(VanillaTypes.ITEM_STACK);
+        return item.isPresent() ? item.get() : gui.getIngredientUnderMouse(NeoForgeTypes.FLUID_STACK).orElse(null);
     }
 
     /** {@code VanillaTypes.ITEM}. */

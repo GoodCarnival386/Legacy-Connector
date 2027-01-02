@@ -9,3 +9,6 @@ mezz/jei/api/registration/IRecipeTransferRegistration	addRecipeTransferHandler	(
 mezz/jei/api/registration/IRecipeTransferRegistration	addUniversalRecipeTransferHandler	(Lmezz/jei/api/recipe/transfer/IRecipeTransferHandler;)V	org/kylebeep/legacyconnector/v1_18_2/jei7/Jei7	addUniversalRecipeTransferHandler	-
 mezz/jei/api/recipe/IFocus	getValue	()Ljava/lang/Object;	org/kylebeep/legacyconnector/v1_18_2/jei7/Jei7	getValue	-
 mezz/jei/api/recipe/IFocus	getMode	()Lorg/kylebeep/legacyconnector/v1_18_2/jei7/FocusMode7;	org/kylebeep/legacyconnector/v1_18_2/jei7/Jei7	getMode	-
+mezz/jei/api/registration/ISubtypeRegistration	registerSubtypeInterpreter	(Lnet/minecraft/world/item/Item;Lorg/kylebeep/legacyconnector/v1_18_2/jei7/SubtypeInterpreter7;)V	org/kylebeep/legacyconnector/v1_18_2/jei7/Jei7	registerSubtypeInterpreter	-
+mezz/jei/api/recipe/IRecipeManager	hideRecipe	(Ljava/lang/Object;Lnet/minecraft/resources/ResourceLocation;)V	org/kylebeep/legacyconnector/v1_18_2/jei7/Jei7	hideRecipe	-
+mezz/jei/api/runtime/IRecipesGui	getIngredientUnderMouse	()Ljava/lang/Object;	org/kylebeep/legacyconnector/v1_18_2/jei7/Jei7	getIngredientUnderMouse	-

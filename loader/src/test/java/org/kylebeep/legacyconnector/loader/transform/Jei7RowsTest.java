@@ -74,4 +74,23 @@ class Jei7RowsTest {
         assertEquals(HELPER + "Jei7.addRecipes", call.owner + "." + call.name);
         assertEquals(Opcodes.INVOKESTATIC, call.getOpcode());
     }
+
+    @Test
+    void aSubtypeInterpreterIsRegisteredThroughTheHelper() {
+        String registration = "mezz/jei/api/registration/ISubtypeRegistration";
+        String desc = "(Lnet/minecraft/world/item/Item;L" + HELPER + "SubtypeInterpreter7;)V";
+        ClassNode node = new ClassNode();
+        node.version = Opcodes.V17;
+        node.access = Opcodes.ACC_PUBLIC;
+        node.name = "mod/Plugin";
+        node.superName = "java/lang/Object";
+        MethodNode m = method(node, Opcodes.ACC_STATIC, "register", "(L" + registration + ";Lnet/minecraft/world/item/Item;L" + HELPER + "SubtypeInterpreter7;)V");
+        for (int i = 0; i < 3; i++) m.instructions.add(new VarInsnNode(Opcodes.ALOAD, i));
+        m.instructions.add(new MethodInsnNode(Opcodes.INVOKEINTERFACE, registration, "registerSubtypeInterpreter", desc, true));
+        m.instructions.add(new InsnNode(Opcodes.RETURN));
+        migrate(node);
+        MethodInsnNode call = Arrays.stream(m.instructions.toArray()).filter(i -> i instanceof MethodInsnNode).map(i -> (MethodInsnNode) i)
+                .findFirst().orElseThrow();
+        assertEquals(HELPER + "Jei7.registerSubtypeInterpreter", call.owner + "." + call.name);
+    }
 }

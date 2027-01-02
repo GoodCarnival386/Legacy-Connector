@@ -16,3 +16,4 @@ mezz/jei/api/gui/ingredient/IGuiIngredient	org/kylebeep/legacyconnector/v1_18_2/
 mezz/jei/api/gui/ingredient/ITooltipCallback	org/kylebeep/legacyconnector/v1_18_2/jei7/ITooltipCallback7
 mezz/jei/api/constants/VanillaRecipeCategoryUid	org/kylebeep/legacyconnector/v1_18_2/jei7/VanillaRecipeCategoryUid7
 mezz/jei/api/recipe/IFocus$Mode	org/kylebeep/legacyconnector/v1_18_2/jei7/FocusMode7
+mezz/jei/api/ingredients/subtypes/ISubtypeInterpreter	org/kylebeep/legacyconnector/v1_18_2/jei7/SubtypeInterpreter7
