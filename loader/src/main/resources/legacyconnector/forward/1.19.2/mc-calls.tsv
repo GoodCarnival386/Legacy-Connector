@@ -2358,3 +2358,5 @@ net/minecraft/network/protocol/game/ClientboundAddEntityPacket	<init>	(Lnet/mine
 # LootTable.getRandomItems(context, consumer) ran no global loot modifiers up to Forge 45 (1.20.1's later builds and 1.21.1 run them): a modifier
 # that added another table's loot through it met itself again until the stack ran out
 net/minecraft/world/level/storage/loot/LootTable	getRandomItems	(Lnet/minecraft/world/level/storage/loot/LootContext;Ljava/util/function/Consumer;)V	org/kylebeep/legacyconnector/v1_20_1/migrate/MiddleCompat	randomItems	(Lnet/minecraft/world/level/storage/loot/LootTable;Lnet/minecraft/world/level/storage/loot/LootContext;Ljava/util/function/Consumer;)V
+# entity.hasIndirectPassenger(null) answered false while the passengers were searched; 1.20 asks the argument for its vehicle
+net/minecraft/world/entity/Entity	hasIndirectPassenger	(Lnet/minecraft/world/entity/Entity;)Z	Entities1192	hasIndirectPassenger	-
