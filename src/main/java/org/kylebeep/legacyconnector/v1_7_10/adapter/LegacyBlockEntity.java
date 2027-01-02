@@ -491,7 +491,17 @@ public class LegacyBlockEntity extends BlockEntity implements org.kylebeep.legac
         update(te);
     }
 
+    /** {@link org.kylebeep.legacyconnector.core.FirstTickHold}: the ticks waited before the first one. */
+    private int heldTicks;
+
     private void update(TileEntity te) {
+        if (heldTicks != org.kylebeep.legacyconnector.core.FirstTickHold.STARTED) {
+            heldTicks = level instanceof net.minecraft.server.level.ServerLevel server ? org.kylebeep.legacyconnector.core.FirstTickHold.next(heldTicks,
+                    server.getChunkAt(worldPosition).getInhabitedTime(),
+                    () -> org.kylebeep.legacyconnector.core.FirstTickHold.onTheWay(server, new net.minecraft.world.level.ChunkPos(worldPosition)))
+                    : org.kylebeep.legacyconnector.core.FirstTickHold.STARTED;
+            if (heldTicks != org.kylebeep.legacyconnector.core.FirstTickHold.STARTED) return;
+        }
         var outer = org.kylebeep.legacyconnector.v1_7_10.bridge.TileTickReads.enter(this);
         try {
             te.updateEntity();
