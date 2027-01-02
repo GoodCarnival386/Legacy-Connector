@@ -20,4 +20,13 @@ class Gap1201DatagenEventTest {
         assertFalse(Gap1201.dataGenerationEvent("com/example/GatherDataEvent"));
         assertFalse(Gap1201.dataGenerationEvent("net/neoforged/fml/event/lifecycle/FMLCommonSetupEvent"));
     }
+
+    @Test
+    void aShadedCopyOfAGameLibraryIsNotTheModsCode() {
+        java.util.Set<String> game = java.util.Set.of("com/google/gson", "net/minecraft/world");
+        assertTrue(Gap1201.gamesLibraryClass("com/google/gson/Gson", game));
+        assertFalse(Gap1201.gamesLibraryClass("com/google/gson/newthing/Added", game)); // a package the game's release lacks stays in the jar
+        assertFalse(Gap1201.gamesLibraryClass("net/minecraft/world/Own", game));
+        assertFalse(Gap1201.gamesLibraryClass("com/example/Own", game));
+    }
 }
