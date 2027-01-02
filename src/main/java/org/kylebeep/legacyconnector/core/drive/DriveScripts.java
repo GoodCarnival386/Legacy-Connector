@@ -31,6 +31,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.Nameable;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
@@ -71,6 +72,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlac
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
@@ -149,6 +151,13 @@ final class DriveScripts {
         }
         stage.level.registryAccess().registryOrThrow(Registries.ENCHANTMENT).keySet().stream().filter(id -> mods.contains(id.getNamespace()))
                 .forEach(id -> out.add(new Subject(id.getNamespace(), Kind.ENCHANTMENT, id.toString(), id.toString(), 0)));
+        // what the mods' world generation makes: trees, plants, ores, and the code of their own feature types
+        stage.level.registryAccess().registryOrThrow(Registries.CONFIGURED_FEATURE).keySet().stream().filter(id -> mods.contains(id.getNamespace()))
+                .sorted().forEach(id -> {
+                    var feature = stage.level.registryAccess().registryOrThrow(Registries.CONFIGURED_FEATURE).get(id);
+                    String type = feature.feature().getClass().getName();
+                    out.add(new Subject(id.getNamespace(), Kind.FEATURE, id.toString(), type, untried(feature.feature().getClass())));
+                });
         for (CommandNode<CommandSourceStack> root : dispatcher().getRoot().getChildren()) {
             String mod = CommandOwners.of(root.getName());
             if (mod == null) mod = modOfCommands(root, 0);
@@ -272,9 +281,34 @@ final class DriveScripts {
             case ENCHANTMENT -> enchantment(script, place, id);
             case COMMAND -> command(script, place, s.id());
             case ADVANCEMENT -> advancement(script, place, id);
+            case FEATURE -> script.add(alone("generate", 1, () -> generate(id)));
         }
         script.add(new Step("tidy", false, false, 1, x -> stage.clear(place, false)));
         return script;
+    }
+
+    /**
+     * Lets a configured feature generate: on grass, in water and inside stone, on a patch of its own below the floors, which is emptied again at
+     * once, so that no two features share it.
+     */
+    private void generate(ResourceLocation id) {
+        net.minecraft.server.level.ServerLevel level = stage.level;
+        var feature = level.registryAccess().registryOrThrow(Registries.CONFIGURED_FEATURE).get(id);
+        BlockPos at = stage.garden();
+        RandomSource random = RandomSource.create(SEED);
+        for (int ground = 0; ground < 3; ground++) {
+            stage.emptyGarden();
+            BlockState under = (ground == 0 ? Blocks.DIRT : Blocks.STONE).defaultBlockState();
+            stage.fill(at.offset(-6, -4, -6), at.offset(6, -2, 6), under);
+            stage.fill(at.offset(-6, -1, -6), at.offset(6, -1, 6), ground == 0 ? Blocks.GRASS_BLOCK.defaultBlockState() : under);
+            if (ground == 1) stage.fill(at.offset(-6, 0, -6), at.offset(6, 3, 6), Blocks.WATER.defaultBlockState());
+            if (ground == 2) stage.fill(at.offset(-6, 0, -6), at.offset(6, 5, 6), under);
+            try {
+                feature.place(level, level.getChunkSource().getGenerator(), random, at);
+            } finally {
+                stage.emptyGarden();
+            }
+        }
     }
 
     /** Readies the player west of the place's middle, looking at it. */
@@ -358,6 +392,12 @@ final class DriveScripts {
             for (int i = 0; i < 4 && level.getBlockState(m).is(b) && level.getBlockState(m).isRandomlyTicking(); i++) {
                 level.getBlockState(m).randomTick(level, m, random);
             }
+            // a crop, a sapling or a fire may tick only at some ages: the first few states that do
+            b.getStateDefinition().getPossibleStates().stream().filter(BlockState::isRandomlyTicking).limit(4).forEach(state -> {
+                stage.clear(place, true);
+                level.setBlock(m, state, Block.UPDATE_ALL);
+                if (level.getBlockState(m).is(b)) level.getBlockState(m).randomTick(level, m, random);
+            });
         }));
         script.add(alone("scheduled tick", 2, () -> {
             restore.run();
@@ -365,9 +405,16 @@ final class DriveScripts {
         }));
         script.add(alone("comparator", 6, () -> {
             restore.run();
-            level.setBlock(m.south(), Blocks.COMPARATOR.defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.NORTH), Block.UPDATE_ALL);
+            comparator(m, b);
         }));
         if (b instanceof EntityBlock) blockEntity(script, place, restore);
+        // something built against it and planted on it: may it be replaced, does it hold a plant
+        script.add(player(place, "build against it", 1, () -> use(place, new ItemStack(Items.COBBLESTONE), false, restore)));
+        script.add(player(place, "plant on it", 1, () -> {
+            restore.run();
+            stage.hold(new ItemStack(Items.OAK_SAPLING));
+            stage.useOn(m, Direction.UP);
+        }));
         // a structure that holds it, placed turned and mirrored: what /place, jigsaws and structure mods do
         script.add(alone("structure turned and mirrored", 4, () -> {
             stage.clear(place, true);
@@ -376,6 +423,8 @@ final class DriveScripts {
             template.fillFromWorld(level, m, new Vec3i(1, 1, 1), false, Blocks.STRUCTURE_VOID);
             turned(template, m.east(3), Rotation.CLOCKWISE_90, Mirror.LEFT_RIGHT);
             turned(template, m.south(3), Rotation.COUNTERCLOCKWISE_90, Mirror.FRONT_BACK);
+            // a second time over the first: a block entity that is replaced is emptied first
+            turned(template, m.east(3), Rotation.CLOCKWISE_90, Mirror.LEFT_RIGHT);
         }));
         // dust connects to it (canConnectRedstone) and reads its signal
         script.add(alone("redstone dust beside it", 4, () -> {
@@ -395,11 +444,14 @@ final class DriveScripts {
         }));
         script.add(player(place, "look at it", 1, () -> {
             restore.run();
+            level.getBlockState(m).getRenderShape(); // asked on both sides
             for (Vec3 from : new Vec3[] {stage.player.getEyePosition(), Vec3.atCenterOf(m.above(2)), Vec3.atCenterOf(m.north(2))}) {
                 // the ray goes on past the middle: a thin or low shape is still met
                 Vec3 to = from.add(Vec3.atCenterOf(m).add(0, -0.4, 0).subtract(from).scale(1.5));
                 level.clip(new ClipContext(from, to, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, stage.player));
             }
+            // what a mob's path asks of it
+            for (PathComputationType way : PathComputationType.values()) level.getBlockState(m).isPathfindable(way);
         }));
         script.add(alone("piston", 6, () -> {
             stage.clear(place, true);
@@ -414,6 +466,12 @@ final class DriveScripts {
         }));
         breaking(script, place, b, restore);
         script.add(player(place, "pick up the drops", 1, () -> pickUp(place)));
+    }
+
+    /** A comparator south of the block, told that the block's signal may have changed. */
+    private void comparator(BlockPos m, Block b) {
+        stage.level.setBlock(m.south(), Blocks.COMPARATOR.defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.NORTH), Block.UPDATE_ALL);
+        stage.level.updateNeighbourForOutputSignal(m, b);
     }
 
     private void turned(StructureTemplate template, BlockPos at, Rotation rotation, Mirror mirror) {
@@ -472,7 +530,12 @@ final class DriveScripts {
             BlockEntity be = level.getBlockEntity(m);
             if (be == null) return;
             CompoundTag tag = be.saveWithFullMetadata(level.registryAccess());
+            // what a client is sent, and the name a window or a look-at overlay shows
             be.getUpdateTag(level.registryAccess());
+            be.getUpdatePacket();
+            if (be instanceof Nameable named) named.getDisplayName();
+            // full now: what a comparator reads
+            comparator(m, level.getBlockState(m).getBlock());
             level.removeBlockEntity(m);
             BlockEntity again = BlockEntity.loadStatic(m, level.getBlockState(m), tag, level.registryAccess());
             if (again == null) throw new IllegalStateException("the block entity did not load again from what it saved");
@@ -514,6 +577,8 @@ final class DriveScripts {
             IItemHandler items = level.getCapability(Capabilities.ItemHandler.BLOCK, m, sides[s]);
             if (items != null) {
                 for (int slot = 0; slot < Math.min(items.getSlots(), 54); slot++) {
+                    items.getSlotLimit(slot);
+                    items.getStackInSlot(slot);
                     for (int i = 0; i < stacks.size(); i++) {
                         ItemStack stack = stacks.get((slot + s + i) % stacks.size()).copy();
                         if (items.insertItem(slot, stack, false).getCount() < stack.getCount()) break;
@@ -583,6 +648,7 @@ final class DriveScripts {
             stage.place(m.west(2), Vec3.atCenterOf(m.east(4).above()));
             stage.hold(proto.copy());
             stage.player.getInventory().setItem(9, new ItemStack(Items.ARROW, 16));
+            stage.player.getFoodData().setFoodLevel(6); // a full player eats nothing
             stage.use();
             int hold = stage.player.isUsingItem() ? Math.min(40, stage.player.getUseItem().getUseDuration(stage.player)) : 0;
             x.then(List.of(new Step("hold it", true, true, hold, y -> {}), new Step("release it", true, false, 2, y -> {
@@ -623,6 +689,12 @@ final class DriveScripts {
             else {
                 stage.hold(proto.copy());
                 stage.player.getInventory().setItem(9, proto.copy());
+            }
+            // the bar under its icon: common code, though a client asks
+            ItemStack held = proto.copy();
+            if (held.isBarVisible()) {
+                held.getBarWidth();
+                held.getBarColor();
             }
         }));
         script.add(new Step("look at it", true, false, 1, x -> GapEvents.look(stage.server)));

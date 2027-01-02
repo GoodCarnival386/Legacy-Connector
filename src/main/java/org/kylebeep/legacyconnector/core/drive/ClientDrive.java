@@ -76,9 +76,11 @@ public final class ClientDrive {
     private int reopens;
     private volatile boolean asked;
 
-    public ClientDrive(Minecraft mc, String mod, int minutes) {
+    /** @param screensOnly leave the server part out (a {@code drive-*} suite covers it), so that all the time goes to the screens */
+    public ClientDrive(Minecraft mc, String mod, int minutes, boolean screensOnly) {
         this.mod = mod;
-        this.budget = Math.max(1, minutes) * 600;
+        // half of the ticks is the server part's
+        this.budget = Math.max(1, minutes) * (screensOnly ? 1200 : 600);
         this.server = mc.getSingleplayerServer();
         if (server == null || mc.player == null) throw new IllegalStateException("drive needs a singleplayer world");
         ServerPlayerScript.register();
@@ -86,6 +88,10 @@ public final class ClientDrive {
             ServerPlayer p = player();
             home = p.position();
             homeMode = p.gameMode.getGameModeForPlayer();
+            if (screensOnly) {
+                asked = true;
+                return;
+            }
             p.setGameMode(GameType.SPECTATOR);
             // above the middle of the driver's area, looking down: what it spawns and places is drawn
             p.teleportTo(server.overworld(), DriveStage.X + DriveStage.SIDE * DriveStage.SPACING / 2.0, DriveStage.Y + 45, DriveStage.Z + DriveStage.SIDE * DriveStage.SPACING / 2.0, 0, 90);
@@ -201,7 +207,7 @@ public final class ClientDrive {
         ResourceLocation id = ResourceLocation.parse(s.id());
         int[] entity = {-1};
         reopens = 0;
-        onServer(script, "set up", 8, () -> {
+        onServer(script, "set up", 5, () -> {
             BlockPos at = setUp();
             ServerLevel level = server.overworld();
             ItemStack coal = new ItemStack(Items.COAL, 64);
@@ -218,7 +224,7 @@ public final class ClientDrive {
             }
         });
         Consumer<Script> open = x -> open(s, entity[0]);
-        script.add(step("open", 10, open));
+        script.add(step("open", 7, open));
         script.add(step("look at the screen", 1, x -> {
             Screen screen = Minecraft.getInstance().screen;
             if (screen == null) return;

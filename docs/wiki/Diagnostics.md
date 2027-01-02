@@ -145,14 +145,16 @@ layer does not call stays not run. Code: `core/drive` (`DrivePlan` order and sha
 
 | Registered | What is done with it |
 |---|---|
-| block | placed by the player; used with empty hand, sneaking, with buckets, tools and up to six items of the mod; something falls and walks on it; neighbour change, redstone, redstone dust on its four sides, random and scheduled tick, comparator, piston, explosion nearby; copied through a structure template turned and mirrored; pick block and an outline ray at it; broken with a tool, drops picked up |
+| block | placed by the player; used with empty hand, sneaking, with buckets, tools and up to six items of the mod; something falls and walks on it; neighbour change, redstone, redstone dust on its four sides, built against and planted on, random and scheduled tick, comparator, piston, explosion nearby; copied through a structure template turned and mirrored; pick block and an outline ray at it; broken with a tool, drops picked up |
 | block entity | items (inputs of the mod's recipe types first), fluids and energy in from every side, 200 ticks, saved and loaded, used, taken out |
 | menu (any that opens) | every slot shift clicked and clicked, a drag, buttons 0 to 7, closed some ticks later |
 | item | used on a block, in the air (held and released), on an entity; attack, mine, craft (at a crafting table), worn or carried, dropped and picked up, worn out |
 | entity | spawned, used with empty hand, food and the mod's items, mounted, saved and loaded, attacked, killed, drops picked up |
+| configured feature (world generation) | generated on grass, in water and inside stone, on a patch below the floors that is emptied at once |
 | effect, enchantment, advancement, command | on the player and a pig; on a fitting item; awarded; run without or with simple arguments (none that generates, reloads, stops or deletes) |
 
-Dimensions and structure generation are not part of it. Screens are the client part (below).
+Dimensions and structure generation are not part of it. What only a client runs (renderers, tooltips, client setup listeners, button handlers) stays
+not tried on a server: that is the client part's, or nothing's. The log lists every name not tried, per mod (`untried <mod>: ...`). Screens are the client part (below).
 
 The area is a floor at 30000, 200, 30000 in the overworld. The player is a server player with no client, takes no harm and is put back before every
 step. Mob spawning is off while it runs, and an entity or block entity that throws while ticking is removed, not a crash (a block tick the game
@@ -183,7 +185,7 @@ mod, version and method.
 
 ### The driver in a client
 
-The control command `drive <modid> [minutes]` (a step of a client scenario; no property needed, and only test clients read commands) runs the server
+The control command `drive <modid> [minutes] [screens]` (with `screens` the server part is left out, for a mod a `drive-*` suite covers) (a step of a client scenario; no property needed, and only test clients read commands) runs the server
 part for that mod while the player watches the area from above in spectator, so that its entities and blocks are drawn. Then, for the real player
 (`core/drive/ClientDrive`):
 
@@ -192,7 +194,7 @@ part for that mod while the player watches the area from above in spectator, so 
   its slots hovered, its widgets and a few points of a container window clicked and a key typed, all through the client's mouse and keyboard
   handlers. Buttons that look like links, quit or report are left alone.
 
-Half of the minutes goes to each part. The log has `DRIVE screen <id> <class>` before a screen (a crash while drawing ends the game: the last one names
+Half of the minutes goes to each part (all of them to the screens with `screens`). The log has `DRIVE screen <id> <class>` before a screen (a crash while drawing ends the game: the last one names
 it), `DRIVE FAILED <mod> <id> screen: <step>` for what threw on a click or key, and `DRIVE CLIENT DONE` with the tried shares and the gap report.
 Scene: `drive1201-farmersdelight`.
 

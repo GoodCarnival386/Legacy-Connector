@@ -55,6 +55,28 @@ final class DriveStage {
         return new BlockPos(X + place % SIDE * SPACING, Y, Z + place / SIDE * SPACING);
     }
 
+    /** Where features generate: in the middle under the floors, with room above. */
+    BlockPos garden() {
+        return new BlockPos(X + SIDE * SPACING / 2, Y - 80, Z + SIDE * SPACING / 2);
+    }
+
+    void fill(BlockPos from, BlockPos to, net.minecraft.world.level.block.state.BlockState state) {
+        for (BlockPos at : BlockPos.betweenClosed(from, to)) {
+            level.setBlock(at, state, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS);
+        }
+    }
+
+    /** Takes away the garden's patch and whatever grew from it. */
+    void emptyGarden() {
+        BlockPos middle = garden();
+        for (BlockPos at : BlockPos.betweenClosed(middle.offset(-16, -6, -16), middle.offset(16, 48, 16))) {
+            if (!level.getBlockState(at).isAir()) {
+                level.setBlock(at, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(),
+                        Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS);
+            }
+        }
+    }
+
     BlockPos middle(int place) {
         return corner(place).offset(4, 0, 4);
     }
