@@ -271,7 +271,9 @@ public class TextureManager implements ITickable, legacyconnector.v1_7_10.net.mi
 
     /** 1.7.10 loaded the texture right away; a mod's atlas registers its items' icons then (see TextureMap#loadTexture). */
     public boolean loadTickableTexture(ResourceLocation location, ITickableTextureObject texture) {
-        return loadTexture(location, texture);
+        if (!loadTexture(location, texture)) return false;
+        if (!(texture instanceof TextureMap) && !mcc$tickables.contains(texture)) mcc$tickables.add(texture); // the atlas is the game's and animates itself
+        return true;
     }
 
     /** The block and item atlases (mods look sprites up by name through them); other textures are not tracked. */
@@ -395,9 +397,19 @@ public class TextureManager implements ITickable, legacyconnector.v1_7_10.net.mi
         if (old != null && manager != null) manager.release(TextureLocations.modern(location.getResourceDomain(), location.getResourcePath()));
     }
 
-    /** Animated textures tick with the modern texture manager. */
+    private final java.util.List<ITickable> mcc$tickables = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    /** As the game each client tick: a mod's animated texture draws its next frame. One that fails is not asked again. */
     @Override
     public void tick() {
+        for (ITickable texture : mcc$tickables) {
+            try {
+                texture.tick();
+            } catch (RuntimeException | LinkageError e) {
+                mcc$tickables.remove(texture);
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/TextureTick").warn("{} stopped animating", texture.getClass().getName(), e);
+            }
+        }
     }
 
     /** Mods create dynamic textures while loading, before the client's texture manager exists: those wait here. */
