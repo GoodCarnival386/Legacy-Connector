@@ -233,6 +233,7 @@ public final class CommandBridge1122 {
                 return 1;
             }
             String[] params = event.getParameters() != null ? event.getParameters() : args;
+            org.kylebeep.legacyconnector.core.degraded.Gaps.trigger(org.kylebeep.legacyconnector.core.degraded.Gaps.Trigger.COMMAND, command.getClass(), command.getClass().getSimpleName());
             if (target < 0) {
                 command.execute(MinecraftServer.mcc$instance(), sender, params);
                 return 1;

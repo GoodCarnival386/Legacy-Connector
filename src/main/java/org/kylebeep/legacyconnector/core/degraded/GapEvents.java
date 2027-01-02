@@ -142,6 +142,7 @@ public final class GapEvents {
     /** What is there: carried items, living entities and the block entities round the players (round the spawn point when nobody is on). */
     private static void sample(MinecraftServer server) {
         try {
+            Gaps.runSamplers();
             for (ServerLevel level : server.getAllLevels()) {
                 // the players of the levels: the test driver's player is in no player list
                 for (ServerPlayer p : level.players()) {
@@ -190,6 +191,7 @@ public final class GapEvents {
         }
         for (String name : Gaps.awaitedEvents()) count(name);
         Gaps.watchEvents();
+        Gaps.lifecycle();
     }
 
     @SuppressWarnings("unchecked")

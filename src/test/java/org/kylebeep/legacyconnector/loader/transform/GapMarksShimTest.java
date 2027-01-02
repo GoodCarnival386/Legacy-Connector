@@ -58,6 +58,20 @@ class GapMarksShimTest {
     }
 
     @Test
+    void lifecycleAndImcHandlersAreMarkedAsListeners() {
+        ClassNode c = new ClassNode();
+        c.name = "mod/Main";
+        c.superName = "java/lang/Object";
+        String pre = "legacyconnector/v1_7_10/cpw/mods/fml/common/event/FMLPreInitializationEvent";
+        MethodNode handler = method(c, "load", "(L" + pre + ";)V");
+        handler.visibleAnnotations = List.of(new AnnotationNode("Llegacyconnector/v1_7_10/cpw/mods/fml/common/Mod$EventHandler;"));
+        GapMarksShim marks = marks();
+        marks.apply(c);
+        assertEquals(3, handler.instructions.size());
+        assertEquals("mod/Main\tload\t(L" + pre + ";)V\tlistener\t" + pre + "\tm\n", marks.manifest());
+    }
+
+    @Test
     void theRuntimeReadsTheFlagTheMarkSets() {
         String key = "mod/Lamp#onBlockActivated(I)Z";
         Reach.h(GapMarksShim.flag(key));

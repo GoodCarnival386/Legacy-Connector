@@ -136,13 +136,17 @@ to nothing).
 
 On the shim lanes (1.2.5 to 1.12.2 and Beta) the marked places are fewer (`transform/GapMarksShim`): a mod's overrides of the shim methods that some
 occasion above judges (`onBlockActivated`, `breakBlock`, `onUpdate`, `attackEntityFrom`, `canInteractWith`, `drawScreen`, ...; Beta's names too) and
-its `@SubscribeEvent` / `@ForgeSubscribe` listeners. The class files are too old for the linked call, so the mark is `Reach.h(flag)`: one array
-read per call once set. The modern host a mod's object stands in (`core/degraded/GapSubject`) gives the class judged. `diag.gaps = false` stops the
+its `@SubscribeEvent` / `@ForgeSubscribe` listeners and its lifecycle and IMC handlers (`@Mod.EventHandler` and the older
+annotations; the events FML gives every mod count as posted, so a handler of theirs that never ran is a suspect). Packet handlers
+(`onMessage`, `onPacketData`) are judged when a message for them arrived, commands when one is typed; a packet nobody sent is `not tried`. The tick handlers of 1.2.5 to
+1.6.4 are judged while a server runs; key handlers are only counted as tried or not. The class files are too old for the linked call, so the mark is `Reach.h(flag)`: one array
+read per call once set. Measured once (2027-01-02): a warm mark costs nothing measurable, 50,000 different
+marks called in random order 2.3 ns each; adding the marks to a 4449-class jar took 5 ms, 1.5 % of a bare read and write of its classes. The modern host a mod's object stands in (`core/degraded/GapSubject`) gives the class judged. `diag.gaps = false` stops the
 report, not the flags. What no run can tell, because nothing of a mod happens to try it, is read offline:
 `tools/compat/uncalled_overrides.py` lists the shim methods mods override that nothing of the layer calls.
 
-Not covered yet: code that ran and changed nothing, content checks after load; commands, recipe serializers, renderers and network handlers have no
-occasion yet, and on the shim lanes neither tick handlers, IMC handlers nor key handlers.
+Not covered yet: code that ran and changed nothing, content checks after load; recipe serializers and renderers have no occasion yet, and nothing
+notes a key press.
 The driver below makes the occasions by itself.
 
 ### The driver
