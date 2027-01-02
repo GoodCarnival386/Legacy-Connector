@@ -103,6 +103,8 @@ final class DriveScripts {
     /** The stacks the mods' creative tabs list beside the plain item (subject id to stack), and a subject's class per registered id. */
     private final Map<String, ItemStack> variants = new LinkedHashMap<>();
     private static final int VARIANTS_PER_ITEM = 8;
+    /** Items no creative tab lists bare (a tool that is made of parts): what stands for them, the first listed stack. */
+    private final Map<Item, ItemStack> neverBare = new HashMap<>();
 
     DriveScripts(DriveStage stage, Set<String> mods) {
         this.stage = stage;
@@ -180,6 +182,7 @@ final class DriveScripts {
         Map<String, String> classes = new HashMap<>();
         for (Subject s : out) classes.put(s.kind() + " " + s.id(), s.classKey());
         Map<Item, List<ItemStack>> found = new LinkedHashMap<>();
+        java.util.Set<Item> bare = new java.util.HashSet<>();
         for (ResourceLocation tabId : BuiltInRegistries.CREATIVE_MODE_TAB.keySet().stream().sorted().toList()) {
             CreativeModeTab tab = BuiltInRegistries.CREATIVE_MODE_TAB.get(tabId);
             if (tab.getType() != CreativeModeTab.Type.CATEGORY) continue;
@@ -187,7 +190,9 @@ final class DriveScripts {
                 tab.buildContents(shown);
                 for (ItemStack stack : tab.getDisplayItems()) {
                     Item item = stack.getItem();
-                    if (!mods.contains(BuiltInRegistries.ITEM.getKey(item).getNamespace()) || ItemStack.isSameItemSameComponents(stack, new ItemStack(item))) {
+                    if (!mods.contains(BuiltInRegistries.ITEM.getKey(item).getNamespace())) continue;
+                    if (ItemStack.isSameItemSameComponents(stack, new ItemStack(item))) {
+                        bare.add(item);
                         continue;
                     }
                     List<ItemStack> of = found.computeIfAbsent(item, k -> new ArrayList<>());
@@ -202,10 +207,21 @@ final class DriveScripts {
             Kind kind = item instanceof BlockItem ? Kind.BLOCK : Kind.ITEM;
             ResourceLocation plain = item instanceof BlockItem block ? BuiltInRegistries.BLOCK.getKey(block.getBlock()) : id;
             String cls = classes.getOrDefault(kind + " " + plain, item.getClass().getName());
+            // no player ever holds the bare item: mods read data of it that only their listed stacks have
+            int untriedOfPlain = 0;
+            if (kind == Kind.ITEM && !bare.contains(item)) {
+                neverBare.put(item, stacks.get(0));
+                for (Subject s : out) {
+                    if (s.kind() != kind || !s.id().equals(id.toString())) continue;
+                    untriedOfPlain = s.untried();
+                    out.remove(s);
+                    break;
+                }
+            }
             for (int i = 0; i < stacks.size(); i++) {
                 String subject = id + "#" + (i + 1);
                 variants.put(subject, stacks.get(i));
-                out.add(new Subject(id.getNamespace(), kind, subject, cls, 0));
+                out.add(new Subject(id.getNamespace(), kind, subject, cls, i == 0 ? untriedOfPlain : 0));
             }
         });
     }
@@ -330,6 +346,12 @@ final class DriveScripts {
         return new Step(name, false, false, wait, script -> action.run());
     }
 
+    /** What a player would hold of {@code item}. */
+    private ItemStack held(Item item) {
+        ItemStack listed = neverBare.get(item);
+        return listed != null ? listed.copy() : new ItemStack(item);
+    }
+
     private List<Item> own(String mod, int most) {
         List<Item> all = ownItems.getOrDefault(mod, List.of());
         return all.subList(0, Math.min(most, all.size()));
@@ -362,7 +384,7 @@ final class DriveScripts {
                 Items.GLASS_BOTTLE, Items.IRON_INGOT, Items.NETHERITE_AXE, Items.NETHERITE_SHOVEL, Items.NETHERITE_HOE));
         with.addAll(own(script.subject.mod(), 6));
         for (Item item : with) {
-            script.add(player(place, "use with " + BuiltInRegistries.ITEM.getKey(item).getPath(), 1, () -> use(place, new ItemStack(item), false, restore)));
+            script.add(player(place, "use with " + BuiltInRegistries.ITEM.getKey(item).getPath(), 1, () -> use(place, held(item), false, restore)));
         }
         script.add(alone("fall on it", 20, () -> {
             restore.run();
@@ -573,7 +595,7 @@ final class DriveScripts {
         for (Item item : List.of(Items.COAL, Items.IRON_INGOT, Items.COBBLESTONE, Items.WHEAT, Items.REDSTONE, Items.SAND, Items.OAK_LOG)) {
             stacks.add(new ItemStack(item, 16));
         }
-        for (Item item : own(mod, 4)) stacks.add(new ItemStack(item));
+        for (Item item : own(mod, 4)) stacks.add(held(item));
         List<Fluid> fluids = new ArrayList<>(List.of(Fluids.WATER, Fluids.LAVA));
         BuiltInRegistries.FLUID.keySet().stream().filter(k -> k.getNamespace().equals(mod)).sorted().limit(4)
                 .forEach(k -> fluids.add(BuiltInRegistries.FLUID.get(k)));
@@ -618,7 +640,7 @@ final class DriveScripts {
         AbstractContainerMenu menu = player.containerMenu;
         if (menu == player.inventoryMenu) return; // it closed by itself
         int n = 9;
-        for (Item item : own(mod, 6)) player.getInventory().setItem(n++, new ItemStack(item));
+        for (Item item : own(mod, 6)) player.getInventory().setItem(n++, held(item));
         for (ItemStack s : machineInputs.getOrDefault(mod, List.of())) if (n < 30) player.getInventory().setItem(n++, s.copy());
         player.getInventory().setItem(0, new ItemStack(Items.COAL, 64));
         player.getInventory().setItem(1, new ItemStack(Items.IRON_INGOT, 64));
@@ -770,7 +792,7 @@ final class DriveScripts {
             script.add(player(place, "use it with " + BuiltInRegistries.ITEM.getKey(item).getPath(), 1, () -> {
                 // several times: taming takes tries
                 for (int i = 0; i < (item == Items.BONE || item == Items.COD || item == Items.WHEAT_SEEDS ? 8 : 1) && there(it[0]); i++) {
-                    stage.hold(new ItemStack(item, 16));
+                    stage.hold(held(item).copyWithCount(16));
                     interact(it[0]);
                 }
             }));
