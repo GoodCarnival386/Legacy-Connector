@@ -136,4 +136,12 @@ class Stage120xTest {
         assertFalse(Mc1201Tables.load(ForwardStage.G_1206).classes.containsKey(supplier));
         assertTrue(Mc1201Tables.load(ForwardStage.D_1201).classes.containsKey(supplier));
     }
+
+    @Test
+    void the1203StageReadsWhatNeoForge203StillHadOf202() {
+        var classes = Mc1201Tables.load(ForwardStage.G_1203).classes;
+        assertTrue(classes.containsKey("net/neoforged/neoforge/network/simple/SimpleChannel"));
+        assertFalse(classes.containsKey("net/neoforged/neoforge/common/capabilities/Capabilities"));
+        assertFalse(Mc1201Tables.load(ForwardStage.G_1204).classes.containsKey("net/neoforged/neoforge/network/simple/SimpleChannel"));
+    }
 }
