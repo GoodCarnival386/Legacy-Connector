@@ -104,7 +104,8 @@ wait 10
 cmd /tp @s 0.5 149 0.5 0 4
 cmd /give @s techguns:fraggrenade 4
 slot 0
-look 0 -10
+# at the nearest husk: thrown level or upwards the grenade passes over all three and comes back from the wall
+look 0 10
 cmd /summon minecraft:husk 0.5 149 5.5 {NoAI:1b,PersistenceRequired:1b,Tags:["frag"],Health:200f,attributes:[{id:"minecraft:generic.max_health",base:200.0d}]}
 cmd /summon minecraft:husk 0.5 149 8.5 {NoAI:1b,PersistenceRequired:1b,Tags:["frag"],Health:200f,attributes:[{id:"minecraft:generic.max_health",base:200.0d}]}
 cmd /summon minecraft:husk 0.5 149 10.5 {NoAI:1b,PersistenceRequired:1b,Tags:["frag"],Health:200f,attributes:[{id:"minecraft:generic.max_health",base:200.0d}]}

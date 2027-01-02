@@ -369,7 +369,7 @@ public final class NeiBridge {
     public static boolean takesDrops() {
         for (var handler : GUI_HANDLERS) {
             try {
-                var method = handler.getClass().getMethod("handleDragNDrop", legacyconnector.v1_7_10.net.minecraft.client.gui.inventory.GuiContainer.class,
+                var method = org.kylebeep.legacyconnector.util.Declared.publicMethod(handler.getClass(), "handleDragNDrop", legacyconnector.v1_7_10.net.minecraft.client.gui.inventory.GuiContainer.class,
                         int.class, int.class, legacyconnector.v1_7_10.net.minecraft.item.ItemStack.class, int.class);
                 Class<?> declared = method.getDeclaringClass();
                 if (declared != legacyconnector.v1_7_10.codechicken.nei.api.INEIGuiHandler.class
