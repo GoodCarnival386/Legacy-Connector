@@ -1057,3 +1057,5 @@ net/minecraft/world/level/dimension/DimensionType	registerBuiltin	(Lorg/kylebeep
 net/minecraft/advancements/critereon/LocationPredicate$Builder	setStructure	(Lnet/minecraft/resources/ResourceKey;)Lnet/minecraft/advancements/critereon/LocationPredicate$Builder;	org/kylebeep/legacyconnector/v1_16_5/migrate/Predicates1165	setStructure	-
 # asked of a vanilla preset (Fog Overrides asks about the flat one while it draws fog)
 net/neoforged/neoforge/client/ClientHooks	hasPresetEditor	(Ljava/util/Optional;)Z	org/kylebeep/legacyconnector/v1_16_5/client/WorldPreset1165	hasPresetEditor	-
+# the element switches its attribute off by index (Armourer's Workshop's own vertex buffers)
+com/mojang/blaze3d/vertex/VertexFormatElement	clearBufferState	(I)V	org/kylebeep/legacyconnector/v1_16_5/client/ClientArrays1165	clearBufferState	(Lcom/mojang/blaze3d/vertex/VertexFormatElement;I)V

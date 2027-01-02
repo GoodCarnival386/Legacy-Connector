@@ -1678,6 +1678,7 @@ final class Mixin1201 {
             "net/minecraft/client/gui/screens/worldselection/CreateWorldScreen.HEADER_SEPERATOR", "org/kylebeep/legacyconnector/v1_20_1/migrate/MenuBackgrounds1201#headerSeparator",
             "net/minecraft/client/gui/screens/worldselection/CreateWorldScreen.FOOTER_SEPERATOR", "org/kylebeep/legacyconnector/v1_20_1/migrate/MenuBackgrounds1201#footerSeparator");
 
+
     /** Instance fields of Minecraft 1.20.1 that 1.21.1 removed, read by a mixin accessor interface: "owner.field" to the {@code Round6Compat} helper (takes the instance). */
     private static final Map<String, String> REMOVED_INSTANCE_FIELDS = Map.ofEntries(
             Map.entry("net/minecraft/server/level/WorldGenRegion.structureManager", "worldGenRegionStructureManager"),
@@ -4905,7 +4906,8 @@ final class Mixin1201 {
 
     /** True/false when the class chain is known, null when it leaves into classes the index does not know (then nothing is claimed). */
     /** Fields 1.21.1 dropped that a mixin of the layer adds to the class again under their old name. */
-    private static final java.util.Set<String> PUT_BACK_FIELDS = java.util.Set.of("net/minecraft/world/effect/MobEffectInstance.factorData:Ljava/util/Optional;");
+    static final java.util.Set<String> PUT_BACK_FIELDS = java.util.Set.of("net/minecraft/world/effect/MobEffectInstance.factorData:Ljava/util/Optional;",
+            "net/minecraft/client/gui/Gui.chatListeners:Ljava/util/Map;");
 
     private static Boolean hasMember(String owner, String key, boolean method, Mc1201Hierarchy h, java.util.Set<String> seen) {
         // Record declares nothing else: without it every member a record lacks (MapDecoration.getType) was "unknown" and the shadow stayed
