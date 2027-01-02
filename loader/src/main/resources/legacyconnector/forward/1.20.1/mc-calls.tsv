@@ -3732,3 +3732,5 @@ net/minecraft/client/renderer/block/model/BlockElementFace	<init>	(Lnet/minecraf
 net/minecraft/client/renderer/block/model/BlockElementFace	$get$emissivity	()I	org/kylebeep/legacyconnector/v1_19_2/migrate/Faces1192	emissivity	-
 net/minecraft/client/renderer/block/model/BlockElementFace	$get$hasAmbientOcclusion	()Z	org/kylebeep/legacyconnector/v1_19_2/migrate/Faces1192	hasAmbientOcclusion	-
 net/neoforged/neoforge/client/model/geometry/BlockGeometryBakingContext	getTextureDependencies	(Ljava/util/function/Function;Ljava/util/Set;)Ljava/util/Collection;	org/kylebeep/legacyconnector/v1_19_2/migrate/Faces1192	textureDependencies	-
+# LootTable.getRandomItems(context, consumer) ran no global loot modifiers up to 1.20.1; 1.21.1's does (a modifier rolling a table recursed)
+net/minecraft/world/level/storage/loot/LootTable	getRandomItems	(Lnet/minecraft/world/level/storage/loot/LootContext;Ljava/util/function/Consumer;)V	MiddleCompat	randomItems	(Lnet/minecraft/world/level/storage/loot/LootTable;Lnet/minecraft/world/level/storage/loot/LootContext;Ljava/util/function/Consumer;)V

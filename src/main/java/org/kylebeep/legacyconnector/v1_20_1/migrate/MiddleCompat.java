@@ -753,6 +753,17 @@ public final class MiddleCompat {
         return defaultCanSustainPlant(soil, level, pos, facing, plantable);
     }
 
+    // ------------------------------------------------------------------ loot
+
+    /**
+     * {@code table.getRandomItems(context, consumer)}: up to Forge 1.20.1 the rolled stacks, split, without the global loot modifiers; 1.21.1 runs them.
+     * A modifier that adds another table's loot with it went through every modifier again, itself included, until the stack ran out.
+     */
+    public static void randomItems(net.minecraft.world.level.storage.loot.LootTable table, net.minecraft.world.level.storage.loot.LootContext context,
+            java.util.function.Consumer<ItemStack> out) {
+        table.getRandomItemsRaw(context, net.minecraft.world.level.storage.loot.LootTable.createStackSplitter(context.getLevel(), out));
+    }
+
     /** The "apply taming side effects" flag a 1.20.1 {@code setTame(boolean)} always had. */
     public static boolean sideEffects(boolean tame) {
         return true;
