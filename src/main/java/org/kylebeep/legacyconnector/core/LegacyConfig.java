@@ -242,7 +242,7 @@ public final class LegacyConfig {
 
             # Runtime diagnostics ledgers (counters and first-occurrence records written to logs/legacyconnector-degraded.txt and the bug
             # report bundle; near-zero cost; see docs/wiki/Diagnostics.md). diag.ledgers = false turns all off; a single ledger
-            # (diag.swallowed, diag.census, diag.worldgen, diag.render) set to true or false overrides it.
+            # (diag.swallowed, diag.census, diag.worldgen, diag.render, diag.gaps) set to true or false overrides it.
             diag.ledgers = true
 
             # Performance. perf.* switches of Legacy Connector's own work are on by default (they change nothing but its speed);

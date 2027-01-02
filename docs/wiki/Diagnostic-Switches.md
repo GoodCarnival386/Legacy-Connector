@@ -308,4 +308,5 @@ The runtime ledgers of [Diagnostics](Diagnostics.md) are on by default and cost 
 | `diag.census` | `true` | stub and miss census, events never posted, dropped packets |
 | `diag.worldgen` | `true` | world generation audit per generator class and dimension |
 | `diag.render` | `true` | render audit (renderers that draw nothing or with a missing texture, models without quads, shader problems) |
+| `diag.gaps` | `true` | gameplay gaps: marks in translated mods that note their first run, `logs/legacyconnector-gameplay.txt`, `/legacyconnector gaps` |
 
