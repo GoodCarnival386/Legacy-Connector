@@ -858,7 +858,8 @@ public final class Notch125To147 {
     }
 
     /** Whether the layer's class of the game class {@code mcp} (or one above it) has a member of the name. */
-    private static boolean provided(org.kylebeep.legacyconnector.loader.shim.ShimIndex shim, String mcp, String member) {
+    static boolean provided(org.kylebeep.legacyconnector.loader.shim.ShimIndex shim, String mcp, String member) {
+        if (mcp != null && ForgeNames.ALL.contains(member)) return true;
         if (shim == null || mcp == null) return false;
         String simple = mcp.substring(mcp.lastIndexOf('/'));
         for (var info : shim.all()) {
@@ -868,6 +869,31 @@ public final class Notch125To147 {
             }
         }
         return false;
+    }
+
+    /**
+     * The member names the forward tables of the Forge versions of these jars give another shape: a jar's copy of a Forge-patched class holds them too, and
+     * they are the game's, not the mod's (a call must keep reaching the bridge).
+     */
+    private static final class ForgeNames {
+        static final java.util.Set<String> ALL = new java.util.HashSet<>();
+
+        static {
+            for (String version : new String[] {"1.4.7", "1.5.2", "1.6.4"}) {
+                for (String table : new String[] {"bridge-methods", "member-manual", "member-renames", "call-redirects"}) {
+                    try (var in = Notch125To147.class.getResourceAsStream("/legacyconnector/forward/" + version + "/" + table + ".tsv")) {
+                        if (in == null) continue;
+                        for (String line : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\\R")) {
+                            String[] row = line.split("\t");
+                            int name = row[0].contains("/") ? 1 : 2;
+                            if (!line.startsWith("#") && row.length > name) ALL.add(row[name]);
+                        }
+                    } catch (java.io.IOException e) {
+                        throw new java.io.UncheckedIOException(e);
+                    }
+                }
+            }
+        }
     }
 
     private static boolean extendsClass0(Map<String, Local> local, String cls, String target) {

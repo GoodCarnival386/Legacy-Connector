@@ -57,11 +57,18 @@ final class EditedMembers {
 
         /** The game superclass, or null. */
         String superOf(String name);
+
+        /** What the added fields of a class are kept under: by the game's own name where it is known, as a coremod's added fields are. */
+        default String stateName(String name) {
+            return "jarmod." + name;
+        }
     }
 
     /** An edited class with what was added to it; keys are name plus descriptor, field keys name plus descriptor. */
     private static final class Edited {
         final ClassNode node;
+        /** What the added fields are kept under. */
+        String state;
         final Map<String, MethodNode> methods = new LinkedHashMap<>();
         final Map<String, FieldNode> fields = new LinkedHashMap<>();
         /** Added methods the mod's classes call, and what those call. */
@@ -95,6 +102,7 @@ final class EditedMembers {
                 continue;
             }
             Edited ed = new Edited(node);
+            ed.state = game.stateName(node.name);
             for (MethodNode m : node.methods) {
                 if ((m.access & (Opcodes.ACC_STATIC | Opcodes.ACC_ABSTRACT | Opcodes.ACC_NATIVE | Opcodes.ACC_SYNTHETIC)) == 0 && added(m.name)
                         && !game.hasMember(node.name, m.name, m.desc) && !provided.test(node.name, m.name)) {
@@ -316,7 +324,7 @@ final class EditedMembers {
             default -> "Int";
         };
         String stack = kind.isEmpty() ? "Ljava/lang/Object;" : kind.equals("Int") ? "I" : f.desc;
-        LdcInsnNode key = new LdcInsnNode("jarmod." + ed.node.name + "." + f.name);
+        LdcInsnNode key = new LdcInsnNode(ed.state + "." + f.name);
         InsnList out = new InsnList();
         if (f.getOpcode() == Opcodes.GETFIELD) {
             out.add(key);
