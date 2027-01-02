@@ -176,3 +176,5 @@ net/fabricmc/fabric/api/server/PlayerStream	around	(Lnet/minecraft/world/level/L
 org/kylebeep/legacyconnector/fabric/v1_20_1/LegacyPacketContext	getPacketEnvironment	()Lnet/fabricmc/api/EnvType;	org/kylebeep/legacyconnector/fabric/v1_16_5/FabricObjects1165	packetEnvironment	(Ljava/lang/Object;)Ljava/lang/Object;
 # FFAPI's shader name rewrite answers an id, Fabric API's answered the string of one
 net/fabricmc/fabric/impl/client/rendering/FabricShaderProgram	rewriteAsId	(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;	FabricRemoved	rewriteAsId	-
+# the root registry's walk reaches the registries that are data now (Registrate registers per registry it finds: a mod's enchantments)
+net/minecraft/core/Registry	forEach	(Ljava/util/function/Consumer;)V	org/kylebeep/legacyconnector/v1_20_1/migrate/HolderCompat	rootForEach	-
