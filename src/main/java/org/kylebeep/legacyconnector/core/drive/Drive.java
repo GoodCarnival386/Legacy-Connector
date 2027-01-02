@@ -1,0 +1,185 @@
+package org.kylebeep.legacyconnector.core.drive;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import net.minecraft.server.MinecraftServer;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.loading.FMLPaths;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import org.kylebeep.legacyconnector.core.LegacyModRecord;
+import org.kylebeep.legacyconnector.core.LegacyMods;
+import org.kylebeep.legacyconnector.core.degraded.GapEvents;
+import org.kylebeep.legacyconnector.core.degraded.Gaps;
+import org.kylebeep.legacyconnector.core.flags.Flags;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/**
+ * The automatic driver of a test run ({@code -Dlegacyconnector.drive=true}, never set in a game): uses everything the hosted mods register the way a
+ * player does, through the game's own paths, so that the gameplay gap recorder ({@link Gaps}) has something to compare. It writes what threw and
+ * what ran to {@code logs/legacyconnector-drive.txt} and the log (docs/wiki/Diagnostics.md, "The driver").
+ */
+public final class Drive {
+    static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Drive");
+    public static final String FILE = "legacyconnector-drive.txt";
+    private static final int PLACES = 16;
+    private static final int QUIET_TICKS = 40;
+    private static final int GIVE_UP_TICKS = 12_000;
+    private static final long CHUNK_MILLIS = 120_000;
+    private static final long MILLIS_PER_BUDGET_TICK = 60;
+
+    private static boolean wanted;
+    private static boolean over;
+    private static int quiet;
+    private static long asked;
+    private static long deadline;
+    private static DriveStage stage;
+    private static DriveEngine engine;
+    private static DrivePlan plan;
+    private static DriveReport report;
+    private static Gaps.Result before;
+
+    private Drive() {}
+
+    public static void register(IEventBus game) {
+        if (!Flags.DRIVE.on()) return;
+        wanted = true;
+        game.addListener((ServerTickEvent.Post e) -> tick(e.getServer()));
+    }
+
+    /** True while a test run that asked for the driver has not seen it end: the automatic stop of the test server waits. */
+    public static boolean holdsStop() {
+        return wanted && !over;
+    }
+
+    private static void tick(MinecraftServer server) {
+        if (over) return;
+        try {
+            if (engine == null) start(server);
+            else run(server);
+        } catch (RuntimeException | LinkageError e) {
+            LOG.error("DRIVE FAILED: the driver itself, after {} ticks", engine == null ? 0 : engine.ticks(), e);
+            end(server);
+        }
+    }
+
+    private static void start(MinecraftServer server) {
+        if (stage == null) {
+            if (server.getTickCount() > GIVE_UP_TICKS) { // a self test that never unfreezes the world must not keep the server for ever
+                LOG.error("DRIVE FAILED: the driver could not start, the world stayed frozen for {} ticks", server.getTickCount());
+                over = true;
+                return;
+            }
+            // the other self tests first: they freeze the world and step it
+            quiet = server.getTickCount() < 100 || server.tickRateManager().isFrozen() ? 0 : quiet + 1;
+            if (quiet < QUIET_TICKS) return;
+            if (!server.getPlayerList().getPlayers().isEmpty()) {
+                LOG.warn("DRIVE refused: somebody is playing on this server");
+                over = true;
+                return;
+            }
+            stage = new DriveStage(server, PLACES);
+            asked = System.currentTimeMillis();
+            stage.load();
+            return;
+        }
+        if (!stage.loaded()) {
+            if (System.currentTimeMillis() - asked > CHUNK_MILLIS) {
+                LOG.error("DRIVE FAILED: the chunks of the driver's area did not load in {} s", CHUNK_MILLIS / 1000);
+                end(server);
+            }
+            return;
+        }
+        report = new DriveReport();
+        before = GapEvents.result();
+        Set<String> mods = mods();
+        stage.open(report);
+        List<DrivePlan.Subject> subjects = new DriveScripts(stage, mods).subjects(before);
+        plan = new DrivePlan(subjects);
+        DriveScripts scripts = stage.scripts;
+        int budget = Flags.DRIVE_TICKS.getInt(6000);
+        deadline = System.currentTimeMillis() + budget * MILLIS_PER_BUDGET_TICK;
+        engine = new DriveEngine(PLACES, budget, place -> {
+            if (System.currentTimeMillis() > deadline) return null;
+            DrivePlan.Subject s = plan.next();
+            if (s == null) return null;
+            LOG.info("DRIVE {} {} ({} left)", s.kind().name().toLowerCase(java.util.Locale.ROOT), s.id(), plan.left());
+            return scripts.script(s, place);
+        }, (script, step, t) -> stage.failed(script.subject.mod(), script.subject.id(), step, t));
+        LOG.info("DRIVE START: {} subjects of {} mods ({}), {} ticks", subjects.size(), mods.size(), String.join(", ", mods), budget);
+    }
+
+    private static void run(MinecraftServer server) {
+        // a server that sprints does not wait between ticks
+        if (Flags.AUTOSTOP_TICKS.getInt(0) > 0 && !server.tickRateManager().isFrozen() && !server.tickRateManager().isSprinting()) {
+            server.tickRateManager().requestGameToSprint(2000);
+        }
+        if (server.tickRateManager().isFrozen()) return;
+        stage.tickPlayer();
+        boolean more = engine.tick();
+        if (engine.ticks() % 100 == 0) GapEvents.look(server);
+        if (!more) end(server);
+    }
+
+    /** The mods to drive: the hosted ones and those whose jars are marked, or the one of {@code legacyconnector.driveMod}. */
+    private static Set<String> mods() {
+        Set<String> mods = new LinkedHashSet<>();
+        for (LegacyModRecord m : LegacyMods.all()) mods.add(m.modernId);
+        mods.addAll(org.kylebeep.legacyconnector.v1_20_1.Forge1201Runtime.contentModIds());
+        mods.addAll(Gaps.markedPerMod().keySet());
+        mods.removeAll(List.of("minecraft", "neoforge", "legacyconnector"));
+        String only = Flags.DRIVE_MOD.get("");
+        if (!only.isEmpty() && !only.equals("unset")) mods.retainAll(Set.of(only.split(",")));
+        return new java.util.TreeSet<>(mods);
+    }
+
+    private static void end(MinecraftServer server) {
+        over = true;
+        try {
+            if (engine != null) write(server);
+        } catch (RuntimeException | LinkageError e) {
+            LOG.error("DRIVE: the report failed", e);
+        }
+        try {
+            if (stage != null) stage.close();
+        } catch (RuntimeException | LinkageError e) {
+            LOG.error("DRIVE: the tidying up failed", e);
+        }
+        if (server.tickRateManager().isSprinting()) server.tickRateManager().stopSprinting();
+        stage = null;
+        engine = null;
+        plan = null;
+    }
+
+    private static void write(MinecraftServer server) {
+        GapEvents.look(server);
+        Gaps.Result after = GapEvents.result();
+        List<String> out = new ArrayList<>();
+        out.add("DRIVE DONE: " + engine.started() + " subjects driven, " + plan.left() + " not reached, " + engine.abandoned() + " cut off, "
+                + report.failureCount() + " different failures, " + engine.ticks() + " ticks");
+        out.addAll(report.failureLines());
+        out.addAll(plan.notReached());
+        Map<String, Integer> marked = new HashMap<>(Gaps.markedPerMod());
+        out.addAll(DriveReport.tried(new java.util.TreeMap<>(marked), before, after));
+        List<String> gaps = Gaps.report(after, null);
+        try {
+            Path file = FMLPaths.GAMEDIR.get().resolve("logs").resolve(FILE);
+            Files.createDirectories(file.getParent());
+            List<String> all = new ArrayList<>(out);
+            all.add("");
+            all.addAll(gaps);
+            Files.write(file, all, StandardCharsets.UTF_8);
+        } catch (java.io.IOException e) {
+            LOG.warn("could not write {}: {}", FILE, e.toString());
+        }
+        out.forEach(l -> LOG.info("{}", l));
+        gaps.stream().filter(l -> !l.isEmpty()).limit(200).forEach(l -> LOG.info("DRIVE GAPS {}", l));
+    }
+}
