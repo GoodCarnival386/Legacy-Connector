@@ -467,6 +467,25 @@ class MovedHooks1182Test implements Opcodes {
         assertTrue(calls(m).contains("atlas"), "the atlas is the stand-in's");
     }
 
+    /** A Fabric refmap writes owner, name and descriptor; the mixin keeps a hook of the same class (Architectury's stitch events). */
+    @Test
+    void aSelectorWithItsOwnerMovesToo() {
+        String atlas = "net/minecraft/client/renderer/texture/TextureAtlas", profiler = "Lnet/minecraft/util/profiling/ProfilerFiller;";
+        String args = "Lnet/minecraft/server/packs/resources/ResourceManager;Ljava/util/stream/Stream;" + profiler + "I";
+        String preparations = "Lnet/minecraft/client/renderer/texture/SpriteLoader$Preparations;";
+        ClassNode n = mixin(atlas);
+        MethodNode hook = handler(n, "(" + args + "Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable;Ljava/util/Set;)V", INJECT,
+                "L" + atlas + ";prepareToStitch(" + args + ")" + preparations, at("INVOKE", profiler + "popPush(Ljava/lang/String;)V"),
+                "locals", new String[] {"Lorg/spongepowered/asm/mixin/injection/callback/LocalCapture;", "CAPTURE_FAILHARD"});
+        MethodNode stays = handler(n, "(" + preparations + CI + ")V", INJECT, "L" + atlas + ";reload(" + preparations + ")V", at("RETURN", null));
+        stays.name = "afterUpload";
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        ClassNode moved = Mixin1201.splitMoved(n, st);
+        assertNotNull(moved, String.valueOf(st.repair.notes));
+        assertTrue(moved.methods.stream().anyMatch(m -> m.name.equals(hook.name)), "the stitch hook is in the copy");
+        assertEquals(List.of(atlas), Mixin1201.targetsOf(n));
+    }
+
     /** 1.14.4's took the names as an Iterable: its hooks go to the layer's method of that shape. */
     @Test
     void theSpritesAddedInTheOldestShapeMoveToo() {
