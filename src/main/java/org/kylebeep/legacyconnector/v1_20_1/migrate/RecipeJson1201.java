@@ -33,7 +33,8 @@ public final class RecipeJson1201 {
     /** Wraps the result of {@code Recipe.CONDITIONAL_CODEC.parse} in {@code RecipeManager.apply}. */
     public static DataResult<?> hooked(ResourceLocation id, Object json, DataResult<?> result) {
         if (!MixedIn1201.any(RecipeJson1201.class) || !(json instanceof JsonElement element) || !element.isJsonObject()) return result;
-        return answered(result, recipe -> {
+        // a hook asks the recipe for its id (The Midnight looks for minecraft:chest), which 1.21.1's recipes do not carry: this file's
+        return RecipeCompat.parsingRecipe(id, () -> answered(result, recipe -> {
             READ.set(recipe);
             try {
                 Recipe<?> three = fromJson(id, element.getAsJsonObject(), ICondition.IContext.EMPTY);
@@ -43,7 +44,7 @@ public final class RecipeJson1201 {
             } finally {
                 READ.remove();
             }
-        });
+        }));
     }
 
     /** The result with what the hook answers for its recipe. Null drops the recipe, as in 1.20.1; the game takes an empty result for one left out. */
