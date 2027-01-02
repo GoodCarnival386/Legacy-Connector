@@ -27,7 +27,7 @@ class GapMarksShimTest {
         block.methods.put("onBlockActivated(I)Z", Opcodes.ACC_PUBLIC);
         block.methods.put("breakBlock()V", Opcodes.ACC_PUBLIC | Opcodes.ACC_FINAL);
         block.methods.put("getIcon()V", Opcodes.ACC_PUBLIC);
-        return new GapMarksShim(new Hierarchy(new ShimIndex(Map.of(BLOCK, block)), null), "m");
+        return new GapMarksShim(new Hierarchy(new ShimIndex(Map.of(BLOCK, block)), null), "m", java.util.Set.of());
     }
 
     private static MethodNode method(ClassNode c, String name, String desc) {

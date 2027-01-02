@@ -36,9 +36,13 @@ final class GapMarksShim {
     private final String modId;
     private final StringBuilder manifest = new StringBuilder();
 
-    GapMarksShim(Hierarchy hierarchy, String modId) {
+    private final Set<String> otherVersions;
+
+    /** {@code otherVersions}: name + descriptor of shim methods that are hooks only for jars of another version ({@code BridgeMethods.formsOfOtherVersions}). */
+    GapMarksShim(Hierarchy hierarchy, String modId, Set<String> otherVersions) {
         this.hierarchy = hierarchy;
         this.modId = modId;
+        this.otherVersions = otherVersions;
     }
 
     /** The flag of a mark; the runtime computes the same ({@code Reach.flag}). */
@@ -61,7 +65,7 @@ final class GapMarksShim {
             if (args.length == 1 && args[0].getSort() == Type.OBJECT && (annotated(m, "/SubscribeEvent;") || annotated(m, "/ForgeSubscribe;") || handler(m))) {
                 kind = "listener";
                 detail = args[0].getInternalName();
-            } else if (NAMES.contains(m.name) && (m.access & Opcodes.ACC_PRIVATE) == 0) {
+            } else if (NAMES.contains(m.name) && (m.access & Opcodes.ACC_PRIVATE) == 0 && !otherVersions.contains(m.name + m.desc)) {
                 String shim = shimDeclares(node, m.name + m.desc);
                 if (shim != null) {
                     kind = "override";

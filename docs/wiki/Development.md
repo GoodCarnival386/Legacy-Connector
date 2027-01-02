@@ -745,6 +745,13 @@ and the two steps (`tools/dev/verify/scenarios/survey-mobs1152.txt`). Options: `
 game: the log's last `[survey]` line is the one before it), `known=STATUS@ns:id` (a finding the mod brings itself: listed, but no failure; write
 the reason above the step), `max=n`. Open the sheet: a picture can change without looking right.
 
+## Members older jars cannot have (`tools/compat/missing_interface_members.py`)
+
+The shim carries the newest shape of its version family, so a jar of an older hosted version can leave an abstract member without a body: an
+`AbstractMethodError` at its first call. The tool reads translated jars (the translation caches by default) and lists such members per source
+version; `--shim <runtime.jar|classes>` names the shim. Each real finding gets the old version's answer: a default body in the shim, or a row in
+`bridge-methods.tsv` when the old method has another name or shape.
+
 ## Re-rating stale rows (`tools/compat/rerate.py`)
 
 Rows of `docs/data/mods.json` rated "fails" long ago often predate fixes, and probe results never override client or corpus rows. `rerate.py`
