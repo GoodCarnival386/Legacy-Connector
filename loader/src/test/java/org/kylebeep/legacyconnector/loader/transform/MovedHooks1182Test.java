@@ -528,6 +528,35 @@ class MovedHooks1182Test implements Opcodes {
         assertTrue(String.valueOf(value((AnnotationNode) value(injector(w), "at"), "target")).startsWith("Lnet/neoforged/neoforge/event/EventHooks;checkSpawnPosition("));
     }
 
+    /** The same redirect as 1.18.2 and 1.16.5 write it, with the method named by its old descriptor. */
+    @Test
+    void theOlderChunkGenerationSelectorsFindTheMethod() {
+        String mob = "Lnet/minecraft/world/entity/Mob;", reason = "Lnet/minecraft/world/entity/MobSpawnType;", level = "Lnet/minecraft/world/level/ServerLevelAccessor;";
+        String biome = "Lnet/minecraft/world/level/biome/Biome;";
+        for (String old : List.of("Lnet/minecraft/core/Holder;Lnet/minecraft/world/level/ChunkPos;", biome + "II")) {
+            ClassNode n = mixin("net/minecraft/world/level/NaturalSpawner");
+            MethodNode hook = handler(n, "(" + mob + "Lnet/minecraft/world/level/LevelAccessor;" + reason + ")Z", "Lorg/spongepowered/asm/mixin/injection/Redirect;",
+                    "spawnMobsForChunkGeneration(" + level + old + "Ljava/util/Random;)V",
+                    at("INVOKE", mob.substring(0, mob.length() - 1) + ";checkSpawnRules(Lnet/minecraft/world/level/LevelAccessor;" + reason + ")Z"));
+            hook.access = ACC_PRIVATE | ACC_STATIC;
+            MethodNode w = moved(n);
+            assertTrue(calls(w).containsAll(List.of("hook", "chunkSpawnPosition")), String.valueOf(calls(w)));
+            assertEquals("spawnMobsForChunkGeneration(" + level + "Lnet/minecraft/core/Holder;Lnet/minecraft/world/level/ChunkPos;Lnet/minecraft/util/RandomSource;)V", selector(w));
+        }
+    }
+
+    /** Porting Lib's and KubeJS' hook of the old armour texture method, which the layer puts back. */
+    @Test
+    void aHookOfTheOldArmorLocationStays() {
+        String rl = "Lnet/minecraft/resources/ResourceLocation;", args = "(Lnet/minecraft/world/item/ArmorItem;ZLjava/lang/String;";
+        ClassNode n = mixin("net/minecraft/client/renderer/entity/layers/HumanoidArmorLayer");
+        handler(n, args + CIR + ")V", INJECT, "getArmorLocation" + args + ")" + rl, at("HEAD", null));
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
+        assertEquals(0, st.repair.dropped, String.valueOf(st.repair.notes));
+        assertEquals(1, n.methods.stream().filter(x -> injector(x) != null).count(), String.valueOf(st.repair.notes));
+    }
+
     /** A Fabric refmap writes owner, name and descriptor; the mixin keeps a hook of the same class (Architectury's stitch events). */
     @Test
     void aSelectorWithItsOwnerMovesToo() {
