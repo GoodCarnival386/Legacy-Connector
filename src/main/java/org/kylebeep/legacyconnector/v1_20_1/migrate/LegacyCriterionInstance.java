@@ -22,11 +22,22 @@ public abstract class LegacyCriterionInstance implements SimpleCriterionTrigger.
         this.playerPredicate = player;
     }
 
+    /** The constructor of 20.2: no trigger id, the player predicate as an Optional. */
+    protected LegacyCriterionInstance(Optional<ContextAwarePredicate> player) {
+        this(null, player.orElse(null));
+    }
+
     public ResourceLocation getCriterion() {
         return criterion;
     }
 
+    /** What the codec calls and a 1.20.1 instance overrides. */
     public JsonObject serializeToJson(LegacySerializationContext context) {
+        return serializeToJson();
+    }
+
+    /** What a 20.2 instance overrides. */
+    public JsonObject serializeToJson() {
         JsonObject json = new JsonObject();
         if (playerPredicate != null) {
             var element = CritCompat.toJson(playerPredicate);
