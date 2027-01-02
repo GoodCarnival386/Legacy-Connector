@@ -528,6 +528,23 @@ class MovedHooks1182Test implements Opcodes {
         assertTrue(String.valueOf(value((AnnotationNode) value(injector(w), "at"), "target")).startsWith("Lnet/neoforged/neoforge/event/EventHooks;checkSpawnPosition("));
     }
 
+    /** The same redirect as 1.18.2 and 1.16.5 write it, with the method named by its old descriptor. */
+    @Test
+    void theOlderChunkGenerationSelectorsFindTheMethod() {
+        String mob = "Lnet/minecraft/world/entity/Mob;", reason = "Lnet/minecraft/world/entity/MobSpawnType;", level = "Lnet/minecraft/world/level/ServerLevelAccessor;";
+        String biome = "Lnet/minecraft/world/level/biome/Biome;";
+        for (String old : List.of("Lnet/minecraft/core/Holder;Lnet/minecraft/world/level/ChunkPos;", biome + "II")) {
+            ClassNode n = mixin("net/minecraft/world/level/NaturalSpawner");
+            MethodNode hook = handler(n, "(" + mob + "Lnet/minecraft/world/level/LevelAccessor;" + reason + ")Z", "Lorg/spongepowered/asm/mixin/injection/Redirect;",
+                    "spawnMobsForChunkGeneration(" + level + old + "Ljava/util/Random;)V",
+                    at("INVOKE", mob.substring(0, mob.length() - 1) + ";checkSpawnRules(Lnet/minecraft/world/level/LevelAccessor;" + reason + ")Z"));
+            hook.access = ACC_PRIVATE | ACC_STATIC;
+            MethodNode w = moved(n);
+            assertTrue(calls(w).containsAll(List.of("hook", "chunkSpawnPosition")), String.valueOf(calls(w)));
+            assertEquals("spawnMobsForChunkGeneration(" + level + "Lnet/minecraft/core/Holder;Lnet/minecraft/world/level/ChunkPos;Lnet/minecraft/util/RandomSource;)V", selector(w));
+        }
+    }
+
     /** A Fabric refmap writes owner, name and descriptor; the mixin keeps a hook of the same class (Architectury's stitch events). */
     @Test
     void aSelectorWithItsOwnerMovesToo() {
