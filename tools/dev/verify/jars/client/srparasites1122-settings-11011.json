@@ -1,0 +1,5 @@
+{"suite": "srparasites1122-settings-11011",
+ "jars": [
+  {"line": ["1.12.2", "SRParasites-1.10.11"], "file": "SRParasites-1.10.11.jar", "project": "MJX7HTHx", "version": "WjPrAt8O", "size": 72693407, "sha1": "ccb8f6691c85711de97fc55f5311f0cfd8721f2d", "sha512": "55d557d028da7a20dad8771e88d9e364c6d2afdd8786c2952016e954914127d7003305639a42bf6ad0429c3b1b277d28d2fc0f82288be47c0bdf677924a2b3b6", "url": "https://cdn.modrinth.com/data/MJX7HTHx/versions/WjPrAt8O/SRParasites-1.10.11.jar"}
+ ],
+ "missing": []}
