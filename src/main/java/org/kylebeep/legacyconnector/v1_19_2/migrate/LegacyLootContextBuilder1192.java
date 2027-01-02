@@ -107,6 +107,13 @@ public class LegacyLootContextBuilder1192 {
         return this;
     }
 
+    /**
+     * Minecraft 1.13.2's {@code withPosition(pos)} (1.14: the {@code POSITION} parameter): the context's origin is the middle of that block.
+     */
+    public LegacyLootContextBuilder1192 func_204313_a(net.minecraft.core.BlockPos pos) {
+        return withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, net.minecraft.world.phys.Vec3.atCenterOf(pos));
+    }
+
     public <T> LegacyLootContextBuilder1192 withOptionalParameter(LootContextParam<T> param, @Nullable T value) {
         params.withOptionalParameter(param, value);
         return this;
