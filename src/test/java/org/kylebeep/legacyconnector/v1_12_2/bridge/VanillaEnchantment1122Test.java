@@ -40,7 +40,9 @@ class VanillaEnchantment1122Test {
         Vanilla1122.loadEffectsAndEnchantments();
         var names = new java.util.HashSet<String>();
         for (var e : legacyconnector.v1_12_2.net.minecraft.enchantment.Enchantment.REGISTRY) {
-            if (!"minecraft".equals(e.getRegistryName().getNamespace())) continue;
+            // the game's own 30 by name, of whatever class: other tests in this JVM leave mods' enchantments here, some in "minecraft" without a name
+            var id = e.getRegistryName();
+            if (!"minecraft".equals(id.getNamespace()) || !VanillaEnchantment1122.SPECS.containsKey(id.getPath())) continue;
             names.add(e.getName());
             assertTrue(org.kylebeep.legacyconnector.core.VanillaLangKeys.modern(e.getName()) != null, e.getName());
         }
