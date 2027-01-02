@@ -53,10 +53,10 @@ public final class Gaps {
         MENU_OPEN("menu opened", "stillValid!", "broadcastChanges!", "canInteractWith!", "detectAndSendChanges!", "canUse!", "sendContentUpdates!"),
         SCREEN_OPEN("screen opened", "init!", "render!", "renderBg", "renderLabels", "initGui!", "drawScreen!", "drawGuiContainerBackgroundLayer!",
                 "drawGuiContainerForegroundLayer", "drawBackground", "drawForeground"),
-        COMMAND("command typed", "processCommand!", "execute!"),
-        PACKET("packet received", "onMessage!", "onPacketData!"),
+        COMMAND("command typed", "processCommand!", "execute!", "HandleCommand!"),
+        PACKET("packet received", "onMessage!", "onPacketData!", "HandlePacket!"),
         /** The tick handlers of 1.2.5 to 1.6.4 that a running server has. */
-        TICK_HANDLER("tick handler registered", "tickStart", "tickEnd"),
+        TICK_HANDLER("tick handler registered", "tickStart", "tickEnd", "OnTickInGame"),
         /** Nothing notes a key press: these only count as tried or not. */
         KEY("key pressed", "keyDown", "keyUp");
 
