@@ -104,4 +104,11 @@ public final class Probed1152 {
         for (int i = 0; i < over.length; i++) if (distanceSquared > over[i]) return layers[i];
         return 15;
     }
+
+    /** 1.14 and 1.15 {@code IResourceManager.addResourcePack}: a manager that can be reloaded takes the pack; any other holds what it was made with. */
+    public static void addPack(net.minecraft.server.packs.resources.ResourceManager manager, net.minecraft.server.packs.PackResources pack) {
+        if (manager instanceof net.minecraft.server.packs.resources.ReloadableResourceManager reloadable) {
+            org.kylebeep.legacyconnector.v1_16_5.migrate.Resources1165.add(reloadable, pack);
+        }
+    }
 }
