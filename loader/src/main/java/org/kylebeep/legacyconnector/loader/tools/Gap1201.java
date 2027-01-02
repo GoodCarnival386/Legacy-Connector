@@ -1587,6 +1587,27 @@ public final class Gap1201 {
     }
 
     /**
+     * A class of a library the game ships (a mod's shaded Gson, Netty...) in a package the game has: the layer takes that package out of the mod's
+     * jar at launch (SplitPackageResolver), so what the class refers to is never asked for.
+     */
+    static boolean gamesLibraryClass(String name, Set<String> targetPackages) {
+        int slash = name.lastIndexOf('/');
+        return slash > 0 && org.kylebeep.legacyconnector.loader.transform.LegacyJarTransformer.isProvidedLibrary(name) && targetPackages.contains(name.substring(0, slash));
+    }
+
+    private volatile Set<String> targetPackages;
+
+    private Set<String> targetPackages() {
+        Set<String> r = targetPackages;
+        if (r == null) {
+            Set<String> out = new HashSet<>();
+            for (String c : target.keySet()) if (c.lastIndexOf('/') > 0) out.add(c.substring(0, c.lastIndexOf('/')));
+            targetPackages = r = out;
+        }
+        return r;
+    }
+
+    /**
      * Whether every site of a soft-linked symbol ({@code class.name(desc)} or {@code class.<class>}) is data generation code: a method of a data generator
      * class, or a method the report judged data generation by itself (one taking a data generator). False without sites.
      */
@@ -1620,6 +1641,10 @@ public final class Gap1201 {
                     continue;
                 }
                 if (gamePackages.contains(packageOf(n.name))) continue; // Connector loads the game's class of that package, not this one
+                if (gamesLibraryClass(n.name, targetPackages())) {
+                    genClasses.add(n.name); // not in the game's run either: its soft-linked symbols are nobody's
+                    continue;
+                }
                 boolean mixin = isMixin(n);
                 if (mixin) mixinClasses.add(n.name);
                 // a mixin whose every target is a data generator (an accessor of vanilla's RecipeProvider, a mixin into the model builders) applies only
@@ -2019,9 +2044,15 @@ public final class Gap1201 {
     /** Whether a parameter of the method descriptor is a data generator type (Minecraft's DataProvider, or a class implementing it). */
     private boolean takesDataProvider(String desc, Map<String, Cls> own) {
         for (Type t : Type.getArgumentTypes(desc)) {
-            if (t.getSort() == Type.OBJECT && dataProvider(t.getInternalName(), own)) return true;
+            if (t.getSort() == Type.OBJECT && (dataGenerationEvent(t.getInternalName()) || dataProvider(t.getInternalName(), own))) return true;
         }
         return false;
+    }
+
+    /** Forge's and NeoForge's event of the data generation run, which no game posts: its handler is where a mod makes its providers. */
+    static boolean dataGenerationEvent(String name) {
+        // under Forge's names of any version (1.16 had it in fml/event/lifecycle), NeoForge's, or the layer's stand-in
+        return name.endsWith("/GatherDataEvent") && (name.startsWith("net/minecraftforge/") || name.startsWith("net/neoforged/") || name.startsWith("legacyconnector/"));
     }
 
     /**

@@ -2423,6 +2423,8 @@ public final class Forge1201Transformer {
                         + String.join(", ", e.getValue().stream().limit(4).map(x -> x.replace('/', '.')).toList()) + (e.getValue().size() > 4 ? ", ..." : "")
                         + "); it is a shell whose constructors throw, so the run-time data generation that builds it fails");
                 result.softSymbols.add("method " + e.getKey() + ".<init>");
+                Set<String> at = Datagen1201.reachSites(nodes, e.getKey(), "<init>", null, false);
+                if (!at.isEmpty()) result.softSites.put("method " + e.getKey() + ".<init>", at);
             }
             result.softLinked += keptFallen.size();
         }
@@ -2431,6 +2433,14 @@ public final class Forge1201Transformer {
                     + String.join(", ", e.getValue().stream().limit(4).map(x -> x.replace('/', '.')).toList()) + (e.getValue().size() > 4 ? ", ..." : "")
                     + "); it answers the default value");
             result.softSymbols.add("method " + e.getKey());
+        }
+        for (var e : keptMethodsEmptied.keySet()) {
+            int paren = e.indexOf('('), dot = e.lastIndexOf('.', paren);
+            String owner = e.substring(0, dot), name = e.substring(dot + 1, paren), desc = e.substring(paren);
+            boolean isStatic = nodes.stream().anyMatch(n -> n.name.equals(owner)
+                    && n.methods.stream().anyMatch(m -> m.name.equals(name) && m.desc.equals(desc) && (m.access & org.objectweb.asm.Opcodes.ACC_STATIC) != 0));
+            Set<String> at = Datagen1201.reachSites(nodes, owner, name, desc, isStatic);
+            if (!at.isEmpty()) result.softSites.put("method " + e, at);
         }
         result.softLinked += keptMethodsEmptied.size();
         if (!datagen.kept.isEmpty()) {
@@ -2519,7 +2529,11 @@ public final class Forge1201Transformer {
             result.softLinked = soft.stats.symbols();
             result.softSymbols.addAll(soft.stats.symbolList());
             result.softMixinSymbols.addAll(soft.stats.mixinSymbols);
-            result.softSites.putAll(soft.stats.symbolSites);
+            soft.stats.symbolSites.forEach((symbol, at) -> result.softSites.merge(symbol, at, (a, b) -> {
+                Set<String> both = new java.util.TreeSet<>(a);
+                both.addAll(b);
+                return both;
+            }));
             if (!soft.stats.mixinSymbols.isEmpty()) {
                 result.notes.add("Mixin warning: " + soft.stats.mixinSymbols.size() + " reference(s) inside mixin handler bodies do not exist in 1.21.1 and were replaced by stand-ins (that handler misbehaves or throws when it runs): "
                         + String.join(", ", soft.stats.mixinSymbols.stream().limit(12).map(x -> x.replace('/', '.')).toList()));

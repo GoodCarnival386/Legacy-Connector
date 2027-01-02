@@ -1610,4 +1610,36 @@ final class Datagen1201 {
         }
         return true;
     }
+
+    /**
+     * Where the jar reaches a method a shell or an emptied body lost, as {@code class.method(desc)}: the offline report counts the loss as data
+     * generation when every such place is. A constructor is reached by what calls it; an instance method by what calls it and by what constructs its
+     * class (a call through a supertype needs an instance); a static method by its calls. Empty when the jar does not show how it is reached (an object
+     * made by reflection, a method only the game calls): the loss stays counted. Not read by the translation.
+     */
+    static Set<String> reachSites(Iterable<ClassNode> nodes, String owner, String name, String desc, boolean isStatic) {
+        Set<String> made = new java.util.TreeSet<>(), called = new java.util.TreeSet<>();
+        for (ClassNode node : nodes) {
+            for (MethodNode m : node.methods) {
+                for (AbstractInsnNode in : m.instructions) {
+                    List<org.objectweb.asm.Handle> handles = new ArrayList<>();
+                    if (in instanceof MethodInsnNode call) handles.add(new org.objectweb.asm.Handle(0, call.owner, call.name, call.desc, false));
+                    else if (in instanceof org.objectweb.asm.tree.InvokeDynamicInsnNode indy) {
+                        for (Object arg : indy.bsmArgs) if (arg instanceof org.objectweb.asm.Handle h) handles.add(h);
+                    }
+                    for (org.objectweb.asm.Handle h : handles) {
+                        if (!h.getOwner().equals(owner) || node.name.equals(owner) && h.getName().equals(m.name) && h.getDesc().equals(m.desc)) continue;
+                        String site = node.name + "." + m.name + m.desc;
+                        if (h.getName().equals("<init>")) made.add(site);
+                        if (h.getName().equals(name) && (desc == null || h.getDesc().equals(desc))) called.add(site);
+                    }
+                }
+            }
+        }
+        if (name.equals("<init>")) return made;
+        if (isStatic) return called;
+        if (made.isEmpty()) return Set.of();
+        called.addAll(made);
+        return called;
+    }
 }
