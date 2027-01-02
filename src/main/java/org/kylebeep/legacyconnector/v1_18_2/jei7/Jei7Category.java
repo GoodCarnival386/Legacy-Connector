@@ -35,4 +35,15 @@ public interface Jei7Category extends IRecipeCategory<Object> {
         setRecipe(layout, recipe, ingredients);
         layout.build(builder);
     }
+
+    /** JEI 5 to 7 (1.14 to 1.16): what a category draws over its background, asked with no stack; the mod's own override is the one that runs. */
+    default void draw(Object recipe, double mouseX, double mouseY) {
+    }
+
+    @Override
+    default void draw(Object recipe, mezz.jei.api.gui.ingredient.IRecipeSlotsView slots, net.minecraft.client.gui.GuiGraphics graphics,
+            double mouseX, double mouseY) {
+        org.kylebeep.legacyconnector.v1_19_2.migrate.Gui1192.pose(graphics);
+        draw(recipe, mouseX, mouseY);
+    }
 }
