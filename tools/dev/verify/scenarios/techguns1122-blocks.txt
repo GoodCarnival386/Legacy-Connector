@@ -2,6 +2,7 @@
 # camo net and sandbags are placed; a military crate mined by hand drops its loot; copper ore mined with an iron pickaxe drops itself; an explosive charge armed
 # from its screen blows a hole downwards after its fuse; enriched uranium in the inventory gives radiation poisoning and RadAway cures it; the repair bench mends
 # a damaged steam chestplate from its materials and the camo bench changes the AK47's paint.
+# judge: blocks-built-models: two stair steps, a half slab and two joined fence posts with metal textures;
 # judge: blocks-door-open: the door stands open; blocks-hangar: one 3x3 door, then open; blocks-deco: lamp, sandbags and camo net with their own models and
 # textures; blocks-charge: the charge's screen; blocks-camo: the bench screen with the rifle in another paint.
 failures: all
@@ -123,6 +124,16 @@ cmd /time set 18000
 wait 20
 shot blocks-deco
 cmd /time set 6000
+# stairs, slab and fence have no blockstate file: the mod builds their models in ModelBakeEvent
+cmd /fill -12 149 1 12 158 12 minecraft:air
+cmd /setblock -2 149 3 techguns:stairs_metal[meta=0]
+cmd /setblock -1 149 3 techguns:stairs_metal[meta=1]
+cmd /setblock 0 149 3 techguns:slab_metal[meta=0]
+cmd /setblock 2 149 3 techguns:fence_metal[meta=0]
+cmd /setblock 3 149 3 techguns:fence_metal[meta=0]
+wait 20
+expect ^ICONS techguns:\S+ techguns:\S+ techguns:\S+ :: R.client(function(){return 'ICONS '+[-2,0,2].map(function(x){var s=mc.level.getBlockState(new R.BP(x,149,3));return String(mc.getBlockRenderer().getBlockModel(s).getParticleIcon().contents().name());}).join(' ');})
+shot blocks-built-models
 cmd /fill -12 149 1 12 158 12 minecraft:air
 cmd /fill -12 145 -12 12 148 14 minecraft:stone
 cmd /kill @e[type=minecraft:item]
