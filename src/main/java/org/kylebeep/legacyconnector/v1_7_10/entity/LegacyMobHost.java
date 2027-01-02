@@ -1212,11 +1212,20 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
     }
 
     /**
+     * An old entity that is an {@code EntityLivingBase} and no {@code EntityLiving} (a mod's vehicle, a stand): the modern game knows it as a mob, but the old
+     * one never removed it, for being far from the players or for Peaceful. Only {@code EntityLiving} despawns.
+     */
+    private boolean neverDespawns() {
+        return legacy instanceof EntityLivingBase && !(legacy instanceof EntityLiving);
+    }
+
+    /**
      * Despawning goes through the legacy {@code despawnEntity}: a boss that overrides it with nothing (as 1.7.10's dragon did) is
      * never removed for being far from the players, one that calls super gets the game's rules.
      */
     @Override
     public void checkDespawn() {
+        if (neverDespawns()) return;
         if (!(legacy instanceof EntityLiving l) || level().isClientSide) {
             super.checkDespawn();
             return;
@@ -1235,7 +1244,7 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
 
     @Override
     public boolean removeWhenFarAway(double distanceSq) {
-        return legacy instanceof EntityLiving l ? l.mcc$canDespawn() : super.removeWhenFarAway(distanceSq);
+        return legacy instanceof EntityLiving l ? l.mcc$canDespawn() : !neverDespawns() && super.removeWhenFarAway(distanceSq);
     }
 
     @Override
