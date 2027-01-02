@@ -50,7 +50,22 @@ public final class Mc1201Hierarchy {
      */
     private static final class Markers {
         /** Those of every stage's table: filled as rows were used, a jar's translation depended on which jars the same launch had translated before it. */
-        static final Set<String> ALL = Mc1201Tables.markerInterfaces();
+        static final Set<String> ALL = all();
+
+        /**
+         * With the ones the passes add, which have no supertype and no game method either. An unknown type stops every interface default of its class
+         * ({@link #reachesUnknown}): a 1.15.2 trader mob with its own {@code registerAttributes} got {@code OwnAttributes} first and then had no
+         * {@code Merchant.isClientSide} (AbstractMethodError when its trade window closed).
+         */
+        private static Set<String> all() {
+            Set<String> s = new HashSet<>(Mc1201Tables.markerInterfaces());
+            s.add(Attributes1152Pass.OWN);
+            s.add(ClassShape1201.LEGACY_BLOCK_SOURCE);
+            s.add(CrossVersionCalls.HYBRID);
+            s.add(ModelData1182Pass.LEGACY);
+            s.add(org.kylebeep.legacyconnector.loader.transform.compat.AlienEvoBufferingGlowConsumer1201.LEGACY_END);
+            return Set.copyOf(s);
+        }
     }
 
     /** Whether {@code name} is an interface the migration itself adds to classes (see {@link Markers}). */
