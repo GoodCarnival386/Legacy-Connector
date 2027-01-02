@@ -555,6 +555,26 @@ public final class MixinTargetCompat {
         return entity.getId();
     }
 
+    /** The chunk generation's level as the old spawn check took it. */
+    public static net.minecraft.world.level.LevelAccessor levelOf(net.minecraft.world.level.ServerLevelAccessor level) {
+        return level;
+    }
+
+    /**
+     * The chunk generation's spawn check around a mod's answer for {@code Mob.checkSpawnRules}: NeoForge asks one event here, then the mob's rules and the
+     * space it needs. The event's verdict comes first, then the handler's answer in the rules' place, then the space.
+     */
+    public static boolean chunkSpawnPosition(boolean rules, net.minecraft.world.entity.Mob mob, net.minecraft.world.level.ServerLevelAccessor level,
+            net.minecraft.world.entity.MobSpawnType type) {
+        var event = new net.neoforged.neoforge.event.entity.living.MobSpawnEvent.PositionCheck(mob, level, type, null);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event);
+        return switch (event.getResult()) {
+            case SUCCEED -> true;
+            case FAIL -> false;
+            default -> rules && mob.checkSpawnObstruction(level);
+        };
+    }
+
     /** The packet consumer 1.20.1's {@code ServerEntity.sendPairingData} was given: 1.21.1 passes NeoForge's acceptor of packets and payloads. */
     public static java.util.function.Consumer<net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener>> packetSink(
             net.neoforged.neoforge.network.bundle.PacketAndPayloadAcceptor<net.minecraft.network.protocol.game.ClientGamePacketListener> acceptor) {

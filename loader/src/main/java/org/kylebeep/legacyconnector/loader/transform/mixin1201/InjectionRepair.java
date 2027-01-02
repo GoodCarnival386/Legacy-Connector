@@ -179,7 +179,7 @@ public final class InjectionRepair {
             }
         }
         changed |= shared.settle(counts, firstNote);
-        changed |= CapturedLocals1201.apply(node, hosts, counts);
+        changed |= CapturedLocals1201.apply(node, hosts, idx, counts);
         for (MethodNode m : node.methods) if (TargetRemap.retired(m)) changed |= renameRetired(node, m, hosts, idx);
         return changed;
     }
