@@ -20,3 +20,7 @@
 - **Brewing stands** filled by machines of mods from before 1.9 brew without blaze powder, as they did then. Filling one by hand still needs it.
 - **Zenith Attributes** (Fabric 1.20.1) no longer crashes when you move, and its longer reach works.
 - **More old Fabric mods** (1.16.5, 1.18.2): many missing game features are there again.
+- **Large mods start faster** (1.14.4 to 1.20.1): one check searched the whole mod again and again. Cobblemon for 1.19.2 is prepared in under two minutes, where it did not finish before.
+- **Pets and other owned mobs** of 1.13.2 to 1.15.2 mods keep their owner.
+- **1.2.5 mods:** sneaking and right-clicking a machine with an item in hand works as it did then, for example in IndustrialCraft 2 and Equivalent Exchange 2.
+- **More 1.13.2 to 1.16.5 mods have what they need:** among them Ice and Fire, Rats, Advent of Ascension, CodeChicken Lib and Kingdom Keys.
