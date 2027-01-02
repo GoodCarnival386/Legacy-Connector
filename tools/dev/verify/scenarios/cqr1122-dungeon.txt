@@ -5,6 +5,7 @@
 failures: all
 mods: 1.12.2 Chocolate_Quest_Repoured-1.12.2-2.8.0B
 mods: 1.12.2 geckolib-forge-1.12.2-3.0.31
+# The place is above y 0: below it the mod's support hill has walls (its height search stops at 0, where 1.12.2's world ended).
 world: minecraft:flat
 player: safe
 js load(String(mc.gameDirectory.toPath().resolve("../../tools/dev/verify/scenarios/real1122.js").normalize().toAbsolutePath())); "loaded"
@@ -13,18 +14,18 @@ cmd /gamerule doMobSpawning false
 cmd /gamemode creative @s
 cmd /tp @s 0 20 0
 wait 100
-expect ^STARTED$ :: C.generate('Castle', 0, -60, 60)
-expect ^STARTED$ :: C.generate('Castle', 3000, -60, 60)
+expect ^STARTED$ :: C.generate('Castle', 0, 10, 60)
+expect ^STARTED$ :: C.generate('Castle', 3000, 10, 60)
 wait 900
-js java.lang.System.setProperty('lc.near', C.count(0, -60, 60)); java.lang.System.getProperty('lc.near')
-js java.lang.System.setProperty('lc.far', C.count(3000, -60, 60)); java.lang.System.getProperty('lc.far')
+js java.lang.System.setProperty('lc.near', C.count(0, -5, 60)); java.lang.System.getProperty('lc.near')
+js java.lang.System.setProperty('lc.far', C.count(3000, -5, 60)); java.lang.System.getProperty('lc.far')
 expect ^true NEAR .* FAR .* :: C.same(java.lang.System.getProperty('lc.near'), java.lang.System.getProperty('lc.far'))
 expect BADDOORS\s0(\s|$) :: java.lang.System.getProperty('lc.near')
 expect BADDOORS\s0(\s|$) :: java.lang.System.getProperty('lc.far')
-cmd /tp @s 0 20 0 0 30
+cmd /tp @s 0 70 -20 0 30
 wait 60
 shot cqr-dungeon-near
-cmd /tp @s 3000 20 0 0 30
+cmd /tp @s 3000 70 -20 0 30
 wait 100
 shot cqr-dungeon-far
 # what loading for those writes cost: the loads, the time the server thread waited and the most in one tick
