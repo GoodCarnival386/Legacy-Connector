@@ -1,0 +1,59 @@
+package org.kylebeep.legacyconnector.v1_15_2.migrate;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.Dynamic;
+import com.mojang.serialization.DynamicOps;
+import net.minecraft.advancements.critereon.LocationPredicate;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderSet;
+import net.minecraft.server.level.ChunkLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.animal.horse.AbstractHorse;
+import net.minecraft.world.entity.animal.horse.Horse;
+import net.minecraft.world.level.Explosion;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
+import net.minecraft.world.level.levelgen.feature.configurations.FeatureConfiguration;
+import net.minecraft.world.level.material.FluidState;
+import org.kylebeep.legacyconnector.v1_16_5.world.Biomes1165;
+
+/** Single members of Minecraft 1.15 that 1.21.1 has in another shape ({@code forward/1.15.2/mc-calls.tsv}). */
+public final class Probed1152 {
+    private Probed1152() {}
+
+    /** Forge 31's fluid state took the exploding entity too; 1.21.1 asks without it. */
+    public static float explosionResistance(FluidState state, LevelReader level, BlockPos pos, Entity exploder, Explosion explosion) {
+        return state.getExplosionResistance(level, pos, explosion);
+    }
+
+    /** 1.15's {@code LocationPredicate.Builder.setBiome(Biome)}: today a set of biomes. */
+    public static LocationPredicate.Builder setBiome(LocationPredicate.Builder builder, Biome biome) {
+        return builder.setBiomes(HolderSet.direct(Biomes1165.holder(biome)));
+    }
+
+    /** 1.15's {@code ChunkHolder.getChunkStatusFromLevel}. */
+    public static ChunkStatus statusOfLevel(int level) {
+        return ChunkLevel.generationStatus(level);
+    }
+
+    /** 1.15's {@code AbstractHorseEntity.wearsArmor()}: false but for the vanilla horse. */
+    public static boolean wearsArmor(AbstractHorse horse) {
+        return horse instanceof Horse;
+    }
+
+    /** 1.15's {@code ConfiguredFeature.deserialize}: what a mod's own feature settings hold, read with today's codec. */
+    public static ConfiguredFeature<?, ?> configuredFeature(Dynamic<?> dynamic) {
+        return parsed(ConfiguredFeature.DIRECT_CODEC, dynamic);
+    }
+
+    private static <T, U> T parsed(Codec<T> codec, Dynamic<U> dynamic) {
+        return codec.parse(dynamic).getOrThrow();
+    }
+
+    /** 1.15's {@code IFeatureConfig.serialize}: today's settings are written by their feature's codec, which a config alone does not know; empty. */
+    public static <T> Dynamic<T> serialize(FeatureConfiguration config, DynamicOps<T> ops) {
+        return new Dynamic<>(ops, ops.emptyMap());
+    }
+}

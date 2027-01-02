@@ -1435,3 +1435,15 @@ net/minecraft/world/level/block/Block	getTickDelay	(Lnet/minecraft/world/level/L
 # Forge 31's SubmodelModelData, made empty and filled
 net/neoforged/neoforge/client/model/CompositeModel$Data	<init>	()V	org/kylebeep/legacyconnector/v1_15_2/client/Submodels1152	create	-
 net/neoforged/neoforge/client/model/CompositeModel$Data	putSubmodelData	(Ljava/lang/String;Lnet/neoforged/neoforge/client/model/data/ModelData;)V	org/kylebeep/legacyconnector/v1_15_2/client/Submodels1152	put	-
+# --- members the compatibility probe found missing (Probed1152): explosion resistance of a fluid, packets to one dimension, the crossbow trigger that counted
+# the kinds itself, Forge's knock back hook without the attacker, biome predicates, chunk levels, horse armour
+net/minecraft/world/level/material/FluidState	getExplosionResistance	(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/level/Explosion;)F	Probed1152	explosionResistance	-
+net/minecraft/server/players/PlayerList	broadcastAll	(Lnet/minecraft/network/protocol/Packet;Lorg/kylebeep/legacyconnector/v1_15_2/migrate/LegacyDimensionType1152;)V	=args	0,org/kylebeep/legacyconnector/v1_15_2/migrate/Dims1152.key@1	(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/resources/ResourceKey;)V
+net/minecraft/advancements/critereon/KilledByCrossbowTrigger	trigger	(Lnet/minecraft/server/level/ServerPlayer;Ljava/util/Collection;I)V	=args	0,1	(Lnet/minecraft/server/level/ServerPlayer;Ljava/util/Collection;)V
+net/neoforged/neoforge/common/CommonHooks	onLivingKnockBack	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/Entity;FDD)Lnet/neoforged/neoforge/event/entity/living/LivingKnockBackEvent;	=args	0,2,3,4	(Lnet/minecraft/world/entity/LivingEntity;FDD)Lnet/neoforged/neoforge/event/entity/living/LivingKnockBackEvent;
+net/minecraft/advancements/critereon/LocationPredicate$Builder	setBiome	(Lnet/minecraft/world/level/biome/Biome;)Lnet/minecraft/advancements/critereon/LocationPredicate$Builder;	Probed1152	setBiome	-
+net/minecraft/server/level/ChunkHolder	getStatus	(I)Lnet/minecraft/world/level/chunk/status/ChunkStatus;	Probed1152	statusOfLevel	(I)Lnet/minecraft/world/level/chunk/status/ChunkStatus;
+net/minecraft/world/entity/animal/horse/AbstractHorse	wearsArmor	()Z	Probed1152	wearsArmor	-
+# a configured feature or a feature's settings written and read by hand with the old Dynamic serialization
+net/minecraft/world/level/levelgen/feature/ConfiguredFeature	deserialize	(Lcom/mojang/serialization/Dynamic;)Lnet/minecraft/world/level/levelgen/feature/ConfiguredFeature;	Probed1152	configuredFeature	(Lcom/mojang/serialization/Dynamic;)Lnet/minecraft/world/level/levelgen/feature/ConfiguredFeature;
+net/minecraft/world/level/levelgen/feature/configurations/FeatureConfiguration	serialize	(Lcom/mojang/serialization/DynamicOps;)Lcom/mojang/serialization/Dynamic;	Probed1152	serialize	-
