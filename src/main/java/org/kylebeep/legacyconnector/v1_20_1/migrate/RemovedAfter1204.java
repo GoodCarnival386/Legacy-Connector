@@ -28,6 +28,11 @@ public final class RemovedAfter1204 {
         return net.minecraft.world.level.levelgen.structure.pools.JigsawPlacement.addPieces(context, pool, jigsawName, depth, pos, expansionHack, heightmap,
                 maxDistance, aliases, net.minecraft.world.level.levelgen.structure.pools.DimensionPadding.ZERO,
                 net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings.APPLY_WATERLOGGING);
+    /** {@code stack.areAttachmentsCompatible(other)}: 1.21.1's stacks carry no attachments. */
+    public static boolean attachmentsCompatible(net.minecraft.world.item.ItemStack stack, net.minecraft.world.item.ItemStack other) {
+        return true;
+    }
+
     }
 
     /* The attributes NeoForge 20.5 and 20.6 typed Holder. */

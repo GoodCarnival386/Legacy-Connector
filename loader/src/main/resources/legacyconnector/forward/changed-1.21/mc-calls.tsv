@@ -21,3 +21,5 @@ net/minecraft/world/item/ProjectileWeaponItem	customArrow	(Lnet/minecraft/world/
 net/minecraft/world/item/ProjectileWeaponItem	customArrow	(Lnet/minecraft/world/entity/projectile/AbstractArrow;Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/entity/projectile/AbstractArrow;@special	=args	0,1,RoundCompat.noStack@0	(Lnet/minecraft/world/entity/projectile/AbstractArrow;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/entity/projectile/AbstractArrow;
 # 20.5 damaged a stack with a random source and no level, for any living entity
 net/minecraft/world/item/ItemStack	hurtAndBreak	(ILnet/minecraft/util/RandomSource;Lnet/minecraft/world/entity/LivingEntity;Ljava/lang/Runnable;)V	Later120Compat	hurtAndBreak	-
+# stacks carry no attachments in 1.21.1 (their data is components, which the caller compares itself)
+net/minecraft/world/item/ItemStack	areAttachmentsCompatible	(Lnet/minecraft/world/item/ItemStack;)Z	RemovedAfter1204	attachmentsCompatible	-
