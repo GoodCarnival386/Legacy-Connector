@@ -1,6 +1,5 @@
 # Renamed methods without a bridge that were there when this was last reviewed (renamed_overrides.py --update).
 com/mojang/blaze3d/vertex/MeshData	release	()V	close
-com/mojang/blaze3d/vertex/PoseStack	mulPoseMatrix	(Lorg/joml/Quaternionf;)V	mulPose
 com/mojang/blaze3d/vertex/VertexBuffer	delete	()V	close
 com/mojang/blaze3d/vertex/VertexConsumer	addVertexData	(Lcom/mojang/blaze3d/vertex/PoseStack$Pose;Lnet/minecraft/client/renderer/block/model/BakedQuad;FFFFII)V	putBulkData
 com/mojang/blaze3d/vertex/VertexConsumer	addVertexData	(Lcom/mojang/blaze3d/vertex/PoseStack$Pose;Lnet/minecraft/client/renderer/block/model/BakedQuad;FFFFIIZ)V	putBulkData
@@ -25,6 +24,7 @@ net/minecraft/client/Minecraft	clearLevel	(Lnet/minecraft/client/gui/screens/Scr
 net/minecraft/client/Minecraft	createTelemetryManager	()Lnet/minecraft/client/telemetry/ClientTelemetryManager;	getTelemetryManager
 net/minecraft/client/Minecraft	getAverageFps	()I	getFps
 net/minecraft/client/Minecraft	getServiceSignatureValidator	()Lnet/minecraft/util/SignatureValidator;	getProfileKeySignatureValidator
+net/minecraft/client/Minecraft	setFocus	(Z)V	setWindowActive
 net/minecraft/client/MouseHandler	isMiddleDown	()Z	isMiddlePressed
 net/minecraft/client/MouseHandler	turnPlayer	()V	handleAccumulatedMovement
 net/minecraft/client/Options	loadResourcePacks	(Lnet/minecraft/server/packs/repository/PackRepository;)V	loadSelectedResourcePacks
@@ -93,6 +93,7 @@ net/minecraft/network/chat/ClickEvent$Action	getName	()Ljava/lang/String;	getSer
 net/minecraft/network/chat/LastSeenMessagesValidator	pendingMessagesCount	()I	trackedMessagesCount
 net/minecraft/network/chat/OutgoingChatMessage	serverContent	()Lnet/minecraft/network/chat/Component;	content
 net/minecraft/network/chat/PlayerChatMessage	headerSignature	()Lnet/minecraft/network/chat/MessageSignature;	signature
+net/minecraft/network/chat/PlayerChatMessage	serverContent	()Lnet/minecraft/network/chat/Component;	decoratedContent
 net/minecraft/network/protocol/game/ClientGamePacketListener	handleLevelChunk	(Lnet/minecraft/network/protocol/game/ClientboundLevelChunkWithLightPacket;)V	handleLevelChunkWithLight
 net/minecraft/network/protocol/game/ClientGamePacketListener	handleLightUpdatePacked	(Lnet/minecraft/network/protocol/game/ClientboundLightUpdatePacket;)V	handleLightUpdatePacket
 net/minecraft/network/protocol/game/ClientGamePacketListener	handleRemoveEntity	(Lnet/minecraft/network/protocol/game/ClientboundRemoveEntitiesPacket;)V	handleRemoveEntities
@@ -163,6 +164,7 @@ net/minecraft/world/entity/Entity	checkInBlock	(DDD)V	moveTowardsClosestSpace
 net/minecraft/world/entity/Entity	forceMove	(DDD)V	moveTo
 net/minecraft/world/entity/Entity	getCommandSenderBlockPosition	()Lnet/minecraft/core/BlockPos;	blockPosition
 net/minecraft/world/entity/Entity	getCommandSenderWorldPosition	()Lnet/minecraft/world/phys/Vec3;	position
+net/minecraft/world/entity/Entity	getEntityData	()Lnet/minecraft/nbt/CompoundTag;	getPersistentData
 net/minecraft/world/entity/Entity	getLevel	()Lnet/minecraft/world/level/Level;	level
 net/minecraft/world/entity/Entity	hasOnePlayerPassenger	()Z	hasExactlyOnePlayerPassenger
 net/minecraft/world/entity/Entity	isGlowing	()Z	isCurrentlyGlowing
@@ -269,7 +271,6 @@ net/minecraft/world/level/block/state/BlockState	getLightValue	(Lnet/minecraft/w
 net/minecraft/world/level/block/state/BlockState	getSlipperiness	(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/Entity;)F	getFriction
 net/minecraft/world/level/block/state/BlockState	hasTileEntity	()Z	hasBlockEntity
 net/minecraft/world/level/block/state/BlockState	neighborChanged	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/Block;Lnet/minecraft/core/BlockPos;Z)V	handleNeighborChanged
-net/minecraft/world/level/block/state/BlockState	removedByPlayer	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;ZLnet/minecraft/world/level/material/FluidState;)Z	onDestroyedByPlayer
 net/minecraft/world/level/block/state/properties/Property$Value	getProperty	()Lnet/minecraft/world/level/block/state/properties/Property;	property
 net/minecraft/world/level/chunk/ChunkAccess	getOrCreateSection	(I)Lnet/minecraft/world/level/chunk/LevelChunkSection;	getSection
 net/minecraft/world/level/chunk/ChunkGenerator	findNearestMapFeature	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/HolderSet;Lnet/minecraft/core/BlockPos;IZ)Lcom/mojang/datafixers/util/Pair;	findNearestMapStructure
@@ -277,6 +278,7 @@ net/minecraft/world/level/chunk/LevelChunk	addBlockEntity	(Lnet/minecraft/world/
 net/minecraft/world/level/dimension/LevelStem	typeHolder	()Lnet/minecraft/core/Holder;	type
 net/minecraft/world/level/entity/PersistentEntitySectionManager	isPositionTicking	(Lnet/minecraft/core/BlockPos;)Z	canPositionTick
 net/minecraft/world/level/entity/PersistentEntitySectionManager	isPositionTicking	(Lnet/minecraft/world/level/ChunkPos;)Z	canPositionTick
+net/minecraft/world/level/gameevent/GameEvent	getNotificationRadius	()I	notificationRadius
 net/minecraft/world/level/levelgen/NoiseRouter	humidity	()Lnet/minecraft/world/level/levelgen/DensityFunction;	vegetation
 net/minecraft/world/level/levelgen/feature/foliageplacers/FoliagePlacer$FoliageAttachment	foliagePos	()Lnet/minecraft/core/BlockPos;	pos
 net/minecraft/world/level/levelgen/structure/BoundingBox	inflate	(I)Lnet/minecraft/world/level/levelgen/structure/BoundingBox;	inflatedBy
