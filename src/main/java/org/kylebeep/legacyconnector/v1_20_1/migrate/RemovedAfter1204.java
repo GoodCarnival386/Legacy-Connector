@@ -18,6 +18,14 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 public final class RemovedAfter1204 {
     private RemovedAfter1204() {}
 
+    /** {@code recipe.assemble(container, provider)} of 1.20.5 and 1.20.6. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static net.minecraft.world.item.ItemStack assemble(net.minecraft.world.item.crafting.Recipe recipe, net.minecraft.world.Container container,
+            net.minecraft.core.HolderLookup.Provider provider) {
+        MigrateContext.remember(provider);
+        return recipe.assemble(BridgeHelpers.input(recipe, container), provider);
+    }
+
     /** The type registries took a {@code Codec} until 1.20.5; a codec built from a record already is a map codec underneath. */
     public static <A> MapCodec<A> mapCodec(Codec<A> codec) {
         return codec instanceof MapCodec.MapCodecCodec<A> map ? map.codec() : codec.fieldOf("value");

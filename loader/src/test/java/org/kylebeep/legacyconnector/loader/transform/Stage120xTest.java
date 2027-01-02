@@ -111,4 +111,16 @@ class Stage120xTest {
                     Mc1201Tables.load(stage).classes.get("net/neoforged/neoforge/event/entity/living/LivingDamageEvent"));
         }
     }
+
+    @Test
+    void theConfigScreenFactoryAndTheContainerAssemblyOf205AreAnsweredFromEveryRelease() {
+        String factory = "net/neoforged/neoforge/client/gui/IConfigScreenFactory.createScreen(Lnet/minecraft/client/Minecraft;"
+                + "Lnet/minecraft/client/gui/screens/Screen;)Lnet/minecraft/client/gui/screens/Screen;";
+        String assemble = "net/minecraft/world/item/crafting/Recipe\tassemble\t(Lnet/minecraft/world/Container;Lnet/minecraft/core/HolderLookup$Provider;)";
+        for (var stage : List.of(ForwardStage.G_1205, ForwardStage.G_1206)) {
+            assertTrue(Mc1201Tables.load(stage).lambdas.containsKey(factory));
+            assertTrue(calls(stage).contains(assemble));
+            assertTrue(Mc1201Tables.load(stage).bridges.stream().anyMatch(b -> b.oldName().equals("createScreen")));
+        }
+    }
 }
