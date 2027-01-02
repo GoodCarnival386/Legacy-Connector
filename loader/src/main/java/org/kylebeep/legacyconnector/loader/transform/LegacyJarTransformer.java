@@ -294,7 +294,7 @@ public final class LegacyJarTransformer {
                 c.classes.keySet().removeAll(jar.droppedClasses);
                 c.notes.add("Left out " + (before - c.classes.size()) + " class(es) another jar of the set owns (the mod that owns a package wins, see Mc125Builds)");
             }
-            c.notes.addAll(Notch125To147.apply(jar, c.classes));
+            c.notes.addAll(Notch125To147.apply(jar, c.classes, shim));
         }
         else if (jar.neighbour != null) c.notes.add(NeighbourNames.apply(jar.neighbour, jar.version.id(), c.classes));
         c.notes.addAll(editedEnums(c.classes, jar.version));
