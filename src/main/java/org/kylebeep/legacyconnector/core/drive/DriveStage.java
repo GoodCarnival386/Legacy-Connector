@@ -259,6 +259,12 @@ final class DriveStage {
         if (line != null) Drive.LOG.warn(line, t);
     }
 
+    /** {@link #failed} for a step with a stack no player holds. */
+    void failedMadeUp(String mod, String object, String step, Throwable t) {
+        String line = report.madeUpStack(mod, object, step, t);
+        if (line != null) Drive.LOG.warn(line);
+    }
+
     /** Takes everything of a place away and, with {@code floor}, lays its floor again. */
     void clear(int place, boolean floor) {
         BlockPos c = corner(place);

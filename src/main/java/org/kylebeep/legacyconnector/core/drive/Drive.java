@@ -170,7 +170,10 @@ public final class Drive {
             if (s == null) return null;
             LOG.info("DRIVE {} {} ({} left)", s.kind().name().toLowerCase(java.util.Locale.ROOT), s.id(), plan.left());
             return scripts.script(s, place, !plan.firstOfItsClass(s));
-        }, (script, step, t) -> stage.failed(script.subject.mod(), script.subject.id(), step, t));
+        }, (script, step, t) -> {
+            if (scripts.unlisted.contains(script.subject.id())) stage.failedMadeUp(script.subject.mod(), script.subject.id(), step, t);
+            else stage.failed(script.subject.mod(), script.subject.id(), step, t);
+        });
         LOG.info("DRIVE START: {} subjects of {} mods ({}), {} ticks", subjects.size(), mods.size(), String.join(", ", mods), budget);
     }
 
@@ -234,7 +237,7 @@ public final class Drive {
         out.addAll(report.failureLines());
         out.addAll(report.setAsideLines());
         if (report.setAside() > 0) {
-            out.add("DRIVE set aside: " + report.setAside() + " exceptions that say they are meant, or that a stack without data causes in the original too");
+            out.add("DRIVE set aside: " + report.setAside() + " exceptions that say they are meant, or that a stack without data or a stack no tab lists causes in the original too");
         }
         out.addAll(report.noEffectLines());
         out.addAll(plan.notReached());
