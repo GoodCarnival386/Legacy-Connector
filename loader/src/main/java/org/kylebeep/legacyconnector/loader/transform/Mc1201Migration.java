@@ -1875,6 +1875,7 @@ public final class Mc1201Migration {
         Type[] newParams = newSam.getArgumentTypes();
         String[] conv = row.length > 4 ? row[4].split(",") : new String[0];
         String[] sources = row.length > 5 ? row[5].split(",") : null;
+        if (sources == null && oldParams.length == 0) sources = new String[0];   // the old method took nothing: whatever the new one gets is left alone
         if (sources == null && oldParams.length != newParams.length) return false;
         if (sources != null && sources.length != oldParams.length) return false;
         Type[] captured = Type.getArgumentTypes(d.desc);

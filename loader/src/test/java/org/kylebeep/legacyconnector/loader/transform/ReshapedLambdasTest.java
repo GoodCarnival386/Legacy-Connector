@@ -27,6 +27,10 @@ class ReshapedLambdasTest {
     private final MethodNode site = new MethodNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "make", "()V", null, null);
 
     private InvokeDynamicInsnNode apply(LegacyVersion version, String type, String name, String desc, Handle body) {
+        return apply(version.id(), type, name, desc, body);
+    }
+
+    private InvokeDynamicInsnNode apply(String chain, String type, String name, String desc, Handle body) {
         node.version = Opcodes.V1_8;
         node.name = "dev/example/Mod";
         node.superName = "java/lang/Object";
@@ -43,7 +47,7 @@ class ReshapedLambdasTest {
         site.maxStack = 1;
         node.methods.add(site);
         var h = new Mc1201Hierarchy().add(node);
-        Mc1201Migration.apply(node, h, Mc1201Tables.loadChain(ForwardStage.chainFrom(version.id())));
+        Mc1201Migration.apply(node, h, Mc1201Tables.loadChain(ForwardStage.chainFrom(chain)));
         return lambda;
     }
 
@@ -55,6 +59,28 @@ class ReshapedLambdasTest {
     private static boolean calls(MethodNode m, String owner, String name) {
         for (var in : m.instructions) if (in instanceof MethodInsnNode c && c.owner.equals(owner) && c.name.equals(name)) return true;
         return false;
+    }
+
+    /** The sprite supplier got a parameter and another method name; the recipe placer gets the item where it took an iterator. */
+    @Test
+    void aSpriteSupplierAndARecipePlacerWrittenAsLambdas() {
+        var sprite = apply(LegacyVersion.V1_20_1, "net/minecraft/client/renderer/texture/atlas/SpriteSource$SpriteSupplier", "get", "()Ljava/lang/Object;", null);
+        assertEquals("apply", sprite.name);
+        assertEquals("(Ljava/lang/Object;)Ljava/lang/Object;", ((Type) sprite.bsmArgs[0]).getDescriptor());
+        var placer = apply(LegacyVersion.V1_20_1, "net/minecraft/recipebook/PlaceRecipe", "addItemToSlot", "(Ljava/util/Iterator;IIII)V", null);
+        assertEquals("(Ljava/lang/Object;IIII)V", ((Type) placer.bsmArgs[0]).getDescriptor());
+        assertTrue(calls(adapter(placer), "org/kylebeep/legacyconnector/v1_20_1/migrate/OverrideBridges1201", "iteratorOf"));
+    }
+
+    /** Fabric's data pack reload events of 1.16 handed the reloaded server data, where the resource manager is handed now. */
+    @Test
+    void theReloadEventOfFabric1165IsHandedTheServerData() {
+        String data = "org/kylebeep/legacyconnector/v1_16_5/migrate/ServerResources1165";
+        var reload = apply("fabric-1.16.5", "net/fabricmc/fabric/api/event/lifecycle/v1/ServerLifecycleEvents$EndDataPackReload", "endDataPackReload",
+                "(Lnet/minecraft/server/MinecraftServer;L" + data + ";Z)V", null);
+        assertEquals("(Lnet/minecraft/server/MinecraftServer;Lnet/minecraft/server/packs/resources/CloseableResourceManager;Z)V",
+                ((Type) reload.bsmArgs[0]).getDescriptor());
+        assertTrue(calls(adapter(reload), data, "ofManager"));
     }
 
     /** A 1.13 block colour is asked with a level reader; the chunk hands a view that is none. */

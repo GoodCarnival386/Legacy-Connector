@@ -28,3 +28,7 @@ dev/architectury/event/events/client/ClientGuiEvent$ScreenRenderPost	render	(Lne
 net/minecraft/client/sounds/SoundEventListener	onPlaySound	(Lnet/minecraft/client/resources/sounds/SoundInstance;Lnet/minecraft/client/sounds/WeighedSoundEvents;)V	(Lnet/minecraft/client/resources/sounds/SoundInstance;Lnet/minecraft/client/sounds/WeighedSoundEvents;F)V	-	0,1
 # a menu factory written as a lambda of Forge's IForgeMenuType itself: 1.21.1 hands a RegistryFriendlyByteBuf
 net/neoforged/neoforge/common/extensions/IMenuTypeExtension	create	(ILnet/minecraft/world/entity/player/Inventory;Lnet/minecraft/network/FriendlyByteBuf;)Ljava/lang/Object;	(ILnet/minecraft/world/entity/player/Inventory;Lnet/minecraft/network/RegistryFriendlyByteBuf;)Ljava/lang/Object;	-,-,-
+# the sprite loader's supplier is handed the resource loader since 1.21 (a mod that loaded its sprite itself ignores it)
+net/minecraft/client/renderer/texture/atlas/SpriteSource$SpriteSupplier	get	()Ljava/lang/Object;	apply(Ljava/lang/Object;)Ljava/lang/Object;	-
+# a recipe grid filled by a lambda: addItemToSlot is handed the item itself where it took the ingredient iterator
+net/minecraft/recipebook/PlaceRecipe	addItemToSlot	(Ljava/util/Iterator;IIII)V	(Ljava/lang/Object;IIII)V	OverrideBridges1201.iteratorOf,-,-,-,-
