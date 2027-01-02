@@ -82,6 +82,8 @@ look 0 4
 cmd /clear @s
 cmd /kill @e[type=!minecraft:player]
 wait 10
+# the launchers' blasts push the player off the line of fire
+cmd /tp @s 0.5 149 0.5 0 4
 cmd /give @s techguns:lasergun
 slot 0
 wait 10
@@ -99,6 +101,7 @@ expect ^yes techguns:.*lasergunfire :: R.client(function(){return T.sound('laser
 cmd /clear @s
 cmd /kill @e[type=!minecraft:player]
 wait 10
+cmd /tp @s 0.5 149 0.5 0 4
 cmd /give @s techguns:fraggrenade 4
 slot 0
 look 0 -10
@@ -107,6 +110,8 @@ cmd /summon minecraft:husk 0.5 149 8.5 {NoAI:1b,PersistenceRequired:1b,Tags:["fr
 cmd /summon minecraft:husk 0.5 149 10.5 {NoAI:1b,PersistenceRequired:1b,Tags:["frag"],Health:200f,attributes:[{id:"minecraft:generic.max_health",base:200.0d}]}
 wait 20
 shot weapons-grenade
+# where every grenade entity is while it flies and bounces, and where it ends
+js var ticks=0,H=Java.type('net.neoforged.bus.api.EventPriority');Java.type('net.neoforged.neoforge.common.NeoForge').EVENT_BUS.addListener(H.LOWEST,false,Java.type('net.neoforged.neoforge.event.tick.ServerTickEvent$Post').class,function(e){if(ticks++>260)return;try{var it=e.getServer().overworld().getAllEntities().iterator();while(it.hasNext()){var g=it.next(),k=String(g.getType().getDescriptionId());if(k.indexOf('grenade')>=0&&(ticks%5==0||g.tickCount<2))log.info('FRAG t '+ticks+' id '+g.getId()+' age '+g.tickCount+' at '+g.getX().toFixed(1)+' '+g.getY().toFixed(1)+' '+g.getZ().toFixed(1));}}catch(x){log.info('FRAG error '+x);}});'watching'
 holduse 30
 wait 10
 expect ^LEFT 3$ :: R.onServer(function(p){return 'LEFT '+p.getMainHandItem().getCount();})
