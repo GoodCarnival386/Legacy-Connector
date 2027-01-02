@@ -152,3 +152,140 @@ var T = (function () {
         return n;
     };
 })();
+// world: what the mod's generators left in newly generated chunks
+(function () {
+    var BIR = Java.type("net.minecraft.core.registries.BuiltInRegistries"), Level = Java.type("net.minecraft.world.level.Level");
+    function level(p, dim) { return dim === "nether" ? server.getLevel(Level.NETHER) : server.overworld(); }
+    function ours(state) { return String(BIR.BLOCK.getKey(state.getBlock())).indexOf("techguns:") === 0; }
+    T.found = { chests: [], spawners: [] };
+    /** "meta=count" of the mod's ore in the chunks -r..r around 0 0, up to height 90. */
+    T.ores = function (p, r) {
+        var l = level(p), ore = BIR.BLOCK.get(Java.type("net.minecraft.resources.ResourceLocation").parse("techguns:basicore"));
+        var at = new (Java.type("net.minecraft.core.BlockPos$MutableBlockPos"))(), out = {};
+        for (var cx = -r; cx <= r; cx++) for (var cz = -r; cz <= r; cz++) {
+            var c = l.getChunk(cx, cz);
+            for (var x = 0; x < 16; x++) for (var z = 0; z < 16; z++) for (var y = 0; y < 90; y++) {
+                var s = c.getBlockState(at.set(cx * 16 + x, y, cz * 16 + z));
+                if (s.getBlock() === ore) { var k = String(s).replace(/.*\[/, "").replace("]", ""); out[k] = (out[k] || 0) + 1; }
+            }
+        }
+        return Object.keys(out).sort().map(function (k) { return k + "=" + out[k]; }).join(" ");
+    };
+    /** Generates the chunks 2 around chunk cx cz and notes the mod's blocks, its spawners and the chests with a loot table of the mod. */
+    T.region = function (p, dim, cx, cz) {
+        var l = level(p, dim), blocks = 0, tables = [], spawners = 0;
+        for (var dx = -2; dx <= 2; dx++) for (var dz = -2; dz <= 2; dz++) {
+            var c = l.getChunk(cx + dx, cz + dz);
+            var sections = c.getSections();
+            for (var i = 0; i < sections.length; i++) {
+                var sec = sections[i];
+                if (sec.hasOnlyAir() || !sec.maybeHas(ours)) continue;
+                for (var x = 0; x < 16; x++) for (var y = 0; y < 16; y++) for (var z = 0; z < 16; z++) {
+                    var s = sec.getBlockState(x, y, z);
+                    if (ours(s) && String(s).indexOf("basicore") < 0) blocks++;
+                }
+            }
+            c.getBlockEntities().entrySet().forEach(function (e) {
+                var at = e.getKey(), be = e.getValue(), legacy = be.legacy ? be.legacy().getClass().getSimpleName() : "";
+                if (legacy.indexOf("Spawner") >= 0) { spawners++; T.found.spawners.push([at.getX(), at.getY(), at.getZ(), dim]); }
+                var key = be.getLootTable ? be.getLootTable() : null;
+                if (key != null && String(key.location()).indexOf("techguns") === 0) {
+                    tables.push(String(key.location()).substring(9));
+                    T.found.chests.push([at.getX(), at.getY(), at.getZ(), dim, String(key.location())]);
+                }
+            });
+        }
+        return "REGION " + dim + " " + cx + " " + cz + " blocks=" + blocks + " spawners=" + spawners + " chests=" + tables.join(",");
+    };
+    /** Opens every noted chest's loot as a player would and answers how many gave at least one stack, with one sample. */
+    T.loot = function (p) {
+        var full = 0, sample = [];
+        T.found.chests.forEach(function (c) {
+            var be = level(p, c[3]).getBlockEntity(new R.BP(c[0], c[1], c[2])), got = [];
+            if (be == null || !be.unpackLootTable) return;
+            be.unpackLootTable(p);
+            for (var i = 0; i < be.getContainerSize(); i++) { var s = be.getItem(i); if (!s.isEmpty()) got.push(R.id(s) + "*" + s.getCount()); }
+            if (got.length) { full++; if (sample.length < 3) sample.push(c[4].substring(9) + ": " + got.join(" ")); }
+        });
+        return "LOOT " + full + " of " + T.found.chests.length + " | " + sample.join(" | ");
+    };
+})();
+// multiblocks: whether a controller took its shape, the fabricator's recipe picture, and a player turning the reaction chamber's intensity
+(function () {
+    T.formed = function (p, x, y, z) { var t = R.tile(p.serverLevel(), x, y, z); return "FORMED " + t.isFormed(); };
+    /** The place in the recipe selector of the recipe that makes this item of TGItems. */
+    T.recipeIndex = function (list, name) {
+        var want = T.item(name);
+        for (var i = 0; i < list.size(); i++) {
+            var o = R.field(list.get(i), "outputItem");
+            if (o.getItem() === want.getItem() && o.getItemDamage() === want.getItemDamage()) return i;
+        }
+        return -1;
+    };
+    /** Clicks the recipe in the open selector screen. */
+    T.pickRecipe = function (name) {
+        var list = R.field(R.gui(), "recipes"), i = T.recipeIndex(list, name);
+        if (i < 0) return "no recipe for " + name + " among " + list.size();
+        if (i >= 40) return "recipe on a later page " + i;
+        var s = mc.screen;
+        return "picked " + i + " " + R.press(Math.floor((s.width - 176) / 2) + 7 + 18 * (i % 8) + 9, Math.floor((s.height - 132) / 2) + 17 + 18 * Math.floor(i / 8) + 9);
+    };
+    /** Keeps the intensity of the reaction chamber at x y z at what its running reaction asks for, as a watching player would with the buttons. */
+    T.autopilot = function (x, y, z) {
+        var Event = Java.type("net.neoforged.neoforge.event.tick.ServerTickEvent$Post"), Consumer = Java.type("java.util.function.Consumer");
+        var Priority = Java.type("net.neoforged.bus.api.EventPriority");
+        Java.type("net.neoforged.neoforge.common.NeoForge").EVENT_BUS.addListener(Priority.NORMAL, false, Event.class, new Consumer({ accept: function (e) {
+            try {
+                var t = R.tile(server.overworld(), x, y, z), op = t.getCurrentReaction();
+                if (op != null) t.setIntensity(R.field(op, "required_intensity"));
+            } catch (err) { /* the chamber is gone */ }
+        } }));
+        return "autopilot";
+    };
+})();
+// recipes: a crafting recipe of the game by what it makes, its materials, and the clicks that craft it
+(function () {
+    function all(p) { return p.server.getRecipeManager().getRecipes().iterator(); }
+    /** The id of a crafting recipe that makes the item with this id, or "none". */
+    T.recipeFor = function (p, out) {
+        var it = all(p), found = [];
+        while (it.hasNext()) {
+            var r = it.next();
+            if (String(r.value().getType()).indexOf("crafting") < 0) continue;
+            var s = r.value().getResultItem(p.server.registryAccess());
+            if (!s.isEmpty() && R.id(s) === out) found.push(String(r.id()));
+        }
+        return found.sort()[0] || "none";
+    };
+    /** Gives the player one of each material of the recipe (the first item its ingredient accepts); answers how many, and how many ingredients nothing fits. */
+    T.materials = function (p, id) {
+        var r = p.server.getRecipeManager().byKey(Java.type("net.minecraft.resources.ResourceLocation").parse(id)).get().value();
+        var it = r.getIngredients().iterator(), given = 0, empty = 0;
+        while (it.hasNext()) {
+            var ing = it.next();
+            if (ing.isEmpty()) { if (ing !== Java.type("net.minecraft.world.item.crafting.Ingredient").EMPTY) empty++; continue; }
+            var s = ing.getItems()[0].copy();
+            s.setCount(1);
+            p.getInventory().add(s);
+            given++;
+        }
+        return "given " + given + " unfillable " + empty;
+    };
+    /** As the recipe book does on a click: the materials go from the inventory into the open grid. */
+    T.place = function (id) {
+        var holder = mc.level.getRecipeManager().byKey(Java.type("net.minecraft.resources.ResourceLocation").parse(id)).get();
+        mc.gameMode.handlePlaceRecipe(mc.player.containerMenu.containerId, holder, false);
+        return "placed " + id;
+    };
+    /** Shift-clicks a slot of the open container. */
+    T.take = function (n) {
+        var Click = Java.type("net.minecraft.world.inventory.ClickType");
+        mc.gameMode.handleInventoryMouseClick(mc.player.containerMenu.containerId, n, 0, Click.QUICK_MOVE, mc.player);
+        return "took " + n;
+    };
+    T.carried = function (p, id) {
+        var inv = p.getInventory(), n = 0;
+        for (var i = 0; i < inv.getContainerSize(); i++) { var s = inv.getItem(i); if (!s.isEmpty() && R.id(s) === id) n += s.getCount(); }
+        return n;
+    };
+})();
