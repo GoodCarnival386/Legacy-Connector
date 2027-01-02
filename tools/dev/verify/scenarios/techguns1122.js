@@ -466,6 +466,8 @@ var T = (function () {
         var Priority = Java.type("net.neoforged.bus.api.EventPriority"), Consumer = Java.type("java.util.function.Consumer");
         var Source = R.type("legacyconnector.v1_12_2.net.minecraft.util.DamageSource"), Ours = R.type("techguns.damagesystem.TGDamageSource");
         Java.type("net.neoforged.neoforge.common.NeoForge").EVENT_BUS.addListener(Priority.LOWEST, false, Event.class, new Consumer({ accept: function (e) {
+            // the client's copy dies too (entity event 3, with the generic source), under the same id
+            if (e.getEntity().level().isClientSide()) return;
             var how;
             try {
                 var s = Source.mcc$of(e.getSource());
@@ -481,15 +483,19 @@ var T = (function () {
         found.forEach(function (e) { (groups[group] = groups[group] || []).push(e.getId()); });
         return "NOTED " + found.length;
     };
-    /** "deaths by source, and how many of the group the client did not draw as a mob any more (a death type had arrived)". */
+    /**
+     * "deaths by source; how many of the group the client did not draw as a mob any more (a death type had arrived); and how many of those whose gore chance was 1
+     * it went on drawing (missed)".
+     */
     T.tally = function (group) {
-        var how = {}, cancelled = 0, all = groups[group] || [];
+        var how = {}, cancelled = 0, missed = 0, all = groups[group] || [];
         all.forEach(function (id) {
             var d = deaths.get("" + id), h = d == null ? "alive" : String(d);
             how[h] = (how[h] || 0) + 1;
             if (T.drawn("" + id) === "cancelled") cancelled++;
+            else if (h === "TG 1.00 GORE") missed++;
         });
-        return "TALLY " + group + " cancelled " + cancelled + "/" + all.length + " | " + Object.keys(how).sort().map(function (k) { return k + " x" + how[k]; }).join("; ");
+        return "TALLY " + group + " cancelled " + cancelled + "/" + all.length + " missed " + missed + " | " + Object.keys(how).sort().map(function (k) { return k + " x" + how[k]; }).join("; ");
     };
     /** A zombie as the game spawns one (its own gear and chances), on its feet and thinking; baby and armoured on request. */
     T.spawnNatural = function (p, tag, x, y, z, baby, armoured) {
