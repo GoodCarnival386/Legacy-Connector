@@ -11,3 +11,12 @@ wait 100
 expect ^TANKS filled=[1-9]\d* lost=0 :: (function(){try{var B=Java.type('net.minecraft.core.registries.BuiltInRegistries'),IS=Java.type('net.minecraft.world.item.ItemStack'),C=Java.type('net.neoforged.neoforge.capabilities.Capabilities').FluidHandler.ITEM,F=Java.type('net.neoforged.neoforge.fluids.FluidStack'),A=Java.type('net.neoforged.neoforge.fluids.capability.IFluidHandler').FluidAction,W=Java.type('net.minecraft.world.level.material.Fluids').WATER;var f=0,lost=[];for(var k of B.ITEM.keySet()){if(k.getNamespace()!='industrialforegoing')continue;var s=new IS(B.ITEM.get(k));var h=s.getCapability(C);if(h==null)continue;var n=h.fill(new F(W,1000),A.EXECUTE);if(n<=0)continue;f++;var h2=h.getContainer().getCapability(C);var got=0;for(var i=0;i<h2.getTanks();i++)got+=h2.getFluidInTank(i).getAmount();if(got<n)lost.push(k.getPath()+':'+got+'/'+n);}return 'TANKS filled='+f+' lost='+lost.length+' '+lost.join(',');}catch(e){return 'ERR '+e;}})()
 logabsent Caught an error from mod plugin: class com\.simibubi\.create
 logabsent An exception was thrown in the code of legacy 1\.19\.2 mod '(industrialforegoing|titanium|create)'
+# Create's JEI categories draw their machines with IDrawables of their own (draw(PoseStack, x, y)), and JEI's drawables through the old calls: JEI 19 asks for
+# the GuiGraphics forms. Two category pages are opened and shot; nothing may be missing while they draw.
+expect within 20 ^SHOWN create:mixing$ :: (function(){try{var rt=Java.type('mezz.jei.common.Internal').getJeiRuntime();var it=rt.getRecipeManager().createRecipeCategoryLookup().get().toList().iterator();while(it.hasNext()){var t=it.next().getRecipeType();if(String(t.getUid())=='create:mixing'){rt.getRecipesGui().showTypes(Java.type('java.util.List').of(t));return 'SHOWN create:mixing';}}return 'no category';}catch(e){return 'ERR '+e;}})()
+wait 20
+shot jei-create-mixing
+expect within 20 ^SHOWN create:pressing$ :: (function(){try{var rt=Java.type('mezz.jei.common.Internal').getJeiRuntime();var it=rt.getRecipeManager().createRecipeCategoryLookup().get().toList().iterator();while(it.hasNext()){var t=it.next().getRecipeType();if(String(t.getUid())=='create:pressing'){rt.getRecipesGui().showTypes(Java.type('java.util.List').of(t));return 'SHOWN create:pressing';}}return 'no category';}catch(e){return 'ERR '+e;}})()
+wait 20
+shot jei-create-pressing
+logabsent NoSuchMethodError|AbstractMethodError
