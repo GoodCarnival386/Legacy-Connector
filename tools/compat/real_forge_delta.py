@@ -156,6 +156,10 @@ def real_api(universal, version, mappings):
     return out, mcp
 
 
+# the runtime's own classes: some shim classes extend one, and inherit a legacy superclass and members through it
+BASES = 'org/kylebeep/legacyconnector/'
+
+
 def layer_api(paths, version):
     """{class without the layer's prefix: parsed class}, from jars, class folders and folders of both; a later path wins. A class of the other
     shim that one of these may extend is kept as ~version/name."""
@@ -176,21 +180,21 @@ def layer_api(paths, version):
     def add(b):
         c = parse(b)
         name = parent(c['name'])
-        if name.startswith('!'): return
+        if name.startswith('!') and not name.startswith('!' + BASES): return
         out[name] = {'access': c['access'], 'super': parent(c['super']), 'ifaces': [parent(i) for i in c['ifaces']],
                      'fields': {(n, own(d)): v for (n, d), v in c['fields'].items()},
                      'methods': {(n, own(d)): v for (n, d), v in c['methods'].items()}}
 
     for path in paths:
         if os.path.isdir(path):
-            for p in roots:
+            for p in list(roots) + [BASES]:
                 for f in glob.glob(os.path.join(path, p, '**', '*.class'), recursive=True):
                     full = os.path.abspath(f)
                     with open('\\\\?\\' + full if os.name == 'nt' else full, 'rb') as h: add(h.read())
         else:
             with zipfile.ZipFile(path) as z:
                 for e in z.namelist():
-                    if e.startswith(tuple(roots)) and e.endswith('.class'): add(z.read(e))
+                    if e.startswith(tuple(roots) + (BASES,)) and e.endswith('.class'): add(z.read(e))
     return out
 
 
@@ -206,7 +210,7 @@ def ancestors(classes, name):
 
 
 # supertypes of layer classes that are not read and give them members of the same names
-EXTERNAL = ('!io/netty/', '!net/minecraft/network/FriendlyByteBuf', '!java/io/', '!java/util/', '!java/lang/Thread', '!java/lang/Enum')
+EXTERNAL = ('!io/netty/', '!net/minecraft/network/FriendlyByteBuf', '!java/io/', '!java/util/', '!java/net/URLClassLoader', '!java/lang/Iterable', '!java/lang/Thread', '!java/lang/Enum')
 
 
 def lookup(layer, owner, kind, name, desc, static):
