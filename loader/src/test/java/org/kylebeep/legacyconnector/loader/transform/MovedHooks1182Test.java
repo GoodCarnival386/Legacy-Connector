@@ -545,6 +545,18 @@ class MovedHooks1182Test implements Opcodes {
         }
     }
 
+    /** Porting Lib's and KubeJS' hook of the old armour texture method, which the layer puts back. */
+    @Test
+    void aHookOfTheOldArmorLocationStays() {
+        String rl = "Lnet/minecraft/resources/ResourceLocation;", args = "(Lnet/minecraft/world/item/ArmorItem;ZLjava/lang/String;";
+        ClassNode n = mixin("net/minecraft/client/renderer/entity/layers/HumanoidArmorLayer");
+        handler(n, args + CIR + ")V", INJECT, "getArmorLocation" + args + ")" + rl, at("HEAD", null));
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
+        assertEquals(0, st.repair.dropped, String.valueOf(st.repair.notes));
+        assertEquals(1, n.methods.stream().filter(x -> injector(x) != null).count(), String.valueOf(st.repair.notes));
+    }
+
     /** A Fabric refmap writes owner, name and descriptor; the mixin keeps a hook of the same class (Architectury's stitch events). */
     @Test
     void aSelectorWithItsOwnerMovesToo() {

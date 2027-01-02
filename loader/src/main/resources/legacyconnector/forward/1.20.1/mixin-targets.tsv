@@ -385,6 +385,8 @@ S	net/minecraft/client/renderer/entity/layers/HumanoidArmorLayer	renderArmorPiec
 # Forge's HumanoidArmorLayer.getArmorResource (1.13 to 1.20.1) named the texture of each piece: put back by HumanoidArmorResourceLegacy1201Mixin, asked where the
 # piece is drawn (ArmorTexture1201)
 E	net/minecraft/client/renderer/entity/layers/HumanoidArmorLayer	getArmorResource	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/EquipmentSlot;Ljava/lang/String;)Lnet/minecraft/resources/ResourceLocation;	public
+# the game's own getArmorLocation up to 1.20.1 (Fabric mods' armour textures: Porting Lib, KubeJS): put back by the same mixin, asked with 1.21.1's choice
+E	net/minecraft/client/renderer/entity/layers/HumanoidArmorLayer	getArmorLocation	(Lnet/minecraft/world/item/ArmorItem;ZLjava/lang/String;)Lnet/minecraft/resources/ResourceLocation;	private
 # NeoForge 1.21.1 draws an armour piece in a renderArmorPiece with the six animation values added and keeps 1.20.1's beside it, deprecated and called by
 # nobody (flag uncalled): hooks that draw a mod's own armour model follow the drawn one. Forge 1.20.1's renderModel call of a layer (item, foil flag, tint
 # floats, texture) is the one with the tint as an int there; only points follow, a handler that takes the call's arguments does not
