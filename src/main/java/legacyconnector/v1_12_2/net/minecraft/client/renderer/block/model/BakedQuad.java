@@ -7,7 +7,7 @@ import legacyconnector.v1_12_2.net.minecraft.util.EnumFacing;
 import legacyconnector.v1_12_2.net.minecraftforge.client.model.pipeline.IVertexConsumer;
 
 /** A baked face: four vertices in the legacy layout of its format (Forge's default, {@link DefaultVertexFormats#ITEM}). */
-public class BakedQuad {
+public class BakedQuad implements legacyconnector.v1_12_2.net.minecraftforge.client.model.pipeline.IVertexProducer {
     protected final int[] vertexData;
     protected final int tintIndex;
     protected final EnumFacing face;
@@ -65,6 +65,7 @@ public class BakedQuad {
         if (shown != null) shown.mcc$drawn();
     }
 
+    @Override
     public void pipe(IVertexConsumer consumer) {
         legacyconnector.v1_12_2.net.minecraftforge.client.model.pipeline.LightUtil.putBakedQuad(consumer, this);
     }
