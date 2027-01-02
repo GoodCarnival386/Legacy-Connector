@@ -130,6 +130,7 @@ public class RayTracer {
     }
 
     public static MovingObjectPosition reTrace(World world, EntityPlayer player, double reach) {
-        return world.rayTraceBlocks(getStartVec(player), endVec(player, reach), true, false, true);
+        // null on a miss (the flag that answers a miss object is off): the copy is shared with the versions before 1.7.10, whose callers test for null
+        return world.rayTraceBlocks(getStartVec(player), endVec(player, reach), true, false, false);
     }
 }

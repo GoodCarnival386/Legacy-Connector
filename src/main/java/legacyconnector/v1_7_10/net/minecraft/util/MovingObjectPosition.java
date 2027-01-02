@@ -30,6 +30,12 @@ public class MovingObjectPosition {
         this.hitVec = Vec3.createVectorHelper(hit.xCoord, hit.yCoord, hit.zCoord);
     }
 
+    /** A ray that hit nothing, as 1.7.10 answered it: type {@code MISS}, at the block it ended in. */
+    public static MovingObjectPosition mcc$miss(double x, double y, double z) {
+        return new MovingObjectPosition(net.minecraft.util.Mth.floor(x), net.minecraft.util.Mth.floor(y), net.minecraft.util.Mth.floor(z), 1,
+                Vec3.createVectorHelper(x, y, z), false);
+    }
+
     public MovingObjectPosition(Entity entity) {
         this(entity, Vec3.createVectorHelper(Entity.mcc$get$posX(entity), Entity.mcc$get$posY(entity), Entity.mcc$get$posZ(entity)));
     }

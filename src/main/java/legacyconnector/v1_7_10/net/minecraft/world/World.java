@@ -3801,7 +3801,8 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
     }
 
     /**
-     * Null on a miss, as in 1.7.10. The modern clip stands in for the block-by-block walk; a mod block with a collisionRayTrace of its own is asked for it
+     * A miss is null, or with {@code returnLastUncollidable} the end of the ray as a position of type {@code MISS}, as in 1.7.10 (no version before it
+     * has the flag). The modern clip stands in for the block-by-block walk; a mod block with a collisionRayTrace of its own is asked for it
      * and its own hit is the result (LegacyRayContext), and the others are met in the bounds they set for the position:
      * by default every block is hit through its selection box (OUTLINE: nodes, torches, flowers, which items such as
      * Thaumcraft's wand target); {@code ignoreNoBoundingBox} passes blocks without a collision box (projectiles). Of liquids only still ones stop the line.
@@ -3821,7 +3822,9 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
             var source = mcc$legacyLiquidSource(view, start, end, hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS ? null : hit.getLocation());
             if (source != null) return source;
         }
-        if (hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS) return null;
+        if (hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS) {
+            return returnLastUncollidable ? legacyconnector.v1_7_10.net.minecraft.util.MovingObjectPosition.mcc$miss(end.xCoord, end.yCoord, end.zCoord) : null;
+        }
         var pos = hit.getBlockPos();
         var own = trace.at(pos);
         if (own != null) return own;
