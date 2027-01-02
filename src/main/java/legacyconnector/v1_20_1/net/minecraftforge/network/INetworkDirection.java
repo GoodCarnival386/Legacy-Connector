@@ -9,6 +9,9 @@ public interface INetworkDirection<D extends INetworkDirection<D>> {
         INetworkDirection<?> getDirection();
     }
 
+    /** NeoForge 20.2's data of {@code buildPacket}: the message and its index on the channel. */
+    record PacketData(net.minecraft.network.FriendlyByteBuf buffer, int index) {}
+
     D reply();
 
     LogicalSide getOriginationSide();

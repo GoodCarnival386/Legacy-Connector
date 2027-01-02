@@ -87,6 +87,7 @@ net/neoforged/neoforge/network/HandshakeMessages$C2SAcknowledge	legacyconnector/
 net/neoforged/neoforge/network/HandshakeMessages$LoginIndexedMessage	legacyconnector/v1_20_1/net/minecraftforge/network/HandshakeMessages$LoginIndexedMessage
 net/neoforged/neoforge/network/HandshakeMessages$S2CConfigData	legacyconnector/v1_20_1/net/minecraftforge/network/HandshakeMessages$S2CConfigData
 net/neoforged/neoforge/network/INetworkDirection	legacyconnector/v1_20_1/net/minecraftforge/network/INetworkDirection
+net/neoforged/neoforge/network/INetworkDirection$PacketData	legacyconnector/v1_20_1/net/minecraftforge/network/INetworkDirection$PacketData
 net/neoforged/neoforge/network/NetworkConstants	legacyconnector/v1_20_1/net/minecraftforge/network/NetworkConstants
 net/neoforged/neoforge/network/NetworkEvent	legacyconnector/v1_20_1/net/minecraftforge/network/NetworkEvent
 net/neoforged/neoforge/network/NetworkEvent$ChannelRegistrationChangeEvent	legacyconnector/v1_20_1/net/minecraftforge/network/NetworkEvent$ChannelRegistrationChangeEvent
