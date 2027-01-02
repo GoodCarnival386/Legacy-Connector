@@ -1755,6 +1755,8 @@ public final class Forge1201Transformer {
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) viaCalls += HandledClicks1165Pass.apply(node);
                 // 1.18.2: java.util.Random where 1.19 takes RandomSource (calls, fields, overrides)
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) viaCalls += Random1182Pass.apply(node, hierarchy, Mc1201Tables.forSource(source).calls.keySet(), Mc1201Tables.forSource(source));
+                // 1.18.2: one recipe category that fails to construct is left out, not the plugin's others with it
+                if (ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) viaCalls += JeiCategories1182Pass.apply(node, hierarchy);
                 // 1.18.2 / 1.19.2: a biome source handing its biomes to BiomeSource's old constructor (collectPossibleBiomes since 1.19.3)
                 if (ForwardStage.reads1192(ForwardStage.chainFrom(source))) viaCalls += BiomeSourceSuper1192Pass.apply(node);
                 // 1.18.2 / 1.19.2: method names of stack frames as 1.19.2 showed them (SRG ids of Minecraft methods), picked with the jar's own constants
