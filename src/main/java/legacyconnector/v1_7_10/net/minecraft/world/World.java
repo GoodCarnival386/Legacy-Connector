@@ -2813,12 +2813,14 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
 
     /**
      * The lowest y blocks can be at: the modern level's bottom (-64 in the overworld), 0 in generation views (legacy generators
-     * see 0..255; the deep pass shifts the world so that 0 is the modern bottom) and in levels that start at 0. The loader turns
+     * see 0..255; the deep pass shifts the world so that 0 is the modern bottom) and in levels that start at 0. A view of a flat world answers its
+     * bottom: its ground is below 0. The loader turns
      * 1.7.10's hard-coded {@code y < 0} checks on a method's y parameter into a call here (BuildHeightRewriter, BuildHeight).
      */
     public int mcc$buildBottom() {
         LevelAccessor level = lvl();
-        return level == null || mcc$legacyRange(level) ? 0 : level.getMinBuildHeight();
+        if (level == null || inDeepPass()) return 0;
+        return level instanceof Level || org.kylebeep.legacyconnector.core.worldgen.FlatGround.belowZero(level) ? level.getMinBuildHeight() : 0;
     }
 
     /** {@code WorldType.FLAT.getMinimumSpawnHeight}: the first free block of this flat world, as the legacy code of this thread counts y. */

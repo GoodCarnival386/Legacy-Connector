@@ -18,7 +18,11 @@ public final class BuildHeight1165 {
     /** The lowest y (0 up to 1.17.1). */
     public static int bottom(Object context) {
         LevelHeightAccessor h = running(context);
-        if (h == null) return 0;
+        if (h == null) {
+            // a view of a flat world: its ground is below 0, so a search that ends at 0 would never reach it
+            return Misc1165.heightOf(context) instanceof LevelAccessor view && org.kylebeep.legacyconnector.core.worldgen.FlatGround.belowZero(view)
+                    ? view.getMinBuildHeight() : 0;
+        }
         try {
             return h.getMinBuildHeight();
         } catch (AbstractMethodError e) {
