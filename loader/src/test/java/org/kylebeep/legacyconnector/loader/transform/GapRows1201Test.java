@@ -131,6 +131,30 @@ class GapRows1201Test {
     }
 
     @Test
+    void theRenderersDispatcherReadThroughTheModsOwnClass() {
+        String dispatcher = "Lnet/minecraft/client/renderer/blockentity/BlockEntityRenderDispatcher;";
+        String standIn = "org/kylebeep/legacyconnector/v1_16_5/migrate/BlockEntityRenderer1165";
+        for (String source : List.of("1.13.2", "1.14.4")) {
+            ClassNode n = new ClassNode();
+            n.version = Opcodes.V17;
+            n.name = MOD;
+            n.superName = standIn;
+            n.interfaces = new ArrayList<>();
+            MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC, "test", "()V", null, null);
+            org.objectweb.asm.tree.FieldInsnNode read = new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD, MOD, "blockEntityRenderDispatcher", dispatcher);
+            m.instructions.add(read);
+            m.instructions.add(new InsnNode(Opcodes.RETURN));
+            m.maxStack = 8;
+            m.maxLocals = 1;
+            n.methods.add(m);
+            Mc1201Hierarchy h = new Mc1201Hierarchy();
+            h.add(n);
+            Mc1201Migration.apply(n, h, Mc1201Tables.forSource(source));
+            assertEquals("renderer", read.name, source);
+        }
+    }
+
+    @Test
     void theLitItemDrawOf114() {
         String hooks = "net/neoforged/neoforge/client/ClientHooks";
         String desc = "(Lnet/minecraft/client/renderer/entity/ItemRenderer;Lnet/minecraft/client/resources/model/BakedModel;ILnet/minecraft/world/item/ItemStack;)V";
