@@ -29,3 +29,6 @@
 - **Vehicles and other special entities of 1.7.10 and 1.12.2 mods** no longer vanish when you go far away, and JointBlock's crafts get their energy back.
 - **Machines of 1.8.9 to 1.10.2 mods with their own storage** take items from hoppers and pipes, and their windows open, for example Storage Drawers, RFTools and Ender Utilities.
 - **SCPCraft** (1.4.6) and other mods that change Minecraft's own classes: more of their changes work, with smoke, armor pictures and sounds.
+- **The Lord of the Rings Mod** (1.7.10) no longer stutters in Middle-earth: looking up biomes and the fog color took most of each frame.
+- **Chocolate Quest Repoured** (1.12.2): mobs walk again, and its structures keep their blocks and doors.
+- **Evil Minecraft** (1.2.5) and other mods with numbered texture sheets show all their item and block pictures.
