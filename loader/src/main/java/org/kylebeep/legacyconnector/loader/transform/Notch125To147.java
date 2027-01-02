@@ -387,6 +387,11 @@ public final class Notch125To147 {
         // and a dimension it wrote into the game's own table
         notes.addAll(EditedDimensions.apply(classes, table.classes::containsKey, c -> "net/minecraft/src/Teleporter".equals(n147.mcpClass(table.classes.getOrDefault(c, "")))));
         notes.addAll(EditedBlockWrites.apply(classes, table.classes::containsKey));
+        notes.addAll(EditedItemBlockBase.apply(classes, table.classes::containsKey, c -> "net/minecraft/src/ItemBlock".equals(n147.mcpClass(table.classes.getOrDefault(c, ""))), c -> {
+            String newer = table.classes.get(c);
+            String[] up = newer == null ? null : n147.supertypes(newer);
+            return up == null || up[0] == null ? null : table.classesBack.get(up[0]);
+        }));
         byte[] dimensions = classes.containsKey(DimensionTables.CLASS) ? DimensionTables.patch(classes.get(DimensionTables.CLASS)) : null;
         if (dimensions != null) {
             classes.put(DimensionTables.CLASS, dimensions);
