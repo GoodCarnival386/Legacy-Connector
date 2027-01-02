@@ -158,9 +158,11 @@ def trim(text):
         line = line[:DRIVE_CHARS if "LegacyConnector/Drive" in line else LINE_CHARS]
         size += len(line.encode("utf-8", "replace")) + 1
         if size > LOG_BYTES:
-            out.append("... (cut)")
-            # that a driver's run ended is said however much stood before it
-            out += [later[:DRIVE_CHARS] for later in lines[at:] if "DRIVE DONE:" in later]
+            # that a driver's run ended is said however much stood before it; its report was written as a file of its own before that line
+            done = [later[:DRIVE_CHARS] for later in lines[at:] if "DRIVE DONE:" in later]
+            ended = done or any("DRIVE DONE:" in earlier for earlier in out)
+            out.append("... (cut; the driver's report is complete in legacyconnector-drive.txt)" if ended else "... (cut)")
+            out += done
             break
         out.append(line)
     return "\n".join(out) + "\n"
@@ -429,9 +431,9 @@ def main(argv):
         f.write(left_out + "".join("two worlds, one seed: %s\n" % w for w in worlds) + complaints(log, checks) + trim(game) + script_logs(run) + gameplay(run) + ("\ncrash reports:\n" + crashes if crashes else "") + build
                 + ("\nthread dumps of the stuck server:\n" + stuck if stuck else ""))
     driven = read(os.path.join(run, "logs", "legacyconnector-drive.txt"))
-    if driven:  # whole: log.txt keeps only the first 200 lines of its gap report
+    if driven:  # whole and never cut: this is the file to read, log.txt is trimmed and keeps only the first 200 lines of the gap report
         with open(os.path.join(out, "legacyconnector-drive.txt"), "w", encoding="utf-8") as f:
-            f.write(driven[:LOG_BYTES])
+            f.write(driven)
     if status == "FAIL":
         keep_whole(out, {"latest.log": read(os.path.join(run, "logs", "latest.log")), "game-output.log": game})
     if os.environ.get("GITHUB_STEP_SUMMARY"):
