@@ -2843,6 +2843,9 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
     // ------------------------------------------------------------------ updates and redstone
 
     public void markBlockForUpdate(int x, int y, int z) {
+        // a single-world mod's GUI changes the server's world from the client thread
+        if (mcc$liveLevel() instanceof net.minecraft.server.level.ServerLevel server
+                && org.kylebeep.legacyconnector.v1_6_4.bridge.OneWorld125.late(server, () -> markBlockForUpdate(x, y, z))) return;
         mcc$updateBlock(x, y, z, false);
     }
 
@@ -2903,6 +2906,9 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
     }
 
     public void notifyBlocksOfNeighborChange(int x, int y, int z, Block block) {
+        // a single-world mod's GUI changes the server's world from the client thread
+        if (mcc$liveLevel() instanceof net.minecraft.server.level.ServerLevel server
+                && org.kylebeep.legacyconnector.v1_6_4.bridge.OneWorld125.late(server, () -> notifyBlocksOfNeighborChange(x, y, z, block))) return;
         if (editingBlocks) return;
         if (mcc$level == null) {
             org.kylebeep.legacyconnector.v1_7_10.bridge.OwnWorlds1710.tellNeighbours(this, x, y, z, block, -1);
@@ -2915,6 +2921,9 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
     }
 
     public void notifyBlocksOfNeighborChange(int x, int y, int z, Block block, int skipSide) {
+        // a single-world mod's GUI changes the server's world from the client thread
+        if (mcc$liveLevel() instanceof net.minecraft.server.level.ServerLevel server
+                && org.kylebeep.legacyconnector.v1_6_4.bridge.OneWorld125.late(server, () -> notifyBlocksOfNeighborChange(x, y, z, block, skipSide))) return;
         if (editingBlocks) return;
         if (mcc$level == null) {
             org.kylebeep.legacyconnector.v1_7_10.bridge.OwnWorlds1710.tellNeighbours(this, x, y, z, block, skipSide);
@@ -2930,6 +2939,9 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
     }
 
     public void notifyBlockOfNeighborChange(int x, int y, int z, Block block) {
+        // a single-world mod's GUI changes the server's world from the client thread
+        if (mcc$liveLevel() instanceof net.minecraft.server.level.ServerLevel server
+                && org.kylebeep.legacyconnector.v1_6_4.bridge.OneWorld125.late(server, () -> notifyBlockOfNeighborChange(x, y, z, block))) return;
         if (editingBlocks) return;
         if (mcc$level == null) {
             org.kylebeep.legacyconnector.v1_7_10.bridge.OwnWorlds1710.neighbourChanged(this, x, y, z, block);
