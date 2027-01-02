@@ -30,6 +30,8 @@ public final class LayerDefaults1201 {
             net/minecraft/world/entity/player/Player isCloseEnough(Lnet/minecraft/world/entity/Entity;D)Z
             net/minecraft/world/item/ItemStack getCapability(Llegacyconnector/v1_20_1/net/minecraftforge/common/capabilities/Capability;)Llegacyconnector/v1_20_1/net/minecraftforge/common/util/LazyOptional;
             net/minecraft/world/item/ItemStack legacyconnector$built()Z
+            net/minecraft/world/item/crafting/ShapedRecipe getHeight()I
+            net/minecraft/world/item/crafting/ShapedRecipe getWidth()I
             net/minecraft/world/level/Level getCapability(Llegacyconnector/v1_20_1/net/minecraftforge/common/capabilities/Capability;)Llegacyconnector/v1_20_1/net/minecraftforge/common/util/LazyOptional;
             net/minecraft/world/level/Level legacyconnector$built()Z
             net/minecraft/world/level/block/BushBlock getPlant(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;
