@@ -951,6 +951,8 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
         }
         int index = access.getSectionIndex(bottom);
         if (index < 0 || index >= access.getSections().length || access.getSections()[index].hasOnlyAir()) return 0;
+        // the section's own count: mods read this around each block they write, and counting the states took tens of seconds for a building
+        if ((Object) access.getSections()[index] instanceof org.kylebeep.legacyconnector.core.SectionBottoms.Holder counted) return counted.legacyconnector$filledBlocks();
         int[] n = new int[1];
         access.getSections()[index].getStates().count((state, count) -> {
             if (!state.isAir()) n[0] += count;
@@ -1066,6 +1068,16 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
     public static int[] mcc$get$precipitationHeightMap(Chunk c) {
         if (c.mcc$isBuilt()) return c.mcc$built().rain();
         int[] out = new int[256];
+        if (c.access instanceof net.minecraft.world.level.chunk.LevelChunk live) { // read around each block a mod writes: no objects per column
+            int min = live.getMinBuildHeight();
+            for (int i = 0; i < 16; i++) {
+                for (int j = 0; j < 16; j++) {
+                    int top = live.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, i, j) + 1;
+                    out[j << 4 | i] = top <= min ? org.kylebeep.legacyconnector.core.worldgen.WorldFloor.NO_BLOCK : top;
+                }
+            }
+            return out;
+        }
         for (int i = 0; i < 16; i++) {
             for (int j = 0; j < 16; j++) {
                 out[j << 4 | i] = c.getPrecipitationHeight(new BlockPos((c.x << 4) + i, 0, (c.z << 4) + j)).getY();
