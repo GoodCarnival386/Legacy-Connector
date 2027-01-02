@@ -34,18 +34,12 @@ public final class Ctors1192 {
         return new PackLocationInfo(org.kylebeep.legacyconnector.v1_20_1.migrate.DataContainment1201.ownPack(id), title, source, Optional.empty());
     }
 
-    public static Pack.ResourcesSupplier packSupplier(Supplier<PackResources> resources) {
-        return new Pack.ResourcesSupplier() {
-            @Override
-            public PackResources openPrimary(PackLocationInfo location) {
-                return resources.get();
-            }
-
-            @Override
-            public PackResources openFull(PackLocationInfo location, Pack.Metadata meta) {
-                return resources.get();
-            }
-        };
+    /**
+     * As 1.20.1's one-method supplier: the later stage's class table names the game's {@code Pack.ResourcesSupplier} that, in this call too, and its
+     * row for the reshaped constructor makes the 1.21.1 one from it.
+     */
+    public static org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyResourcesSupplier packSupplier(Supplier<PackResources> resources) {
+        return id -> resources.get();
     }
 
     /** The mod's description; it made its own pack, so the pack is taken as compatible (as the game's own built-in packs are). */
