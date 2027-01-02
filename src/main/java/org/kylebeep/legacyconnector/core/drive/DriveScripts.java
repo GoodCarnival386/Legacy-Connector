@@ -59,6 +59,7 @@ import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DirectionalBlock;
@@ -73,6 +74,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.pathfinder.PathComputationType;
+import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
@@ -158,6 +160,10 @@ final class DriveScripts {
                     String type = feature.feature().getClass().getName();
                     out.add(new Subject(id.getNamespace(), Kind.FEATURE, id.toString(), type, untried(feature.feature().getClass())));
                 });
+        // once for each mod with things: death, another dimension and a day with them
+        for (String mod : out.stream().filter(s -> s.kind() == Kind.ITEM || s.kind() == Kind.BLOCK).map(Subject::mod).distinct().toList()) {
+            out.add(new Subject(mod, Kind.PLAYER, mod + ":player", mod, 0));
+        }
         for (CommandNode<CommandSourceStack> root : dispatcher().getRoot().getChildren()) {
             String mod = CommandOwners.of(root.getName());
             if (mod == null) mod = modOfCommands(root, 0);
@@ -282,6 +288,7 @@ final class DriveScripts {
             case COMMAND -> command(script, place, s.id());
             case ADVANCEMENT -> advancement(script, place, id);
             case FEATURE -> script.add(alone("generate", 1, () -> generate(id)));
+            case PLAYER -> life(script, place, s.mod());
         }
         script.add(new Step("tidy", false, false, 1, x -> stage.clear(place, false)));
         return script;
@@ -309,6 +316,70 @@ final class DriveScripts {
                 stage.emptyGarden();
             }
         }
+    }
+
+    /** What happens to a player with a mod's things on: death and respawn, the Nether and back, a day and a night, rain. */
+    private void life(Script script, int place, String mod) {
+        net.minecraft.server.level.ServerLevel level = stage.level;
+        BlockPos m = stage.middle(place);
+        script.add(new Step("wear and carry", true, true, 25, x -> {
+            ready(x, place, "wear and carry");
+            dress(mod);
+        }));
+        script.add(new Step("die", true, true, 5, x -> stage.die()));
+        script.add(new Step("respawn", true, true, 10, x -> stage.respawn()));
+        // a grave, or whatever else the death left standing
+        script.add(new Step("what the death left", true, true, 2, x -> {
+            stage.place(m.west(3), Vec3.atCenterOf(m));
+            for (BlockPos at : BlockPos.betweenClosed(stage.corner(place), stage.corner(place).offset(DriveStage.SIZE - 1, 3, DriveStage.SIZE - 1))) {
+                if (level.getBlockState(at).isAir()) continue;
+                BlockPos found = at.immutable();
+                stage.place(found.west(2), Vec3.atCenterOf(found));
+                stage.useOn(found, Direction.WEST);
+                menu(x, "what the death left");
+                stage.player.gameMode.destroyBlock(found);
+                break;
+            }
+        }));
+        script.add(new Step("pick up what was dropped", true, true, 5, x -> pickUp(place)));
+        net.minecraft.server.level.ServerLevel nether = stage.server.getLevel(Level.NETHER);
+        if (nether != null) {
+            script.add(new Step("to the Nether", true, true, 30, x -> {
+                ready(x, place, "to the Nether");
+                dress(mod);
+                stage.travel(nether, new Vec3(0.5, 130, 0.5));
+            }));
+            script.add(new Step("back from the Nether", true, true, 5, x -> stage.travel(level, Vec3.atBottomCenterOf(m.west(2)))));
+        }
+        script.add(new Step("put away", true, false, 1, x -> stage.player.getInventory().clearContent()));
+        for (int time : new int[] {23000, 1000, 6000, 12500, 13000, 18000, 23900}) {
+            script.add(alone("the time " + time, 5, () -> time(time)));
+        }
+        script.add(alone("rain and thunder", 20, () -> level.setWeatherParameters(0, 200, true, true)));
+        script.add(alone("clear weather", 2, () -> {
+            level.setWeatherParameters(6000, 0, false, false);
+            time(1000);
+        }));
+    }
+
+    /** One of each kind of armor and shield of the mod on the player, and its first items in the hands and pockets. */
+    private void dress(String mod) {
+        int slot = 0;
+        for (Item item : own(mod, 200)) {
+            ItemStack stack = new ItemStack(item);
+            Equipable wearable = Equipable.get(stack);
+            EquipmentSlot at = wearable == null ? null : wearable.getEquipmentSlot();
+            if (at != null && at != EquipmentSlot.MAINHAND && stage.player.getItemBySlot(at).isEmpty()) stage.player.setItemSlot(at, stack);
+            else if (slot < 18) stage.player.getInventory().setItem(slot++, stack);
+        }
+    }
+
+    /** Sets the time of day, without going back in days. */
+    private void time(int time) {
+        long now = stage.level.getDayTime();
+        long next = now - now % 24000 + time;
+        stage.level.setDayTime(next > now ? next : next + 24000);
+        stage.level.updateSkyBrightness();
     }
 
     /** Readies the player west of the place's middle, looking at it. */
@@ -408,6 +479,7 @@ final class DriveScripts {
             comparator(m, b);
         }));
         if (b instanceof EntityBlock) blockEntity(script, place, restore);
+        if (bed(b)) sleep(script, place, restore);
         // something built against it and planted on it: may it be replaced, does it hold a plant
         script.add(player(place, "build against it", 1, () -> use(place, new ItemStack(Items.COBBLESTONE), false, restore)));
         script.add(player(place, "plant on it", 1, () -> {
@@ -466,6 +538,29 @@ final class DriveScripts {
         }));
         breaking(script, place, b, restore);
         script.add(player(place, "pick up the drops", 1, () -> pickUp(place)));
+    }
+
+    private boolean bed(Block b) {
+        try {
+            return b instanceof BedBlock || b.defaultBlockState().isBed(stage.level, BlockPos.ZERO, stage.player);
+        } catch (RuntimeException | LinkageError e) {
+            return false; // it wants to be in the world to answer
+        }
+    }
+
+    private void sleep(Script script, int place, Runnable restore) {
+        script.add(new Step("sleep in it", true, true, 110, x -> {
+            ready(x, place, "sleep");
+            restore.run();
+            time(13000);
+            use(place, ItemStack.EMPTY, false, restore);
+            // a monster near by or the like: lie down all the same, as a mod's own way of sleeping would
+            if (!stage.player.isSleeping()) stage.player.startSleeping(stage.middle(place));
+        }));
+        script.add(new Step("wake up", true, false, 5, x -> {
+            if (stage.player.isSleeping()) stage.player.stopSleepInBed(true, true);
+            time(1000);
+        }));
     }
 
     /** A comparator south of the block, told that the block's signal may have changed. */
@@ -775,6 +870,13 @@ final class DriveScripts {
             if (!there(it[0])) return;
             beside(it[0]);
             if (stage.player.getVehicle() == null) stage.player.startRiding(it[0]);
+            if (stage.player.getVehicle() == null) return;
+            List<Step> keys = new ArrayList<>();
+            for (int i = 0; i < 30; i++) {
+                int tick = i;
+                keys.add(new Step("steer", true, true, 0, y -> stage.steer(tick)));
+            }
+            x.then(keys);
         }));
         script.add(new Step("dismount", true, false, 2, x -> stage.player.stopRiding()));
         script.add(alone("save and load", 20, () -> {
@@ -786,6 +888,13 @@ final class DriveScripts {
             if (again == null) throw new IllegalStateException("the entity did not load again from what it saved");
             level.addFreshEntity(again);
             it[0] = again;
+        }));
+        net.minecraft.server.level.ServerLevel nether = stage.server.getLevel(Level.NETHER);
+        if (nether != null) script.add(alone("to the Nether and back", 10, () -> {
+            if (!there(it[0])) return;
+            Entity away = it[0].changeDimension(new DimensionTransition(nether, new Vec3(0.5, 130, 0.5), Vec3.ZERO, 0, 0, DimensionTransition.DO_NOTHING));
+            if (away == null) return; // it may not leave
+            it[0] = away.changeDimension(new DimensionTransition(level, Vec3.atBottomCenterOf(m), Vec3.ZERO, 0, 0, DimensionTransition.DO_NOTHING));
         }));
         script.add(player(place, "attack it", 12, () -> {
             stage.hold(new ItemStack(Items.IRON_SWORD));

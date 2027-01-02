@@ -20,7 +20,7 @@ import java.util.TreeMap;
 public final class DrivePlan {
     /** The kinds, with what one of them costs, in ticks of one of the driver's places. */
     public enum Kind {
-        BLOCK(120), ITEM(60), ENTITY(160), EFFECT(45), ENCHANTMENT(30), COMMAND(2), ADVANCEMENT(1), FEATURE(2);
+        BLOCK(120), ITEM(60), ENTITY(160), EFFECT(45), ENCHANTMENT(30), COMMAND(2), ADVANCEMENT(1), FEATURE(2), PLAYER(200);
 
         public final int cost;
 
