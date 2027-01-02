@@ -129,6 +129,28 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
         return mcc$of(world, have);
     }
 
+    /** {@code ExtendedBlockStorage.set} of a section of this chunk: 1.12.2 changed the section and nothing else (no block was asked or told). */
+    public void mcc$setStored(BlockPos pos, IBlockState state) {
+        Chunk real = mcc$real(true);
+        if (real != null) {
+            real.mcc$setStored(pos, state);
+            return;
+        }
+        if (access instanceof net.minecraft.world.level.chunk.LevelChunk live && live.getLevel() instanceof net.minecraft.server.level.ServerLevel sl
+                && sl.getServer().isSameThread() && (world == null || !World.mcc$oreViewActive())) {
+            var at = absolute(pos.getX(), pos.getY(), pos.getZ());
+            if (sl.isOutsideBuildHeight(at)) return;
+            var old = live.getBlockState(at);
+            IBlockState wanted = state == null ? org.kylebeep.legacyconnector.v1_12_2.bridge.Vanilla1122.airState() : state;
+            // a state the mod only carried along keeps what 1.12 cannot express
+            org.kylebeep.legacyconnector.v1_7_10.bridge.RawStorageWrites.writeState(sl, live, at, old,
+                    org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122.toLegacy(old) == wanted ? old
+                            : org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122.toModern(wanted));
+            return;
+        }
+        setBlockState(pos, state);
+    }
+
     /** The tile entities of such a chunk, and of one a generator is making, which the world does not have yet. */
     private Map<BlockPos, TileEntity> mcc$ownTiles;
 

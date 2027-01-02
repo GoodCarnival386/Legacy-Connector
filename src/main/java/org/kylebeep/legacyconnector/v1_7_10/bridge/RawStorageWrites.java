@@ -144,12 +144,23 @@ public final class RawStorageWrites {
         for (int i = 0; i < 4096; i++) {
             BlockState old = section.getBlockState(i & 15, i >> 8, i >> 4 & 15), state = states.apply(i);
             if (old == state) continue;
-            BlockPos pos = new BlockPos(x0 + (i & 15), bottom + (i >> 8), z0 + (i >> 4 & 15));
-            if (late(sl, chunk, pos, state)) continue;
-            put(sl, chunk, section, pos, old, state);
-            sl.onBlockStateChange(pos, old, state); // points of interest
-            if (old.hasBlockEntity() || state.hasBlockEntity())
-                BLOCK_ENTITIES.computeIfAbsent(chunk, k -> new it.unimi.dsi.fastutil.longs.LongOpenHashSet()).add(pos.asLong());
+            writeState(sl, chunk, new BlockPos(x0 + (i & 15), bottom + (i >> 8), z0 + (i >> 4 & 15)), old, state);
+        }
+    }
+
+    /**
+     * One block of a loaded chunk written as old code wrote it into a section ({@code ExtendedBlockStorage.set} of 1.12.2): no block is asked or told, block
+     * entities and fluids are no exception ({@link #writeSection}). {@code old} is what stands there. Server thread, inside the build height.
+     */
+    public static void writeState(ServerLevel sl, LevelChunk chunk, BlockPos pos, BlockState old, BlockState state) {
+        if (old == state || late(sl, chunk, pos, state)) return;
+        put(sl, chunk, chunk.getSection(chunk.getSectionIndex(pos.getY())), pos, old, state);
+        sl.onBlockStateChange(pos, old, state); // points of interest
+        if (old.hasBlockEntity() || state.hasBlockEntity()) {
+            var be = chunk.getBlockEntities().get(pos);
+            if (be != null && be.getType().isValid(state)) be.setBlockState(chunk.getBlockState(pos));
+            listen();
+            BLOCK_ENTITIES.computeIfAbsent(chunk, k -> new it.unimi.dsi.fastutil.longs.LongOpenHashSet()).add(pos.asLong());
         }
     }
 
