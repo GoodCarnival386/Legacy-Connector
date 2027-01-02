@@ -3732,3 +3732,6 @@ net/minecraft/client/renderer/block/model/BlockElementFace	<init>	(Lnet/minecraf
 net/minecraft/client/renderer/block/model/BlockElementFace	$get$emissivity	()I	org/kylebeep/legacyconnector/v1_19_2/migrate/Faces1192	emissivity	-
 net/minecraft/client/renderer/block/model/BlockElementFace	$get$hasAmbientOcclusion	()Z	org/kylebeep/legacyconnector/v1_19_2/migrate/Faces1192	hasAmbientOcclusion	-
 net/neoforged/neoforge/client/model/geometry/BlockGeometryBakingContext	getTextureDependencies	(Ljava/util/function/Function;Ljava/util/Set;)Ljava/util/Collection;	org/kylebeep/legacyconnector/v1_19_2/migrate/Faces1192	textureDependencies	-
+# a mod's own packet calls super(entity): 1.21.1 also asks for the entity's tracker
+net/minecraft/network/protocol/game/ClientboundAddEntityPacket	<init>	(Lnet/minecraft/world/entity/Entity;)V@special	=args	0,RoundCompat.tracker@0	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/server/level/ServerEntity;)V
+net/minecraft/network/protocol/game/ClientboundAddEntityPacket	<init>	(Lnet/minecraft/world/entity/Entity;I)V@special	=args	0,RoundCompat.tracker@0,1	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/server/level/ServerEntity;I)V

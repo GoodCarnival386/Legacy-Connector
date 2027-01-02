@@ -174,3 +174,5 @@ net/fabricmc/fabric/api/server/PlayerStream	around	(Lnet/minecraft/world/level/L
 net/fabricmc/fabric/api/server/PlayerStream	around	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;D)Ljava/util/stream/Stream;	org/kylebeep/legacyconnector/fabric/v1_16_5/FabricObjects1165	around
 # PacketContext.getPacketEnvironment (networking v0): EnvType is Fabric Loader's, which the layer does not compile against; the helper answers Object
 org/kylebeep/legacyconnector/fabric/v1_20_1/LegacyPacketContext	getPacketEnvironment	()Lnet/fabricmc/api/EnvType;	org/kylebeep/legacyconnector/fabric/v1_16_5/FabricObjects1165	packetEnvironment	(Ljava/lang/Object;)Ljava/lang/Object;
+# FFAPI's shader name rewrite answers an id, Fabric API's answered the string of one
+net/fabricmc/fabric/impl/client/rendering/FabricShaderProgram	rewriteAsId	(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;	FabricRemoved	rewriteAsId	-
