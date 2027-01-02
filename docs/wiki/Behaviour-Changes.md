@@ -75,6 +75,7 @@ and most point releases. Rows that come from general knowledge of a release's ad
 | Undead mobs float; now sink, and zombies turn into drowned | mod mobs | native | none |
 | Command syntax rewritten | mods that run commands from code or command blocks | handled | `core/CommandAnswers.java:21`, [Bridges](Bridges.md), "Commands old mods run from code" |
 | Unknown game rules are refused | mods with own rules | handled | `shim 1122/net/minecraft/world/GameRules.java` |
+| Wither and dragon asked a block's class and `canEntityDestroy`; now block tags | mod blocks the bosses must not break | handled | `v1_7_10/adapter/LegacyBlockCore.java:2908` |
 | Potion ids and spawn egg damage; now separate items | mods and saves with numbers | handled | `core/flatten/VanillaFlattening.java:538` |
 | Tool class decides mining speed by tags; legacy materials | tools on mod blocks and mod tools on vanilla blocks | handled | `v1_12_2/bridge/ToolTags1122.java:203`, [Bridges](Bridges.md), "Mining tags" |
 
