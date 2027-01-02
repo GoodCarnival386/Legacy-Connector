@@ -134,8 +134,9 @@ public final class WorldGenBridge1122 {
         try (var step = WorldBridge1122.generation(level)) {
             World world = step.world();
             legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk.mcc$beginPopulating(chunkX, chunkZ);
-            // a generator with a shifted pass leaves its ores to it (the normal pass refuses ore writes)
-            boolean shifted = level.getMinBuildHeight() < 0 && !org.kylebeep.legacyconnector.core.worldgen.LegacyGenerators.noDeepPass()
+            // a generator with a shifted pass leaves its ores to it (the normal pass refuses ore writes); not before it is known to place ores:
+            // until then it places everything itself, so that a builder's blocks are not left out for a pass it never gets (OreWriters)
+            boolean shifted = level.getMinBuildHeight() < 0 && org.kylebeep.legacyconnector.core.worldgen.OreWriters.known(g.getClass().getName()) && !org.kylebeep.legacyconnector.core.worldgen.LegacyGenerators.noDeepPass()
                     && org.kylebeep.legacyconnector.compat.DeepGenerationPolicy.permitsShiftedPass(g)
                     && org.kylebeep.legacyconnector.core.LegacyConfig.deepLayerMode(modId, g.getClass().getName())
                     == org.kylebeep.legacyconnector.core.LegacyConfig.DeepMode.SHIFTED;

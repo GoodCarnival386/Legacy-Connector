@@ -826,10 +826,10 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
      * kept (the normal pass builds the structure, at its own height). Before the call's end, so InPlaceStructureGuard and the deferred writes see it as the run's.
      */
     public void mcc$building(String owner, Runnable generate) {
-        mcc$untilStopped(() -> {
+        org.kylebeep.legacyconnector.core.worldgen.OreWriters.running(owner, inDeepPass(), () -> mcc$untilStopped(() -> {
             mcc$buildingWalls(owner, generate);
             return true;
-        });
+        }));
     }
 
     private void mcc$buildingWalls(String owner, Runnable generate) {
@@ -1837,6 +1837,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
             return false;
         }
         var walls = WALLS.get();
+        if (org.kylebeep.legacyconnector.core.worldgen.OreWriters.wants(state)) org.kylebeep.legacyconnector.core.worldgen.OreWriters.wrote(state, genLevel.getBlockState(p));
         // what stands here, read once for the rule and the partition; a tagged ore is no wall and asks nothing
         BlockState stood = null;
         boolean asks = false; // an untagged block in natural stone: a vein or a wall

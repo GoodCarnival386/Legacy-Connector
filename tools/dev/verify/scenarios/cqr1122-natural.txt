@@ -1,0 +1,28 @@
+# Chocolate Quest Repoured 2.8.0B: dungeons that the world generates by itself stand once. The mod's generator was called a second time in every chunk, moved
+# to the world's floor for the deep ore layer; what it prepares on its own thread was then built after that pass, a second dungeon in the same place (#938).
+# The log's "Legacy world generator ... WorldDungeonGenerator: N runs, 0 deep layer runs" lines say the same.
+failures: all
+mods: 1.12.2 Chocolate_Quest_Repoured-1.12.2-2.8.0B
+mods: 1.12.2 geckolib-forge-1.12.2-3.0.31
+world: minecraft:normal
+player: safe
+js load(String(mc.gameDirectory.toPath().resolve("../../tools/dev/verify/scenarios/real1122.js").normalize().toAbsolutePath())); "loaded"
+js load(String(mc.gameDirectory.toPath().resolve("../../tools/dev/verify/scenarios/cqr1122.js").normalize().toAbsolutePath())); "loaded"
+cmd /gamerule doMobSpawning false
+cmd /gamemode spectator @s
+cmd /tp @s 1500 150 0
+wait 600
+cmd /tp @s 3000 150 0
+wait 600
+cmd /tp @s 1500 150 1500
+wait 600
+cmd /tp @s -1500 150 0
+wait 600
+cmd /tp @s 0 150 -1500
+wait 600
+cmd /tp @s -1500 150 -1500
+wait 600
+wait 600
+js C.noted()
+expect ^DUNGEONS\s[1-9]\d*\sDOUBLE\s0(\s|$) :: C.noted()
+logabsent WorldDungeonGenerator places ores

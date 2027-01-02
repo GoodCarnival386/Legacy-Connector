@@ -43,6 +43,8 @@ public class LegacyGeneratorDeepFeature extends OwnTurnFeature<LegacyGeneratorDe
             }
             int bottom = Math.max(ctx.origin().getY(), ctx.level().getMinBuildHeight());
             if (bottom >= 0 || !LegacyGenerators.shifted(g)) return false;
+            if (!OreWriters.nowOrLater(OwnedGenerator.classOf(g.generator()).getName(), g.generator(), ctx.level(),
+                    ctx.origin().getX() >> 4, ctx.origin().getZ() >> 4, bottom, g.deepRunner())) return false;
             try {
                 var audit = org.kylebeep.legacyconnector.core.worldgen.GenAudit.begin(g.modId(), g.generator(), org.kylebeep.legacyconnector.core.worldgen.GenAudit.dimensionOf(ctx.level()) + " (shifted deep pass)");
                 try {

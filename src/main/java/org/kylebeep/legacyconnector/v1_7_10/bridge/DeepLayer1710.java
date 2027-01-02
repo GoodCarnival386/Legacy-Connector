@@ -250,6 +250,8 @@ public final class DeepLayer1710 {
         }
         int shift = Math.max(bottomY, level.getMinBuildHeight());
         if (shift >= 0 || !runs(g)) return false;
+        if (!org.kylebeep.legacyconnector.core.worldgen.OreWriters.nowOrLater(g.className(), g.generator, level, chunkX, chunkZ, bottomY,
+                (later, x, z, bottom) -> place(later, id, x, z, bottom))) return false;
         World world = World.mcc$wrap(level);
         Random random = new Random();
         long chunkSeed = chunkSeed(org.kylebeep.legacyconnector.core.worldgen.DimensionSeed.of(level, world::getSeed), chunkX, chunkZ);
@@ -273,7 +275,8 @@ public final class DeepLayer1710 {
         List<Generator> gens = generators();
         Random random = new Random();
         for (Generator g : gens) {
-            if (!modDimension && FEATURED.contains(g.id) || !runs(g)) continue;
+            // (its run at its own heights in this chunk came before: a generator that placed no ore by now gets no second one)
+            if (!modDimension && FEATURED.contains(g.id) || !runs(g) || !org.kylebeep.legacyconnector.core.worldgen.OreWriters.known(g.className())) continue;
             // a mod dimension's world is not a generation region: its shifted pass cannot tell ores from other writes, so it stays split
             boolean shifted = !modDimension && mode(g) == LegacyConfig.DeepMode.SHIFTED;
             boolean unspread = unspread(g);

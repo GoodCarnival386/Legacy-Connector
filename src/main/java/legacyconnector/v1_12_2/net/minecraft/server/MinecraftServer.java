@@ -159,6 +159,8 @@ public class MinecraftServer implements legacyconnector.v1_12_2.net.minecraft.co
 
     @Override
     public ListenableFuture<Object> addScheduledTask(Runnable runnableToSchedule) {
+        // not from a deep ore pass (see WorldServer.addScheduledTask)
+        if (legacyconnector.v1_12_2.net.minecraft.world.World.mcc$shift() != 0) return com.google.common.util.concurrent.Futures.immediateFuture(null);
         var m = modern();
         if (m == null) {
             try {

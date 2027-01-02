@@ -53,6 +53,7 @@ class DeepLayerTurnsTest {
         var generator = new Noting();
         var lock = LegacyModLocks.of(generator);
         var g = DeepLayer1710.register(generator, 0, lock);
+        org.kylebeep.legacyconnector.core.worldgen.OreWriters.learn(Noting.class.getName()); // an ore generator: its deep passes are made in their place
         List<Thread> waiting = new ArrayList<>();
         try (var held = GenerationTurns.turn(lock, 0)) {
             lock.lock();
