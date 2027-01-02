@@ -1747,15 +1747,26 @@ public final class MixinTargetCompat {
         return new java.util.AbstractMap.SimpleImmutableEntry<>(in.inSlot(), in.itemStack());
     }
 
-    /** The entry a handler answered: the found item itself when it is the same one. */
+    /** Who the orb is looking for an item of: the owner of an entry a handler offers where the game found none. */
+    private static final ThreadLocal<java.lang.ref.WeakReference<net.minecraft.world.entity.LivingEntity>> MENDING = new ThreadLocal<>();
+
+    public static void orbMends(net.minecraft.world.entity.LivingEntity entity) {
+        MENDING.set(new java.lang.ref.WeakReference<>(entity));
+    }
+
+    /**
+     * The entry a handler answered: the found item itself when it is the same one. Where the game found none the handler may offer one of its own (an item
+     * worn in a mod's slot).
+     */
     @SuppressWarnings("unchecked")
     public static Object enchantedItem(Object result, Object original) {
         if (!(result instanceof java.util.Map.Entry<?, ?> e)) return java.util.Optional.empty();
         var in = (net.minecraft.world.item.enchantment.EnchantedItemInUse) ((java.util.Optional<Object>) original).orElse(null);
-        // (1.21.1 found nothing: there is no owner to break an item for)
-        if (in == null || in.owner() == null || in.inSlot() == e.getKey() && in.itemStack() == e.getValue()) return original;
-        return java.util.Optional.of(new net.minecraft.world.item.enchantment.EnchantedItemInUse((net.minecraft.world.item.ItemStack) e.getValue(),
-                (net.minecraft.world.entity.EquipmentSlot) e.getKey(), in.owner()));
+        if (in != null && in.inSlot() == e.getKey() && in.itemStack() == e.getValue()) return original;
+        var mending = MENDING.get();
+        var owner = in != null ? in.owner() : mending == null ? null : mending.get();
+        if (owner == null || !(e.getValue() instanceof net.minecraft.world.item.ItemStack stack) || stack.isEmpty()) return original;
+        return java.util.Optional.of(new net.minecraft.world.item.enchantment.EnchantedItemInUse(stack, (net.minecraft.world.entity.EquipmentSlot) e.getKey(), owner));
     }
 
     /** The block 1.20.1's {@code CropBlock.getGrowthSpeed} took, from the state 1.21.1 passes. */
