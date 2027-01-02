@@ -1,13 +1,16 @@
 package org.kylebeep.legacyconnector.loader.resource;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.Test;
 import org.objectweb.asm.Opcodes;
@@ -19,7 +22,7 @@ import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.TypeInsnNode;
 import org.objectweb.asm.tree.VarInsnNode;
 
-/** Sheets whose names are put together around a number (#937). */
+/** Sheets whose names are put together around a number, and pictures a jar drew into free places of the game's own sheets (#937). */
 class NumberedSheetsTest {
     private static byte[] sheet(int tile) throws IOException {
         BufferedImage image = new BufferedImage(256, 256, BufferedImage.TYPE_INT_ARGB);
@@ -76,5 +79,13 @@ class NumberedSheetsTest {
         String at = "assets/legacy147/textures/blocks/";
         assertTrue(out.containsAll(List.of(at + "gui_items1_png/3.png", at + "gui_items12_png/3.png", at + "terrain2_png/3.png")), out.toString());
         assertTrue(out.stream().noneMatch(n -> n.contains("items_old") || n.contains("terrain_png") || n.contains("terrain7")), out.toString());
+    }
+
+    @Test
+    void aPictureInAFreePlaceOfTheGamesSheetIsCut() throws IOException {
+        // place 193 of the items sheet was empty in every version of the game; the table of originals calls it the leather overlay all the same
+        var out = OldGameTextures.replacements(new LinkedHashMap<>(Map.of("gui/items.png", sheet(193))), new ArrayList<>());
+        assertEquals(Set.of("assets/legacy147/textures/blocks/gui_items_png/193.png"), out.keySet());
+        assertEquals(OldGameTextures.BLANK_TILE, OldGameTextures.hash(new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB)));
     }
 }

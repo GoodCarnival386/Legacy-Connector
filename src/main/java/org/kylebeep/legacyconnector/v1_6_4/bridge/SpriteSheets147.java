@@ -200,8 +200,8 @@ public final class SpriteSheets147 {
         if (override != null) return override;
         if (norm.equals(TERRAIN) || norm.equals(ITEMS)) {
             String name = vanillaName(norm.equals(TERRAIN), index);
-            if (name == null) return "minecraft:missingno";
-            return Assets1710.texture("minecraft:" + name, norm.equals(TERRAIN));
+            // a tile the game's sheet has no name for is one a jar drew into its copy of the sheet (the loader's OldGameTextures), else there is none
+            if (name != null) return Assets1710.texture("minecraft:" + name, norm.equals(TERRAIN));
         }
         return Assets1710.texture("legacy147:" + slug(norm) + "/" + index, true);
     }
