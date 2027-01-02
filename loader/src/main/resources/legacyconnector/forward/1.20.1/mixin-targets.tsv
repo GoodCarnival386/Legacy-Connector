@@ -1973,3 +1973,4 @@ M	net/minecraft/server/level/ServerLevel	tickLiquid	(Lorg/kylebeep/legacyconnect
 S	net/minecraft/world/entity/Entity	move	(Lnet/minecraft/world/entity/MoverType;Lnet/minecraft/world/phys/Vec3;)V	move	(Lnet/minecraft/world/entity/MoverType;Lnet/minecraft/world/phys/Vec3;)V	Lnet/minecraft/world/entity/Entity;onGround:	Lnet/minecraft/world/entity/Entity;setOnGroundWithMovement(ZLnet/minecraft/world/phys/Vec3;)V				0			nolocals
 # up to 1.19.2 a screen drew its labels with a pose stack: a hook beside that call (Architectury's foreground event)
 A	net/minecraft/client/gui/screens/inventory/AbstractContainerScreen	renderLabels	(Lcom/mojang/blaze3d/vertex/PoseStack;II)V	renderLabels	(Lnet/minecraft/client/gui/GuiGraphics;II)V
+A	net/minecraft/client/gui/screens/inventory/AbstractContainerScreen	renderBg	(Lcom/mojang/blaze3d/vertex/PoseStack;FII)V	renderBg	(Lnet/minecraft/client/gui/GuiGraphics;FII)V

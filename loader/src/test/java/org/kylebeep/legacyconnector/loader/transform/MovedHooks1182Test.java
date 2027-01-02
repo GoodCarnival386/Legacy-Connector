@@ -497,6 +497,9 @@ class MovedHooks1182Test implements Opcodes {
         n = mixin(SCREEN);
         handler(n, "(" + GRAPHICS + "IIF" + CI + ")V", INJECT, "render", at("INVOKE", "L" + SCREEN + ";renderLabels(" + POSE + "II)V"));
         assertEquals("L" + SCREEN + ";renderLabels(" + GRAPHICS + "II)V", value((AnnotationNode) ((List<?>) value(injector(moved(n)), "at")).get(0), "target"));
+        n = mixin(SCREEN);
+        handler(n, "(" + GRAPHICS + "IIF" + CI + ")V", INJECT, "render", at("INVOKE", "L" + SCREEN + ";renderBg(" + POSE + "FII)V"));
+        assertEquals("L" + SCREEN + ";renderBg(" + GRAPHICS + "FII)V", value((AnnotationNode) ((List<?>) value(injector(moved(n)), "at")).get(0), "target"));
     }
 
     /** A Fabric refmap writes owner, name and descriptor; the mixin keeps a hook of the same class (Architectury's stitch events). */
