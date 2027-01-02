@@ -211,7 +211,7 @@ public final class MixinQueue {
     private Set<String> notListed(Map<String, byte[]> files, Set<String> alreadyOff, List<String> notes) {
         Map<String, ClassNode> nodes = new TreeMap<>();
         for (var e : files.entrySet()) {
-            if (!e.getKey().endsWith(".class") || e.getKey().startsWith(BOOTER) || e.getKey().startsWith("META-INF/")) continue;
+            if (!e.getKey().endsWith(".class") || e.getKey().startsWith(BOOTER) || e.getKey().startsWith("META-INF/") || e.getKey().endsWith("module-info.class")) continue;
             ClassNode node = new ClassNode();
             try {
                 new ClassReader(e.getValue()).accept(node, 0);
