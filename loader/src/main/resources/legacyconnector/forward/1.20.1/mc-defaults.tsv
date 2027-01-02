@@ -65,3 +65,5 @@ net/minecraft/world/level/block/FlowerBlock	getSuspiciousEffects	()Lnet/minecraf
 net/minecraft/world/level/block/FlowerBlock	getSuspiciousEffects	()Lnet/minecraft/world/item/component/SuspiciousStewEffects;	FlowerEffects1201.effects	getSuspiciousEffect()Lnet/minecraft/world/effect/MobEffect;
 net/minecraft/world/level/block/SuspiciousEffectHolder	getSuspiciousEffects	()Lnet/minecraft/world/item/component/SuspiciousStewEffects;	FlowerEffects1201.effects	getEffectDuration()I
 net/minecraft/world/level/block/SuspiciousEffectHolder	getSuspiciousEffects	()Lnet/minecraft/world/item/component/SuspiciousStewEffects;	FlowerEffects1201.effects	getSuspiciousEffect()Lnet/minecraft/world/effect/MobEffect;
+# a serializer that reaches EntityDataSerializer through an interface or class of its own (a direct one gets its codec in the migration)
+net/minecraft/network/syncher/EntityDataSerializer	codec	()Lnet/minecraft/network/codec/StreamCodec;	org/kylebeep/legacyconnector/v1_20_1/migrate/MiscCompat.serializerCodec	write(Lnet/minecraft/network/FriendlyByteBuf;Ljava/lang/Object;)V

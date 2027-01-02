@@ -859,4 +859,14 @@ public final class ApiCompat {
         for (net.neoforged.fml.ModLoadingIssue issue : failure.getIssues()) out.add(new net.neoforged.fml.ModLoadingException(issue));
         return out;
     }
+
+    /** {@code codec()} of a particle type of 1.15 or older, which only has a deserializer. */
+    public static com.mojang.serialization.MapCodec deserializerMapCodec(Object type) {
+        return legacyParticleMapCodec((net.minecraft.core.particles.ParticleType) type, PARTICLE_DESERIALIZERS.get(type), MigrateContext::registries);
+    }
+
+    /** {@code streamCodec()} of such a type. */
+    public static net.minecraft.network.codec.StreamCodec deserializerStreamCodec(Object type) {
+        return legacyParticleStreamCodec((net.minecraft.core.particles.ParticleType) type, null, PARTICLE_DESERIALIZERS.get(type));
+    }
 }

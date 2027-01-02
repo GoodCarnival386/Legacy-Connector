@@ -29,4 +29,11 @@ public final class Narration1165 {
         }
         return out;
     }
+
+    /** {@code narrationPriority()} (1.17): the narrator passes over a 1.16 panel. */
+    public static net.minecraft.client.gui.narration.NarratableEntry.NarrationPriority priority(Object widget) {
+        return net.minecraft.client.gui.narration.NarratableEntry.NarrationPriority.NONE;
+    }
+
+    public static void updateNarration(Object widget, NarrationElementOutput output) {}
 }

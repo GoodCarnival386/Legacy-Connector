@@ -50,3 +50,8 @@ net/minecraft/world/level/block/GrowingPlantHeadBlock	isRandomlyTicking	(Lnet/mi
 net/minecraft/world/level/block/NetherWartBlock	isRandomlyTicking	(Lnet/minecraft/world/level/block/state/BlockState;)Z	org/kylebeep/legacyconnector/v1_15_2/migrate/Ticks1152.ticksRandomly	-
 net/minecraft/world/level/block/RedStoneOreBlock	isRandomlyTicking	(Lnet/minecraft/world/level/block/state/BlockState;)Z	org/kylebeep/legacyconnector/v1_15_2/migrate/Ticks1152.ticksRandomly	-
 net/minecraft/world/level/block/SweetBerryBushBlock	isRandomlyTicking	(Lnet/minecraft/world/level/block/state/BlockState;)Z	org/kylebeep/legacyconnector/v1_15_2/migrate/Ticks1152.ticksRandomly	-
+# --- 1.16: a conditional loot function declares getType again (the row on LootItemFunction does not reach its subclasses)
+net/minecraft/world/level/storage/loot/functions/LootItemConditionalFunction	getType	()Lnet/minecraft/world/level/storage/loot/functions/LootItemFunctionType;	org/kylebeep/legacyconnector/v1_15_2/migrate/Loot1152.functionType	-
+# --- 1.15 particle types had a deserializer and no codec (ApiCompat reads and writes through it)
+net/minecraft/core/particles/ParticleType	codec	()Lcom/mojang/serialization/MapCodec;	org/kylebeep/legacyconnector/v1_20_1/migrate/ApiCompat.deserializerMapCodec	-
+net/minecraft/core/particles/ParticleType	streamCodec	()Lnet/minecraft/network/codec/StreamCodec;	org/kylebeep/legacyconnector/v1_20_1/migrate/ApiCompat.deserializerStreamCodec	-

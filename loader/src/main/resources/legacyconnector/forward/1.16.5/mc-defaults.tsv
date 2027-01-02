@@ -37,3 +37,8 @@ net/minecraft/world/entity/animal/FlyingAnimal	isFlying	()Z	org/kylebeep/legacyc
 net/minecraft/world/level/chunk/ChunkSource	tick	(Ljava/util/function/BooleanSupplier;Z)V	org/kylebeep/legacyconnector/v1_16_5/migrate/AbstractGaps1165.tickChunkSource	-
 net/minecraft/world/level/chunk/ChunkSource	getLoadedChunksCount	()I	org/kylebeep/legacyconnector/v1_16_5/migrate/AbstractGaps1165.loadedChunks	-
 net/minecraft/world/level/Level	gatherChunkSourceStats	()Ljava/lang/String;	org/kylebeep/legacyconnector/v1_16_5/migrate/AbstractGaps1165.chunkSourceStats	-
+# --- 1.17 made every widget tell the narrator what it is; a 1.16 list or panel that is a widget of the screen told it nothing
+net/minecraft/client/gui/narration/NarratableEntry	narrationPriority	()Lnet/minecraft/client/gui/narration/NarratableEntry$NarrationPriority;	org/kylebeep/legacyconnector/v1_16_5/client/gui/Narration1165.priority	-
+net/minecraft/client/gui/narration/NarrationSupplier	updateNarration	(Lnet/minecraft/client/gui/narration/NarrationElementOutput;)V	org/kylebeep/legacyconnector/v1_16_5/client/gui/Narration1165.updateNarration	-
+# --- 1.17 asks a jigsaw pool element for its size; 1.16 had its bounding box
+net/minecraft/world/level/levelgen/structure/pools/StructurePoolElement	getSize	(Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplateManager;Lnet/minecraft/world/level/block/Rotation;)Lnet/minecraft/core/Vec3i;	org/kylebeep/legacyconnector/v1_16_5/migrate/AbstractGaps1165.elementSize	-

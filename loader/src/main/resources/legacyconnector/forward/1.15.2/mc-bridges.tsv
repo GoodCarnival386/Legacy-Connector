@@ -110,3 +110,5 @@ net/minecraft/world/level/levelgen/feature/treedecorators/TreeDecorator	place	(L
 net/minecraft/client/gui/screens/Screen	handleComponentClicked	(Lnet/minecraft/network/chat/Component;)Z	handleComponentClicked	(Lnet/minecraft/network/chat/Style;)Z	org/kylebeep/legacyconnector/v1_15_2/migrate/RemovedClient1152.textOf@0	-	-
 # Forge's isBurning: up to 1.15 the block burned who stood in it, since 1.16 nothing asks (BurningBlocks1152Mixin)
 net/minecraft/world/level/block/Block	isBurning	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Z	isBurning	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Z	-	mark:org/kylebeep/legacyconnector/v1_15_2/migrate/Fire1152$BurningBlock	-
+# --- 1.16 passed a PoseStack to a scroll panel's own drawing (the 1.19.2 stage makes the GuiGraphics form)
+net/neoforged/neoforge/client/gui/widget/ScrollPanel	drawPanel	(IILcom/mojang/blaze3d/vertex/Tesselator;II)V	drawPanel	(Lcom/mojang/blaze3d/vertex/PoseStack;IILcom/mojang/blaze3d/vertex/Tesselator;II)V	1,2,3,4,5	-	-
