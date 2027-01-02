@@ -352,3 +352,69 @@ var T = (function () {
     T.itemId = function (name) { return R.id(T.modern(T.stack(name, 1))); };
     T.blockId = function (field, damage) { return R.id(T.modern(new T.S(R.type("techguns.TGBlocks")[field], 1, damage))); };
 })();
+// gore: kills with the mod's damage source, and what the client then knows, draws and holds (scenario techguns1122-gore)
+(function () {
+    var drawn = null, ids = {};
+    function proxy() { return R.type("techguns.client.ClientProxy").get(); }
+    /** From now on notes, per entity id, whether the game's living renderer was cancelled the last time it was asked to draw it. */
+    T.watchDraw = function () {
+        if (drawn) return "watching";
+        drawn = new (Java.type("java.util.concurrent.ConcurrentHashMap"))();
+        var Event = Java.type("net.neoforged.neoforge.client.event.RenderLivingEvent$Pre");
+        var Priority = Java.type("net.neoforged.bus.api.EventPriority"), Consumer = Java.type("java.util.function.Consumer");
+        Java.type("net.neoforged.neoforge.common.NeoForge").EVENT_BUS.addListener(Priority.LOWEST, true, Event.class, new Consumer({ accept: function (e) {
+            drawn.put("" + e.getEntity().getId(), e.isCanceled() ? "cancelled" : "drawn");
+        } }));
+        return "watching";
+    };
+    /** The mod's particle lists: without "gorefx_blood" the gore's spray has no type. */
+    T.effects = function () {
+        var list = R.type("techguns.client.particle.TGFX").FXList;
+        return "FX " + list.size() + " blood " + list.containsKey("gorefx_blood") + " trail " + list.containsKey("goretrailfx_blood");
+    };
+    /** Kills every living thing with the tag as the mod's weapons do, with a death type and a gore chance of 1; remembers their ids under the tag. */
+    T.goreKill = function (p, tag, type) {
+        var Source = R.type("techguns.damagesystem.TGDamageSource"), Death = R.type("techguns.deatheffects.EntityDeathUtils$DeathType");
+        ids[tag] = [];
+        T.tagged(p, tag).forEach(function (e) {
+            ids[tag].push([T.kind(e).split(":")[1], e.getId()]);
+            var source = Source.causeBulletDamage(T.wrap(p), T.wrap(p), Death.valueOf(type));
+            source.goreChance = 1.0;
+            e.invulnerableTime = 0;
+            T.wrap(e).attackEntityFrom(source, 1000);
+        });
+        return "KILLED " + ids[tag].length + " alive " + T.tagged(p, tag).length;
+    };
+    /** As {@link T.goreKill}, by the game's own kill command: nothing of the mod's is to happen. */
+    T.plainKill = function (p, tag) {
+        ids[tag] = T.tagged(p, tag).map(function (e) { return [T.kind(e).split(":")[1], e.getId()]; });
+        server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), "kill @e[tag=" + tag + "]");
+        return "KILLED " + ids[tag].length;
+    };
+    function each(tag, say) {
+        return (ids[tag] || []).map(function (a) { return a[0] + "=" + say(a[1]); }).sort().join(" ");
+    }
+    /** The death type the client holds for each of the tag's ("gone" once the entity left the client's world). */
+    T.deathTypes = function (tag) {
+        return "TYPES " + each(tag, function (id) {
+            var e = mc.level.getEntity(id);
+            return e == null ? "gone" : String(proxy().getEntityDeathType(T.wrap(e)));
+        });
+    };
+    /** What the living renderer last did for each of the tag's ("never" for one it was not asked for; the mod's own mobs may be drawn by the mod's). */
+    T.drawing = function (tag) {
+        return "DRAW " + each(tag, function (id) { var s = drawn.get("" + id); return s == null ? "never" : s; });
+    };
+    var gibsSeen = {};
+    /** How many pieces (FlyingGibs) the client's world holds that no earlier call counted. */
+    T.newGibs = function () {
+        var n = 0, it = mc.level.entitiesForRendering().iterator();
+        while (it.hasNext()) {
+            var e = it.next();
+            if (gibsSeen[e.getId()] || String(T.wrap(e).getClass().getName()).indexOf("FlyingGibs") < 0) continue;
+            gibsSeen[e.getId()] = true;
+            n++;
+        }
+        return "GIBS " + n;
+    };
+})();
