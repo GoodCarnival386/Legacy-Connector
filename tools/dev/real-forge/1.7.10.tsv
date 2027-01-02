@@ -14,7 +14,6 @@ used	11	supertype	net/minecraftforge/common/ForgeModContainer		cpw/mods/fml/comm
 used	11	supertype	net/minecraftforge/common/ForgeModContainer		cpw/mods/fml/common/WorldAccessContainer
 used	9	member	net/minecraft/network/NetworkManager	setConnectionState(Lnet/minecraft/network/EnumConnectionState;)V	
 used	8	class	net/minecraft/client/gui/GuiScreenRealmsProxy		
-used	8	signature	net/minecraft/entity/passive/EntityCow	createChild(Lnet/minecraft/entity/EntityAgeable;)Lnet/minecraft/entity/passive/EntityCow;	
 used	8	member	net/minecraft/entity/player/EntityPlayerMP	func_147100_a(Lnet/minecraft/network/play/client/C15PacketClientSettings;)V	
 used	8	member	net/minecraft/network/NetHandlerPlayServer	processAnimation(Lnet/minecraft/network/play/client/C0APacketAnimation;)V	
 used	8	member	net/minecraft/network/NetHandlerPlayServer	processClickWindow(Lnet/minecraft/network/play/client/C0EPacketClickWindow;)V	
@@ -29,7 +28,6 @@ used	8	member	net/minecraft/network/NetHandlerPlayServer	processUpdateSign(Lnet/
 used	8	member	net/minecraft/network/NetHandlerPlayServer	processVanilla250Packet(Lnet/minecraft/network/play/client/C17PacketCustomPayload;)V	
 used	8	member	net/minecraft/network/NetworkManager	channelActive(Lio/netty/channel/ChannelHandlerContext;)V	
 used	8	member	net/minecraft/network/NetworkManager	channelInactive(Lio/netty/channel/ChannelHandlerContext;)V	
-used	7	signature	net/minecraft/entity/passive/EntityChicken	createChild(Lnet/minecraft/entity/EntityAgeable;)Lnet/minecraft/entity/passive/EntityChicken;	
 used	7	class	net/minecraft/network/rcon/RConConsoleSource		
 used	7	class	net/minecraft/realms/RealmsScreen		
 used	6	class	cpw/mods/fml/client/GuiSlotModList		
@@ -37,8 +35,6 @@ used	6	member	net/minecraft/network/NetworkManager	enableEncryption(Ljavax/crypt
 used	6	member	net/minecraft/network/NetworkManager	exceptionCaught(Lio/netty/channel/ChannelHandlerContext;Ljava/lang/Throwable;)V	
 used	6	member	net/minecraft/world/World	initialize(Lnet/minecraft/world/WorldSettings;)V	
 used	5	member	cpw/mods/fml/common/ModContainer	bindMetadata(Lcpw/mods/fml/common/MetadataCollection;)V	
-used	4	signature	net/minecraft/entity/passive/EntityPig	createChild(Lnet/minecraft/entity/EntityAgeable;)Lnet/minecraft/entity/passive/EntityPig;	
-used	4	signature	net/minecraft/entity/passive/EntitySheep	createChild(Lnet/minecraft/entity/EntityAgeable;)Lnet/minecraft/entity/passive/EntitySheep;	
 used	4	supertype	net/minecraftforge/classloading/FMLForgePlugin		cpw/mods/fml/relauncher/IFMLLoadingPlugin
 used	3	member	cpw/mods/fml/client/FMLClientHandler	tryLoadExistingWorld(Lnet/minecraft/client/gui/GuiSelectWorld;Ljava/lang/String;Ljava/lang/String;)V	
 used	3	member	cpw/mods/fml/common/ModContainer	acceptableMinecraftVersionRange()Lcpw/mods/fml/common/versioning/VersionRange;	
@@ -61,9 +57,6 @@ used	2	class	net/minecraft/client/resources/data/FontMetadataSection
 used	2	class	net/minecraft/client/resources/data/FontMetadataSectionSerializer		
 used	2	member	net/minecraft/entity/EntityLivingBase	shouldRiderFaceForward(Lnet/minecraft/entity/player/EntityPlayer;)Z	
 used	2	signature	net/minecraft/entity/ai/attributes/ServersideAttributeMap	getAttributeInstance(Lnet/minecraft/entity/ai/attributes/IAttribute;)Lnet/minecraft/entity/ai/attributes/ModifiableAttributeInstance;	
-used	2	signature	net/minecraft/entity/passive/EntityMooshroom	createChild(Lnet/minecraft/entity/EntityAgeable;)Lnet/minecraft/entity/passive/EntityMooshroom;	
-used	2	signature	net/minecraft/entity/passive/EntityOcelot	createChild(Lnet/minecraft/entity/EntityAgeable;)Lnet/minecraft/entity/passive/EntityOcelot;	
-used	2	signature	net/minecraft/entity/passive/EntityWolf	createChild(Lnet/minecraft/entity/EntityAgeable;)Lnet/minecraft/entity/passive/EntityWolf;	
 used	2	class	net/minecraft/item/ItemFireball		
 used	2	class	net/minecraft/item/crafting/RecipesMapExtending		
 used	2	member	net/minecraft/server/MinecraftServer	isSnooperEnabled()Z	
@@ -109,7 +102,6 @@ used	1	member	net/minecraft/server/MinecraftServer	shareToLAN(Lnet/minecraft/wor
 used	1	member	net/minecraft/server/management/ServerConfigurationManager	func_152604_a(Lnet/minecraft/world/WorldSettings$GameType;)V	
 used	1	member	net/minecraft/stats/StatFileWriter	func_150870_b(Lnet/minecraft/stats/StatBase;)Lnet/minecraft/util/IJsonSerializable;	
 used	1	member	net/minecraft/stats/StatFileWriter	func_150872_a(Lnet/minecraft/stats/StatBase;Lnet/minecraft/util/IJsonSerializable;)Lnet/minecraft/util/IJsonSerializable;	
-used	1	signature	net/minecraft/util/ChatComponentTranslation	createCopy()Lnet/minecraft/util/ChatComponentTranslation;	
 used	1	class	net/minecraft/util/Session$Type		
 used	1	member	net/minecraft/world/WorldServer	initialize(Lnet/minecraft/world/WorldSettings;)V	
 used	1	member	net/minecraft/world/WorldServer	saveLevel()V	
@@ -599,6 +591,7 @@ reachable	0	member	net/minecraft/entity/EntityLivingBase	func_152111_bt()V
 reachable	0	member	net/minecraft/entity/EntityLivingBase	func_152112_bu()V	
 reachable	0	class	net/minecraft/entity/NpcMerchant		
 reachable	0	signature	net/minecraft/entity/ai/attributes/ServersideAttributeMap	getAttributeInstanceByName(Ljava/lang/String;)Lnet/minecraft/entity/ai/attributes/ModifiableAttributeInstance;	
+reachable	0	member	net/minecraft/entity/passive/EntityChicken	field_152118_bv:Z	
 reachable	0	member	net/minecraft/entity/passive/EntityHorse	prepareChunkForSpawn()Z	
 reachable	0	member	net/minecraft/entity/player/EntityPlayer	PERSISTED_NBT_TAG:Ljava/lang/String;	
 reachable	0	signature	net/minecraft/entity/player/EntityPlayer	isSpawnForced()Z	

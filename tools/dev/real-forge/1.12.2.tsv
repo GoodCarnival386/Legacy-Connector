@@ -6,8 +6,6 @@ used	760	supertype	net/minecraft/network/NetHandlerPlayServer		net/minecraft/uti
 used	739	supertype	net/minecraft/server/MinecraftServer		net/minecraft/profiler/ISnooperInfo
 used	624	supertype	net/minecraft/util/registry/RegistryNamespaced		net/minecraft/util/IObjectIntIterable
 used	425	supertype	net/minecraft/client/renderer/BlockRendererDispatcher		net/minecraft/client/resources/IResourceManagerReloadListener
-used	286	supertype	net/minecraft/client/renderer/block/model/BakedQuad		net/minecraftforge/client/model/pipeline/IVertexProducer
-used	198	supertype	net/minecraftforge/client/model/ICustomModelLoader		net/minecraftforge/client/resource/ISelectiveResourceReloadListener
 used	146	supertype	net/minecraft/client/renderer/block/model/ModelManager		net/minecraft/client/resources/IResourceManagerReloadListener
 used	118	supertype	net/minecraftforge/common/ForgeModContainer		net/minecraftforge/fml/common/WorldAccessContainer
 used	98	supertype	net/minecraft/client/gui/GuiChat		net/minecraft/util/ITabCompleter
@@ -51,7 +49,6 @@ used	12	class	net/minecraft/network/rcon/RConConsoleSource
 used	12	supertype	net/minecraftforge/classloading/FMLForgePlugin		net/minecraftforge/fml/relauncher/IFMLLoadingPlugin
 used	10	supertype	net/minecraft/util/IntIdentityHashBiMap		net/minecraft/util/IObjectIntIterable
 used	9	supertype	net/minecraft/advancements/FunctionManager		net/minecraft/util/ITickable
-used	8	class	net/minecraftforge/client/model/pipeline/IVertexProducer		
 used	8	member	net/minecraftforge/event/terraingen/ChunkGeneratorEvent	getGen()Lnet/minecraft/world/gen/IChunkGenerator;	
 used	8	supertype	net/minecraftforge/fml/client/config/GuiMessageDialog		net/minecraft/client/gui/GuiDisconnected
 used	7	class	net/minecraft/client/AnvilConverterException		
@@ -71,73 +68,14 @@ used	6	member	net/minecraft/client/gui/ScreenChatOptions	updateNarratorButton()V
 used	6	supertype	net/minecraft/client/gui/achievement/GuiStats		net/minecraft/client/gui/IProgressMeter
 used	6	member	net/minecraft/client/network/NetHandlerLoginClient	handleLoginSuccess(Lnet/minecraft/network/login/server/SPacketLoginSuccess;)V	
 used	6	member	net/minecraft/network/play/INetHandlerPlayClient	func_194307_a(Lnet/minecraft/network/play/server/SPacketPlaceGhostRecipe;)V	
-used	6	member	net/minecraft/network/play/INetHandlerPlayClient	handleAnimation(Lnet/minecraft/network/play/server/SPacketAnimation;)V	
-used	6	member	net/minecraft/network/play/INetHandlerPlayClient	handleBlockAction(Lnet/minecraft/network/play/server/SPacketBlockAction;)V	
-used	6	member	net/minecraft/network/play/INetHandlerPlayClient	handleBlockBreakAnim(Lnet/minecraft/network/play/server/SPacketBlockBreakAnim;)V	
-used	6	member	net/minecraft/network/play/INetHandlerPlayClient	handleBlockChange(Lnet/minecraft/network/play/server/SPacketBlockChange;)V	
-used	6	member	net/minecraft/network/play/INetHandlerPlayClient	handleCamera(Lnet/minecraft/network/play/server/SPacketCamera;)V	
-used	6	member	net/minecraft/network/play/INetHandlerPlayClient	handleChangeGameState(Lnet/minecraft/network/play/server/SPacketChangeGameState;)V	
-used	6	member	net/minecraft/network/play/INetHandlerPlayClient	handleChat(Lnet/minecraft/network/play/server/SPacketChat;)V	
-used	6	member	net/minecraft/network/play/INetHandlerPlayClient	handleChunkData(Lnet/minecraft/network/play/server/SPacketChunkData;)V	
-used	6	member	net/minecraft/network/play/INetHandlerPlayClient	handleCloseWindow(Lnet/minecraft/network/play/server/SPacketCloseWindow;)V	
-used	6	member	net/minecraft/network/play/INetHandlerPlayClient	handleCollectItem(Lnet/minecraft/network/play/server/SPacketCollectItem;)V	
 used	6	member	net/minecraft/network/play/INetHandlerPlayClient	handleCombatEvent(Lnet/minecraft/network/play/server/SPacketCombatEvent;)V	
 used	6	member	net/minecraft/network/play/INetHandlerPlayClient	handleCooldown(Lnet/minecraft/network/play/server/SPacketCooldown;)V	
-used	6	member	net/minecraft/network/play/INetHandlerPlayClient	handleCustomPayload(Lnet/minecraft/network/play/server/SPacketCustomPayload;)V	
-used	6	member	net/minecraft/network/play/INetHandlerPlayClient	handleCustomSound(Lnet/minecraft/network/play/server/SPacketCustomSound;)V	
-used	6	member	net/minecraft/network/play/INetHandlerPlayClient	handleEffect(Lnet/minecraft/network/play/server/SPacketEffect;)V	
-used	6	member	net/minecraft/network/play/INetHandlerPlayClient	handleEntityAttach(Lnet/minecraft/network/play/server/SPacketEntityAttach;)V	
-used	6	member	net/minecraft/network/play/INetHandlerPlayClient	handleEntityEffect(Lnet/minecraft/network/play/server/SPacketEntityEffect;)V	
-used	6	member	net/minecraft/network/play/INetHandlerPlayClient	handleEntityEquipment(Lnet/minecraft/network/play/server/SPacketEntityEquipment;)V	
-used	6	member	net/minecraft/network/play/INetHandlerPlayClient	handleEntityHeadLook(Lnet/minecraft/network/play/server/SPacketEntityHeadLook;)V	
-used	6	member	net/minecraft/network/play/INetHandlerPlayClient	handleEntityMovement(Lnet/minecraft/network/play/server/SPacketEntity;)V	
-used	6	member	net/minecraft/network/play/INetHandlerPlayClient	handleEntityProperties(Lnet/minecraft/network/play/server/SPacketEntityProperties;)V	
-used	6	member	net/minecraft/network/play/INetHandlerPlayClient	handleEntityStatus(Lnet/minecraft/network/play/server/SPacketEntityStatus;)V	
-used	6	member	net/minecraft/network/play/INetHandlerPlayClient	handleEntityTeleport(Lnet/minecraft/network/play/server/SPacketEntityTeleport;)V	
-used	6	member	net/minecraft/network/play/INetHandlerPlayClient	handleEntityVelocity(Lnet/minecraft/network/play/server/SPacketEntityVelocity;)V	
-used	6	member	net/minecraft/network/play/INetHandlerPlayClient	handleExplosion(Lnet/minecraft/network/play/server/SPacketExplosion;)V	
-used	6	member	net/minecraft/network/play/INetHandlerPlayClient	handleHeldItemChange(Lnet/minecraft/network/play/server/SPacketHeldItemChange;)V	
-used	6	member	net/minecraft/network/play/INetHandlerPlayClient	handleJoinGame(Lnet/minecraft/network/play/server/SPacketJoinGame;)V	
-used	6	member	net/minecraft/network/play/INetHandlerPlayClient	handleKeepAlive(Lnet/minecraft/network/play/server/SPacketKeepAlive;)V	
-used	6	member	net/minecraft/network/play/INetHandlerPlayClient	handleMaps(Lnet/minecraft/network/play/server/SPacketMaps;)V	
-used	6	member	net/minecraft/network/play/INetHandlerPlayClient	handleMultiBlockChange(Lnet/minecraft/network/play/server/SPacketMultiBlockChange;)V	
-used	6	member	net/minecraft/network/play/INetHandlerPlayClient	handleParticles(Lnet/minecraft/network/play/server/SPacketParticles;)V	
-used	6	member	net/minecraft/network/play/INetHandlerPlayClient	handlePlayerAbilities(Lnet/minecraft/network/play/server/SPacketPlayerAbilities;)V	
-used	6	member	net/minecraft/network/play/INetHandlerPlayClient	handlePlayerListItem(Lnet/minecraft/network/play/server/SPacketPlayerListItem;)V	
-used	6	member	net/minecraft/network/play/INetHandlerPlayClient	handlePlayerPosLook(Lnet/minecraft/network/play/server/SPacketPlayerPosLook;)V	
-used	6	member	net/minecraft/network/play/INetHandlerPlayClient	handleRecipeBook(Lnet/minecraft/network/play/server/SPacketRecipeBook;)V	
-used	6	member	net/minecraft/network/play/INetHandlerPlayClient	handleRemoveEntityEffect(Lnet/minecraft/network/play/server/SPacketRemoveEntityEffect;)V	
-used	6	member	net/minecraft/network/play/INetHandlerPlayClient	handleResourcePack(Lnet/minecraft/network/play/server/SPacketResourcePackSend;)V	
-used	6	member	net/minecraft/network/play/INetHandlerPlayClient	handleRespawn(Lnet/minecraft/network/play/server/SPacketRespawn;)V	
-used	6	member	net/minecraft/network/play/INetHandlerPlayClient	handleSelectAdvancementsTab(Lnet/minecraft/network/play/server/SPacketSelectAdvancementsTab;)V	
-used	6	member	net/minecraft/network/play/INetHandlerPlayClient	handleServerDifficulty(Lnet/minecraft/network/play/server/SPacketServerDifficulty;)V	
-used	6	member	net/minecraft/network/play/INetHandlerPlayClient	handleSetExperience(Lnet/minecraft/network/play/server/SPacketSetExperience;)V	
-used	6	member	net/minecraft/network/play/INetHandlerPlayClient	handleSetPassengers(Lnet/minecraft/network/play/server/SPacketSetPassengers;)V	
-used	6	member	net/minecraft/network/play/INetHandlerPlayClient	handleSetSlot(Lnet/minecraft/network/play/server/SPacketSetSlot;)V	
 used	6	member	net/minecraft/network/play/INetHandlerPlayClient	handleSignEditorOpen(Lnet/minecraft/network/play/server/SPacketSignEditorOpen;)V	
-used	6	member	net/minecraft/network/play/INetHandlerPlayClient	handleSoundEffect(Lnet/minecraft/network/play/server/SPacketSoundEffect;)V	
-used	6	member	net/minecraft/network/play/INetHandlerPlayClient	handleSpawnExperienceOrb(Lnet/minecraft/network/play/server/SPacketSpawnExperienceOrb;)V	
-used	6	member	net/minecraft/network/play/INetHandlerPlayClient	handleSpawnGlobalEntity(Lnet/minecraft/network/play/server/SPacketSpawnGlobalEntity;)V	
-used	6	member	net/minecraft/network/play/INetHandlerPlayClient	handleSpawnMob(Lnet/minecraft/network/play/server/SPacketSpawnMob;)V	
-used	6	member	net/minecraft/network/play/INetHandlerPlayClient	handleSpawnObject(Lnet/minecraft/network/play/server/SPacketSpawnObject;)V	
-used	6	member	net/minecraft/network/play/INetHandlerPlayClient	handleSpawnPainting(Lnet/minecraft/network/play/server/SPacketSpawnPainting;)V	
-used	6	member	net/minecraft/network/play/INetHandlerPlayClient	handleSpawnPlayer(Lnet/minecraft/network/play/server/SPacketSpawnPlayer;)V	
-used	6	member	net/minecraft/network/play/INetHandlerPlayClient	handleSpawnPosition(Lnet/minecraft/network/play/server/SPacketSpawnPosition;)V	
-used	6	member	net/minecraft/network/play/INetHandlerPlayClient	handleStatistics(Lnet/minecraft/network/play/server/SPacketStatistics;)V	
-used	6	member	net/minecraft/network/play/INetHandlerPlayClient	handleTabComplete(Lnet/minecraft/network/play/server/SPacketTabComplete;)V	
-used	6	member	net/minecraft/network/play/INetHandlerPlayClient	handleTimeUpdate(Lnet/minecraft/network/play/server/SPacketTimeUpdate;)V	
-used	6	member	net/minecraft/network/play/INetHandlerPlayClient	handleTitle(Lnet/minecraft/network/play/server/SPacketTitle;)V	
-used	6	member	net/minecraft/network/play/INetHandlerPlayClient	handleUpdateHealth(Lnet/minecraft/network/play/server/SPacketUpdateHealth;)V	
-used	6	member	net/minecraft/network/play/INetHandlerPlayClient	handleUpdateTileEntity(Lnet/minecraft/network/play/server/SPacketUpdateTileEntity;)V	
-used	6	member	net/minecraft/network/play/INetHandlerPlayClient	handleUseBed(Lnet/minecraft/network/play/server/SPacketUseBed;)V	
 used	6	member	net/minecraft/network/play/INetHandlerPlayClient	handleWindowProperty(Lnet/minecraft/network/play/server/SPacketWindowProperty;)V	
-used	6	member	net/minecraft/network/play/INetHandlerPlayClient	handleWorldBorder(Lnet/minecraft/network/play/server/SPacketWorldBorder;)V	
-used	6	member	net/minecraft/network/play/INetHandlerPlayClient	processChunkUnload(Lnet/minecraft/network/play/server/SPacketUnloadChunk;)V	
 used	6	member	net/minecraft/world/chunk/BlockStateContainer	getSerializedSize()I	
 used	6	member	net/minecraftforge/fml/common/ModContainer	getSigningCertificate()Ljava/security/cert/Certificate;	
 used	5	member	net/minecraft/client/gui/FontRenderer	getResource(Lnet/minecraft/util/ResourceLocation;)Lnet/minecraft/client/resources/IResource;	
 used	5	class	net/minecraft/enchantment/EnchantmentUntouching		
-used	5	signature	net/minecraftforge/client/model/ICustomModelLoader	onResourceManagerReload(Lnet/minecraft/client/resources/IResourceManager;Ljava/util/function/Predicate;)V	
 used	5	class	net/minecraftforge/fml/client/GuiOldSaveLoadConfirm		
 used	5	supertype	net/minecraftforge/fml/common/MissingModsException		net/minecraftforge/fml/client/IDisplayableError
 used	5	member	net/minecraftforge/fml/common/registry/EntityEntry	init()V	
@@ -147,7 +85,6 @@ used	4	class	net/minecraft/util/ITabCompleter
 used	4	class	net/minecraft/util/MinecraftError		
 used	4	member	net/minecraft/world/World	lootTable:Lnet/minecraft/world/storage/loot/LootTableManager;	
 used	4	class	net/minecraft/world/gen/structure/WoodlandMansionPieces$MansionTemplate		
-used	4	member	net/minecraftforge/fml/client/FMLClientHandler	scheduleResourcesRefresh(Ljava/util/function/Predicate;)Lcom/google/common/util/concurrent/ListenableFuture;	
 used	4	member	net/minecraftforge/fml/common/DummyModContainer	acceptableMinecraftVersionRange()Lnet/minecraftforge/fml/common/versioning/VersionRange;	
 used	4	member	net/minecraftforge/fml/common/ModContainer	setClassVersion(I)V	
 used	4	class	net/minecraftforge/fml/common/network/NetworkHandshakeEstablished		
@@ -155,7 +92,6 @@ used	3	class	net/minecraft/client/audio/MovingSoundMinecart
 used	3	class	net/minecraft/client/audio/MovingSoundMinecartRiding		
 used	3	class	net/minecraft/client/gui/GuiSubtitleOverlay$Subtitle		
 used	3	member	net/minecraft/client/gui/recipebook/GuiRecipeBook	setupGhostRecipe(Lnet/minecraft/item/crafting/IRecipe;Ljava/util/List;)V	
-used	3	member	net/minecraft/client/renderer/RenderItem	registerBlock(Lnet/minecraft/block/Block;ILjava/lang/String;)V	
 used	3	member	net/minecraft/entity/Entity	registerFixes(Lnet/minecraft/util/datafix/DataFixer;)V	
 used	3	supertype	net/minecraft/entity/boss/dragon/phase/PhaseChargingPlayer		net/minecraft/entity/boss/dragon/phase/PhaseBase
 used	3	member	net/minecraft/network/NetHandlerPlayServer	func_194308_a(Lnet/minecraft/network/play/client/CPacketPlaceRecipe;)V	
@@ -166,10 +102,7 @@ used	3	class	net/minecraft/util/Session$Type
 used	3	class	net/minecraft/util/text/TextComponentTranslationFormatException		
 used	3	member	net/minecraft/world/World	functionManager:Lnet/minecraft/advancements/FunctionManager;	
 used	3	class	net/minecraft/world/WorldServerMulti		
-used	3	member	net/minecraftforge/client/ForgeHooksClient	transform(Lorg/lwjgl/util/vector/Vector3f;Ljavax/vecmath/Matrix4f;)V	
-used	3	member	net/minecraftforge/client/model/ModelLoader	setBucketModelDefinition(Lnet/minecraft/item/Item;)V	
 used	3	member	net/minecraftforge/fml/client/FMLClientHandler	hasError()Z	
-used	3	signature	net/minecraftforge/fml/client/FMLClientHandler	refreshResources(Ljava/util/function/Predicate;)V	
 used	3	member	net/minecraftforge/fml/client/SplashProgress	getMaxTextureSize()I	
 used	3	member	net/minecraftforge/fml/common/ModClassLoader	containsSource(Ljava/io/File;)Z	
 used	3	member	net/minecraftforge/fml/common/ModClassLoader	loadClass(Ljava/lang/String;)Ljava/lang/Class;	
@@ -186,13 +119,6 @@ used	2	member	net/minecraft/client/renderer/block/model/ModelBakery	loadVariantI
 used	2	member	net/minecraft/client/renderer/block/model/ModelBakery	setupModelRegistry()Lnet/minecraft/util/registry/IRegistry;	
 used	2	member	net/minecraft/client/renderer/block/model/ModelResourceLocation	parsePathString(Ljava/lang/String;)[Ljava/lang/String;	
 used	2	class	net/minecraft/enchantment/EnchantmentMending		
-used	2	signature	net/minecraft/nbt/NBTTagByte	copy()Lnet/minecraft/nbt/NBTTagByte;	
-used	2	signature	net/minecraft/nbt/NBTTagDouble	copy()Lnet/minecraft/nbt/NBTTagDouble;	
-used	2	signature	net/minecraft/nbt/NBTTagFloat	copy()Lnet/minecraft/nbt/NBTTagFloat;	
-used	2	signature	net/minecraft/nbt/NBTTagInt	copy()Lnet/minecraft/nbt/NBTTagInt;	
-used	2	signature	net/minecraft/nbt/NBTTagLong	copy()Lnet/minecraft/nbt/NBTTagLong;	
-used	2	signature	net/minecraft/nbt/NBTTagShort	copy()Lnet/minecraft/nbt/NBTTagShort;	
-used	2	signature	net/minecraft/nbt/NBTTagString	copy()Lnet/minecraft/nbt/NBTTagString;	
 used	2	class	net/minecraft/pathfinding/FlyingNodeProcessor		
 used	2	member	net/minecraft/server/MinecraftServer	enableProfiling()V	
 used	2	class	net/minecraft/world/gen/structure/StructureStrongholdPieces$Stronghold$Door		
@@ -232,8 +158,6 @@ used	1	member	net/minecraft/nbt/NBTSizeTracker	readUTF(Lnet/minecraft/nbt/NBTSiz
 used	1	class	net/minecraft/network/login/server/SPacketEncryptionRequest		
 used	1	class	net/minecraft/network/play/client/CPacketVehicleMove		
 used	1	class	net/minecraft/network/play/server/SPacketSignEditorOpen		
-used	1	class	net/minecraft/network/play/server/SPacketSpawnExperienceOrb		
-used	1	class	net/minecraft/network/play/server/SPacketSpawnPainting		
 used	1	class	net/minecraft/pathfinding/PathWorldListener		
 used	1	member	net/minecraft/server/MinecraftServer	canCreateBonusChest(Z)V	
 used	1	member	net/minecraft/server/MinecraftServer	isWorldIconSet()Z	
@@ -443,56 +367,10 @@ reachable	0	member	net/minecraft/client/network/NetHandlerLoginClient	handleEnab
 reachable	0	member	net/minecraft/client/network/NetHandlerLoginClient	handleEncryptionRequest(Lnet/minecraft/network/login/server/SPacketEncryptionRequest;)V	
 reachable	0	member	net/minecraft/client/network/NetHandlerPlayClient	cleanup()V	
 reachable	0	member	net/minecraft/client/network/NetHandlerPlayClient	func_194307_a(Lnet/minecraft/network/play/server/SPacketPlaceGhostRecipe;)V	
-reachable	0	member	net/minecraft/client/network/NetHandlerPlayClient	handleAnimation(Lnet/minecraft/network/play/server/SPacketAnimation;)V	
-reachable	0	member	net/minecraft/client/network/NetHandlerPlayClient	handleBlockAction(Lnet/minecraft/network/play/server/SPacketBlockAction;)V	
-reachable	0	member	net/minecraft/client/network/NetHandlerPlayClient	handleBlockBreakAnim(Lnet/minecraft/network/play/server/SPacketBlockBreakAnim;)V	
-reachable	0	member	net/minecraft/client/network/NetHandlerPlayClient	handleBlockChange(Lnet/minecraft/network/play/server/SPacketBlockChange;)V	
-reachable	0	member	net/minecraft/client/network/NetHandlerPlayClient	handleCamera(Lnet/minecraft/network/play/server/SPacketCamera;)V	
-reachable	0	member	net/minecraft/client/network/NetHandlerPlayClient	handleCollectItem(Lnet/minecraft/network/play/server/SPacketCollectItem;)V	
 reachable	0	member	net/minecraft/client/network/NetHandlerPlayClient	handleCombatEvent(Lnet/minecraft/network/play/server/SPacketCombatEvent;)V	
 reachable	0	member	net/minecraft/client/network/NetHandlerPlayClient	handleCooldown(Lnet/minecraft/network/play/server/SPacketCooldown;)V	
-reachable	0	member	net/minecraft/client/network/NetHandlerPlayClient	handleCustomPayload(Lnet/minecraft/network/play/server/SPacketCustomPayload;)V	
-reachable	0	member	net/minecraft/client/network/NetHandlerPlayClient	handleEffect(Lnet/minecraft/network/play/server/SPacketEffect;)V	
-reachable	0	member	net/minecraft/client/network/NetHandlerPlayClient	handleEntityAttach(Lnet/minecraft/network/play/server/SPacketEntityAttach;)V	
-reachable	0	member	net/minecraft/client/network/NetHandlerPlayClient	handleEntityEffect(Lnet/minecraft/network/play/server/SPacketEntityEffect;)V	
-reachable	0	member	net/minecraft/client/network/NetHandlerPlayClient	handleEntityEquipment(Lnet/minecraft/network/play/server/SPacketEntityEquipment;)V	
-reachable	0	member	net/minecraft/client/network/NetHandlerPlayClient	handleEntityProperties(Lnet/minecraft/network/play/server/SPacketEntityProperties;)V	
-reachable	0	member	net/minecraft/client/network/NetHandlerPlayClient	handleEntityStatus(Lnet/minecraft/network/play/server/SPacketEntityStatus;)V	
-reachable	0	member	net/minecraft/client/network/NetHandlerPlayClient	handleEntityVelocity(Lnet/minecraft/network/play/server/SPacketEntityVelocity;)V	
-reachable	0	member	net/minecraft/client/network/NetHandlerPlayClient	handleExplosion(Lnet/minecraft/network/play/server/SPacketExplosion;)V	
-reachable	0	member	net/minecraft/client/network/NetHandlerPlayClient	handleHeldItemChange(Lnet/minecraft/network/play/server/SPacketHeldItemChange;)V	
-reachable	0	member	net/minecraft/client/network/NetHandlerPlayClient	handleJoinGame(Lnet/minecraft/network/play/server/SPacketJoinGame;)V	
-reachable	0	member	net/minecraft/client/network/NetHandlerPlayClient	handleKeepAlive(Lnet/minecraft/network/play/server/SPacketKeepAlive;)V	
-reachable	0	member	net/minecraft/client/network/NetHandlerPlayClient	handleMaps(Lnet/minecraft/network/play/server/SPacketMaps;)V	
-reachable	0	member	net/minecraft/client/network/NetHandlerPlayClient	handleMultiBlockChange(Lnet/minecraft/network/play/server/SPacketMultiBlockChange;)V	
-reachable	0	member	net/minecraft/client/network/NetHandlerPlayClient	handleParticles(Lnet/minecraft/network/play/server/SPacketParticles;)V	
-reachable	0	member	net/minecraft/client/network/NetHandlerPlayClient	handlePlayerAbilities(Lnet/minecraft/network/play/server/SPacketPlayerAbilities;)V	
-reachable	0	member	net/minecraft/client/network/NetHandlerPlayClient	handlePlayerPosLook(Lnet/minecraft/network/play/server/SPacketPlayerPosLook;)V	
-reachable	0	member	net/minecraft/client/network/NetHandlerPlayClient	handleRecipeBook(Lnet/minecraft/network/play/server/SPacketRecipeBook;)V	
-reachable	0	member	net/minecraft/client/network/NetHandlerPlayClient	handleRemoveEntityEffect(Lnet/minecraft/network/play/server/SPacketRemoveEntityEffect;)V	
-reachable	0	member	net/minecraft/client/network/NetHandlerPlayClient	handleResourcePack(Lnet/minecraft/network/play/server/SPacketResourcePackSend;)V	
-reachable	0	member	net/minecraft/client/network/NetHandlerPlayClient	handleSelectAdvancementsTab(Lnet/minecraft/network/play/server/SPacketSelectAdvancementsTab;)V	
-reachable	0	member	net/minecraft/client/network/NetHandlerPlayClient	handleServerDifficulty(Lnet/minecraft/network/play/server/SPacketServerDifficulty;)V	
-reachable	0	member	net/minecraft/client/network/NetHandlerPlayClient	handleSetExperience(Lnet/minecraft/network/play/server/SPacketSetExperience;)V	
-reachable	0	member	net/minecraft/client/network/NetHandlerPlayClient	handleSetPassengers(Lnet/minecraft/network/play/server/SPacketSetPassengers;)V	
-reachable	0	member	net/minecraft/client/network/NetHandlerPlayClient	handleSetSlot(Lnet/minecraft/network/play/server/SPacketSetSlot;)V	
 reachable	0	member	net/minecraft/client/network/NetHandlerPlayClient	handleSignEditorOpen(Lnet/minecraft/network/play/server/SPacketSignEditorOpen;)V	
-reachable	0	member	net/minecraft/client/network/NetHandlerPlayClient	handleSoundEffect(Lnet/minecraft/network/play/server/SPacketSoundEffect;)V	
-reachable	0	member	net/minecraft/client/network/NetHandlerPlayClient	handleSpawnExperienceOrb(Lnet/minecraft/network/play/server/SPacketSpawnExperienceOrb;)V	
-reachable	0	member	net/minecraft/client/network/NetHandlerPlayClient	handleSpawnGlobalEntity(Lnet/minecraft/network/play/server/SPacketSpawnGlobalEntity;)V	
-reachable	0	member	net/minecraft/client/network/NetHandlerPlayClient	handleSpawnMob(Lnet/minecraft/network/play/server/SPacketSpawnMob;)V	
-reachable	0	member	net/minecraft/client/network/NetHandlerPlayClient	handleSpawnObject(Lnet/minecraft/network/play/server/SPacketSpawnObject;)V	
-reachable	0	member	net/minecraft/client/network/NetHandlerPlayClient	handleSpawnPainting(Lnet/minecraft/network/play/server/SPacketSpawnPainting;)V	
-reachable	0	member	net/minecraft/client/network/NetHandlerPlayClient	handleSpawnPosition(Lnet/minecraft/network/play/server/SPacketSpawnPosition;)V	
-reachable	0	member	net/minecraft/client/network/NetHandlerPlayClient	handleStatistics(Lnet/minecraft/network/play/server/SPacketStatistics;)V	
-reachable	0	member	net/minecraft/client/network/NetHandlerPlayClient	handleTabComplete(Lnet/minecraft/network/play/server/SPacketTabComplete;)V	
-reachable	0	member	net/minecraft/client/network/NetHandlerPlayClient	handleTimeUpdate(Lnet/minecraft/network/play/server/SPacketTimeUpdate;)V	
-reachable	0	member	net/minecraft/client/network/NetHandlerPlayClient	handleTitle(Lnet/minecraft/network/play/server/SPacketTitle;)V	
-reachable	0	member	net/minecraft/client/network/NetHandlerPlayClient	handleUpdateHealth(Lnet/minecraft/network/play/server/SPacketUpdateHealth;)V	
-reachable	0	member	net/minecraft/client/network/NetHandlerPlayClient	handleUseBed(Lnet/minecraft/network/play/server/SPacketUseBed;)V	
 reachable	0	member	net/minecraft/client/network/NetHandlerPlayClient	handleWindowProperty(Lnet/minecraft/network/play/server/SPacketWindowProperty;)V	
-reachable	0	member	net/minecraft/client/network/NetHandlerPlayClient	handleWorldBorder(Lnet/minecraft/network/play/server/SPacketWorldBorder;)V	
-reachable	0	member	net/minecraft/client/network/NetHandlerPlayClient	processChunkUnload(Lnet/minecraft/network/play/server/SPacketUnloadChunk;)V	
 reachable	0	member	net/minecraft/client/network/NetworkPlayerInfo	loadPlayerTextures()V	
 reachable	0	class	net/minecraft/client/particle/Barrier		
 reachable	0	class	net/minecraft/client/particle/Barrier$Factory		
@@ -848,13 +726,6 @@ reachable	0	member	net/minecraft/network/play/server/SPacketPlayerAbilities	setF
 reachable	0	member	net/minecraft/network/play/server/SPacketPlayerAbilities	setFlying(Z)V	
 reachable	0	member	net/minecraft/network/play/server/SPacketPlayerAbilities	setInvulnerable(Z)V	
 reachable	0	member	net/minecraft/network/play/server/SPacketPlayerAbilities	setWalkSpeed(F)V	
-reachable	0	member	net/minecraft/network/play/server/SPacketSetPassengers	getEntityId()I	
-reachable	0	member	net/minecraft/network/play/server/SPacketSetPassengers	getPassengerIds()[I	
-reachable	0	member	net/minecraft/network/play/server/SPacketSpawnObject	getPitch()I	
-reachable	0	member	net/minecraft/network/play/server/SPacketSpawnObject	getSpeedX()I	
-reachable	0	member	net/minecraft/network/play/server/SPacketSpawnObject	getSpeedY()I	
-reachable	0	member	net/minecraft/network/play/server/SPacketSpawnObject	getSpeedZ()I	
-reachable	0	member	net/minecraft/network/play/server/SPacketSpawnObject	getYaw()I	
 reachable	0	member	net/minecraft/network/play/server/SPacketSpawnObject	setSpeedX(I)V	
 reachable	0	member	net/minecraft/network/play/server/SPacketSpawnObject	setSpeedY(I)V	
 reachable	0	member	net/minecraft/network/play/server/SPacketSpawnObject	setSpeedZ(I)V	
@@ -1234,6 +1105,7 @@ reachable	0	member	net/minecraft/world/gen/structure/StructureStrongholdPieces$S
 reachable	0	class	net/minecraft/world/gen/structure/StructureStrongholdPieces$StairsStraight		
 reachable	0	class	net/minecraft/world/gen/structure/StructureStrongholdPieces$Straight		
 reachable	0	member	net/minecraft/world/gen/structure/template/Template	registerFixes(Lnet/minecraft/util/datafix/DataFixer;)V	
+reachable	0	signature	net/minecraft/world/storage/MapStorage	loadedDataMap:Ljava/util/Map;	
 reachable	0	member	net/minecraft/world/storage/SaveFormatOld	deleteFiles([Ljava/io/File;)Z	
 reachable	0	member	net/minecraft/world/storage/SaveFormatOld	getWorldData(Ljava/io/File;Lnet/minecraft/util/datafix/DataFixer;)Lnet/minecraft/world/storage/WorldInfo;	
 reachable	0	member	net/minecraft/world/storage/SaveFormatOld	loadAndFix(Ljava/io/File;Lnet/minecraft/util/datafix/DataFixer;Lnet/minecraft/world/storage/SaveHandler;)Lnet/minecraft/world/storage/WorldInfo;	
@@ -1517,7 +1389,7 @@ reachable	0	signature	net/minecraftforge/fml/client/FMLClientHandler	queryUser(L
 reachable	0	member	net/minecraftforge/fml/client/FMLClientHandler	reloadCreativeSettings()V	
 reachable	0	member	net/minecraftforge/fml/client/FMLClientHandler	reloadSearchTrees()V	
 reachable	0	member	net/minecraftforge/fml/client/FMLClientHandler	resetClientRecipeBook()V	
-reachable	0	member	net/minecraftforge/fml/client/FMLClientHandler	scheduleResourcesRefresh([Lnet/minecraftforge/client/resource/IResourceType;)Lcom/google/common/util/concurrent/ListenableFuture;	
+reachable	0	signature	net/minecraftforge/fml/client/FMLClientHandler	scheduleResourcesRefresh([Lnet/minecraftforge/client/resource/IResourceType;)Lcom/google/common/util/concurrent/ListenableFuture;	
 reachable	0	member	net/minecraftforge/fml/client/FMLClientHandler	serverStopped()V	
 reachable	0	member	net/minecraftforge/fml/client/FMLClientHandler	setPlayClient(Lnet/minecraft/client/network/NetHandlerPlayClient;)V	
 reachable	0	member	net/minecraftforge/fml/client/FMLClientHandler	shouldAllowPlayerLogins()Z	
