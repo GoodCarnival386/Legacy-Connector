@@ -125,7 +125,7 @@ the cause is unknown without it, and let the reporter confirm the rest.
 **On master since 0.6.5** (the next release would be 0.6.6; the maintainer has been asked and has not answered). The list in plain words is `.github/release-highlights.md`; rounds 18 to 66 and 70 are in, nightly 916. In short:
 - the settings fault above; the maintainer's own FTB Infinity pack (EnderCore's mod list, cursor, tooltips, AE2's meteors, village walls); RedPower floor and Assembler buttons (#312); Mending on Tinkers' tools (#935, closed);
 - recipe pages of 1.13.2 to 1.18.2 mods in JEI, recipe results named by tag, The Midnight (#853, waiting for its reporter), render hooks of a mod that failed to set up are left out instead of ending the game;
-- 1.20.2 to 1.20.6: data packs, networking; Fabric: all 17 sets pass with Create for 1.19.2, Trinkets keeps its items.
+- 1.20.2 to 1.20.6: data packs, networking; Fabric: all 17 sets pass, Trinkets keeps its items. Create for 1.19.2 passes on a server only: in a client it is taken out (two `isAreaLoaded` defaults, scene `fabric1192-armor`; being repaired).
 
 - rounds 43 to 58: Zenith (Fabric 1.20.1) loads again and no longer crashes when the player moves (nightlies up to 910 did not load it, 911 and 912 crashed); Concerto's options screen; Curios, The One Probe and JEI for
   1.13.2 to 1.16.5; old game rules (merged experience orbs, endless effects, explosions, the off hand, armour of 1.8.9 mods); more members for Forge 1.14.4 to 1.20.6 and Fabric 1.16.5 to 1.20.1; the gameplay gap recorder.

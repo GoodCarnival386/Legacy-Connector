@@ -12,7 +12,7 @@
 - **Recipes that name their result by tag** give the item again instead of a barrier block, for example Immersive Engineering's Alloy Kiln (1.13.2 to 1.20.6).
 - **The Midnight** (1.20.1) loads, and its dimension can be entered.
 - **1.20.2 to 1.20.4 in multiplayer:** messages of Balm, Collective, Moonlight and Simple Voice Chat are registered and sent.
-- **Fabric:** Create for 1.19.2 loads, Trinkets keeps what is in its slots, and spawn, texture and save hooks of Architectury and Porting Lib work.
+- **Fabric:** Trinkets keeps what is in its slots, and spawn, texture and save hooks of Architectury and Porting Lib work.
 - **Old mods and newer game rules:** experience magnets count merged orbs fully, endless effects no longer look almost over, and explosions of mods from before 1.9 have their old strength.
 - **Curios, The One Probe and JEI** work with more 1.13.2 to 1.16.5 mods: slots, trinket tooltips, probe lines and recipe drawings.
 - **More 1.16.5 to 1.20.6 mods load or work:** chat listeners, options lists, ore target lists, glowing model faces, and classes NeoForge has removed since 1.20.2.
