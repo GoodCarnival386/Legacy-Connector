@@ -17,7 +17,7 @@ var C = (function () {
     function count(x0, y0, z0) {
         return R.onServer(function (p) {
             var l = p.serverLevel(), at = new BP.MutableBlockPos(), blocks = 0, bad = 0;
-            for (var x = x0 - 80; x < x0 + 80; x++) for (var z = z0 - 80; z < z0 + 80; z++) for (var y = y0; y < y0 + 100; y++) {
+            for (var x = x0 - 80; x < x0 + 80; x++) for (var z = z0 - 80; z < z0 + 80; z++) for (var y = y0; y < y0 + 150; y++) {
                 var s = l.getBlockState(at.set(x | 0, y | 0, z | 0));
                 if (s.isAir()) continue;
                 blocks++;

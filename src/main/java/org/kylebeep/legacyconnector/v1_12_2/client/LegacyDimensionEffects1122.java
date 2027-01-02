@@ -236,14 +236,20 @@ public final class LegacyDimensionEffects1122 extends DimensionSpecialEffects {
         }
     }
 
+    private static final org.kylebeep.legacyconnector.core.FrameAnswer<legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d> FOG =
+            new org.kylebeep.legacyconnector.core.FrameAnswer<>();
+
     @Override
     public Vec3 getBrightnessDependentFogColor(Vec3 fogColor, float brightness) {
         Vec3 vanilla = fogColor.multiply(brightness * 0.94F + 0.06F, brightness * 0.94F + 0.06F, brightness * 0.91F + 0.09F);
         WorldProvider p = provider();
         if (p == null || !overrides(p, "getFogColor", float.class, float.class)) return vanilla;
         try {
-            float partial = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
-            var legacy = p.getFogColor(Minecraft.getInstance().level.getTimeOfDay(partial), partial);
+            var mc = Minecraft.getInstance();
+            float partial = mc.getTimer().getGameTimeDeltaPartialTick(false);
+            var at = mc.gameRenderer.getMainCamera().getPosition();
+            // once a frame: the game asks once per biome sample around the camera
+            var legacy = FOG.get(p, partial, mc.level.getGameTime(), at.x, at.y, at.z, () -> p.getFogColor(mc.level.getTimeOfDay(partial), partial));
             if (legacy != null) return vec(legacy);
         } catch (RuntimeException | LinkageError e) {
             fail(p, "getFogColor", e);

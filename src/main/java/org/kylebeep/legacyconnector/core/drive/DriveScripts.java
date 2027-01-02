@@ -21,6 +21,15 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Vec3i;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.item.UseAnim;
+import net.minecraft.world.item.SpawnEggItem;
+import net.minecraft.world.item.ShovelItem;
+import net.minecraft.world.item.PickaxeItem;
+import net.minecraft.world.item.HoeItem;
+import net.minecraft.world.item.AxeItem;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -102,6 +111,8 @@ final class DriveScripts {
     private final Map<String, List<ItemStack>> machineInputs = new HashMap<>();
     private final Map<Module, String> modules = new HashMap<>();
     private final Map<String, Integer> untried = new HashMap<>();
+    /** Windows a shift click put something into, until they are judged. */
+    private final Set<AbstractContainerMenu> took = new java.util.HashSet<>();
     /** The stacks the mods' creative tabs list beside the plain item (subject id to stack), and a subject's class per registered id. */
     private final Map<String, ItemStack> variants = new LinkedHashMap<>();
     private static final int VARIANTS_PER_ITEM = 8;
@@ -640,15 +651,18 @@ final class DriveScripts {
             stage.hold(new ItemStack(state.is(BlockTags.MINEABLE_WITH_AXE) ? Items.NETHERITE_AXE
                     : state.is(BlockTags.MINEABLE_WITH_SHOVEL) ? Items.NETHERITE_SHOVEL
                     : state.is(BlockTags.MINEABLE_WITH_HOE) ? Items.NETHERITE_HOE : Items.NETHERITE_PICKAXE));
+            Runnable dropped = drops(script, place, m, b);
             float progress = state.getDestroyProgress(stage.player, level, m);
             int ticks = progress >= 1 || progress <= 0 ? 0 : Math.min(30, (int) Math.ceil(0.7F / progress));
             stage.player.gameMode.handleBlockBreakAction(m, ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK, Direction.WEST,
                     level.getMaxBuildHeight(), 1);
             x.then(List.of(new Step("breaking", true, true, ticks, y -> {}), new Step("stop breaking", true, false, 2, y -> {
-                if (!level.getBlockState(m).is(b)) return;
-                stage.player.gameMode.handleBlockBreakAction(m, ServerboundPlayerActionPacket.Action.STOP_DESTROY_BLOCK, Direction.WEST,
-                        level.getMaxBuildHeight(), 2);
-                if (level.getBlockState(m).is(b)) stage.player.gameMode.destroyBlock(m);
+                if (level.getBlockState(m).is(b)) {
+                    stage.player.gameMode.handleBlockBreakAction(m, ServerboundPlayerActionPacket.Action.STOP_DESTROY_BLOCK, Direction.WEST,
+                            level.getMaxBuildHeight(), 2);
+                    if (level.getBlockState(m).is(b)) stage.player.gameMode.destroyBlock(m);
+                }
+                dropped.run();
             })));
         }));
     }
@@ -663,14 +677,20 @@ final class DriveScripts {
     private void blockEntity(Script script, int place, Runnable restore) {
         net.minecraft.server.level.ServerLevel level = stage.level;
         BlockPos m = stage.middle(place);
+        // a machine with something in it and power, and what it was then
+        Object[] fed = {null};
         script.add(alone("put in", 200, () -> {
             stage.clear(place, true);
             restore.run();
-            fill(script.subject.mod(), m);
+            fed[0] = fill(script.subject.mod(), m) ? machine(m) : null;
         }));
         script.add(alone("save and load", 20, () -> {
             BlockEntity be = level.getBlockEntity(m);
             if (be == null) return;
+            if (fed[0] != null) {
+                stage.observed("machine", script.subject.mod(), script.subject.id(),
+                        fed[0].equals(machine(m)) ? "it took items and energy and nothing of it changed in 10 s" : null);
+            }
             CompoundTag tag = be.saveWithFullMetadata(level.registryAccess());
             // what a client is sent, and the name a window or a look-at overlay shows
             be.getUpdateTag(level.registryAccess());
@@ -707,8 +727,9 @@ final class DriveScripts {
         return out;
     }
 
-    /** Items, fluids and energy into a block entity, from every side. */
-    private void fill(String mod, BlockPos m) {
+    /** Items, fluids and energy into a block entity, from every side; whether it took both items and energy. */
+    private boolean fill(String mod, BlockPos m) {
+        boolean tookItems = false, tookEnergy = false;
         net.minecraft.server.level.ServerLevel level = stage.level;
         List<ItemStack> stacks = new ArrayList<>(machineInputs.getOrDefault(mod, List.of()));
         for (Item item : List.of(Items.COAL, Items.IRON_INGOT, Items.COBBLESTONE, Items.WHEAT, Items.REDSTONE, Items.SAND, Items.OAK_LOG)) {
@@ -727,14 +748,17 @@ final class DriveScripts {
                     items.getStackInSlot(slot);
                     for (int i = 0; i < stacks.size(); i++) {
                         ItemStack stack = stacks.get((slot + s + i) % stacks.size()).copy();
-                        if (items.insertItem(slot, stack, false).getCount() < stack.getCount()) break;
+                        if (items.insertItem(slot, stack, false).getCount() < stack.getCount()) {
+                            tookItems = true;
+                            break;
+                        }
                     }
                 }
             }
             IFluidHandler tank = level.getCapability(Capabilities.FluidHandler.BLOCK, m, sides[s]);
             if (tank != null) for (Fluid fluid : fluids) tank.fill(new FluidStack(fluid, 4000), IFluidHandler.FluidAction.EXECUTE);
             var energy = level.getCapability(Capabilities.EnergyStorage.BLOCK, m, sides[s]);
-            if (energy != null) energy.receiveEnergy(1_000_000, false);
+            if (energy != null) tookEnergy |= energy.receiveEnergy(1_000_000, false) > 0;
         }
         if (level.getBlockEntity(m) instanceof Container box) {
             for (int slot = 0; slot < Math.min(box.getContainerSize(), 54); slot++) {
@@ -743,6 +767,20 @@ final class DriveScripts {
             }
             level.getBlockEntity(m).setChanged();
         }
+        return tookItems && tookEnergy;
+    }
+
+    /** What a machine holds and shows: its saved data, its state and the energy of every side; null without a block entity. */
+    private String machine(BlockPos m) {
+        net.minecraft.server.level.ServerLevel level = stage.level;
+        BlockEntity be = level.getBlockEntity(m);
+        if (be == null) return null;
+        StringBuilder out = new StringBuilder(be.saveWithFullMetadata(level.registryAccess()).toString()).append(level.getBlockState(m));
+        for (Direction side : sides()) {
+            var energy = level.getCapability(Capabilities.EnergyStorage.BLOCK, m, side);
+            if (energy != null) out.append(' ').append(energy.getEnergyStored());
+        }
+        return out.toString();
     }
 
     /** A window the step opened: every slot shift clicked and clicked, a drag, the buttons, then, some ticks later, closed. */
@@ -772,8 +810,11 @@ final class DriveScripts {
             player.getInventory().setItem(hand++, s);
         }
         int slots = Math.min(menu.slots.size(), MENU_SLOTS);
+        boolean empty = ownSlots(menu, slots).stream().noneMatch(i -> menu.slots.get(i).hasItem());
         java.util.function.IntPredicate ofHand = i -> menu.slots.get(i).container == player.getInventory() && menu.slots.get(i).getContainerSlot() == held;
         for (int i = 0; i < slots && player.containerMenu == menu; i++) if (!ofHand.test(i)) menu.clicked(i, 0, ClickType.QUICK_MOVE, player);
+        // a slot that was filled by a shift click says so now, before the clicks below take it out again
+        if (empty && ownSlots(menu, slots).stream().anyMatch(i -> menu.slots.get(i).hasItem())) took.add(menu);
         for (int i = 0; i < slots && player.containerMenu == menu; i++) {
             if (ofHand.test(i)) continue;
             menu.clicked(i, 0, ClickType.PICKUP, player);
@@ -787,6 +828,7 @@ final class DriveScripts {
             menu.clicked(-999, AbstractContainerMenu.getQuickcraftMask(2, 0), ClickType.QUICK_CRAFT, player);
             menu.setCarried(ItemStack.EMPTY);
         }
+        if (player.containerMenu == menu && empty) takes(menu, slots, mod);
         for (int button = 0; button < 8 && player.containerMenu == menu; button++) {
             try {
                 menu.clickMenuButton(player, button);
@@ -795,6 +837,101 @@ final class DriveScripts {
                 break; // the numbers are made up: a menu with three buttons has no seventh
             }
         }
+    }
+
+    /** The first slots of a window that are the window's own, not the player's. */
+    private List<Integer> ownSlots(AbstractContainerMenu menu, int slots) {
+        List<Integer> out = new ArrayList<>();
+        for (int i = 0; i < slots; i++) if (menu.slots.get(i).container != stage.player.getInventory()) out.add(i);
+        return out;
+    }
+
+    /** A window of two or more slots of its own, all empty before: whether any of them takes any of what a player would put in. */
+    private void takes(AbstractContainerMenu menu, int slots, String mod) {
+        List<Integer> own = ownSlots(menu, slots);
+        boolean taken = took.remove(menu);
+        if (own.size() < 2) return;
+        List<ItemStack> offered = new ArrayList<>(machineInputs.getOrDefault(mod, List.of()));
+        for (Item item : own(mod, 6)) offered.add(held(item));
+        for (Item item : List.of(Items.COAL, Items.IRON_INGOT, Items.COBBLESTONE, Items.WATER_BUCKET)) offered.add(new ItemStack(item));
+        for (int i : own) {
+            if (taken || stage.player.containerMenu != menu) break;
+            for (ItemStack stack : offered) {
+                if (menu.slots.get(i).hasItem() || menu.slots.get(i).mayPlace(stack)) {
+                    taken = true;
+                    break;
+                }
+                // a slot that takes by the window's own click code (a filter, a ghost slot)
+                menu.setCarried(stack.copy());
+                menu.clicked(i, 0, ClickType.PICKUP, stage.player);
+                taken = menu.slots.get(i).hasItem();
+                menu.setCarried(ItemStack.EMPTY);
+                if (taken) break;
+            }
+        }
+        stage.observed("window", mod, menu.getClass().getName(), taken ? null : "none of its " + own.size() + " slots takes anything offered");
+    }
+
+    /** What eating or drinking can change of the player. */
+    private String eaten() {
+        DrivePlayer p = stage.player;
+        StringBuilder out = new StringBuilder().append(p.getFoodData().getFoodLevel()).append(' ').append(p.getFoodData().getSaturationLevel())
+                .append(' ').append(p.getHealth()).append(' ').append(p.getAbsorptionAmount()).append(' ').append(p.getAirSupply()).append(' ')
+                .append(p.getRemainingFireTicks() > 0).append(' ').append(p.blockPosition());
+        p.getActiveEffects().forEach(e -> out.append(' ').append(e.getDescriptionId()).append(e.getAmplifier()));
+        for (int i = 0; i < p.getInventory().getContainerSize(); i++) {
+            ItemStack stack = p.getInventory().getItem(i);
+            if (!stack.isEmpty()) out.append(' ').append(stack.getCount()).append(stack.getItem()).append(stack.getComponentsPatch());
+        }
+        return out.toString();
+    }
+
+    /** Uses the item on the floor; a spawn egg must leave something there that was not. */
+    private void egg(Script script, int place, ItemStack proto) {
+        stage.hold(proto.copy());
+        boolean egg = proto.getItem() instanceof SpawnEggItem || BuiltInRegistries.ITEM.getKey(proto.getItem()).getPath().contains("spawn_egg");
+        int before = egg ? stage.entities(place, Entity.class).size() : 0;
+        stage.useOn(stage.middle(place).below(), Direction.UP);
+        if (egg) {
+            stage.observed("spawn egg", script.subject.mod(), script.subject.id(),
+                    stage.entities(place, Entity.class).size() > before ? null : "used on a block, no entity appeared");
+        }
+    }
+
+    /** A pickaxe, axe, shovel or hoe digs what it is for faster than a hand. An empty powered tool may not. */
+    private void tool(DrivePlan.Subject subject, ItemStack proto) {
+        Item item = proto.getItem();
+        BlockState made = item instanceof PickaxeItem || proto.is(ItemTags.PICKAXES) ? Blocks.STONE.defaultBlockState()
+                : item instanceof AxeItem || proto.is(ItemTags.AXES) ? Blocks.OAK_LOG.defaultBlockState()
+                : item instanceof ShovelItem || proto.is(ItemTags.SHOVELS) ? Blocks.DIRT.defaultBlockState()
+                : item instanceof HoeItem || proto.is(ItemTags.HOES) ? Blocks.HAY_BLOCK.defaultBlockState() : null;
+        if (made == null) return;
+        var energy = proto.getCapability(Capabilities.EnergyStorage.ITEM);
+        if (energy != null && energy.getEnergyStored() == 0) return;
+        boolean digs = proto.getDestroySpeed(made) > 1 || proto.getDestroySpeed(Blocks.STONE.defaultBlockState()) > 1;
+        stage.observed("tool", subject.mod(), subject.id(),
+                digs ? null : "a tool that digs " + BuiltInRegistries.BLOCK.getKey(made.getBlock()).getPath() + " no faster than a hand");
+    }
+
+    /**
+     * Before a block is broken with a fitting tool: what to check once it is gone. A block with an item that drops nothing, and nothing with silk
+     * touch either (glass does then), is flagged.
+     */
+    private Runnable drops(Script script, int place, BlockPos m, Block b) {
+        net.minecraft.server.level.ServerLevel level = stage.level;
+        BlockState state = level.getBlockState(m);
+        if (b.asItem() == Items.AIR || !stage.player.hasCorrectToolForDrops(state, level, m)) return () -> {};
+        ItemStack silk = new ItemStack(Items.NETHERITE_PICKAXE);
+        silk.enchant(level.registryAccess().registryOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(Enchantments.SILK_TOUCH), 1);
+        boolean silkDrops = !Block.getDrops(state, level, m, level.getBlockEntity(m), stage.player, silk).isEmpty();
+        Set<Entity> lying = new java.util.HashSet<>(stage.entities(place, Entity.class));
+        return () -> {
+            if (level.getBlockState(m).is(b)) return; // it was not broken
+            boolean dropped = stage.entities(place, Entity.class).stream().anyMatch(e -> !lying.contains(e))
+                    || stage.player.getInventory().items.stream().skip(1).anyMatch(st -> !st.isEmpty());
+            stage.observed("drops", script.subject.mod(), script.subject.id(),
+                    dropped || silkDrops ? null : "broken with a fitting tool, nothing dropped");
+        };
     }
 
     /** Sets the block where placing it by hand did not, and has it set its other parts as a placing would. */
@@ -829,9 +966,10 @@ final class DriveScripts {
     /** Used on a block and in the air, crafted if a recipe makes it, carried. */
     private void briefItem(Script script, int place, ItemStack proto) {
         BlockPos m = stage.middle(place);
-        script.add(player(place, "use on a block", 1, () -> {
-            stage.hold(proto.copy());
-            stage.useOn(m.below(), Direction.UP);
+        script.add(new Step("use on a block", true, false, 1, x -> {
+            ready(x, place, "use on a block");
+            egg(x, place, proto);
+            menu(x, "use on a block");
         }));
         script.add(player(place, "use in the air", 1, () -> {
             stage.hold(proto.copy());
@@ -847,9 +985,10 @@ final class DriveScripts {
         Item item = proto.getItem();
         net.minecraft.server.level.ServerLevel level = stage.level;
         BlockPos m = stage.middle(place);
-        script.add(player(place, "use on a block", 2, () -> {
-            stage.hold(proto.copy());
-            stage.useOn(m.below(), Direction.UP);
+        script.add(new Step("use on a block", true, false, 2, x -> {
+            ready(x, place, "use on a block");
+            egg(x, place, proto);
+            menu(x, "use on a block");
         }));
         script.add(new Step("use in the air", true, true, 2, x -> {
             ready(x, place, "use in the air");
@@ -857,11 +996,17 @@ final class DriveScripts {
             stage.hold(proto.copy());
             stage.player.getInventory().setItem(9, new ItemStack(Items.ARROW, 16));
             stage.player.getFoodData().setFoodLevel(6); // a full player eats nothing
+            UseAnim anim = proto.getUseAnimation();
+            String fed = proto.has(DataComponents.FOOD) || anim == UseAnim.EAT || anim == UseAnim.DRINK ? eaten() : null;
             stage.use();
             // long enough to finish eating or drinking; what is held longer (a bow) is let go after a second
             int duration = stage.player.isUsingItem() ? stage.player.getUseItem().getUseDuration(stage.player) : 0;
             int hold = duration <= 40 ? duration : 20;
             x.then(List.of(new Step("hold it", true, true, hold, y -> {}), new Step("release it", true, false, 2, y -> {
+                // still chewing: too slow to say anything
+                if (fed != null && duration <= 40 && !stage.player.isUsingItem()) {
+                    stage.observed("food", y.subject.mod(), y.subject.id(), fed.equals(eaten()) ? "eating or drinking it changed nothing" : null);
+                }
                 if (stage.player.isUsingItem()) stage.player.releaseUsingItem();
                 menu(y, "use in the air");
             })));
@@ -886,6 +1031,7 @@ final class DriveScripts {
             stage.clear(place, true);
             level.setBlock(m, Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
             stage.hold(proto.copy());
+            tool(script.subject, proto);
             stage.player.gameMode.destroyBlock(m);
         }));
         RecipeHolder<CraftingRecipe> recipe = crafted.get(item);
@@ -1040,9 +1186,17 @@ final class DriveScripts {
             stage.player.addEffect(new MobEffectInstance(effect, 200, 1));
         }));
         script.add(new Step("effect ends", true, false, 1, x -> stage.player.removeAllEffects()));
-        script.add(alone("effect on a pig", 40, () -> {
+        // the player first: an effect is written for one. On an animal only what happens within the step, and it never ticks with it
+        script.add(alone("effect on a pig", 1, () -> {
             var pig = EntityType.PIG.spawn(level, stage.middle(place), MobSpawnType.COMMAND);
-            if (pig != null) pig.addEffect(new MobEffectInstance(effect, 30, 0));
+            if (pig == null) return;
+            try {
+                pig.addEffect(new MobEffectInstance(effect, 30, 0));
+                effect.value().applyEffectTick(pig, 0);
+                pig.removeAllEffects();
+            } finally {
+                pig.discard();
+            }
         }));
     }
 

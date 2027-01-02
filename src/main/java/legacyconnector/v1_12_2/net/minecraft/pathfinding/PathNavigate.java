@@ -85,11 +85,14 @@ public abstract class PathNavigate {
 
     /** The value of {@link #currentPath} the game's navigation and this one last agreed on. */
     private Path mcc$handed;
+    /** The value of {@link #speed} the game's navigation got last from this one. */
+    private double mcc$speedHanded;
 
     /**
      * 1.12.2 walked the path in {@code currentPath}; here the game's navigation walks. A mod's navigator may set the field itself (a {@code setPath} that
      * does not call the one it overrides): that path is handed to the game's navigation, and a cleared field stops it. Else the field follows what the game
-     * walks.
+     * walks. 1.12.2 also read {@code speed} at every step: a mod's {@code setPath} may note it only after the path, and a look at the path in between
+     * (its {@code removeSunnyPath}) had handed the way over at the old speed, at first none.
      */
     public final void mcc$sync() {
         var nav = mcc$nav();
@@ -101,6 +104,10 @@ public abstract class PathNavigate {
             else mcc$game(() -> nav.moveTo(own.mcc$modern(), speed));
         } else if ((own == null ? null : own.mcc$modern()) != nav.getPath()) {
             currentPath = mcc$handed = Path.mcc$of(nav.getPath());
+        }
+        if (speed != mcc$speedHanded) {
+            mcc$speedHanded = speed;
+            nav.setSpeedModifier(speed);
         }
     }
 

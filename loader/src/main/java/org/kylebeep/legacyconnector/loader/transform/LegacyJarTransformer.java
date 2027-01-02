@@ -1447,7 +1447,9 @@ public final class LegacyJarTransformer {
         int slotWrites = 0, versionQuestions = 0, numberTables = 0;
         int livingCasts = 0;
         GapMarksShim gapMarks = new GapMarksShim(hierarchy,
-                jar.hasMods() ? jar.mods.get(0).modernId() : LegacyModDecl.toModernId(stripJar(jar.fileName())));
+                jar.hasMods() ? jar.mods.get(0).modernId() : LegacyModDecl.toModernId(stripJar(jar.fileName())),
+                BridgeMethods.formsOfOtherVersions(jar.sourceVersion != null && jar.sourceVersion.isSourceOn1122() && version == LegacyVersion.V1_12_2
+                        ? jar.sourceVersion : version, hierarchy));
         for (ClassNode node : nodes.values()) {
             if (LegacyAsmVisitorApi.upgrade(node)) {
                 result.compatRedirects++;

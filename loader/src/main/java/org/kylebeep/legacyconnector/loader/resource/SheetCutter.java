@@ -129,7 +129,8 @@ public final class SheetCutter {
         if (!key.endsWith(".png")) return false;
         for (String prefix : numbered) {
             // a number of its own: the sheet without one is named by a literal, or is the game's
-            if (key.startsWith(prefix) && key.substring(prefix.length(), key.length() - 4).matches("[0-9]+")) return true;
+            // (a prefix may be a whole file name: an edited member may hand over the full path)
+            if (key.startsWith(prefix) && key.length() - 4 > prefix.length() && key.substring(prefix.length(), key.length() - 4).matches("[0-9]+")) return true;
         }
         return false;
     }
