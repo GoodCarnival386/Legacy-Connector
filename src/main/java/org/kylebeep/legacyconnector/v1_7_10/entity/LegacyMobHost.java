@@ -1407,7 +1407,12 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
+        var speed = getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+        double made = speed == null ? 0 : speed.getBaseValue();
         super.readAdditionalSaveData(tag);
+        if (speed != null) {
+            speed.setBaseValue(org.kylebeep.legacyconnector.core.LegacyMobRules.loadedSpeed(made, speed.getBaseValue(), speed.getAttribute().value().getDefaultValue()));
+        }
         readDropChances(tag);
         CompoundTag own = legacy == null ? null : LegacyHosts.ownData(tag, legacy::mcc$saveHosted);
         if (own != null) {
