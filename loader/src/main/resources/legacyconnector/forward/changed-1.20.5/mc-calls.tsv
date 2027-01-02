@@ -21,3 +21,4 @@ net/minecraft/server/network/CommonListenerCookie	createInitial	(Lcom/mojang/aut
 net/minecraft/world/item/component/SuspiciousStewEffects$Entry	<init>	(Lnet/minecraft/world/effect/MobEffect;I)V	=args	HolderCompat.holder@0,1	(Lnet/minecraft/core/Holder;I)V
 net/minecraft/world/item/component/SuspiciousStewEffects$Entry	effect	()Lnet/minecraft/world/effect/MobEffect;	RemovedAfter1204	stewEffect	-
 net/minecraft/world/level/block/FlowerBlock	<init>	(Ljava/util/List;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V	=args	RemovedAfter1204.stewEffects@0,1	(Lnet/minecraft/world/item/component/SuspiciousStewEffects;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V
+net/minecraft/world/item/crafting/ShapedRecipePattern	data	()Ljava/util/Optional;	RemovedAfter1204	patternData	-

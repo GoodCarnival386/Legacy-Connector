@@ -68,6 +68,13 @@ class Stage120xTest {
     }
 
     @Test
+    void whatScreensAndRecipePatternsLostSince() {
+        assertTrue(calls(ForwardStage.D_1201).contains("net/minecraft/client/gui/screens/Screen\thideWidgets\t"));
+        assertTrue(calls(ForwardStage.D_1201).contains("net/minecraft/client/gui/components/tabs/TabNavigationBar\t$get$layout\t"));
+        assertTrue(calls(ForwardStage.G_1204).contains("net/minecraft/world/item/crafting/ShapedRecipePattern\tdata\t"));
+    }
+
+    @Test
     void neoForgeNamesOfA120JarReachTheHostClasses() {
         var classes = Mc1201Tables.load(ForwardStage.G_1206).classes;
         assertEquals("net/neoforged/neoforge/common/ItemAbility", classes.get("net/neoforged/neoforge/common/ToolAction"));

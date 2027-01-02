@@ -3708,3 +3708,6 @@ net/minecraft/client/resources/SkinManager	$get$textureManager	()Lnet/minecraft/
 # a packet constructor that lost its entity type (Supplementaries, Labels), and a dispenser's super call (SecurityCraft)
 net/minecraft/network/protocol/game/ClientboundAddEntityPacket	<init>	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/EntityType;ILnet/minecraft/core/BlockPos;)V	=args	0,2,3	(Lnet/minecraft/world/entity/Entity;ILnet/minecraft/core/BlockPos;)V
 net/minecraft/world/level/block/DispenserBlock	dispenseFrom	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;)V@special	=args	0,SuperCalls1201.stateAt@0+1,1	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;)V
+# Screen.hideWidgets went with 1.20.5; TabNavigationBar keeps a LinearLayout around the grid layout it had (a library's own tab bar reads it)
+net/minecraft/client/gui/screens/Screen	hideWidgets	([Lnet/minecraft/client/gui/components/AbstractWidget;)V	RemovedAfter1204	hideWidgets	-
+net/minecraft/client/gui/components/tabs/TabNavigationBar	$get$layout	()Lnet/minecraft/client/gui/layouts/GridLayout;	RemovedAfter1204	tabBarGrid	(Ljava/lang/Object;)Lnet/minecraft/client/gui/layouts/GridLayout;
