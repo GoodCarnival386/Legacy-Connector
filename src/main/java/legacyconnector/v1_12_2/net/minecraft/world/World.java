@@ -379,7 +379,8 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     /** Chunk views must use the world's translated reads and ore partition during a generator pass. */
     public static boolean mcc$oreViewActive() {
         int[] s = SHIFT.get();
-        return s[0] != 0 || s[1] != 0;
+        // also while a generator is watched for its first ore (OreWriters): what it writes through a chunk is seen here like the rest
+        return s[0] != 0 || s[1] != 0 || org.kylebeep.legacyconnector.core.worldgen.OreWriters.watching();
     }
 
     private static boolean shifted() {
@@ -457,10 +458,10 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
      * those it kept (the normal pass builds the structure, at its own height). As the 1.7.10 world does.
      */
     public void mcc$building(String owner, Runnable generate) {
-        mcc$untilStopped(() -> {
+        org.kylebeep.legacyconnector.core.worldgen.OreWriters.running(owner, shifted(), () -> mcc$untilStopped(() -> {
             mcc$buildingWalls(owner, generate);
             return true;
-        });
+        }));
     }
 
     private void mcc$buildingWalls(String owner, Runnable generate) {
@@ -500,6 +501,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
      * vein or a wall, which is decided when the run is over; else null.
      */
     private BlockState mcc$builds(net.minecraft.core.BlockPos p, BlockState state) {
+        if (org.kylebeep.legacyconnector.core.worldgen.OreWriters.wants(state)) org.kylebeep.legacyconnector.core.worldgen.OreWriters.wrote(state, acc().getBlockState(p));
         var walls = WALLS.get();
         if (walls == null || state == null) return null;
         boolean air = state.isAir(), entity = state.hasBlockEntity();

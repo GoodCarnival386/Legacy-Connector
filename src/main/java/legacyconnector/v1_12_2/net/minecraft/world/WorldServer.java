@@ -122,6 +122,8 @@ public class WorldServer extends World implements legacyconnector.v1_12_2.net.mi
 
     @Override
     public com.google.common.util.concurrent.ListenableFuture<Object> addScheduledTask(Runnable task) {
+        // a deep ore pass keeps ore writes only: what it puts off would run after the pass, unfiltered, a second time
+        if (World.mcc$shift() != 0) return com.google.common.util.concurrent.Futures.immediateFuture(null);
         com.google.common.util.concurrent.SettableFuture<Object> future = com.google.common.util.concurrent.SettableFuture.create();
         ServerLevel s = server();
         Runnable run = () -> {

@@ -63,6 +63,8 @@ public class LegacyGeneratorFeature extends OwnTurnFeature<LegacyGeneratorFeatur
             } finally {
                 org.kylebeep.legacyconnector.core.worldgen.GenAudit.end(audit);
                 LegacyGeneratorStructures.end(observed);
+                // the deep passes of this chunk that waited for the generator to place an ore
+                OreWriters.afterwards(OwnedGenerator.classOf(g.generator()).getName(), g.generator(), level, chunkX, chunkZ);
             }
         } finally {
             org.kylebeep.legacyconnector.core.ServerWork.exit();

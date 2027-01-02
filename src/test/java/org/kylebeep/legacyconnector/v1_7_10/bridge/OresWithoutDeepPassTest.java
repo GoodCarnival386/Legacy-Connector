@@ -102,6 +102,7 @@ class OresWithoutDeepPassTest {
     /** The run the layer lists for a 1.12.2 generator. */
     private static LegacyGenerators.Generator of1122() throws ReflectiveOperationException {
         var ores = new Ores1122();
+        org.kylebeep.legacyconnector.core.worldgen.OreWriters.learn(Ores1122.class.getName()); // one run has shown that it places ores
         var one = org.kylebeep.legacyconnector.v1_12_2.bridge.WorldGenBridge1122.class.getDeclaredMethod("generateOne", WorldGenLevel.class, int.class, int.class,
                 legacyconnector.v1_12_2.net.minecraftforge.fml.common.IWorldGenerator.class, String.class);
         one.setAccessible(true);

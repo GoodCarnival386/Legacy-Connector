@@ -96,5 +96,24 @@ var C = (function () {
                 + " lastDamage " + (source === null ? "none" : source.getMsgId() + " by " + (by === null ? "nobody" : String(by.getType())));
         });
     }
-    return { generate: generate, count: count, same: same, trace: trace, hurt: hurt };
+    /** The dungeons the mod has noted down, and how many of them share their place (x, z) with another. */
+    function noted() {
+        return R.onServer(function (p) {
+            var data = R.type("team.cqr.cqrepoured.world.structure.generation.DungeonDataManager");
+            var registry = R.type("team.cqr.cqrepoured.world.structure.generation.DungeonRegistry").getInstance();
+            var world = R.type("org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122").wrap(p.serverLevel());
+            var places = {}, all = 0, twice = [], names = data.getSpawnedDungeonNames(world).iterator();
+            while (names.hasNext()) {
+                var name = names.next(), at = data.getLocationsOfDungeon(world, registry.getDungeon(name)).iterator();
+                while (at.hasNext()) {
+                    var pos = R.field(at.next(), "pos"), key = pos.getX() + "/" + pos.getZ();
+                    all++;
+                    if (places[key] !== undefined) twice.push(name + "@" + key + " y " + places[key] + " and " + pos.getY());
+                    places[key] = pos.getY();
+                }
+            }
+            return "DUNGEONS " + all + " DOUBLE " + twice.length + " " + twice.slice(0, 5).join("; ");
+        });
+    }
+    return { generate: generate, count: count, same: same, trace: trace, hurt: hurt, noted: noted };
 })();
