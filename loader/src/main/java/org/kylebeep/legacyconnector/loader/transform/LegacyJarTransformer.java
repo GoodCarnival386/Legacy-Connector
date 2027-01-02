@@ -1367,6 +1367,8 @@ public final class LegacyJarTransformer {
         int emptyStackConversions = 0;
         int slotWrites = 0, versionQuestions = 0, numberTables = 0;
         int livingCasts = 0;
+        GapMarksShim gapMarks = new GapMarksShim(hierarchy,
+                jar.hasMods() ? jar.mods.get(0).modernId() : LegacyModDecl.toModernId(stripJar(jar.fileName())));
         for (ClassNode node : nodes.values()) {
             if (LegacyAsmVisitorApi.upgrade(node)) {
                 result.compatRedirects++;
@@ -1451,6 +1453,7 @@ public final class LegacyJarTransformer {
             BuildingMarks.apply(node, hierarchy, version);
             // last: every pass before this one knows the game's classes by their relocated names
             result.compatRedirects += GameClassNames.apply(node, version, shim);
+            gapMarks.apply(node);
             dropFramesOfOldClasses(node);
             outClasses.put(node.name + ".class", bytes(node));
             result.classes++;
@@ -1476,6 +1479,7 @@ public final class LegacyJarTransformer {
         if (version == LegacyVersion.V1_7_10 || version.forward() == LegacyVersion.V1_7_10) resources.keepLaterVanilla(true);
         else if (version == LegacyVersion.V1_12_2) resources.keepLaterVanilla(false);
         Map<String, byte[]> outResources = new LinkedHashMap<>();
+        if (gapMarks.manifest() != null) outResources.put(GapHooks1201.MANIFEST, gapMarks.manifest().getBytes(java.nio.charset.StandardCharsets.UTF_8));
         for (var e : other.entrySet()) {
             String name = oldScreens.getOrDefault(e.getKey(), e.getKey());
             if (isSignatureFile(name)) continue;

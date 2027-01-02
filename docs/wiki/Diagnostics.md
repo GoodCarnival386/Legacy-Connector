@@ -115,7 +115,7 @@ unit test in `TranslationAuditTest` (small synthetic classes). Keep lookups O(1)
 
 ## Gameplay gaps (code the game should have reached)
 
-For the in-place lanes (1.13.2 to 1.20.6, Forge and Fabric). The loader marks the places of a mod the game should reach (`transform/GapHooks1201`):
+In the in-place lanes (1.13.2 to 1.20.6, Forge and Fabric) the loader marks the places of a mod the game should reach (`transform/GapHooks1201`):
 overrides of game methods, methods of old versions that override nothing now and that nothing of the mod calls ("stale"), `@SubscribeEvent` and
 `addListener` listeners, injectors of mixins into game classes, and callbacks (lambdas of game or Fabric interfaces). Each mark is one `invokedynamic`
 that notes the first run (`core/degraded/Reach`) and then links itself to nothing; the list is `META-INF/legacyconnector/gap-hooks.tsv` of the
@@ -132,7 +132,17 @@ The game notes what was done to which content (block used, item used, entity hur
 
 The same file is rewritten whenever the ledgers are written; a server stop logs the first lines, `/legacyconnector gaps [mod]` shows it in game,
 the report bundle holds it, and the ledgers count `gap_sure` and `gap_suspect` in the LEDGER SUMMARY. Off: `diag.gaps = false` (the marks then link
-to nothing). Not covered yet: the shim lanes (1.12.2 and older), code that ran and changed nothing, content checks after load, renderers.
+to nothing).
+
+On the shim lanes (1.2.5 to 1.12.2 and Beta) the marked places are fewer (`transform/GapMarksShim`): a mod's overrides of the shim methods that some
+occasion above judges (`onBlockActivated`, `breakBlock`, `onUpdate`, `attackEntityFrom`, `canInteractWith`, `drawScreen`, ...; Beta's names too) and
+its `@SubscribeEvent` / `@ForgeSubscribe` listeners. The class files are too old for the linked call, so the mark is `Reach.h(flag)`: one array
+read per call once set. The modern host a mod's object stands in (`core/degraded/GapSubject`) gives the class judged. `diag.gaps = false` stops the
+report, not the flags. What no run can tell, because nothing of a mod happens to try it, is read offline:
+`tools/compat/uncalled_overrides.py` lists the shim methods mods override that nothing of the layer calls.
+
+Not covered yet: code that ran and changed nothing, content checks after load; commands, recipe serializers, renderers and network handlers have no
+occasion yet, and on the shim lanes neither tick handlers, IMC handlers nor key handlers.
 The driver below makes the occasions by itself.
 
 ### The driver
