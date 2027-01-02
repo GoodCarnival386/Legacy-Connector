@@ -6,6 +6,7 @@ import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
+import net.minecraft.server.level.GenerationChunkHolder;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.biome.Biome;
@@ -13,6 +14,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.ticks.BlackholeTickAccess;
@@ -93,10 +95,26 @@ final class AdditionRegion extends WorldGenRegion {
         return fluidTicks;
     }
 
-    /** Two chunks off no biome needs to stand yet, where the region would throw: a feature that starts beside the centre may ask that far. */
+    /**
+     * The chunk beside the centre as it is. The centre need not be the chunk whose features step runs, so a neighbour of it can be at any stage, and the
+     * region throws for one that is not as far as the step would have it ({@link LateRegion} has the same).
+     */
+    private ChunkAccess beside(int x, int z, ChunkStatus least) {
+        if (getCenter().getChessboardDistance(x, z) > 1 || !cache.contains(x, z)) return null;
+        GenerationChunkHolder holder = cache.get(x, z);
+        return holder == null ? null : holder.getChunkIfPresentUnchecked(least);
+    }
+
+    @Override
+    public ChunkAccess getChunk(int x, int z, ChunkStatus status, boolean load) {
+        ChunkAccess chunk = beside(x, z, ChunkStatus.EMPTY);
+        return chunk != null ? chunk : super.getChunk(x, z, status, load);
+    }
+
+    /** A chunk that has no biomes yet, beside the centre or further off, where the region would throw, is the game's Nether like the rest of the additions. */
     @Override
     public Holder<Biome> getNoiseBiome(int quartX, int quartY, int quartZ) {
-        boolean near = getCenter().getChessboardDistance(QuartPos.toSection(quartX), QuartPos.toSection(quartZ)) <= 1;
-        return near ? super.getNoiseBiome(quartX, quartY, quartZ) : nether;
+        ChunkAccess chunk = beside(QuartPos.toSection(quartX), QuartPos.toSection(quartZ), ChunkStatus.BIOMES);
+        return chunk != null ? chunk.getNoiseBiome(quartX, quartY, quartZ) : nether;
     }
 }
