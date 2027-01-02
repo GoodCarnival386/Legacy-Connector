@@ -1,0 +1,14 @@
+# Library bridges for 1.18.2 and older mods (stage B): calls (format of mc-calls.tsv).
+# JEI 5 to 9: recipes, catalysts and transfers by category id; a focus by value and mode
+mezz/jei/api/registration/IRecipeRegistration	addRecipes	(Ljava/util/Collection;Lnet/minecraft/resources/ResourceLocation;)V	org/kylebeep/legacyconnector/v1_18_2/jei7/Jei7	addRecipes	-
+mezz/jei/api/registration/IRecipeRegistration	addIngredientInfo	(Ljava/lang/Object;Lmezz/jei/api/ingredients/IIngredientType;[Ljava/lang/String;)V	org/kylebeep/legacyconnector/v1_18_2/jei7/Jei7	addIngredientInfo	-
+mezz/jei/api/registration/IRecipeRegistration	addIngredientInfo	(Ljava/util/List;Lmezz/jei/api/ingredients/IIngredientType;[Ljava/lang/String;)V	org/kylebeep/legacyconnector/v1_18_2/jei7/Jei7	addIngredientInfo	-
+mezz/jei/api/registration/IRecipeCatalystRegistration	addRecipeCatalyst	(Ljava/lang/Object;[Lnet/minecraft/resources/ResourceLocation;)V	org/kylebeep/legacyconnector/v1_18_2/jei7/Jei7	addRecipeCatalyst	-
+mezz/jei/api/registration/IRecipeTransferRegistration	addRecipeTransferHandler	(Ljava/lang/Class;Lnet/minecraft/resources/ResourceLocation;IIII)V	org/kylebeep/legacyconnector/v1_18_2/jei7/Jei7	addRecipeTransferHandler	-
+mezz/jei/api/registration/IRecipeTransferRegistration	addRecipeTransferHandler	(Lmezz/jei/api/recipe/transfer/IRecipeTransferHandler;Lnet/minecraft/resources/ResourceLocation;)V	org/kylebeep/legacyconnector/v1_18_2/jei7/Jei7	addRecipeTransferHandler	-
+mezz/jei/api/registration/IRecipeTransferRegistration	addUniversalRecipeTransferHandler	(Lmezz/jei/api/recipe/transfer/IRecipeTransferHandler;)V	org/kylebeep/legacyconnector/v1_18_2/jei7/Jei7	addUniversalRecipeTransferHandler	-
+mezz/jei/api/recipe/IFocus	getValue	()Ljava/lang/Object;	org/kylebeep/legacyconnector/v1_18_2/jei7/Jei7	getValue	-
+mezz/jei/api/recipe/IFocus	getMode	()Lorg/kylebeep/legacyconnector/v1_18_2/jei7/FocusMode7;	org/kylebeep/legacyconnector/v1_18_2/jei7/Jei7	getMode	-
+mezz/jei/api/registration/ISubtypeRegistration	registerSubtypeInterpreter	(Lnet/minecraft/world/item/Item;Lorg/kylebeep/legacyconnector/v1_18_2/jei7/SubtypeInterpreter7;)V	org/kylebeep/legacyconnector/v1_18_2/jei7/Jei7	registerSubtypeInterpreter	-
+mezz/jei/api/recipe/IRecipeManager	hideRecipe	(Ljava/lang/Object;Lnet/minecraft/resources/ResourceLocation;)V	org/kylebeep/legacyconnector/v1_18_2/jei7/Jei7	hideRecipe	-
+mezz/jei/api/runtime/IRecipesGui	getIngredientUnderMouse	()Ljava/lang/Object;	org/kylebeep/legacyconnector/v1_18_2/jei7/Jei7	getIngredientUnderMouse	-
