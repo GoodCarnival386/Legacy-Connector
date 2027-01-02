@@ -48,4 +48,15 @@ public abstract class IngredientCacheGeneration1201Mixin {
         // a mod's subclass fills the list in its own getItems
         if (customIngredient == null && (Object) this.getClass() == Ingredient.class) itemStacks = IngredientGeneration.stacks(values);
     }
+
+    /** The "Empty Tag" barrier stands for "nothing known yet" as well as for an empty tag: it is never kept. */
+    @Inject(method = "getItems", at = @At("RETURN"))
+    private void legacyconnector$forgetEmptyTagBarrier(CallbackInfoReturnable<ItemStack[]> cir) {
+        if (IngredientGeneration.emptyTagBarrier(cir.getReturnValue())) itemStacks = null;
+    }
+
+    @Inject(method = "getStackingIds", at = @At("RETURN"))
+    private void legacyconnector$forgetEmptyTagIds(CallbackInfoReturnable<?> cir) {
+        if (itemStacks == null) stackingIds = null;
+    }
 }

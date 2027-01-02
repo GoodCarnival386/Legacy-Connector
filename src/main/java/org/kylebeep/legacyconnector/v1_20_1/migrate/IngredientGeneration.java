@@ -26,4 +26,15 @@ public final class IngredientGeneration {
         Arrays.stream(values).forEach(v -> out.addAll(v.getItems()));
         return out.toArray(ItemStack[]::new);
     }
+
+    /** Whether the stacks are (or hold) the barrier a tag value answers for a tag with no members ("Empty Tag: ..."). */
+    public static boolean emptyTagBarrier(ItemStack[] stacks) {
+        if (stacks == null) return false;
+        for (ItemStack stack : stacks) {
+            if (!stack.is(net.minecraft.world.item.Items.BARRIER)) continue;
+            var name = stack.get(net.minecraft.core.component.DataComponents.CUSTOM_NAME);
+            if (name != null && name.getString().startsWith("Empty Tag: ")) return true;
+        }
+        return false;
+    }
 }
