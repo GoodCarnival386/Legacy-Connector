@@ -84,3 +84,5 @@ net/minecraft/world/level/material/Fluid	func_211757_a	(Lnet/minecraft/world/lev
 # the game measures a BlockPos by the new names (Vec3i.distSqr, closerThan): a subclass's own distance is asked again
 net/minecraft/core/Vec3i	func_177954_c	(DDD)D	distToLowCornerSqr	(DDD)D	-	-	-
 net/minecraft/core/Vec3i	func_177957_d	(DDD)D	distToCenterSqr	(DDD)D	-	-	-
+# 1.14 gave the flow-into question the place (a mod's own 1.13 fluid answers it from state, fluid and side)
+net/minecraft/world/level/material/Fluid	func_211757_a	(Lnet/minecraft/world/level/material/FluidState;Lnet/minecraft/world/level/material/Fluid;Lnet/minecraft/core/Direction;)Z	canBeReplacedWith	(Lnet/minecraft/world/level/material/FluidState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/material/Fluid;Lnet/minecraft/core/Direction;)Z	0,3,4	-	-

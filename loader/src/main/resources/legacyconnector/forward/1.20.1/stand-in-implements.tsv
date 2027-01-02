@@ -44,3 +44,13 @@ org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyWarningScreen	init()V
 org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyPopupScreen1201	init()V
 org/kylebeep/legacyconnector/v1_14_4/migrate/SignModel1144	renderToBuffer(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V
 org/kylebeep/legacyconnector/v1_14_4/curios/CurioStacks1144	getSlotLimit(I)I
+org/kylebeep/legacyconnector/v1_15_2/migrate/LegacySlotList1152	updateNarration(Lnet/minecraft/client/gui/narration/NarrationElementOutput;)V
+org/kylebeep/legacyconnector/v1_15_2/world/LegacyBiomeSource1152	codec()Lcom/mojang/serialization/MapCodec;
+org/kylebeep/legacyconnector/v1_15_2/world/LegacyChunkGenerator1152	codec()Lcom/mojang/serialization/MapCodec;
+org/kylebeep/legacyconnector/v1_16_5/world/OverworldBiomeSource1165	codec()Lcom/mojang/serialization/MapCodec;
+org/kylebeep/legacyconnector/v1_17_1/world/structure/StructureFeature1171	codec()Lcom/mojang/serialization/MapCodec;
+org/kylebeep/legacyconnector/v1_18_2/loot/GlobalLootModifierSerializer1182	codec()Lcom/mojang/serialization/MapCodec;
+org/kylebeep/legacyconnector/v1_18_2/world/structure/StructureFeature1182	codec()Lcom/mojang/serialization/MapCodec;
+org/kylebeep/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192	codec()Lcom/mojang/serialization/MapCodec;
+org/kylebeep/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192	streamCodec()Lnet/minecraft/network/codec/StreamCodec;
+org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyMelonBlock	codec()Lcom/mojang/serialization/MapCodec;

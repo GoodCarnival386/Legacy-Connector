@@ -37,4 +37,11 @@ public final class AbstractGaps1165 {
         net.minecraft.world.level.chunk.ChunkSource source = ((net.minecraft.world.level.Level) level).getChunkSource();
         return source == null ? "" : source.gatherStats();
     }
+
+    /** {@code StructurePoolElement.getSize} (1.17): the size of the element's box, turned as asked. */
+    public static net.minecraft.core.Vec3i elementSize(Object element, net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager templates,
+            net.minecraft.world.level.block.Rotation rotation) {
+        var box = ((net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement) element).getBoundingBox(templates, net.minecraft.core.BlockPos.ZERO, rotation);
+        return new net.minecraft.core.Vec3i(box.getXSpan(), box.getYSpan(), box.getZSpan());
+    }
 }
