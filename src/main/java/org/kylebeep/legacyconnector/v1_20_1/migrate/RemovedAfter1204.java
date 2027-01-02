@@ -66,6 +66,37 @@ public final class RemovedAfter1204 {
         return recipeHolderFromJson(id, json);
     }
 
+    /** {@code ArmorTrim.getTrim(registries, stack)}: the trim is a component of the stack now. */
+    public static java.util.Optional<net.minecraft.world.item.armortrim.ArmorTrim> armorTrim(net.minecraft.core.RegistryAccess registries,
+            net.minecraft.world.item.ItemStack stack, boolean warn) {
+        return java.util.Optional.ofNullable(stack.get(net.minecraft.core.component.DataComponents.TRIM));
+    }
+
+    /** {@code RandomizableContainer.setBlockEntityLootTable} with the table's id. */
+    public static void blockEntityLootTable(net.minecraft.world.level.BlockGetter level, net.minecraft.util.RandomSource random,
+            net.minecraft.core.BlockPos pos, net.minecraft.resources.ResourceLocation table) {
+        net.minecraft.world.RandomizableContainer.setBlockEntityLootTable(level, random, pos,
+                net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, table));
+    }
+
+    /** {@code Player.getPickRange(creative)} of 20.4: the block reach. */
+    public static float pickRange(net.minecraft.world.entity.player.Player player, boolean creative) {
+        return (float) player.blockInteractionRange();
+    }
+
+    /** {@code SkullBlockEntity.resolveGameProfile(tag)} of 20.4: a head's profile is a component the game resolves itself. */
+    public static void resolveSkullProfile(net.minecraft.nbt.CompoundTag tag) {
+    }
+
+    /** {@code new IngredientType<>(codec)} of 20.4. */
+    public static <T extends net.neoforged.neoforge.common.crafting.ICustomIngredient> net.neoforged.neoforge.common.crafting.IngredientType<T> ingredientType(
+            com.mojang.serialization.Codec<T> codec) {
+        return new net.neoforged.neoforge.common.crafting.IngredientType<>(com.mojang.serialization.MapCodec.assumeMapUnsafe(codec));
+    }
+
+    /** {@code LootItemConditions.DIRECT_CODEC}. */
+    public static com.mojang.serialization.Codec<?> directLootCondition() {
+        return net.minecraft.world.level.storage.loot.predicates.LootItemCondition.DIRECT_CODEC;
     }
 
     /* The attributes NeoForge 20.5 and 20.6 typed Holder. */
