@@ -446,9 +446,10 @@ C	net/minecraft/world/level/dimension/DimensionType	defaultNetherGenerator	org/k
 C	net/minecraft/world/level/dimension/DimensionType	defaultEndGenerator	org/kylebeep/legacyconnector/v1_16_5/world/DimensionTypes1165	-
 # Advancement.Builder.fromJson (an advancement is read with a codec since 1.20.2): the layer's method with its locals, asked for every advancement read
 C	net/minecraft/advancements/Advancement$Builder	fromJson	org/kylebeep/legacyconnector/v1_20_1/migrate/AdvancementJson1201	locals
-# the overloads the stand-in has (Forge read with the three-argument one, Fabric and the game with two)
-C	net/minecraft/world/item/crafting/RecipeManager	fromJson(Lnet/minecraft/resources/ResourceLocation;Lcom/google/gson/JsonObject;Lnet/neoforged/neoforge/common/conditions/ICondition$IContext;)Lnet/minecraft/world/item/crafting/Recipe;	org/kylebeep/legacyconnector/v1_20_1/migrate/RecipeJson1201	locals
-C	net/minecraft/world/item/crafting/RecipeManager	fromJson(Lnet/minecraft/resources/ResourceLocation;Lcom/google/gson/JsonObject;)Lnet/minecraft/world/item/crafting/Recipe;	org/kylebeep/legacyconnector/v1_20_1/migrate/RecipeJson1201	locals
+# the overloads the stand-in has (Forge read with the three-argument one, Fabric and the game with two). Flag "overloads": these rows are all the
+# stand-in has of the name, so an @Inject whose arguments are neither leaves its mixin out
+C	net/minecraft/world/item/crafting/RecipeManager	fromJson(Lnet/minecraft/resources/ResourceLocation;Lcom/google/gson/JsonObject;Lnet/neoforged/neoforge/common/conditions/ICondition$IContext;)Lnet/minecraft/world/item/crafting/Recipe;	org/kylebeep/legacyconnector/v1_20_1/migrate/RecipeJson1201	locals	fromJson	overloads
+C	net/minecraft/world/item/crafting/RecipeManager	fromJson(Lnet/minecraft/resources/ResourceLocation;Lcom/google/gson/JsonObject;)Lnet/minecraft/world/item/crafting/Recipe;	org/kylebeep/legacyconnector/v1_20_1/migrate/RecipeJson1201	locals	fromJson	overloads
 C	net/minecraft/world/item/crafting/RecipeManager	fromJson	org/kylebeep/legacyconnector/v1_20_1/migrate/RecipeJson1201	locals
 # H TAB owner TAB name(old desc) TAB stand-in: a mixin with an injector of that old method moves to the layer's stand-in of the old class as a whole.
 # 1.16's end biome source (Abnormals Core places its end biomes there)
