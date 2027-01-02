@@ -133,6 +133,7 @@ net/minecraft/commands/synchronization/EmptyArgumentSerializer	org/kylebeep/lega
 net/minecraft/commands/synchronization/ArgumentTypes	org/kylebeep/legacyconnector/v1_18_2/migrate/Arguments1182	hand
 # the 1.19 structure rework: 1.18.2 structure features, configured structure features and piece generators are stand-ins over 1.21.1 structures
 net/minecraft/world/level/levelgen/feature/StructureFeature	org/kylebeep/legacyconnector/v1_18_2/world/structure/StructureFeature1182	hand
+net/minecraft/world/level/levelgen/feature/JigsawFeature	org/kylebeep/legacyconnector/v1_18_2/world/structure/JigsawFeature1182	hand
 net/minecraft/world/level/levelgen/feature/ConfiguredStructureFeature	org/kylebeep/legacyconnector/v1_18_2/world/structure/ConfiguredStructureFeature1182	hand
 net/minecraft/world/level/levelgen/structure/pieces/PieceGeneratorSupplier	org/kylebeep/legacyconnector/v1_18_2/world/structure/PieceGeneratorSupplier1182	hand
 net/minecraft/world/level/levelgen/structure/pieces/PieceGeneratorSupplier$Context	org/kylebeep/legacyconnector/v1_18_2/world/structure/PieceGeneratorSupplier1182$Context	hand
