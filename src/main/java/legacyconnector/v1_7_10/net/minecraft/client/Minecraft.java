@@ -472,7 +472,7 @@ public class Minecraft {
     }
 
     public boolean isIntegratedServerRunning() {
-        return mc().hasSingleplayerServer();
+        return mc().hasSingleplayerServer() || org.kylebeep.legacyconnector.core.client.LeavingServer.integrated();
     }
 
     public void refreshResources() {
@@ -545,7 +545,7 @@ public class Minecraft {
     public static final boolean isRunningOnMac = System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).contains("mac");
 
     public boolean isSingleplayer() {
-        return mc().isSingleplayer();
+        return mc().isSingleplayer() || org.kylebeep.legacyconnector.core.client.LeavingServer.integrated();
     }
 
     public boolean isGamePaused() {

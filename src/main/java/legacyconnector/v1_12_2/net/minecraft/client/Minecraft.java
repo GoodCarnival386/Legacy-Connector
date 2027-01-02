@@ -225,11 +225,11 @@ public class Minecraft implements legacyconnector.v1_12_2.net.minecraft.util.ITh
 
     /** True unless connected to a remote server. */
     public boolean isSingleplayer() {
-        return !net.neoforged.fml.loading.FMLEnvironment.dist.isClient() || mc().hasSingleplayerServer();
+        return !net.neoforged.fml.loading.FMLEnvironment.dist.isClient() || mc().hasSingleplayerServer() || org.kylebeep.legacyconnector.core.client.LeavingServer.integrated();
     }
 
     public boolean isIntegratedServerRunning() {
-        return net.neoforged.fml.loading.FMLEnvironment.dist.isClient() && mc().hasSingleplayerServer();
+        return net.neoforged.fml.loading.FMLEnvironment.dist.isClient() && (mc().hasSingleplayerServer() || org.kylebeep.legacyconnector.core.client.LeavingServer.integrated());
     }
 
     public static long getSystemTime() {
