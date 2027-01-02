@@ -1418,6 +1418,8 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         readDropChances(tag);
+        // an old entity that is no EntityLiving had no name tag flag to save; one saved while the layer took its data slot 11 for it is cleared
+        if (neverDespawns() && !hasCustomName()) setCustomNameVisible(false);
         CompoundTag own = legacy == null ? null : LegacyHosts.ownData(tag, legacy::mcc$saveHosted);
         if (own != null) {
             unread.read(own, legacy::mcc$loadHosted, e -> LegacyHosts.nbtFailure(this, "reading", e));
