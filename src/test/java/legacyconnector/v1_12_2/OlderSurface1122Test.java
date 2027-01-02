@@ -46,4 +46,14 @@ class OlderSurface1122Test {
         org.junit.jupiter.api.Assertions.assertNull(quad.getSprite());
         org.junit.jupiter.api.Assertions.assertFalse(quad.hasTintIndex());
     }
+
+    @Test
+    void realForgesSignatures() {
+        legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagInt copy = new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagInt(3).copy();
+        org.junit.jupiter.api.Assertions.assertEquals(3, copy.getInt());
+        org.junit.jupiter.api.Assertions.assertTrue(legacyconnector.v1_12_2.net.minecraftforge.client.model.pipeline.IVertexProducer.class
+                .isAssignableFrom(legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.BakedQuad.class));
+        org.junit.jupiter.api.Assertions.assertTrue(legacyconnector.v1_12_2.net.minecraftforge.client.resource.ISelectiveResourceReloadListener.class
+                .isAssignableFrom(legacyconnector.v1_12_2.net.minecraftforge.client.model.ICustomModelLoader.class));
+    }
 }

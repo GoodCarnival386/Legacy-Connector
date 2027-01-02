@@ -1,0 +1,19 @@
+{
+ "1.12.2": {
+  "class": 377,
+  "member": 1117,
+  "produced": 2,
+  "signature": 111,
+  "static": 5,
+  "supertype": 43,
+  "unposted": 4
+ },
+ "1.7.10": {
+  "class": 253,
+  "member": 679,
+  "signature": 149,
+  "static": 2,
+  "supertype": 10,
+  "unposted": 5
+ }
+}
