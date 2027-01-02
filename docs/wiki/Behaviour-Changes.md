@@ -182,7 +182,7 @@ Of 1.8.1 to 1.20.6 few point releases change a rule that a mod's code relies on;
 | Enchantment levels above 255 are no longer stored as such (1.17.1, components in 1.20.5) | mods with very high levels | handled (kept in the stack's custom data) | `core/EnchantmentLists.java:29` | traced |
 | 1.15.2 keeps an effect that a stronger one overwrites and brings it back | mods that cut an effect short by adding a stronger one | native | none | no code |
 | 1.14.3 made the four protection enchantments exclusive again | none known | native | none | no code |
-| 1.16.2 to 1.16.5, 1.19.1, 1.19.2, 1.20.1, 1.20.4, 1.20.6 | nothing found | native | none | no code |
+| 1.16.3 to 1.16.5, 1.19.2, 1.20.1, 1.20.4, 1.20.6 | nothing found | native | none | no code |
 
 ## Mod loader behaviour (Forge, NeoForge, Fabric)
 
