@@ -855,6 +855,7 @@
     "GuiMessageLineLegacy1182Mixin",
     "ChatConstructedLegacy1182Mixin",
     "ChatListenerStandardLegacy1182Mixin",
+    "GuiChatListeners1182Mixin",
     "ClientPackSourceServerPackLegacy1192Mixin",
     "DownloadedPackSourceLegacy1192Mixin",
     "SpriteSourceListUnlistedMixin",
