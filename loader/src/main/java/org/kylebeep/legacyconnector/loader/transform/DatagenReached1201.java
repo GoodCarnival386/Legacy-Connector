@@ -66,6 +66,46 @@ final class DatagenReached1201 {
     }
 
     /**
+     * The methods ({@code owner.name+desc}) the jar's run-time code calls or hands on as a method reference, directly or through each other, that work in the
+     * running game ({@code runsHere}). Judged by their signature alone they were emptied while their caller ran on: a sound builder's
+     * {@code toArray(Sound[]::new)} got null from its array generator, and a registry class failed to initialize.
+     */
+    static Set<String> calledAtRunTime(List<ClassNode> nodes, Map<String, ClassNode> byName, Set<String> shells,
+            java.util.function.Predicate<MethodNode> runsHere) {
+        Set<String> out = new HashSet<>();
+        ArrayDeque<MethodNode> todo = new ArrayDeque<>();
+        for (ClassNode n : nodes) {
+            if (shells.contains(n.name) || Datagen1201.datagenPackage(n.name)) continue;
+            for (MethodNode m : n.methods) {
+                if (m.name.startsWith("<") || (Datagen1201.descriptorDatagenType(m.desc) == null && !m.desc.contains("/GatherDataEvent;"))) todo.add(m);
+            }
+        }
+        while (!todo.isEmpty()) {
+            MethodNode m = todo.poll();
+            if (m.instructions == null) continue;
+            for (AbstractInsnNode in : m.instructions) {
+                if (in instanceof MethodInsnNode call) {
+                    for (Found f : targetsOf(call, nodes, byName, shells)) reach(f, runsHere, out, todo);
+                } else if (in instanceof InvokeDynamicInsnNode indy) {
+                    for (Object arg : indy.bsmArgs) {
+                        if (!(arg instanceof Handle h) || h.getTag() < Opcodes.H_INVOKEVIRTUAL || h.getTag() == Opcodes.H_NEWINVOKESPECIAL) continue;
+                        Found f = declared(h.getOwner(), h.getName() + h.getDesc(), byName, new HashSet<>());
+                        if (f != null && reachable(f.owner, f.method, shells)) reach(f, runsHere, out, todo);
+                    }
+                }
+            }
+        }
+        return out;
+    }
+
+    private static void reach(Found f, java.util.function.Predicate<MethodNode> runsHere, Set<String> out, ArrayDeque<MethodNode> todo) {
+        // a method whose signature names no data generation type is one of the starting points already
+        if (Datagen1201.descriptorDatagenType(f.method.desc) == null || out.contains(f.key()) || !runsHere.test(f.method)) return;
+        out.add(f.key());
+        todo.add(f.method);
+    }
+
+    /**
      * The jar's methods without a body that take one of {@code providers} (a kept provider or its library super class) and no data generation class of the
      * jar that became a shell.
      */
