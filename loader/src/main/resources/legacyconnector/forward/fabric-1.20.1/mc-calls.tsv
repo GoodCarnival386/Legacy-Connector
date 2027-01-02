@@ -172,3 +172,5 @@ net/fabricmc/fabric/api/server/PlayerStream	watching	(Lnet/minecraft/world/level
 net/fabricmc/fabric/api/server/PlayerStream	watching	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Ljava/util/stream/Stream;	org/kylebeep/legacyconnector/fabric/v1_16_5/FabricObjects1165	watching
 net/fabricmc/fabric/api/server/PlayerStream	around	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/phys/Vec3;D)Ljava/util/stream/Stream;	org/kylebeep/legacyconnector/fabric/v1_16_5/FabricObjects1165	around
 net/fabricmc/fabric/api/server/PlayerStream	around	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;D)Ljava/util/stream/Stream;	org/kylebeep/legacyconnector/fabric/v1_16_5/FabricObjects1165	around
+# FFAPI's shader name rewrite answers an id, Fabric API's answered the string of one
+net/fabricmc/fabric/impl/client/rendering/FabricShaderProgram	rewriteAsId	(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;	FabricRemoved	rewriteAsId	-
