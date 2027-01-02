@@ -89,9 +89,8 @@ class FabricBehaviour1201Test {
                 return own;
             }
         }
-        ((MappedRegistry<Item>) BuiltInRegistries.ITEM).unfreeze();
+        ((MappedRegistry<Item>) BuiltInRegistries.ITEM).unfreeze(); // left open: other tests of this JVM make items they never register
         Item item = Registry.register(BuiltInRegistries.ITEM, ResourceLocation.fromNamespaceAndPath("mod", "gauntlet"), new Gauntlet());
-        BuiltInRegistries.ITEM.freeze();
         var event = new ItemAttributeModifierEvent(new ItemStack(item), item.components().get(DataComponents.ATTRIBUTE_MODIFIERS));
         OverrideHooks1201.onItemAttributes(event);
         assertEquals(1, event.getModifiers().size(), event.getModifiers().toString());
