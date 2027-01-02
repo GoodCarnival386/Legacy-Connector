@@ -38,4 +38,12 @@ class OlderSurface1122Test {
         INetHandlerPlayClient.class.getMethod("handleSpawnExperienceOrb", SPacketSpawnExperienceOrb.class);
         INetHandlerPlayClient.class.getMethod("handleSpawnPainting", SPacketSpawnPainting.class);
     }
+
+    @Test
+    void aQuadWithoutASpriteAsOnOneEight() {
+        var quad = new legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.BakedQuad(new int[28], -1,
+                legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.UP);
+        org.junit.jupiter.api.Assertions.assertNull(quad.getSprite());
+        org.junit.jupiter.api.Assertions.assertFalse(quad.hasTintIndex());
+    }
 }
