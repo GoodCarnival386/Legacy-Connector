@@ -5632,4 +5632,9 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
      */
     protected void func_147467_a(int x, int z, legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk chunk) {
     }
+
+    /** A new world's first step: its info is marked as set up (the overworld's spawn is the game's to pick). */
+    protected void initialize(legacyconnector.v1_7_10.net.minecraft.world.WorldSettings settings) {
+        getWorldInfo().setServerInitialized(true);
+    }
 }
