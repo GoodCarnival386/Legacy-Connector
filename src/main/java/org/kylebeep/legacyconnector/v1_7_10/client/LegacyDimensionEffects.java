@@ -125,6 +125,23 @@ public final class LegacyDimensionEffects extends DimensionSpecialEffects {
         }
     }
 
+    /** The cloud colour of a mod dimension's provider that overrides {@code drawClouds}; the game's colour otherwise. */
+    public static Vec3 cloudColor(ClientLevel level, Vec3 current, float partialTick) {
+        if (IN_HOOK.get() || level != Minecraft.getInstance().level) return current;
+        WorldProvider p = provider();
+        if (p == null || FAILED.contains(p.getClass().getName() + ":cloudColor") || !overridesCached(p, "drawClouds", float.class)) return current;
+        IN_HOOK.set(Boolean.TRUE);
+        try {
+            var legacy = p.drawClouds(partialTick);
+            return legacy == null ? current : new Vec3(legacy.xCoord, legacy.yCoord, legacy.zCoord);
+        } catch (RuntimeException | LinkageError e) {
+            fail(p, "cloudColor", e);
+            return current;
+        } finally {
+            IN_HOOK.set(Boolean.FALSE);
+        }
+    }
+
     /** After the game's own sky: the plane below the horizon in the sky's colour, for a provider whose {@code isSkyColored} is false ({@code LowerSky}). */
     public static void lowerSky(net.neoforged.neoforge.client.event.RenderLevelStageEvent e) {
         WorldProvider p = provider();
