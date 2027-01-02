@@ -293,8 +293,7 @@ public final class CuriosCompat {
                 ICapabilityProvider attached = Caps1201.itemProvider(stack);
                 // a 1.14 or 1.15 mod attaches its own kind of curio under the same key
                 Object held = attached == null ? null : attached.getCapability((Capability<Object>) (Capability<?>) itemCapability(), null).resolve().orElse(null);
-                ICurio curio = held instanceof org.kylebeep.legacyconnector.v1_14_4.curios.Curio1144 before
-                        ? new org.kylebeep.legacyconnector.v1_14_4.curios.CurioAdapter1144(before, stack) : (ICurio) held;
+                ICurio curio = org.kylebeep.legacyconnector.v1_14_4.curios.CurioAdapter1144.of(held, stack);
                 if (curio instanceof CurioAnimated) animate();
                 return curio;
             }, item);

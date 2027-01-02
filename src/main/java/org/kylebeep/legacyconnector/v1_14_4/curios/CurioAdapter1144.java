@@ -26,6 +26,11 @@ public final class CurioAdapter1144 implements ICurio {
         this.stack = stack;
     }
 
+    /** The curio {@code held} is for Curios 9. Decided here and not in the caller: a class that holds both kinds cannot be linked without Curios. */
+    public static ICurio of(Object held, ItemStack stack) {
+        return held instanceof Curio1144 before ? new CurioAdapter1144(before, stack) : (ICurio) held;
+    }
+
     @Override
     public ItemStack getStack() {
         return stack;
