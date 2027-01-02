@@ -438,9 +438,12 @@ public final class Jei7Api {
             grid.setInputs(slots, type, inputs, width, height);
         }
 
-        @Override
+        /** The slot of ingredient {@code i} in the 3 by 3 grid. JEI 19.70 asks for it, earlier ones have no such method (so no override): worked out here as JEI does. */
         public int getCraftingIndex(int i, int width, int height) {
-            return grid.getCraftingIndex(i, width, height);
+            if (width == 1) return height == 1 ? 4 : i * 3 + 1;
+            if (height == 1) return i + 3;
+            if (width == 2) return i + (i > 3 ? 2 : i > 1 ? 1 : 0);
+            return height == 2 ? i + 3 : i;
         }
 
         @Override
