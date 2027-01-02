@@ -40,7 +40,7 @@ porting notes that were used.
 | Armour reduced 4% per point (cap 25); now the toughness formula (cap 30 points) | armour mods up to 1.8.9 | handled for 1.7.10 and 1.8.9 plain armour (`combat.legacyArmor`); a set with an `ISpecialArmor` piece uses that interface's own shares | `core/LegacyConfig.java:178`, `v1_12_2/bridge/ArmorBridge1122.java` | traced |
 | Sharpness +1.25 per level, Protection by random roll; now new formulas | mod weapons and armour | native for vanilla items and enchantments; mod enchantments keep their own numbers | `mixin/EnchantmentHelperLegacyDamageMixin.java` | - |
 | Potions told apart by damage value; now an item tag | mods reading or making potions by damage value | handled for reading and making through the shim's potion item | `shim 1710/net/minecraft/item/ItemPotion.java:169` | traced |
-| Brewing stands need blaze powder as fuel | machines that fill a vanilla brewing stand | **open** | none | traced |
+| Brewing stands need blaze powder as fuel | machines that fill a vanilla brewing stand | handled: what a mod from before 1.9 puts in brews without fuel (`brewing.legacyMachines`) | `core/FreeBrew.java` | traced |
 | Projectiles take over the shooter's motion | ranged weapon mods | native | none | - |
 | Pack size of biome spawn entries counts in the ticking spawner | mod mobs | handled | `core/SpawnPacks.java:16` | traced |
 | Sound names renamed | every mod playing vanilla sounds | handled | `core/NewerSounds.java:9`, `v1_7_10/bridge/SoundBridge.java` | traced |

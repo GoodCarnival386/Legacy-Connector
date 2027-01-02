@@ -177,6 +177,10 @@ public final class LegacyConfig {
             # uses the current formula.
             combat.legacyArmor = true
 
+            # true (default): a vanilla brewing stand brews without blaze powder what a mod from before 1.9 put into it by its machine, pipe or
+            # code, as it did then. Filling by hand, by hoppers and by newer mods needs fuel.
+            brewing.legacyMachines = true
+
             # How legacy swords and tools (1.7.10 and older mods) fight. true (default): they follow the current game's combat, fitted the
             # way 1.9 fitted vanilla's: an attack cooldown with the recharge bar (sword 1.6 attacks per second and 1 less damage, pickaxe 1.2,
             # axe and shovel 1.0) and the sword's sweep attack. false: the old game's combat, see combat.legacyAttacks below.
@@ -903,6 +907,11 @@ public final class LegacyConfig {
     /** {@code combat.legacyArmor} (on): worn 1.7.10 and 1.8 armor pieces reduce damage by their version's rule (LegacyArmor1710, ArmorBridge1122). */
     public static boolean legacyArmor() {
         return bool("combat.legacyArmor", true);
+    }
+
+    /** {@code brewing.legacyMachines} (on): what a mod from before 1.9 put into a brewing stand brews without fuel ({@link FreeBrew}). */
+    public static boolean freeBrewing() {
+        return bool("brewing.legacyMachines", true);
     }
 
     /**
