@@ -84,6 +84,26 @@ class ClientHeldItemTest {
         assertSword(again);
     }
 
+    /** A client copy that walks itself keeps its own answer to "do I stand" against the position messages (#542); a moved one does not. */
+    @Test
+    void aCopyThatWalksItselfGroundsItself() throws Exception {
+        LegacyMobHost client = clientHost(new PlainMob());
+        var vec = net.minecraft.world.phys.Vec3.ZERO;
+        put(client, net.minecraft.world.entity.Entity.class, "position", vec);
+        put(client, net.minecraft.world.entity.Entity.class, "blockPosition", net.minecraft.core.BlockPos.ZERO);
+        put(client, net.minecraft.world.entity.Entity.class, "chunkPosition", net.minecraft.world.level.ChunkPos.ZERO);
+        put(client, net.minecraft.world.entity.Entity.class, "dimensions", net.minecraft.world.entity.EntityDimensions.fixed(0.6F, 1.8F));
+        put(client, net.minecraft.world.entity.Entity.class, "levelCallback", net.minecraft.world.level.entity.EntityInLevelCallback.NULL);
+        client.noPhysics = true;
+
+        client.move(net.minecraft.world.entity.MoverType.PISTON, vec);
+        org.junit.jupiter.api.Assertions.assertFalse(client.mcc$groundsItself());
+        client.move(net.minecraft.world.entity.MoverType.SELF, vec);
+        assertTrue(client.mcc$groundsItself());
+        client.tickCount += 2;
+        org.junit.jupiter.api.Assertions.assertFalse(client.mcc$groundsItself());
+    }
+
     private static final class PlainMob extends EntityLiving {
         PlainMob() {
             super((legacyconnector.v1_7_10.net.minecraft.world.World) null);
