@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """One ranked list from the "DRIVE" lines of several runs of the automatic driver (docs/wiki/Diagnostics.md, "The driver").
 
-    python tools/dev/drive_report.py [--limit N] <run> [<run> ...]
+    python tools/dev/drive_report.py [--limit N] [--expect "<name> ..."] [--state-in F] [--state-out F] <run> [<run> ...]
 
 A run is a log (latest.log, a suite's log.txt, logs/legacyconnector-drive.txt) or a folder that holds one; `name=path` names it, else the name is the
 `drive-...` part of the path. Order of the list: runs that did not finish, failures (the same cause in one entry, most mods first), sure gaps, suspects
-(the same method and occasion in one entry, most mods first). Standard library only; the logs are read as text, nothing of them is run.
+(the same method and occasion in one entry, most mods first). With the state an earlier report wrote (--state-in), failures that one did not have
+come first of all. --expect names runs that must be there: a missing one is listed as unfinished. Standard library only; the logs are read as text, nothing of them is run.
 """
 import argparse
+import json
 import os
 import re
 import sys
@@ -106,7 +108,21 @@ def version(run):
     return VERSIONS.get(key, run)
 
 
-def render(ranked, limit=50):
+def state_key(entry):
+    return "%s|%s" % entry["key"]
+
+
+def state(ranked, runs, previous=None):
+    """{"failures": {cause: [runs that had it]}}; a cause of an earlier report stays as long as one of its runs did not finish or is not here."""
+    unfinished, failures = ranked[0], ranked[1]
+    finished = {name for name, _ in runs} - {u["run"] for u in unfinished}
+    out = {key: names for key, names in (previous or {}).get("failures", {}).items() if not set(names) <= finished}
+    for e in failures:
+        out[state_key(e)] = sorted({run for _, run in e["mods"]})
+    return {"failures": out}
+
+
+def render(ranked, limit=50, previous=None):
     unfinished, failures, sure, suspect = ranked
     out = ["%d runs unfinished, %d causes of failures, %d sure gaps, %d suspects" % (len(unfinished), len(failures), len(sure), len(suspect))]
     for u in unfinished:
@@ -130,6 +146,12 @@ def render(ranked, limit=50):
     def few(what):
         return "; ".join(what[:3]) + ("; and %d more" % (len(what) - 3) if len(what) > 3 else "")
 
+    if previous is not None:
+        known = previous.get("failures", {})
+        new = [e for e in failures if state_key(e) not in known]
+        out.insert(1, "%d failures are new since the last report" % len(new))
+        section("new failures since the last report", new, lambda e: e["example"], few)
+        failures = [e for e in failures if state_key(e) in known]
     section("failures", failures, lambda e: e["example"], few)
     section("sure gaps", sure, lambda e: "%s not run when %s (%s)" % (e["key"][0], e["key"][1], e["why"]), few)
     section("suspects", suspect, lambda e: "%s not run when %s (%s)" % (e["key"][0], e["key"][1], e["why"]), few)
@@ -137,30 +159,44 @@ def render(ranked, limit=50):
 
 
 def read(spec):
-    """(run name, text) of one argument."""
+    """(run name, text) of one argument; text None for a folder without a log."""
     name, path = spec.split("=", 1) if "=" in spec and not os.path.exists(spec) else (None, spec)
     if os.path.isdir(path):
         found = [os.path.join(d, f) for f in LOG_NAMES for d in (path, os.path.join(path, "logs")) if os.path.isfile(os.path.join(d, f))]
-        if not found:
-            raise SystemExit("drive_report: no log in %s" % path)
-        path = found[0]
+        path = found[0] if found else path
     if not name:
         hits = re.findall(r"drive-[a-z0-9]+", os.path.abspath(path).replace("\\", "/"))
         name = hits[-1] if hits else os.path.basename(path)
+    if os.path.isdir(path):
+        return name, None
     with open(path, encoding="utf-8", errors="replace") as f:
         return name, f.read()
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("runs", nargs="+")
+    parser.add_argument("runs", nargs="*")
     parser.add_argument("--limit", type=int, default=50, help="entries per section (50)")
+    parser.add_argument("--expect", default="", help="names of runs that must be there, separated by spaces")
+    parser.add_argument("--state-in", help="what an earlier report wrote with --state-out; a file that is not there is no earlier report")
+    parser.add_argument("--state-out")
     args = parser.parse_args(argv)
-    runs = [(name, parse(text)) for name, text in map(read, args.runs)]
+    found = [(name, text) for name, text in map(read, args.runs) if text is not None]
+    runs = [(name, parse(text)) for name, text in found]
+    missing = sorted(set(args.expect.split()) - {name for name, _ in runs})
+    runs += [(name, {"failures": {}, "gaps": {}, "unfinished": "no log: the run did not start or left nothing"}) for name in missing]
+    previous = None
+    if args.state_in and os.path.isfile(args.state_in):
+        with open(args.state_in, encoding="utf-8") as f:
+            previous = json.load(f)
     for name, r in runs:
         if not (r["failures"] or r["gaps"] or r["unfinished"]):
             print("note: %s has no findings (or no DRIVE lines)" % name, file=sys.stderr)
-    print(render(rank(runs), args.limit))
+    ranked = rank(runs)
+    print(render(ranked, args.limit, previous))
+    if args.state_out:
+        with open(args.state_out, "w", encoding="utf-8") as f:
+            json.dump(state(ranked, runs, previous), f, indent=1, sort_keys=True)
 
 
 if __name__ == "__main__":

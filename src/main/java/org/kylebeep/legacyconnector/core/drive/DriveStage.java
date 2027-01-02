@@ -6,11 +6,15 @@ import java.util.List;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.protocol.game.ServerboundMoveVehiclePacket;
+import net.minecraft.network.protocol.game.ServerboundPaddleBoatPacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerInputPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.vehicle.Boat;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameRules;
@@ -18,6 +22,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -139,7 +144,7 @@ final class DriveStage {
                 player.closeContainer();
                 EventHooks.firePlayerLoggedOut(player);
             });
-            level.removePlayerImmediately(player, Entity.RemovalReason.DISCARDED);
+            player.serverLevel().removePlayerImmediately(player, Entity.RemovalReason.DISCARDED);
             player = null;
         }
         for (int i = 0; i < places; i++) guarded("area", "clear", cleared(i));
@@ -156,6 +161,69 @@ final class DriveStage {
 
     private Runnable cleared(int place) {
         return () -> clear(place, false);
+    }
+
+    /** The player dies, as of /kill: what mods do when a player dies and drops what is worn and carried. */
+    void die() {
+        GameRules.BooleanValue keep = level.getGameRules().getRule(GameRules.RULE_KEEPINVENTORY);
+        boolean kept = keep.get();
+        keep.set(false, server);
+        player.mortal = true;
+        try {
+            player.kill();
+        } finally {
+            player.mortal = false;
+            keep.set(kept, server);
+        }
+    }
+
+    /**
+     * The dead player comes back as a new one that takes over from the old, with the events of a respawn. Not through the server's player list, which
+     * the driver's player is not in.
+     */
+    void respawn() {
+        DrivePlayer dead = player;
+        if (!dead.isRemoved()) dead.serverLevel().removePlayerImmediately(dead, Entity.RemovalReason.KILLED);
+        DrivePlayer next = new DrivePlayer(server, level);
+        next.restoreFrom(dead, false);
+        Vec3 at = Vec3.atBottomCenterOf(corner(0).offset(1, 0, 1));
+        next.moveTo(at.x, at.y, at.z, 0, 0);
+        player = next;
+        level.addRespawnedPlayer(next);
+        next.setHealth(next.getMaxHealth());
+        guarded("player", "respawns", () -> next.gameMode.changeGameModeForPlayer(GameType.SURVIVAL));
+        guarded("player", "respawns", () -> EventHooks.firePlayerRespawnEvent(next, false));
+    }
+
+    /** The player changes dimension, with the events of a portal. */
+    void travel(ServerLevel to, Vec3 at) {
+        player.travels = true;
+        try {
+            player.changeDimension(new DimensionTransition(to, at, Vec3.ZERO, 0, 0, DimensionTransition.DO_NOTHING));
+        } finally {
+            player.travels = false;
+        }
+    }
+
+    /**
+     * One tick of keys held while riding, sent as the client's packets: forward, then to the side, then jump. A vehicle its rider's client moves is
+     * also told it has moved a little.
+     */
+    void steer(int tick) {
+        Entity vehicle = player.getVehicle();
+        if (vehicle == null) return;
+        player.connection.tick(); // notes the vehicle, without which the game takes no movement of it
+        vehicle = player.getVehicle();
+        if (vehicle == null) return;
+        player.connection.handlePlayerInput(new ServerboundPlayerInputPacket(tick >= 10 && tick < 20 ? 1 : 0, 1, tick >= 20 && tick < 25, false));
+        if (vehicle instanceof Boat) player.connection.handlePaddleBoat(new ServerboundPaddleBoatPacket(true, true));
+        if (vehicle.getControllingPassenger() == player) {
+            Vec3 from = vehicle.position();
+            vehicle.setPos(from.add(Vec3.directionFromRotation(0, vehicle.getYRot()).scale(0.2)));
+            ServerboundMoveVehiclePacket moved = new ServerboundMoveVehiclePacket(vehicle);
+            vehicle.setPos(from);
+            player.connection.handleMoveVehicle(moved);
+        }
     }
 
     /** What the connection's tick does for a player. */
@@ -199,6 +267,8 @@ final class DriveStage {
     void ready(String what, BlockPos stand, Vec3 lookAt) {
         current = what;
         if (player == null || player.isRemoved()) enter();
+        if (player.isDeadOrDying()) respawn(); // a step between death and respawn failed
+        if (player.serverLevel() != level) travel(level, Vec3.atBottomCenterOf(stand));
         if (player.containerMenu != player.inventoryMenu) player.closeContainer();
         player.stopUsingItem();
         player.stopRiding();

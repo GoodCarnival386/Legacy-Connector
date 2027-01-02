@@ -161,6 +161,10 @@ layer does not call stays not run. Code: `core/drive` (`DrivePlan` order and sha
 | item | used on a block, in the air (held and released), on an entity; attack, mine, craft (at a crafting table), worn or carried, dropped and picked up, worn out |
 | entity | spawned, used with empty hand, food and the mod's items, mounted, saved and loaded, attacked, killed, drops picked up |
 | configured feature (world generation) | generated on grass, in water and inside stone, on a patch below the floors that is emptied at once |
+| each mod with blocks or items, once | death with its armor and items on, respawn (the events of a respawn), whatever the death left standing used and broken, the Nether and back, the times of a day, rain |
+| a bed | slept in at night, woken |
+| a ridden entity | steered with the client's input packets (and moved, if its rider's client moves it) |
+| any entity | to the Nether and back |
 | effect, enchantment, advancement, command | on the player and a pig; on a fitting item; awarded; run without or with simple arguments (none that generates, reloads, stops or deletes) |
 
 Dimensions and structure generation are not part of it. What only a client runs (renderers, tooltips, client setup listeners, button handlers) stays
@@ -192,6 +196,9 @@ their commands are attributed through `core/CommandOwners`.
 `python tools/dev/drive_report.py <log or suite artifact folder> ...` reads the `DRIVE` lines of several runs and prints one ranked list: runs that did
 not finish, failures (the same cause in one entry, most mods first), then sure gaps and suspects (the same method and occasion in one entry), each with
 mod, version and method.
+
+The workflow **Weekly driver** (`.github/workflows/drive.yml`, Saturdays and by hand) runs every `drive-*` suite on GitHub through `suites.yml` and
+puts `drive_report.py`'s list in the run's summary and its `drive-report` artifact, the failures the last report did not have first. Nothing is committed.
 
 ### The driver in a client
 
