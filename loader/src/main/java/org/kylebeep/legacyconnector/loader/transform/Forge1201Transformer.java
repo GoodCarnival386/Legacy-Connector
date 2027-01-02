@@ -3327,7 +3327,8 @@ public final class Forge1201Transformer {
     static int addLegacySerializable(List<ClassNode> nodes, Mc1201Hierarchy hierarchy) {
         int added = 0;
         for (ClassNode node : nodes) {
-            if (node.superName == null || node.interfaces.contains(LEGACY_SERIALIZABLE)) continue;
+            // a mixin names its target's superclass only to compile: what is added to it lands on the target (every entity got a second serializeNBT default)
+            if (node.superName == null || node.interfaces.contains(LEGACY_SERIALIZABLE) || Mixin1201.isMixin(node)) continue;
             boolean minecraft = (node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) == 0 && hierarchy.isMinecraft(node.superName)
                     && hierarchy.isSubclassOf(node.superName, NEO_SERIALIZABLE);
             if (!minecraft && !nativeSerializable(node, hierarchy)) continue;
