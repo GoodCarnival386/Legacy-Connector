@@ -1,16 +1,26 @@
 package org.kylebeep.legacyconnector.core.drive;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.blaze3d.platform.NativeImage;
+import java.io.File;
 import java.lang.reflect.Method;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
+import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.events.ContainerEventHandler;
 import net.minecraft.client.gui.components.events.GuiEventListener;
@@ -40,7 +50,9 @@ import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.fml.loading.FMLPaths;
 import org.kylebeep.legacyconnector.core.ServerPlayerScript;
+import org.kylebeep.legacyconnector.core.client.TranslatedRenderGuard;
 import org.kylebeep.legacyconnector.core.degraded.GapEvents;
 import org.kylebeep.legacyconnector.core.degraded.Gaps;
 import org.kylebeep.legacyconnector.core.drive.DriveEngine.Script;
@@ -49,18 +61,29 @@ import org.kylebeep.legacyconnector.core.drive.DrivePlan.Kind;
 import org.kylebeep.legacyconnector.core.drive.DrivePlan.Subject;
 
 /**
- * The client's part of the driver, started by the test client's control command {@code drive <modid> [minutes]} (never in a player's game). First the
- * server part runs, watched from above so that the mod's entities and blocks are drawn. Then every screen the mod's things open for the real player is
- * drawn, its slots hovered (tooltips), its widgets clicked and a key typed, all through the client's own mouse and keyboard handlers, and every item
- * of the mod is hovered in the inventory. A crash while drawing ends the game: the last "DRIVE screen" line names the screen.
+ * The client's part of the driver, started by the test client's control command {@code drive <modid,...> [minutes] [screens]} (never in a player's
+ * game). First the server part runs, watched from above so that the mods' entities and blocks are drawn. Then the client's own side is looked at:
+ * every item's tooltip, item and block models and their textures ({@link ClientLooks}), every item hovered in the inventory, every mod key pressed
+ * once, and each block, item and entity placed, held or spawned before the real player, so that it and its renderer are drawn, and used, so that
+ * every window is drawn once, its slots hovered, its widgets clicked and a key typed, all through the client's own mouse and keyboard handlers. A
+ * picture is kept only of what is flagged. A crash while drawing ends the game: the last "DRIVE" line names what was being looked at.
  */
 public final class ClientDrive {
     private static final int SCREEN_X = 30000, SCREEN_Y = 200, SCREEN_Z = 30200;
     private static final int BATCH = 36;
+    private static final int MOST_PICTURES = 24, MOST_KEYS = 24;
     private static final int MOST_SLOTS = 64, MOST_CLICKS = 40, MOST_REOPENS = 6;
     private static final Pattern LEAVES_THE_GAME = Pattern.compile("(?i)wiki|discord|patreon|github|curseforge|modrinth|website|\\blink\\b|\\burl\\b|quit|disconnect|report|donat");
 
     private final String mod;
+    private final Set<String> mods;
+    private final File pictures;
+    private final long deadline;
+    private final Deque<Script> early = new ArrayDeque<>();
+    /** Renderers that had already been left out before this drive. */
+    private final Set<Class<?>> failedBefore = new HashSet<>();
+    private final Set<ResourceLocation> noHover = new HashSet<>();
+    private int pictureCount;
     private final int budget;
     private final MinecraftServer server;
     private final DriveReport report = new DriveReport();
@@ -77,8 +100,12 @@ public final class ClientDrive {
     private volatile boolean asked;
 
     /** @param screensOnly leave the server part out (a {@code drive-*} suite covers it), so that all the time goes to the screens */
-    public ClientDrive(Minecraft mc, String mod, int minutes, boolean screensOnly) {
+    public ClientDrive(Minecraft mc, String mod, int minutes, boolean screensOnly, File pictures) {
         this.mod = mod;
+        this.mods = Set.of(mod.split(","));
+        this.pictures = pictures;
+        // a machine that cannot keep up gets its ticks' time and a quarter, no more
+        this.deadline = System.currentTimeMillis() + Math.max(1, minutes) * 75_000L;
         // half of the ticks is the server part's
         this.budget = Math.max(1, minutes) * (screensOnly ? 1200 : 600);
         this.server = mc.getSingleplayerServer();
@@ -123,28 +150,36 @@ public final class ClientDrive {
         List<Subject> subjects = new ArrayList<>();
         List<Item> items = new ArrayList<>();
         for (ResourceLocation id : BuiltInRegistries.ITEM.keySet().stream().sorted().toList()) {
-            if (!id.getNamespace().equals(mod)) continue;
+            if (!mods.contains(id.getNamespace())) continue;
             Item item = BuiltInRegistries.ITEM.get(id);
             items.add(item);
-            if (!(item instanceof BlockItem)) subjects.add(new Subject(mod, Kind.ITEM, id.toString(), item.getClass().getName(), 0));
+            if (!(item instanceof BlockItem)) subjects.add(new Subject(id.getNamespace(), Kind.ITEM, id.toString(), item.getClass().getName(), 0));
         }
         for (int i = 0; i < items.size(); i += BATCH) batches.add(items.subList(i, Math.min(items.size(), i + BATCH)));
-        for (ResourceLocation id : BuiltInRegistries.BLOCK.keySet()) {
-            if (!id.getNamespace().equals(mod)) continue;
+        List<ResourceLocation> blocks = new ArrayList<>();
+        for (ResourceLocation id : BuiltInRegistries.BLOCK.keySet().stream().sorted().toList()) {
+            if (!mods.contains(id.getNamespace())) continue;
+            blocks.add(id);
             Block b = BuiltInRegistries.BLOCK.get(id);
             // blocks with a block entity are where windows are
-            subjects.add(new Subject(mod, Kind.BLOCK, id.toString(), b.getClass().getName(), b instanceof EntityBlock ? 1 : 0));
+            subjects.add(new Subject(id.getNamespace(), Kind.BLOCK, id.toString(), b.getClass().getName(), b instanceof EntityBlock ? 1 : 0));
         }
         for (ResourceLocation id : BuiltInRegistries.ENTITY_TYPE.keySet()) {
-            if (id.getNamespace().equals(mod)) subjects.add(new Subject(mod, Kind.ENTITY, id.toString(), id.toString(), 0));
+            if (mods.contains(id.getNamespace())) subjects.add(new Subject(id.getNamespace(), Kind.ENTITY, id.toString(), id.toString(), 0));
         }
         plan = new DrivePlan(subjects);
-        engine = new DriveEngine(1, budget, place -> batch < batches.size() ? tooltips(batch++) : next(),
+        failedBefore.addAll(TranslatedRenderGuard.failures().keySet());
+        for (int i = 0; i < blocks.size(); i += BATCH) early.add(models(i / BATCH, blocks.subList(i, Math.min(blocks.size(), i + BATCH))));
+        early.add(keys());
+        engine = new DriveEngine(1, budget, place -> System.currentTimeMillis() > deadline ? null
+                : batch < batches.size() ? tooltips(batch++) : early.isEmpty() ? next() : early.poll(),
                 (script, step, t) -> {
-                    String line = report.failed(mod, script.subject.id(), "screen: " + step, t);
+                    String of = script.subject.mod();
+                    String line = report.failed(of, script.subject.id(), "screen: " + step, t);
                     if (line != null) Drive.LOG.warn(line, t);
                 });
-        Drive.LOG.info("DRIVE CLIENT START {}: {} items to hover, {} things that may open a screen, {} ticks", mod, items.size(), subjects.size(), budget);
+        Drive.LOG.info("DRIVE CLIENT START {}: {} items to hover, {} blocks, {} things that may open a screen, {} ticks", mod, items.size(), blocks.size(),
+                subjects.size(), budget);
     }
 
     private static Step step(String name, int pause, Consumer<Script> action) {
@@ -180,10 +215,18 @@ public final class ClientDrive {
 
     private Script tooltips(int n) {
         Script script = new Script(new Subject(mod, Kind.ITEM, "tooltips " + n, "", 0));
+        script.add(step("tooltips and item models", 1, x -> {
+            for (Item item : batches.get(n)) {
+                ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);
+                if (!ClientLooks.item(report, id)) noHover.add(id);
+            }
+        }));
         onServer(script, "fill the inventory", 10, () -> {
             setUp();
             List<Item> items = batches.get(n);
-            for (int i = 0; i < items.size(); i++) player().getInventory().setItem(i, new ItemStack(items.get(i)));
+            for (int i = 0; i < items.size(); i++) {
+                if (!noHover.contains(BuiltInRegistries.ITEM.getKey(items.get(i)))) player().getInventory().setItem(i, new ItemStack(items.get(i)));
+            }
         });
         script.add(step("open the inventory", 5, x -> Minecraft.getInstance().setScreen(new InventoryScreen(Minecraft.getInstance().player))));
         script.add(step("hover", 1, x -> {
@@ -194,10 +237,86 @@ public final class ClientDrive {
                 String what = BuiltInRegistries.ITEM.getKey(slot.getItem().getItem()).toString();
                 hovers.add(step("tooltip of " + what, 1, y -> mouseTo(screen.getGuiLeft() + slot.x + 8, screen.getGuiTop() + slot.y + 8)));
             }
+            hovers.add(step("look for the missing texture", 2, y -> looks("tooltips-picture", mod, "tooltips_" + n)));
             x.then(hovers);
         }));
         script.add(step("tidy", 2, x -> close()));
         return script;
+    }
+
+    private Script models(int n, List<ResourceLocation> blocks) {
+        Script script = new Script(new Subject(mod, Kind.BLOCK, "models_" + n, "", 0));
+        script.add(step("block models", 1, x -> blocks.forEach(id -> ClientLooks.block(report, id))));
+        return script;
+    }
+
+    /** Every mod's key once; one without a key gets one for the time of its press. */
+    private Script keys() {
+        Script script = new Script(new Subject(mod, Kind.ITEM, "keys", "", 0));
+        onServer(script, "set up", 5, this::setUp);
+        for (KeyMapping key : ClientLooks.modKeys(Minecraft.getInstance().options).stream().limit(MOST_KEYS).toList()) {
+            String name = "key:" + key.getName().replace(' ', '_');
+            InputConstants.Key[] pressed = {null};
+            boolean[] given = {false};
+            script.add(step("press " + name, 3, x -> {
+                Drive.LOG.info("DRIVE screen {} (pressed)", name);
+                if (key.isUnbound()) {
+                    key.setKey(InputConstants.Type.KEYSYM.getOrCreate(org.lwjgl.glfw.GLFW.GLFW_KEY_F13));
+                    KeyMapping.resetMapping();
+                    given[0] = true;
+                }
+                pressed[0] = key.getKey();
+                ClientLooks.key(pressed[0], true);
+            }));
+            script.add(step("release " + name, 5, x -> {
+                if (pressed[0] != null) ClientLooks.key(pressed[0], false);
+            }));
+            script.add(step("after " + name, 2, x -> {
+                if (given[0]) {
+                    key.setKey(InputConstants.UNKNOWN);
+                    KeyMapping.resetMapping();
+                }
+                Screen screen = Minecraft.getInstance().screen;
+                if (screen != null && screens.add(screen.getClass().getName())) {
+                    Drive.LOG.info("DRIVE screen {} {}", name, screen.getClass().getName());
+                    List<Step> seen = new ArrayList<>();
+                    seen.add(step("draw", 10, y -> {}));
+                    seen.add(step("look for the missing texture", 1, y -> looks("window-texture", mod, name)));
+                    seen.add(step("close", 2, y -> close()));
+                    x.then(seen);
+                } else close();
+            }));
+        }
+        return script;
+    }
+
+    /** The picture as it was last drawn: kept, and said, when the missing texture is on it. */
+    private void looks(String check, String of, String object) {
+        try (NativeImage image = Screenshot.takeScreenshot(Minecraft.getInstance().getMainRenderTarget())) {
+            int pixels = ClientLooks.magentaPixels(image);
+            String nothing = null;
+            if (pixels >= ClientLooks.MISSING_PIXELS) {
+                nothing = pixels + " pixels of the missing texture";
+                if (pictureCount < MOST_PICTURES) {
+                    String file = "drive-" + check + "-" + object.replaceAll("[^a-zA-Z0-9_.-]", "_") + ".png";
+                    image.writeToFile(new File(pictures, file));
+                    pictureCount++;
+                    nothing += ", see " + file;
+                }
+            }
+            report.observed(check, of, object, nothing);
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** Renderers the guard left out since the drive began, as failures of what was being looked at. */
+    private void renderers(String of, String object) {
+        TranslatedRenderGuard.failures().forEach((renderer, t) -> {
+            if (!failedBefore.add(renderer)) return;
+            String line = report.failed(of, object, "client render by " + renderer.getSimpleName(), t);
+            if (line != null) Drive.LOG.warn(line);
+        });
     }
 
     private Script next() {
@@ -207,6 +326,7 @@ public final class ClientDrive {
         ResourceLocation id = ResourceLocation.parse(s.id());
         int[] entity = {-1};
         reopens = 0;
+        script.add(step("name it", 0, x -> Drive.LOG.info("DRIVE {} {} ({} left)", s.kind().name().toLowerCase(java.util.Locale.ROOT), s.id(), plan.left())));
         onServer(script, "set up", 5, () -> {
             BlockPos at = setUp();
             ServerLevel level = server.overworld();
@@ -227,10 +347,15 @@ public final class ClientDrive {
         script.add(step("open", 7, open));
         script.add(step("look at the screen", 1, x -> {
             Screen screen = Minecraft.getInstance().screen;
-            if (screen == null) return;
+            renderers(s.mod(), s.id());
+            if (screen == null) {
+                // the block in the world, the item in the hand, the entity before the player: drawn since the last step
+                looks("world-texture", s.mod(), s.id());
+                return;
+            }
             if (!screens.add(screen.getClass().getName())) return; // done with another thing
             Drive.LOG.info("DRIVE screen {} {}", s.id(), screen.getClass().getName());
-            x.then(exercise(screen, open));
+            x.then(exercise(screen, open, s));
         }));
         script.add(step("tidy", 2, x -> close()));
         return script;
@@ -260,9 +385,10 @@ public final class ClientDrive {
     }
 
     /** Draws a screen for a while, hovers its slots, clicks its widgets one by one and types. */
-    private List<Step> exercise(Screen screen, Consumer<Script> open) {
+    private List<Step> exercise(Screen screen, Consumer<Script> open, Subject s) {
         List<Step> steps = new ArrayList<>();
         steps.add(step("draw", 10, x -> {}));
+        steps.add(step("look at the window", 1, x -> looks("window-texture", s.mod(), s.id())));
         if (screen instanceof net.minecraft.client.gui.screens.ConfirmLinkScreen) return steps;
         if (screen instanceof AbstractContainerScreen<?> container) {
             container.getMenu().slots.stream().limit(MOST_SLOTS).forEach(slot -> steps.add(step("hover a slot", 1,
@@ -377,12 +503,30 @@ public final class ClientDrive {
         });
         Gaps.Result after = GapEvents.result();
         List<String> out = new ArrayList<>();
+        renderers(mods.iterator().next(), "unknown");
         out.add("DRIVE CLIENT DONE " + mod + ": " + screens.size() + " screens, " + (plan.left() + batches.size() - batch) + " not reached, "
                 + report.failureCount() + " different failures, " + engine.ticks() + " ticks");
         out.addAll(report.failureLines());
+        out.addAll(report.setAsideLines());
+        out.addAll(report.noEffectLines());
+        out.addAll(plan.notReached());
         out.addAll(DriveReport.tried(new java.util.TreeMap<>(Gaps.markedPerMod()), before, after));
         out.forEach(l -> Drive.LOG.info("{}", l));
-        Gaps.report(after, mod).stream().filter(l -> !l.isEmpty()).limit(200).forEach(l -> Drive.LOG.info("DRIVE GAPS {}", l));
+        List<String> gaps = Gaps.report(after, mods.size() == 1 ? mod : null);
+        gaps.stream().filter(l -> !l.isEmpty()).limit(200).forEach(l -> Drive.LOG.info("DRIVE GAPS {}", l));
+        try {
+            // behind the server part's report, when that ran
+            Path file = FMLPaths.GAMEDIR.get().resolve("logs").resolve(Drive.FILE);
+            Files.createDirectories(file.getParent());
+            List<String> all = new ArrayList<>();
+            all.add("DRIVE CLIENT START " + mod);
+            all.addAll(out);
+            all.add("");
+            all.addAll(gaps);
+            Files.write(file, all, StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+        } catch (java.io.IOException e) {
+            Drive.LOG.warn("could not write {}: {}", Drive.FILE, e.toString());
+        }
         return "drive done: " + screens.size() + " screens, " + report.failureCount() + " screen failures";
     }
 }

@@ -334,8 +334,10 @@ class DriveSuiteTest(unittest.TestCase):
     def test_the_cut_log_still_says_that_the_driver_ended(self):
         flood = "[12:00:00] [Server thread/ERROR] [x]: " + "y" * 250 + "\n"
         cut = ci_suite.trim(flood * 10000 + "[12:00:01] [Server thread/INFO] [LegacyConnector/Drive/]: DRIVE DONE: 5 subjects driven\n")
-        self.assertIn("... (cut)", cut)
+        self.assertIn("... (cut; the driver's report is complete in legacyconnector-drive.txt)", cut)
         self.assertIn("DRIVE DONE: 5 subjects driven", cut)
+        # a run that did not end has no such file to point to
+        self.assertIn("... (cut)\n", ci_suite.trim(flood * 10000))
 
 
 if __name__ == "__main__":

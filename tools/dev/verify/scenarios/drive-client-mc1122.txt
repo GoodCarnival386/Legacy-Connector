@@ -1,0 +1,20 @@
+# The automatic driver in a client (docs/wiki/Diagnostics.md, "The driver"), over what a server cannot see, with 1.12.2 mods that draw much:
+# tooltips, item and block models and their textures, every mod key once, every block, item and entity drawn before the player, and every window
+# it opens drawn, hovered and clicked. "screens": the server part is suite drive-mc1122's. Findings are lines "DRIVE ..." in the log and in
+# logs/legacyconnector-drive.txt; a picture (drive-*.png) is kept only of what is flagged.
+mods: 1.12.2 Mekanism-1.12.2-9.8.3.390.jar
+mods: 1.12.2 MekanismGenerators-1.12.2
+mods: 1.12.2 MekanismTools-1.12.2
+mods: 1.12.2 ImmersiveEngineering-0.12
+mods: 1.12.2 EnderIO-1.12.2-5.3.72
+mods: 1.12.2 EnderCore-1.12.2-0.5.78.jar
+mods: 1.12.2 EnderStorage-1.12.2-2.4.6.137-universal
+mods: 1.12.2 CodeChickenLib-1.12.2-3.2.3.358-universal.jar
+mods: 1.12.2 Baubles-1.12
+wait 100
+drive mekanism,mekanismgenerators,mekanismtools,enderstorage,immersiveengineering,enderio 7 screens
+wait 20
+shot drive-client-mc1122-end
+# the driver put the player back, and ran to its end
+expect ^false$ :: String(mc.player.isSpectator())
+logabsent DRIVE FAILED: the

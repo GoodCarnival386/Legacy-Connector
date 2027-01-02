@@ -237,9 +237,9 @@ public final class RemoteControl implements java.util.function.Consumer<Minecraf
             }
             case "player" -> finish("player " + org.kylebeep.legacyconnector.core.ServerPlayerScript.mode(a[0]));
             case "survey" -> survey = new RemoteControlSurvey(a, out);
-            // "drive <modid> [minutes] [screens]": everything the mod registers is used, and its screens are gone through (core.drive)
+            // "drive <modid,...> [minutes] [screens]": everything the mod registers is used, and its screens are gone through (core.drive)
             case "drive" -> drive = new org.kylebeep.legacyconnector.core.drive.ClientDrive(mc, a[0], a.length > 1 ? Integer.parseInt(a[1]) : 2,
-                    a.length > 2 && a[2].equals("screens"));
+                    a.length > 2 && a[2].equals("screens"), out);
             case "wait" -> waitTicks = Integer.parseInt(a[0]);
             case "shot" -> {
                 if (a.length < 2 || !a[1].equals("chat")) mc.gui.getChat().clearMessages(false); // "shot <name> chat" leaves the chat in the picture

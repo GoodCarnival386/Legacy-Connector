@@ -31,6 +31,15 @@ class DriveReportTest(unittest.TestCase):
         self.assertIn("a (1.20.1): a:apple", text)
         self.assertEqual({}, drive_report.parse(lines)["failures"])
 
+    def test_a_client_scenes_report_keeps_its_name_and_version(self):
+        with tempfile.TemporaryDirectory() as folder:
+            run = os.path.join(folder, "drive-client-mc1122")
+            os.makedirs(run)
+            with open(os.path.join(run, "legacyconnector-drive.txt"), "w", encoding="utf-8") as f:
+                f.write("DRIVE CLIENT START mekanism\nDRIVE CLIENT DONE mekanism: 3 screens\n")
+            self.assertEqual(["drive-client-mc1122"], [drive_report.read(r)[0] for r in drive_report.expand(folder)])
+        self.assertEqual("1.12.2 client", drive_report.version("drive-client-mc1122"))
+
     def test_a_failure_counts_once_with_the_count_of_the_end(self):
         parsed = drive_report.parse(LOG)
         self.assertEqual([("a", "a:machine", "use with iron_ingot")], list(parsed["failures"]))

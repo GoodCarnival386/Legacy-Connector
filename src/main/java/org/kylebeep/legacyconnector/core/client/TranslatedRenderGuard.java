@@ -19,7 +19,7 @@ import org.slf4j.LoggerFactory;
  */
 public final class TranslatedRenderGuard {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Render");
-    private static final Set<Class<?>> FAILED = ConcurrentHashMap.newKeySet();
+    private static final java.util.Map<Class<?>, Throwable> FAILED = new ConcurrentHashMap<>();
     private static final Set<Class<?>> CHECKED = ConcurrentHashMap.newKeySet();
     private static final Set<Class<?>> TRANSLATED = ConcurrentHashMap.newKeySet();
     private static final Set<Class<?>> LEAKED = ConcurrentHashMap.newKeySet();
@@ -36,7 +36,7 @@ public final class TranslatedRenderGuard {
 
     static void render(Object renderer, PoseStack pose, Runnable draw, Predicate<Class<?>> translated) {
         Class<?> type = renderer.getClass();
-        if (renderer == suppressed || FAILED.contains(type)) return;
+        if (renderer == suppressed || FAILED.containsKey(type)) return;
         if (!translated.test(type)) {
             draw.run();
             return;
@@ -49,7 +49,7 @@ public final class TranslatedRenderGuard {
                     type.getName(), popped, popped == 1 ? "y" : "ies");
         } catch (RuntimeException | LinkageError e) {
             popTo(pose, depth);
-            if (FAILED.add(type)) {
+            if (FAILED.putIfAbsent(type, e) == null) {
                 LOG.error("Legacy Connector: the renderer {} failed and is left out from now on (its blocks draw without it)", type.getName(), e);
             }
         }
@@ -97,6 +97,11 @@ public final class TranslatedRenderGuard {
 
     /** Whether a renderer of this class failed and is left out. */
     public static boolean failed(Class<?> type) {
-        return FAILED.contains(type);
+        return FAILED.containsKey(type);
+    }
+
+    /** The renderers left out, each with what it threw (the gameplay driver reports them). */
+    public static java.util.Map<Class<?>, Throwable> failures() {
+        return java.util.Collections.unmodifiableMap(FAILED);
     }
 }

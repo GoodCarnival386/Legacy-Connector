@@ -216,6 +216,15 @@ def report(name, bad, rows, notes):
     return "\n".join(lines) + "\n"
 
 
+def publish_drive(name, game, out):
+    """The gameplay driver's report of a scenario that ran it, as <out>/<scenario>/legacyconnector-drive.txt (tools/dev/drive_report.py reads it)."""
+    report = os.path.join(game, "logs", "legacyconnector-drive.txt")
+    if os.path.isfile(report):
+        folder = os.path.join(out, name)
+        os.makedirs(folder, exist_ok=True)
+        shutil.copyfile(report, os.path.join(folder, "legacyconnector-drive.txt"))
+
+
 def publish_shots(name, folder, dest):
     """Copies a scenario's screenshots, only files that are PNG pictures; their count."""
     count = 0
@@ -473,6 +482,7 @@ def run(names, scs, limit=RUN_TIMEOUT):
         notes += [m.group(0) for m in re.finditer(r"=== \d+ legacy mod\(s\) failed to load[^\n]*", log)][:1]
         notes += [note for note in [heap_paths(n, scs[n], os.path.join(work, n), OUT)] if note]
         notes += [note for note in [client.fabric_note(scs[n].mods, log)] if note]
+        publish_drive(n, g, OUT)
         summary += report(n, bad, rows, notes) + "\n"
         rows_out.append({"scenario": n, "status": "FAIL" if bad else "PASS", "problems": bad, "expects": [[no, a] for no, _, a in rows]})
     general = client_problems(code, [r["problems"] for r in rows_out], [client.crash_summary(c) or os.path.basename(c) for c in crashes])

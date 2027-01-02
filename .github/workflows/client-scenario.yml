@@ -180,6 +180,7 @@ jobs:
             build/ci-client/report.md
             build/ci-client/log.txt
             build/ci-client/heap-*.txt
+            build/ci-client/*/legacyconnector-drive.txt
           if-no-files-found: ignore
           retention-days: 30
 
