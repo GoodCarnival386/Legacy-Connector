@@ -5472,6 +5472,10 @@ final class Mixin1201 {
                         String[] row = movedRow(rowsAt(rows, a), selected, paren < 0 ? null : n.substring(paren), m.desc);
                         if (row == null || newOwner != null && !newOwner.equals(row[1])) return null;
                         newOwner = row[1];
+                        // a stand-in has the overloads the table names; a hook of another shape would be an invalid handler, which ends the game
+                        if (row[1].startsWith("org/kylebeep/") && noOverloadFor(rowsAt(rows, a), selected, a, m.desc)) {
+                            return target + "." + selected + " moved to " + newOwner + "; the handler takes arguments no overload there has, so the mixin is left out";
+                        }
                         String[] helper = org.kylebeep.legacyconnector.loader.transform.mixin1201.TargetRemap.receiverHelper(row);
                         if (helper != null) {
                             if (receiver != null && !java.util.Arrays.equals(receiver, helper)) return null;
@@ -5732,11 +5736,36 @@ final class Mixin1201 {
         return args.length == 1 && args[0].getInternalName().startsWith("org/spongepowered/asm/mixin/injection/callback/CallbackInfo");
     }
 
+    /** The number of parameters before the handler's callback, or -1 when it takes none. */
+    private static int beforeCallback(Type[] handler) {
+        for (int i = 0; i < handler.length; i++) {
+            if (handler[i].getSort() == Type.OBJECT && handler[i].getInternalName().startsWith("org/spongepowered/asm/mixin/injection/callback/CallbackInfo")) return i;
+        }
+        return -1;
+    }
+
+    /** An @Inject handler takes arguments, and the rows name overloads of the method, none with that many. */
+    private static boolean noOverloadFor(List<String[]> rows, String name, AnnotationNode injector, String handlerDesc) {
+        if (!injector.desc.endsWith("/Inject;")) return false;
+        int before = beforeCallback(Type.getArgumentTypes(handlerDesc));
+        if (before <= 0) return false;
+        boolean named = false;
+        for (String[] r : rows) {
+            int paren = r[0].indexOf('(');
+            if (paren < 0 || !r[0].substring(0, paren).equals(name)) continue;
+            if (Type.getArgumentTypes(r[0].substring(paren)).length == before) return false;
+            named = true;
+        }
+        return named;
+    }
+
     /** True when the handler's parameters begin with the target method's (an injector handler's own parameters follow them). */
     private static boolean handlerTakes(String handlerDesc, String targetDesc) {
         Type[] handler = Type.getArgumentTypes(handlerDesc);
         Type[] target = Type.getArgumentTypes(targetDesc);
-        if (handler.length < target.length) return false;
+        // an @Inject handler takes all of the target's arguments before its callback: the first two of three are another overload's
+        int before = beforeCallback(handler);
+        if (handler.length < target.length || before >= 0 && before != target.length) return false;
         for (int i = 0; i < target.length; i++) if (!handler[i].equals(target[i])) return false;
         return true;
     }
