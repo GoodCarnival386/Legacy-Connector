@@ -172,7 +172,7 @@ public final class LegacyConfig {
             dimensions.ownWeather = true
 
             # true (default): worn 1.7.10 armor pieces reduce damage by their own rule, as Forge 1.7.10 did (a flat 4% per armor point, up to all of
-            # it, limited by the pieces' durability), and only the other armor goes through the current formula (capped at 30 points, weaker
+            # it, limited by the pieces' durability; 1.8.9 armor by the same 4% rule), and only the other armor goes through the current formula (capped at 30 points, weaker
             # against big hits). Mods balanced for 1.7.10 armor (a boss hitting for 350 against 42 armor points) need it. false: all armor
             # uses the current formula.
             combat.legacyArmor = true
@@ -900,7 +900,7 @@ public final class LegacyConfig {
         return bool("registry.overrideStatics", true);
     }
 
-    /** {@code combat.legacyArmor} (on): worn 1.7.10 armor pieces reduce damage by Forge 1.7.10's rule (see LegacyArmor1710). */
+    /** {@code combat.legacyArmor} (on): worn 1.7.10 and 1.8 armor pieces reduce damage by their version's rule (LegacyArmor1710, ArmorBridge1122). */
     public static boolean legacyArmor() {
         return bool("combat.legacyArmor", true);
     }
