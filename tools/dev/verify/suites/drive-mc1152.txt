@@ -1,7 +1,10 @@
 # The automatic driver (docs/wiki/Diagnostics.md, "The driver") over 1.15.2: mobs, storage, machines and tools.
 # It uses everything they register and writes the log lines "DRIVE ..." (tools/dev/drive_report.py ranks them over several runs).
 # Jars pinned from other suites and scenes (jars/drive-mc1152.json), never committed.
+# The in-place block test places and breaks a block in one tick; these two blocks' own task (queued in onLoad, run a tick later without looking whether the
+# block is still there) then sets a property on air, which stops the server on 1.15.2 as well. The driver leaves them standing for longer.
 # property: legacyconnector.drive=true
+# property: legacyconnector.selfTestSkip=wirelessredstone:wireless_receiver,wirelessredstone:wireless_transmitter
 # expect-log: DRIVE DONE
 # reject-log: DRIVE FAILED: the
 1.15.2 iceandfire-2.1.0-1.15.2

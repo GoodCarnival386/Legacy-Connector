@@ -48,15 +48,25 @@ public final class World1132 {
 
     // ------------------------------------------------------------------ scheduled tasks (Guava futures until 1.13)
 
+    /** Who runs a task: the client or server itself, or for a level (1.13 worlds took tasks, and passed them on to it) the one of its side. */
+    static BlockableEventLoop<?> loop(Object executor) {
+        if (executor instanceof net.minecraft.server.level.ServerLevel level) return level.getServer();
+        if (executor instanceof Level level) {
+            return net.neoforged.neoforge.common.util.LogicalSidedProvider.WORKQUEUE.get(level.isClientSide
+                    ? net.neoforged.fml.LogicalSide.CLIENT : net.neoforged.fml.LogicalSide.SERVER);
+        }
+        return (BlockableEventLoop<?>) executor;
+    }
+
     /** {@code addScheduledTask(Runnable)} of the client and the server: at once on their own thread, else queued. */
     public static ListenableFuture<Object> schedule(Object executor, Runnable task) {
-        return listenable(((BlockableEventLoop<?>) executor).submit(task));
+        return listenable(loop(executor).submit(task));
     }
 
     /** {@code callFromMainThread(Callable)}. */
     public static <V> ListenableFuture<V> schedule(Object executor, Callable<V> task) {
         SettableFuture<V> out = SettableFuture.create();
-        ((BlockableEventLoop<?>) executor).submit(() -> {
+        loop(executor).submit(() -> {
             try {
                 out.set(task.call());
             } catch (Exception e) {
