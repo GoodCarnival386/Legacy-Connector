@@ -29,15 +29,22 @@ import org.slf4j.LoggerFactory;
 public final class Drive {
     static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Drive");
     public static final String FILE = "legacyconnector-drive.txt";
-    private static final int PLACES = 16;
+    private static final int PLACES = DriveStage.SIDE * DriveStage.SIDE;
     private static final int QUIET_TICKS = 40;
     private static final int GIVE_UP_TICKS = 12_000;
     private static final long CHUNK_MILLIS = 120_000;
     private static final long MILLIS_PER_BUDGET_TICK = 60;
+    private static final int LEAST_TICKS = 6000, TICKS_PER_SUBJECT = 40;
+    private static final long MOST_MILLIS = 300_000;
 
     private static boolean wanted;
     private static boolean over;
     private static int quiet;
+    private static int waited;
+    /** Set by the test client's command: the mod, the budget, and that a player (the test client's) is there. */
+    private static String only;
+    private static int budgetAsked;
+    private static boolean listening;
     private static long asked;
     private static long deadline;
     private static DriveStage stage;
@@ -51,7 +58,31 @@ public final class Drive {
     public static void register(IEventBus game) {
         if (!Flags.DRIVE.on()) return;
         wanted = true;
-        game.addListener((ServerTickEvent.Post e) -> tick(e.getServer()));
+        listen(game);
+    }
+
+    private static void listen(IEventBus game) {
+        if (listening) return;
+        listening = true;
+        game.addListener((ServerTickEvent.Post e) -> {
+            if (wanted) tick(e.getServer());
+        });
+    }
+
+    /** The server part for one mod, asked by the test client's {@code drive} command; on the server's thread. */
+    static void command(MinecraftServer server, String mod, int budget) {
+        only = mod;
+        budgetAsked = budget;
+        wanted = true;
+        over = false;
+        quiet = 0;
+        waited = 0;
+        listen(net.neoforged.neoforge.common.NeoForge.EVENT_BUS);
+    }
+
+    /** Whether the server part has yet to end. */
+    static boolean running() {
+        return wanted && !over;
     }
 
     /** True while a test run that asked for the driver has not seen it end: the automatic stop of the test server waits. */
@@ -72,15 +103,15 @@ public final class Drive {
 
     private static void start(MinecraftServer server) {
         if (stage == null) {
-            if (server.getTickCount() > GIVE_UP_TICKS) { // a self test that never unfreezes the world must not keep the server for ever
-                LOG.error("DRIVE FAILED: the driver could not start, the world stayed frozen for {} ticks", server.getTickCount());
+            if (++waited > GIVE_UP_TICKS) { // a self test that never unfreezes the world must not keep the server for ever
+                LOG.error("DRIVE FAILED: the driver could not start, the world stayed frozen for {} ticks", waited);
                 over = true;
                 return;
             }
             // the other self tests first: they freeze the world and step it
             quiet = server.getTickCount() < 100 || server.tickRateManager().isFrozen() ? 0 : quiet + 1;
             if (quiet < QUIET_TICKS) return;
-            if (!server.getPlayerList().getPlayers().isEmpty()) {
+            if (only == null && !server.getPlayerList().getPlayers().isEmpty()) {
                 LOG.warn("DRIVE refused: somebody is playing on this server");
                 over = true;
                 return;
@@ -104,8 +135,10 @@ public final class Drive {
         List<DrivePlan.Subject> subjects = new DriveScripts(stage, mods).subjects(before);
         plan = new DrivePlan(subjects);
         DriveScripts scripts = stage.scripts;
-        int budget = Flags.DRIVE_TICKS.getInt(6000);
-        deadline = System.currentTimeMillis() + budget * MILLIS_PER_BUDGET_TICK;
+        int given = only != null ? budgetAsked : Flags.DRIVE_TICKS.getInt(0);
+        // by what there is: far more ticks than it takes, and an end by the clock for a server that is slow
+        int budget = given > 0 ? given : Math.max(LEAST_TICKS, subjects.size() * TICKS_PER_SUBJECT);
+        deadline = System.currentTimeMillis() + (given > 0 ? budget * MILLIS_PER_BUDGET_TICK : MOST_MILLIS);
         engine = new DriveEngine(PLACES, budget, place -> {
             if (System.currentTimeMillis() > deadline) return null;
             DrivePlan.Subject s = plan.next();
@@ -135,8 +168,8 @@ public final class Drive {
         mods.addAll(org.kylebeep.legacyconnector.v1_20_1.Forge1201Runtime.contentModIds());
         mods.addAll(Gaps.markedPerMod().keySet());
         mods.removeAll(List.of("minecraft", "neoforge", "legacyconnector"));
-        String only = Flags.DRIVE_MOD.get("");
-        if (!only.isEmpty() && !only.equals("unset")) mods.retainAll(Set.of(only.split(",")));
+        String asked = only != null ? only : Flags.DRIVE_MOD.get("");
+        if (!asked.isEmpty() && !asked.equals("unset")) mods.retainAll(Set.of(asked.split(",")));
         return new java.util.TreeSet<>(mods);
     }
 

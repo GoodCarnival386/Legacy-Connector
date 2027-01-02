@@ -352,8 +352,8 @@ public final class BlockSelfTest {
         for (BlockPos pos : PLACED) gridChunks.add(net.minecraft.world.level.ChunkPos.asLong(pos.getX() >> 4, pos.getZ() >> 4));
         for (long c : gridChunks) {
             var cp = new net.minecraft.world.level.ChunkPos(c);
-            if (level.getForcedChunks().contains(c) || !level.hasChunk(cp.x, cp.z)) continue;
-            if (level.setChunkForced(cp.x, cp.z, true)) FORCED.add(cp);
+            if (!level.hasChunk(cp.x, cp.z)) continue;
+            if (org.kylebeep.legacyconnector.core.TestChunks.hold(level, cp)) FORCED.add(cp);
         }
         biomeArrayTest(level, spawn);
         ticks = 0;
@@ -583,7 +583,7 @@ public final class BlockSelfTest {
                 }
             }
         }
-        for (var cp : FORCED) level.setChunkForced(cp.x, cp.z, false);
+        for (var cp : FORCED) org.kylebeep.legacyconnector.core.TestChunks.release(level, cp);
         LOG.info("Block self test: {} grid chunk(s) force-loaded so every placed block ticked", FORCED.size());
         FORCED.clear();
         LOG.info("PICK SELF TEST: {} placed mod block(s) pick a vanilla item instead of their own: {}", PICK_FOREIGN.size(), PICK_FOREIGN);

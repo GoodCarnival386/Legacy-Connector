@@ -36,6 +36,15 @@ class DrivePlanTest {
     }
 
     @Test
+    void theKindsOfAModShareItsTurns() {
+        DrivePlan plan = new DrivePlan(List.of(block("m", "b1", "B1", 0), block("m", "b2", "B2", 0), block("m", "b3", "B3", 0),
+                new Subject("m", Kind.ITEM, "m:i1", "I1", 0), new Subject("m", Kind.ITEM, "m:i2", "I2", 0),
+                new Subject("m", Kind.ITEM, "m:i3", "I3", 0)));
+        // two items cost what a block does
+        assertEquals(List.of("m:b1", "m:i1", "m:i2", "m:b2", "m:i3", "m:b3"), drain(plan));
+    }
+
+    @Test
     void theOrderDoesNotDependOnTheOrderGiven() {
         List<Subject> a = List.of(block("m", "1", "P", 2), block("m", "2", "Q", 2), block("n", "3", "R", 0));
         List<Subject> b = new ArrayList<>(a);

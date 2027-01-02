@@ -386,6 +386,9 @@ def step_timeout(step):
     """Seconds a step may take to answer: a minute plus the ticks it holds keys or waits."""
     if step.line.startswith(("reload", "connect", "newworld", "open ")):
         return 240
+    if step.line.startswith("drive "):  # "drive <modid> [minutes]": the driver's ticks, and room for a slow machine
+        words = step.line.split()
+        return 900 + 180 * (int(words[2]) if len(words) > 2 and words[2].isdigit() else 2)
     if step.line.startswith("survey "):
         return 2700  # one step per type of the installed mods
     m = re.match(r"(wait|holduse|walk|attack|sneak|jump|button)\s+(?:\w+\s+)?(\d+)", step.line)

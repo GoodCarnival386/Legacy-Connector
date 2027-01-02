@@ -87,7 +87,7 @@ How they behave:
 | `legacyconnector.dimensionTourSeconds` | int | `75` | runtime | Seconds the dimension tour spends in each dimension. |
 | `legacyconnector.drive` | flag | `false` | runtime | Test runs only: the automatic driver uses everything the hosted mods register, as a player does, and writes logs/legacyconnector-drive.txt. Never set in a game. |
 | `legacyconnector.driveMod` | string | `unset` | runtime | Comma list of mod ids the automatic driver is limited to; unset drives every hosted mod. |
-| `legacyconnector.driveTicks` | int | `6000` | runtime | How long the automatic driver starts new subjects, in server ticks (the test server sprints through them); what is left is reported as not reached. |
+| `legacyconnector.driveTicks` | int | `0` | runtime | How long the automatic driver starts new subjects, in server ticks (the test server sprints through them); 0 is by what there is to drive, with 5 minutes at most; what is left is reported as not reached. |
 | `legacyconnector.entitySelfTest` | flag | `false` | runtime | Runs the headless server self tests (blocks, items, entities, dimensions, world generation, placement) after the server starts, and enables the per-level census. |
 | `legacyconnector.glslDir` | string | `unset` | runtime | Folder of name.vert/name.frag legacy GLSL pairs that GlslDriverTest translates, compiles and links with the real driver (hidden window); unset skips that test (gradle -PglslDir=...). |
 | `legacyconnector.hotdogPersistenceSelfTest` | flag | `false` | runtime | Beta 1.7.3 roster persistence self test (also part of the entity self test). |

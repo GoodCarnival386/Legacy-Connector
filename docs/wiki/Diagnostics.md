@@ -145,23 +145,24 @@ layer does not call stays not run. Code: `core/drive` (`DrivePlan` order and sha
 
 | Registered | What is done with it |
 |---|---|
-| block | placed by the player; used with empty hand, sneaking, with buckets, tools and up to six items of the mod; something falls and walks on it; neighbour change, redstone, random and scheduled tick, comparator, piston, explosion nearby; broken with a tool, drops picked up |
+| block | placed by the player; used with empty hand, sneaking, with buckets, tools and up to six items of the mod; something falls and walks on it; neighbour change, redstone, redstone dust on its four sides, random and scheduled tick, comparator, piston, explosion nearby; copied through a structure template turned and mirrored; pick block and an outline ray at it; broken with a tool, drops picked up |
 | block entity | items (inputs of the mod's recipe types first), fluids and energy in from every side, 200 ticks, saved and loaded, used, taken out |
 | menu (any that opens) | every slot shift clicked and clicked, a drag, buttons 0 to 7, closed some ticks later |
 | item | used on a block, in the air (held and released), on an entity; attack, mine, craft (at a crafting table), worn or carried, dropped and picked up, worn out |
 | entity | spawned, used with empty hand, food and the mod's items, mounted, saved and loaded, attacked, killed, drops picked up |
 | effect, enchantment, advancement, command | on the player and a pig; on a fitting item; awarded; run without or with simple arguments (none that generates, reloads, stops or deletes) |
 
-Dimensions, structures and screens are not part of it (screens and other client code stay "not tried").
+Dimensions and structure generation are not part of it. Screens are the client part (below).
 
 The area is a floor at 30000, 200, 30000 in the overworld. The player is a server player with no client, takes no harm and is put back before every
 step. Mob spawning is off while it runs, and an entity or block entity that throws while ticking is removed, not a crash (a block tick the game
 itself runs is not covered). It starts after the server self tests, and the automatic stop of a test server waits for it.
 
-* Order: mods take turns by what they have had; in a mod one subject of every class comes first, most untried marked methods first. The order and
+* Order: mods take turns by what they have had, and so do the kinds inside a mod; one subject of every class comes first, most untried marked methods first. Up to 36 subjects are driven side by side, each on its own floor. The order and
   the random seed of the driver are fixed (the world's own randomness is not).
-* Budget: `legacyconnector.driveTicks` (6000) ticks of starting new subjects; a test server sprints through them. A safety limit of wall time
-  (60 ms a tick of the budget) stops new subjects on a server that crawls, so such a run can differ from a fast one. What was not reached is listed.
+* Budget: by default all there is (40 ticks a subject allowed, 6000 at least) and no new subject after 5 minutes of wall time;
+  `legacyconnector.driveTicks` sets the ticks instead (then 60 ms a tick is the wall limit). A test server sprints through them. A run cut off by the
+  clock can differ from a fast one. What was not reached is listed.
 * `legacyconnector.driveMod=a,b` limits it to those mods.
 
 The log has `DRIVE START`, one `DRIVE <kind> <id>` per subject (the last one before a crash names the culprit), `DRIVE FAILED <mod> <object>
@@ -170,6 +171,21 @@ marked methods are tried now and were before, the most frequent override names n
 (`DRIVE GAPS`). The same is in `logs/legacyconnector-drive.txt`.
 
 Server suites: `drive-mc1144` and `drive-mc120` (`# property: legacyconnector.drive=true`, `# expect-log: DRIVE DONE`).
+
+### The driver in a client
+
+The control command `drive <modid> [minutes]` (a step of a client scenario; no property needed, and only test clients read commands) runs the server
+part for that mod while the player watches the area from above in spectator, so that its entities and blocks are drawn. Then, for the real player
+(`core/drive/ClientDrive`):
+
+* every item of the mod is put in the inventory, 36 at a time, and hovered in the inventory screen (tooltips);
+* every block (those with a block entity first), item that is not a block item, and entity is right clicked; each screen class that opens is drawn,
+  its slots hovered, its widgets and a few points of a container window clicked and a key typed, all through the client's mouse and keyboard
+  handlers. Buttons that look like links, quit or report are left alone.
+
+Half of the minutes goes to each part. The log has `DRIVE screen <id> <class>` before a screen (a crash while drawing ends the game: the last one names
+it), `DRIVE FAILED <mod> <id> screen: <step>` for what threw on a click or key, and `DRIVE CLIENT DONE` with the tried shares and the gap report.
+Scene: `drive1201-farmersdelight`.
 
 ## Runtime audits
 
