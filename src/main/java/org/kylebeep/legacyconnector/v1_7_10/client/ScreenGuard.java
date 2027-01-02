@@ -37,6 +37,12 @@ public final class ScreenGuard {
         return screen instanceof LegacyContainerScreen c ? c.legacy() : screen instanceof Host h ? h.mcc$hosted() : null;
     }
 
+    /** {@link #run} for the player's input: what a single-world mod changes with it is changed on the server ({@code SingleWorldUse.input}). */
+    public static boolean input(Object screen, Runnable code) {
+        Object legacy = shown(screen);
+        return run(screen, () -> org.kylebeep.legacyconnector.v1_6_4.bridge.SingleWorldUse.input(legacy, code));
+    }
+
     /** Like {@link #run} without closing the screen: for code that runs while the screen is being closed already. */
     public static boolean runQuiet(Object screen, Runnable code) {
         try {
