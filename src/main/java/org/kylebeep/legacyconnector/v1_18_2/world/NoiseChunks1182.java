@@ -10,16 +10,21 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.biome.Climate;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.Aquifer;
+import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.DensityFunctions;
 import net.minecraft.world.level.levelgen.NoiseChunk;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.NoiseRouter;
+import net.minecraft.world.level.levelgen.NoiseSettings;
+import net.minecraft.world.level.levelgen.PositionalRandomFactory;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.SurfaceRules;
 import net.minecraft.world.level.levelgen.SurfaceSystem;
+import net.minecraft.world.level.levelgen.WorldgenRandom;
 import net.minecraft.world.level.levelgen.WorldGenerationContext;
 import net.minecraft.world.level.levelgen.blending.Blender;
 import net.minecraft.world.level.levelgen.synth.BlendedNoise;
@@ -113,8 +118,78 @@ public final class NoiseChunks1182 {
      */
     public static NoiseChunk getOrCreateNoiseChunk(ChunkAccess chunk, NoiseRouter router, Supplier<DensityFunctions.BeardifierOrMarker> beardifier,
             NoiseGeneratorSettings settings, Aquifer.FluidPicker fluidPicker, Blender blender) {
-        RandomState state = Generators1182.randomState(null);
+        RandomState state = stateFor(router, settings);
         return chunk.getOrCreateNoiseChunk(c -> NoiseChunk.forChunk(c, state, beardifier.get(), settings, fluidPicker, blender));
+    }
+
+    /** Per router a mod's generator made itself: the random state that runs it. */
+    private static final java.util.Map<NoiseRouter, RandomState> ROUTER_STATES = new java.util.IdentityHashMap<>();
+
+    /**
+     * The random state of a noise chunk over {@code router}. 1.18.2 handed the noise chunk its router; 1.21.1 takes a random state's. The world's own
+     * router keeps the world's state. A router the mod composed (its own density functions added to the terrain) gets a state made from the settings with
+     * that router, with the world's seed.
+     */
+    private static RandomState stateFor(NoiseRouter router, NoiseGeneratorSettings settings) {
+        RandomState world = Generators1182.randomState(null);
+        if (router == null || world.router() == router) return world;
+        synchronized (ROUTER_STATES) {
+            return ROUTER_STATES.computeIfAbsent(router, r -> RandomState.create(new NoiseGeneratorSettings(settings.noiseSettings(), settings.defaultBlock(),
+                    settings.defaultFluid(), r, settings.surfaceRule(), settings.spawnTarget(), settings.seaLevel(), settings.disableMobGeneration(),
+                    settings.aquifersEnabled(), settings.oreVeinsEnabled(), settings.useLegacyRandomSource()),
+                    MigrateContext.registryOrVanilla(Registries.NOISE).asLookup(), ChunkGenerators1182.seed(null)));
+        }
+    }
+
+    /** A column's chunk has no structure terrain (the game's own marker for that is not visible here). */
+    private static final DensityFunctions.BeardifierOrMarker NO_STRUCTURES = new DensityFunctions.BeardifierOrMarker() {
+        @Override
+        public double compute(DensityFunction.FunctionContext context) {
+            return 0.0D;
+        }
+
+        @Override
+        public double minValue() {
+            return 0.0D;
+        }
+
+        @Override
+        public double maxValue() {
+            return 0.0D;
+        }
+    };
+
+    /**
+     * {@code NoiseChunk.forColumn(x, z, minCellY, cellCountY, router, settings, fluidPicker)} (1.18.2): the noise chunk of one column of cells, which
+     * 1.19 builds with its constructor.
+     */
+    public static NoiseChunk forColumn(int x, int z, int minCellY, int cellCountY, NoiseRouter router, NoiseGeneratorSettings settings,
+            Aquifer.FluidPicker fluidPicker) {
+        NoiseSettings noise = settings.noiseSettings();
+        int cellHeight = noise.getCellHeight();
+        return new NoiseChunk(1, stateFor(router, settings), x, z, NoiseSettings.create(minCellY * cellHeight, cellCountY * cellHeight,
+                noise.noiseSizeHorizontal(), noise.noiseSizeVertical()), NO_STRUCTURES, settings, fluidPicker, Blender.empty());
+    }
+
+    /** {@code router.aquiferPositionalRandomFactory()} (1.18.2): the world's random state's since 1.19. */
+    public static PositionalRandomFactory aquiferPositionalRandomFactory(NoiseRouter router) {
+        return Generators1182.randomState(null).aquiferRandom();
+    }
+
+    /** {@code router.oreVeinsPositionalRandomFactory()} (1.18.2): the world's random state's since 1.19. */
+    public static PositionalRandomFactory oreVeinsPositionalRandomFactory(NoiseRouter router) {
+        return Generators1182.randomState(null).oreRandom();
+    }
+
+    /**
+     * {@code new SurfaceSystem(noises, defaultBlock, seaLevel, seed, algorithm)} (1.18.2): 1.19 takes the random state its noises come from and the
+     * positional random made from the seed.
+     */
+    public static SurfaceSystem newSurfaceSystem(Registry<NormalNoise.NoiseParameters> noises, BlockState defaultBlock, int seaLevel, long seed,
+            WorldgenRandom.Algorithm algorithm) {
+        Registry<NormalNoise.NoiseParameters> params = noises != null ? noises : MigrateContext.registryOrVanilla(Registries.NOISE);
+        RandomState state = RandomState.create(NoiseGeneratorSettings.dummy(), params.asLookup(), seed);
+        return new SurfaceSystem(state, defaultBlock, seaLevel, algorithm.newInstance(seed).forkPositional());
     }
 
     /** {@code surfaceSystem.buildSurface(biomeManager, biomes, legacyRandom, context, chunk, noiseChunk, rules)} (1.18.2): 1.19 takes the random state first. */
