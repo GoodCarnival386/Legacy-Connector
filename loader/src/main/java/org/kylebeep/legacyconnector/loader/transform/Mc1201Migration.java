@@ -2423,6 +2423,11 @@ public final class Mc1201Migration {
         if (call.getOpcode() != Opcodes.INVOKESTATIC && !special && !nativeTarget && h.declaredIn(call.owner, call.name, call.desc) == Origin.MOD) {
             return ownAnswer(m, call, t.calls.get(rule.owner() + "." + call.name + call.desc + "@own"));
         }
+        // an abstract class of the mod that declares a method the host no longer has (Forge's createTileEntity) calls its subclasses' own: the row's default
+        // asked the block again, which ended back in that call until the stack ran out
+        if (call.getOpcode() == Opcodes.INVOKEVIRTUAL && h.modDeclaresAbstract(call.owner, call.name, call.desc) && !hostHasInstanceMethod(rule, call.name, call.desc)) {
+            return ownAnswer(m, call, t.calls.get(rule.owner() + "." + call.name + call.desc + "@own"));
+        }
         // a row on Object stands for a legacy interface erased to Object (Forge's IForgeRegistryEntry): Object itself declares no such method, so a mod's own
         // abstract method of that name and descriptor is not an override of it (Registrate's Builder.getRegistryType() went to the registry entry helper and
         // answered the builder's class: "Unknown registration ... for type BlockBuilder", no block of the mod registered)
