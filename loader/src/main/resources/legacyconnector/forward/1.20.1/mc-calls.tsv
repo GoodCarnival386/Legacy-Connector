@@ -3708,3 +3708,5 @@ net/minecraft/client/resources/SkinManager	$get$textureManager	()Lnet/minecraft/
 # a packet constructor that lost its entity type (Supplementaries, Labels), and a dispenser's super call (SecurityCraft)
 net/minecraft/network/protocol/game/ClientboundAddEntityPacket	<init>	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/EntityType;ILnet/minecraft/core/BlockPos;)V	=args	0,2,3	(Lnet/minecraft/world/entity/Entity;ILnet/minecraft/core/BlockPos;)V
 net/minecraft/world/level/block/DispenserBlock	dispenseFrom	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;)V@special	=args	0,SuperCalls1201.stateAt@0+1,1	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;)V
+# the builder's list of matchers, which mods add ranged matchers of their own to (L2 Library)
+net/minecraft/advancements/critereon/StatePropertiesPredicate$Builder	$get$matchers	()Ljava/util/List;	LegacyPropertyMatcher1201	builderMatchers	-
