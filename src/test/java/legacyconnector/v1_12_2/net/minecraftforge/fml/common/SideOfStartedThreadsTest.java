@@ -10,10 +10,20 @@ import org.junit.jupiter.api.Test;
 class SideOfStartedThreadsTest {
     @Test
     void aThreadOfTheServerThreadIsTheServer() throws InterruptedException {
+        assertEquals(Side.SERVER, askedFromAThreadOfTheServer(() -> FMLCommonHandler.instance().getEffectiveSide()));
+    }
+
+    /** 1.8.9 to 1.10.2 told the side by the thread's name alone. */
+    @Test
+    void byNameItIsNot() throws InterruptedException {
+        assertEquals(Side.CLIENT, askedFromAThreadOfTheServer(() -> FMLCommonHandler.instance().mcc$effectiveSideByName()));
+    }
+
+    private static Side askedFromAThreadOfTheServer(java.util.function.Supplier<Side> ask) throws InterruptedException {
         var side = new AtomicReference<Side>();
         Thread server = new Thread(() -> {
             FMLCommonHandler.instance().getEffectiveSide();
-            Thread own = new Thread(() -> side.set(FMLCommonHandler.instance().getEffectiveSide()), "Preparation Thread");
+            Thread own = new Thread(() -> side.set(ask.get()), "Preparation Thread");
             own.start();
             try {
                 own.join();
@@ -23,6 +33,6 @@ class SideOfStartedThreadsTest {
         }, "Server thread");
         server.start();
         server.join();
-        assertEquals(Side.SERVER, side.get());
+        return side.get();
     }
 }

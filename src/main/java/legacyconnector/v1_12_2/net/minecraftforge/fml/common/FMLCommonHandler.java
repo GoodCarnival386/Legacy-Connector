@@ -26,6 +26,18 @@ public class FMLCommonHandler {
     }
 
     public Side getEffectiveSide() {
+        return mcc$effectiveSide(true);
+    }
+
+    /**
+     * For jars of 1.8.9 to 1.10.2 (a redirect of their calls): that FML asked the thread's name only, so a thread the server started under a name of its
+     * own was the client's.
+     */
+    public Side mcc$effectiveSideByName() {
+        return mcc$effectiveSide(false);
+    }
+
+    private Side mcc$effectiveSide(boolean startedThreadsInherit) {
         Side contextual = MCC_EFFECTIVE_SIDE.get();
         if (contextual != null) return contextual;
         Thread t = Thread.currentThread();
@@ -37,11 +49,12 @@ public class FMLCommonHandler {
             return Side.SERVER;
         }
         // not the game's shared pools: whichever thread first has work for them starts their threads, and both sides use them
-        if (MCC_SERVER_THREADS.get() != null && !(Thread.currentThread() instanceof java.util.concurrent.ForkJoinWorkerThread)
-                && !name.startsWith("IO-Worker")) return Side.SERVER;
+        boolean started = MCC_SERVER_THREADS.get() != null && !(Thread.currentThread() instanceof java.util.concurrent.ForkJoinWorkerThread)
+                && !name.startsWith("IO-Worker");
+        if (started && startedThreadsInherit) return Side.SERVER;
         // world generation on a generation worker is the server's work (1.7.10/1.12.2 generated on the server thread)
         if (org.kylebeep.legacyconnector.core.ServerWork.serverSide()) return Side.SERVER;
-        return getSide();
+        return started ? Side.CLIENT : getSide();
     }
 
     /** Scope a synthetic entity callback to the entity's logical side; retain nested context. */
