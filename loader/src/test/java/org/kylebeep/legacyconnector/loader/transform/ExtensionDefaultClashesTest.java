@@ -93,6 +93,21 @@ class ExtensionDefaultClashesTest {
         assertEquals(0, Mixin1201.resolveDefaultConflicts(mixin, "net/minecraft/world/level/block/entity/BlockEntity", h));
     }
 
+    /** Porting Lib's step height against the layer's {@code ForgeStepHeight1201}, which every entity has: no game interface declares it. */
+    @Test
+    void aClashWithADefaultOfTheLayerGetsAnExplicitMethodToo() {
+        ClassNode library = node("test/lib/Extensions", ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT);
+        library.methods.add(new MethodNode(ACC_PUBLIC, "getStepHeight", "()F", null, null));
+        for (String target : List.of("net/minecraft/world/entity/Entity", "net/minecraft/server/level/ServerPlayer")) {
+            ClassNode mixin = node("test/lib/mixin/TargetMixin", ACC_PUBLIC);
+            mixin.interfaces.add(library.name);
+            Mc1201Hierarchy h = new Mc1201Hierarchy();
+            h.add(library);
+            h.add(mixin);
+            assertEquals(1, Mixin1201.resolveDefaultConflicts(mixin, target, h), target);
+        }
+    }
+
     private static String full(String row) {
         return row.replace("$BS", "net/minecraft/world/level/block/state/BlockState").replace("$M/", "net/minecraft/").replace("$C/", "com/mojang/");
     }
