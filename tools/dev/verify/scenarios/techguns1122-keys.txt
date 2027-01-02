@@ -71,6 +71,8 @@ wait 20
 expect ^enableJetpack false$ :: R.onServer(function(p){return 'enableJetpack '+R.field(R.type('techguns.capabilities.TGExtendedPlayer').get(T.wrap(p)),'enableJetpack');})
 cmd /tp @s 0.5 149 0.5 0 0
 wait 20
+# each tick of both players while the switched-off jetpack must not lift: height, upward motion before and after the tick, ground, flight, the pack's wear
+js var seen=0,row={};function note(when,p){if(seen>160)return;try{var k=p.level().isClientSide()?'client':'server',m=p.getDeltaMovement(),a=p.getAbilities();var pack=R.type('techguns.capabilities.TGExtendedPlayer').get(T.wrap(p)).tg_inventory.inventory.get(1);log.info('LIFT '+k+' '+when+' tick '+p.tickCount+' y '+p.getY().toFixed(3)+' dy '+m.y.toFixed(3)+' ground '+p.onGround()+' fly '+a.flying+'/'+a.mayfly+' wear '+(pack.isEmpty()?'-':T.modern(pack).getDamageValue()));}catch(x){log.info('LIFT error '+x);}seen++;};var bus=Java.type('net.neoforged.neoforge.common.NeoForge').EVENT_BUS,H=Java.type('net.neoforged.bus.api.EventPriority');['Pre','Post'].forEach(function(w){var C=Java.type('net.neoforged.neoforge.event.tick.PlayerTickEvent$'+w).class;bus.addListener(w==='Pre'?H.HIGHEST:H.LOWEST,false,C,function(e){note(w,e.getEntity());});});'listening'
 js R.hold('key.jump',true)
 wait 30
 expect ^server jump false on false client jump false on false key true$ :: R.onServer(function(p){return T.jet(p);})
