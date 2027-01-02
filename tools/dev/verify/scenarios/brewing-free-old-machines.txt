@@ -2,6 +2,7 @@
 # second through the game's own inventory, as a hand or hopper does. After a brew's time the first holds an awkward potion, the second still water.
 world: minecraft:flat
 failures: all
+mods: 1.7.10 lctestbag-1.0
 cmd /gamemode creative
 cmd /tp @s 0.5 150 0.5
 cmd /fill -3 148 -3 3 148 3 minecraft:stone
