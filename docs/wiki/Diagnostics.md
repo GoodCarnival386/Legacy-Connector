@@ -182,6 +182,7 @@ The area is a floor at 30000, 200, 30000 in the overworld. The player is a serve
 step. Mob spawning is off while it runs. What throws in a tick does not end the run (`mixin/Drive*GuardMixin`, only while a drive runs): an entity or
 block entity that throws is reported and taken out, anything else of a tick or a queued task is reported as `- server`, a throwing level or server tick listener too (from the start of the run, before the
 drive itself). Delayed code that writes to a block that is gone is listed as `DRIVE set aside`, not as a failure. An endless loop still ends it.
+While a drive runs an exception is written to the log in full once and then counted (`DRIVE log:`). A drive suite without `DRIVE DONE` fails and says how many subjects were left.
 A hosted entity whose tick the layer itself catches is removed at its first failure, so one broken entity does not fill the counts.
 Not counted: exceptions that say they are meant, and a stack without data failing on its missing data (listed as `DRIVE set aside`). It starts after the server self tests, and the automatic stop of a test server waits for it.
 
