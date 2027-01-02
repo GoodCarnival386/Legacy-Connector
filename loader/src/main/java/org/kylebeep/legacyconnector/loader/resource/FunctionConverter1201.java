@@ -301,7 +301,31 @@ public final class FunctionConverter1201 {
                     + particleDouble(m.group(2)) + "," + particleDouble(m.group(3)) + "],scale:" + particleDouble(m.group(4)) + ",to_color:["
                     + particleDouble(m.group(5)) + "," + particleDouble(m.group(6)) + "," + particleDouble(m.group(7)) + "]}" + command.substring(m.end());
         }
-        return command;
+        return convertEffectParticle(command);
+    }
+
+    private static final Pattern EFFECT_PARTICLE = Pattern.compile("\\bparticle\\s+(?:minecraft:)?(ambient_entity_effect|entity_effect)(?![\\w:{])");
+
+    /**
+     * The mob effect swirls took their colour from the velocity ({@code delta * speed} with a count of 0) and had a second, faint type for beacon
+     * effects; 1.21 has one type whose colour is an option.
+     */
+    private static String convertEffectParticle(String command) {
+        Matcher m = EFFECT_PARTICLE.matcher(command);
+        if (!m.find()) return command;
+        String alpha = m.group(1).startsWith("ambient") ? "0.15" : "1.0";
+        String rest = command.substring(m.end()).trim();
+        String[] args = rest.isEmpty() ? new String[0] : rest.split("\\s+");
+        String colour = "1.0,1.0,1.0";
+        // position, delta, speed, count
+        if (args.length >= 8 && args[7].equals("0") && java.util.stream.IntStream.range(3, 7).allMatch(i -> args[i].matches(NUMBER))) {
+            double speed = Double.parseDouble(args[6]);
+            colour = java.util.stream.IntStream.range(3, 6)
+                    .mapToObj(i -> String.valueOf(Math.max(0, Math.min(1, Double.parseDouble(args[i]) * speed)))).collect(java.util.stream.Collectors.joining(","));
+            args[3] = args[4] = args[5] = "0";
+        }
+        return command.substring(0, m.start()) + "particle minecraft:entity_effect{color:[" + colour + "," + alpha + "]}"
+                + (args.length == 0 ? "" : " " + String.join(" ", args));
     }
 
     private static final Pattern MODIFIER_ADD = Pattern.compile("(\\bmodifier\\s+add\\s+)([0-9a-fA-F]+(?:-[0-9a-fA-F]+){4})\\s+"

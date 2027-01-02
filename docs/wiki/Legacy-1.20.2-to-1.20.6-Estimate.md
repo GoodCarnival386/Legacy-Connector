@@ -105,11 +105,30 @@ network form, and `AbstractArrow.getDefaultPickupItem`. The offline check lists 
 NeoForge's event bus also registers `private static` `@SubscribeEvent` handlers, which Forge's did not: a NeoForge jar's are made public, so that the layer's
 registration of its subscriber classes takes them (menu screens are commonly registered that way).
 
+## Data packs
+
+The data of these releases is converted to the 1.21.1 formats (folder names, item stacks and components, recipes, loot tables, item modifiers,
+predicates, advancements, enchantments and the commands of functions). Measured offline on 296 jars against the 1.21.1 codecs and command parser:
+
+- Recipes, loot tables and advancements: what is still refused is wrong in the jar itself (air as a result, ids that do not exist, colour names the old
+  game skipped) or names something of a mod that the measurement does not have.
+- Tags: 4741 files with 11475 required entries, none lost by conversion. The rest are broken in the jar (an empty file, macOS metadata files,
+  references to entries that do not exist).
+- Functions: 106425 lines, about 190 refused. Most name a mod's own damage type or entity, which the measurement does not have; 11 are a macOS metadata
+  file and 2 name an attribute id the release did not have.
+
+## Mixins
+
+Checked offline on 95 jars with mixins (these releases): about 2600 names and 1600 shadow, accessor and injection descriptors, with no missing target
+class and no descriptor mismatch. What is still dropped at translation are targets 1.21 removed or reshaped (`BufferBuilder`, some render type and
+screen methods) and the Fabric half of multi-loader jars.
+A few injections name a call their target method no longer makes; they then do nothing.
+
 ## What does not work yet
 
 - Data generators do not run in a game.
-- Data packs of these releases (recipe, loot and component formats of 1.20.5 and 1.20.6 against the 1.21.1 formats, folder names), mixins, and network
-  protocols between client and server are not checked.
+- Network protocols between a client and a dedicated server are not checked.
+- The mixins and data conversions above were measured offline, not by playing these mods.
 
 Offline probe: `python tools/compat/probe.py <dir> --mc 1.20.N` (the 1.20.1 gap report; each jar's release is read from the jar). Mods to probe:
 `python tools/compat/fetch_probe_mods.py 1.20.N <dir> --loader both`. The weekly probe (`.github/workflows/probe.yml`) runs all five. Server suites:
