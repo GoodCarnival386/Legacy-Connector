@@ -52,7 +52,7 @@ public final class LegacyDependencies {
     }
 
     /** Ids that are always there: the loader itself, not mods. */
-    private static final Set<String> BUILTIN = Set.of("forge", "fml", "minecraft", "minecraftforge", "mcp", "*");
+    private static final Set<String> BUILTIN = Set.of("forge", "fml", "minecraft", "minecraftforge", "neoforge", "java", "mcp", "*");
 
     /** Parses {@code required-after:forge@[14.23.5.2768,);required-after:cofhcore@[4.6.0,4.7.0);after:jei}; malformed pieces are skipped. */
     public static List<Dep> parse(String dependencies) {
