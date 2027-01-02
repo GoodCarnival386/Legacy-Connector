@@ -4093,6 +4093,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
     public void spawnParticle(String name, double x, double y, double z, double vx, double vy, double vz) {
         // renderers that spawn particles while they draw run a second time in Iris's shadow pass (client only: the flag is global)
         if (isRemote && org.kylebeep.legacyconnector.compat.IrisState.compatShadowPass()) return;
+        if (isRemote && org.kylebeep.legacyconnector.v1_6_4.bridge.EditedParticles.spawn(name, this, x, y, z, vx, vy, vz)) return;
         if (mcc$level != null) SoundBridge.particle(lvl(), name, x, y, z, vx, vy, vz);
         mcc$tell(l -> l.spawnParticle(name, x, y, z, vx, vy, vz));
     }

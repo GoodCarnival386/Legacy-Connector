@@ -341,7 +341,9 @@ public final class LegacyJarTransformer {
                 return mcp.substring(mcp.lastIndexOf('/') + 1);
             }
         };
-        return EditedMembers.apply(classes, game, (owner, member) -> Notch125To147.provided(shim, notch.mcpClass(owner), member));
+        List<String> notes = new java.util.ArrayList<>(EditedMembers.apply(classes, game, (owner, member) -> Notch125To147.provided(shim, notch.mcpClass(owner), member)));
+        notes.addAll(EditedParticles.apply(classes, game::hasClass));
+        return notes;
     }
 
     /** Whether the class file was compiled from the vanilla class of that MCP name. */
