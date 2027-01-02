@@ -1571,12 +1571,23 @@ public abstract class Entity implements ICommandSender, org.kylebeep.legacyconne
                 || live.maxX != seen[3] || live.maxY != seen[4] || live.maxZ != seen[5]) {
             // what the mod changed goes onto the modern box, which may have moved since the last read (a teleport, a new size)
             var box = m.getBoundingBox();
-            live.minX = mcc$onto(box.minX, live.minX, seen[0]);
+            // a width the mod was putting back when the game made the box anew is not put back a second time
+            if (mcc$restored(box.minX, box.maxX, live.minX, live.maxX, seen[0], seen[3])) {
+                live.minX = box.minX;
+                live.maxX = box.maxX;
+            } else {
+                live.minX = mcc$onto(box.minX, live.minX, seen[0]);
+                live.maxX = mcc$onto(box.maxX, live.maxX, seen[3]);
+            }
+            if (mcc$restored(box.minZ, box.maxZ, live.minZ, live.maxZ, seen[2], seen[5])) {
+                live.minZ = box.minZ;
+                live.maxZ = box.maxZ;
+            } else {
+                live.minZ = mcc$onto(box.minZ, live.minZ, seen[2]);
+                live.maxZ = mcc$onto(box.maxZ, live.maxZ, seen[5]);
+            }
             live.minY = mcc$onto(box.minY, live.minY, seen[1]);
-            live.minZ = mcc$onto(box.minZ, live.minZ, seen[2]);
-            live.maxX = mcc$onto(box.maxX, live.maxX, seen[3]);
             live.maxY = mcc$onto(box.maxY, live.maxY, seen[4]);
-            live.maxZ = mcc$onto(box.maxZ, live.maxZ, seen[5]);
             if (live.maxY < live.minY) live.maxY = live.minY + box.getYsize(); // the bottom was raised over a box that a new size made low
             m.setBoundingBox(new net.minecraft.world.phys.AABB(live.minX, live.minY, live.minZ, live.maxX, live.maxY, live.maxZ));
             e.mcc$boxChanged = true;
@@ -1596,6 +1607,17 @@ public abstract class Entity implements ICommandSender, org.kylebeep.legacyconne
         seen[4] = live.maxY;
         seen[5] = live.maxZ;
         return live;
+    }
+
+    /**
+     * Whether the mod's pending write of one horizontal axis gives the box the width it has now anyway, while the width it was written over was another:
+     * a {@code moveEntity} that narrows the box, moves and puts the width back ends with that write, and the position the server sends (the game makes a
+     * new box) came before anything read the box. Added to the new box as a change, the box grew by the narrowing on one side and the position, taken
+     * from its middle, left the server's by half of it. 1.7.10's {@code setPosition} replaced such a box.
+     */
+    private static boolean mcc$restored(double nowMin, double nowMax, double min, double max, double readMin, double readMax) {
+        double now = nowMax - nowMin;
+        return (min != readMin || max != readMax) && Math.abs(max - min - now) < 1.0E-6 && Math.abs(readMax - readMin - now) >= 1.0E-6;
     }
 
     /** One side of the box: the written value as it is while the modern side stands where the mod read it, else the mod's change of it. */

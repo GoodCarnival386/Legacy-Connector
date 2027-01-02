@@ -104,6 +104,35 @@ class BoxMovesEntity1710Test {
         assertEquals(64.5, modern.getY(), 1e-9);
     }
 
+    /** One side written at a time, each through a read of the field, as compiled code does it. */
+    private static void sides(Entity view, double x, double z, double half) {
+        Entity.mcc$get$boundingBox(view).minX = x - half;
+        Entity.mcc$get$boundingBox(view).maxX = x + half;
+        Entity.mcc$get$boundingBox(view).minZ = z - half;
+        Entity.mcc$get$boundingBox(view).maxZ = z + half;
+    }
+
+    /**
+     * A moveEntity of a mod's own that narrows the box, moves and puts the width back, and then the position from the server (#787): the last side it
+     * wrote is still pending when the game makes the new box.
+     */
+    @Test
+    void aWidthPutBackBeforeAMoveIsNotPutBackTwice() {
+        for (double moved : new double[] {0.0, 0.25}) {
+            modern.setPos(0.5, 64, 0.5);
+            Entity view = view(false);
+            double half = modern.getBbWidth() / 2.0;
+            sides(view, 0.5, 0.5, 0.2);
+            sides(view, 0.5, 0.5, half);
+            modern.setPos(0.5 + moved, 64, 0.5 + moved);
+            var box = Entity.mcc$get$boundingBox(view);
+            assertEquals(0.5 + moved, (box.minX + box.maxX) / 2, 1e-6);
+            assertEquals(0.5 + moved, (box.minZ + box.maxZ) / 2, 1e-6);
+            assertEquals(2 * half, box.maxZ - box.minZ, 1e-6);
+            assertEquals(2 * half, modern.getBoundingBox().getZsize(), 1e-6);
+        }
+    }
+
     @Test
     void theSizeItHasAlreadyLeavesTheBox() {
         for (boolean own : new boolean[] {true, false}) {
