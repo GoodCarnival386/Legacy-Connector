@@ -5,27 +5,15 @@ used	844	supertype	net/minecraftforge/event/RegistryEvent		net/minecraftforge/fm
 used	760	supertype	net/minecraft/network/NetHandlerPlayServer		net/minecraft/util/ITickable
 used	739	supertype	net/minecraft/server/MinecraftServer		net/minecraft/profiler/ISnooperInfo
 used	624	supertype	net/minecraft/util/registry/RegistryNamespaced		net/minecraft/util/IObjectIntIterable
-used	536	member	net/minecraft/client/renderer/RenderHelper	disableStandardItemLighting()V	
 used	425	supertype	net/minecraft/client/renderer/BlockRendererDispatcher		net/minecraft/client/resources/IResourceManagerReloadListener
-used	409	member	net/minecraft/client/renderer/RenderHelper	enableStandardItemLighting()V	
-used	392	member	net/minecraft/client/renderer/RenderHelper	enableGUIStandardItemLighting()V	
-used	353	member	net/minecraft/client/renderer/OpenGlHelper	lightmapTexUnit:I	
-used	301	member	net/minecraft/client/renderer/OpenGlHelper	setLightmapTextureCoords(IFF)V	
 used	286	supertype	net/minecraft/client/renderer/block/model/BakedQuad		net/minecraftforge/client/model/pipeline/IVertexProducer
 used	198	supertype	net/minecraftforge/client/model/ICustomModelLoader		net/minecraftforge/client/resource/ISelectiveResourceReloadListener
 used	146	supertype	net/minecraft/client/renderer/block/model/ModelManager		net/minecraft/client/resources/IResourceManagerReloadListener
-used	137	member	net/minecraft/client/renderer/OpenGlHelper	defaultTexUnit:I	
 used	118	supertype	net/minecraftforge/common/ForgeModContainer		net/minecraftforge/fml/common/WorldAccessContainer
-used	102	member	net/minecraft/client/renderer/OpenGlHelper	glBlendFunc(IIII)V	
 used	98	supertype	net/minecraft/client/gui/GuiChat		net/minecraft/util/ITabCompleter
-used	94	member	net/minecraft/client/renderer/GLAllocation	generateDisplayLists(I)I	
-used	88	member	net/minecraft/client/renderer/OpenGlHelper	lastBrightnessX:F	
-used	88	member	net/minecraft/client/renderer/OpenGlHelper	lastBrightnessY:F	
-used	71	member	net/minecraft/client/renderer/GLAllocation	createDirectFloatBuffer(I)Ljava/nio/FloatBuffer;	
 used	53	supertype	net/minecraftforge/client/event/ModelRegistryEvent		net/minecraftforge/fml/common/eventhandler/IContextSetter
 used	47	supertype	net/minecraft/entity/passive/EntityParrot		net/minecraft/entity/passive/EntityFlying
 used	47	supertype	net/minecraft/world/chunk/storage/AnvilChunkLoader		net/minecraft/world/storage/IThreadedFileIO
-used	41	member	net/minecraft/client/renderer/GLAllocation	deleteDisplayLists(I)V	
 used	35	supertype	net/minecraft/util/ObjectIntIdentityMap		net/minecraft/util/IObjectIntIterable
 used	34	member	net/minecraft/network/NetHandlerPlayServer	processClientStatus(Lnet/minecraft/network/play/client/CPacketClientStatus;)V	
 used	34	member	net/minecraft/network/NetHandlerPlayServer	processCloseWindow(Lnet/minecraft/network/play/client/CPacketCloseWindow;)V	
@@ -47,11 +35,6 @@ used	31	member	net/minecraft/network/NetHandlerPlayServer	processTryUseItemOnBlo
 used	31	member	net/minecraft/network/NetHandlerPlayServer	processVehicleMove(Lnet/minecraft/network/play/client/CPacketVehicleMove;)V	
 used	30	member	net/minecraft/network/NetHandlerPlayServer	processConfirmTeleport(Lnet/minecraft/network/play/client/CPacketConfirmTeleport;)V	
 used	30	member	net/minecraft/network/NetHandlerPlayServer	processSteerBoat(Lnet/minecraft/network/play/client/CPacketSteerBoat;)V	
-used	29	member	net/minecraft/client/renderer/texture/TextureUtil	uploadTextureImage(ILjava/awt/image/BufferedImage;)I	
-used	27	member	net/minecraft/client/renderer/OpenGlHelper	isFramebufferEnabled()Z	
-used	27	member	net/minecraft/client/renderer/texture/TextureUtil	deleteTexture(I)V	
-used	21	member	net/minecraft/client/renderer/OpenGlHelper	setActiveTexture(I)V	
-used	21	member	net/minecraft/client/renderer/OpenGlHelper	setClientActiveTexture(I)V	
 used	20	supertype	net/minecraft/command/ServerCommandManager		net/minecraft/command/ICommandListener
 used	20	supertype	net/minecraftforge/fml/common/LoaderException		net/minecraftforge/fml/common/EnhancedRuntimeException
 used	20	member	net/minecraftforge/registries/ForgeRegistry	iterator()Ljava/util/Iterator;	
@@ -59,7 +42,6 @@ used	19	supertype	net/minecraft/client/audio/MusicTicker		net/minecraft/util/ITi
 used	19	supertype	net/minecraft/client/renderer/block/model/Variant		net/minecraftforge/client/model/ISmartVariant
 used	19	supertype	net/minecraftforge/fml/common/eventhandler/GenericEvent		net/minecraftforge/fml/common/eventhandler/IGenericEvent
 used	18	supertype	net/minecraft/client/gui/advancements/GuiScreenAdvancements		net/minecraft/client/multiplayer/ClientAdvancementManager$IListener
-used	17	member	net/minecraft/client/renderer/GLAllocation	createDirectByteBuffer(I)Ljava/nio/ByteBuffer;	
 used	17	supertype	net/minecraftforge/fml/client/CustomModLoadingErrorDisplayException		net/minecraftforge/fml/common/EnhancedRuntimeException
 used	17	supertype	net/minecraftforge/fml/client/CustomModLoadingErrorDisplayException		net/minecraftforge/fml/common/IFMLHandledException
 used	17	supertype	net/minecraftforge/fml/client/CustomModLoadingErrorDisplayException		net/minecraftforge/fml/client/IDisplayableError
@@ -67,25 +49,14 @@ used	15	supertype	net/minecraftforge/fluids/capability/wrappers/BlockWrapper		ne
 used	14	class	net/minecraftforge/fml/common/FMLContainer		
 used	12	class	net/minecraft/network/rcon/RConConsoleSource		
 used	12	supertype	net/minecraftforge/classloading/FMLForgePlugin		net/minecraftforge/fml/relauncher/IFMLLoadingPlugin
-used	11	member	net/minecraft/client/renderer/OpenGlHelper	framebufferSupported:Z	
-used	10	member	net/minecraft/client/renderer/GLAllocation	createDirectIntBuffer(I)Ljava/nio/IntBuffer;	
-used	10	member	net/minecraft/client/renderer/OpenGlHelper	glAttachShader(II)V	
-used	10	member	net/minecraft/client/renderer/OpenGlHelper	glUseProgram(I)V	
 used	10	supertype	net/minecraft/util/IntIdentityHashBiMap		net/minecraft/util/IObjectIntIterable
 used	9	supertype	net/minecraft/advancements/FunctionManager		net/minecraft/util/ITickable
-used	9	member	net/minecraft/client/renderer/OpenGlHelper	glCompileShader(I)V	
-used	9	member	net/minecraft/client/renderer/OpenGlHelper	glCreateProgram()I	
-used	9	member	net/minecraft/client/renderer/OpenGlHelper	glCreateShader(I)I	
-used	9	member	net/minecraft/client/renderer/OpenGlHelper	glLinkProgram(I)V	
 used	8	class	net/minecraftforge/client/model/pipeline/IVertexProducer		
 used	8	member	net/minecraftforge/event/terraingen/ChunkGeneratorEvent	getGen()Lnet/minecraft/world/gen/IChunkGenerator;	
 used	8	supertype	net/minecraftforge/fml/client/config/GuiMessageDialog		net/minecraft/client/gui/GuiDisconnected
 used	7	class	net/minecraft/client/AnvilConverterException		
 used	7	supertype	net/minecraft/client/gui/GuiSpectator		net/minecraft/client/gui/spectator/ISpectatorMenuRecipient
 used	7	supertype	net/minecraft/client/network/NetHandlerLoginClient		net/minecraft/network/login/INetHandlerLoginClient
-used	7	member	net/minecraft/client/renderer/OpenGlHelper	glDeleteShader(I)V	
-used	7	member	net/minecraft/client/renderer/OpenGlHelper	glGetProgramInfoLog(II)Ljava/lang/String;	
-used	7	member	net/minecraft/client/renderer/OpenGlHelper	glGetShaderInfoLog(II)Ljava/lang/String;	
 used	7	class	net/minecraft/entity/boss/dragon/phase/PhaseHover		
 used	7	class	net/minecraft/entity/boss/dragon/phase/PhaseLanding		
 used	7	class	net/minecraft/entity/boss/dragon/phase/PhaseLandingApproach		
@@ -99,11 +70,6 @@ used	7	class	net/minecraftforge/client/model/ItemLayerModel$Loader
 used	6	member	net/minecraft/client/gui/ScreenChatOptions	updateNarratorButton()V	
 used	6	supertype	net/minecraft/client/gui/achievement/GuiStats		net/minecraft/client/gui/IProgressMeter
 used	6	member	net/minecraft/client/network/NetHandlerLoginClient	handleLoginSuccess(Lnet/minecraft/network/login/server/SPacketLoginSuccess;)V	
-used	6	member	net/minecraft/client/renderer/OpenGlHelper	glGetProgrami(II)I	
-used	6	member	net/minecraft/client/renderer/OpenGlHelper	glGetShaderi(II)I	
-used	6	member	net/minecraft/client/renderer/OpenGlHelper	glGetUniformLocation(ILjava/lang/CharSequence;)I	
-used	6	member	net/minecraft/client/renderer/texture/TextureUtil	uploadTexture(I[III)V	
-used	6	member	net/minecraft/client/renderer/texture/TextureUtil	uploadTextureImageSub(ILjava/awt/image/BufferedImage;IIZZ)I	
 used	6	member	net/minecraft/network/play/INetHandlerPlayClient	func_194307_a(Lnet/minecraft/network/play/server/SPacketPlaceGhostRecipe;)V	
 used	6	member	net/minecraft/network/play/INetHandlerPlayClient	handleAnimation(Lnet/minecraft/network/play/server/SPacketAnimation;)V	
 used	6	member	net/minecraft/network/play/INetHandlerPlayClient	handleBlockAction(Lnet/minecraft/network/play/server/SPacketBlockAction;)V	
@@ -170,8 +136,6 @@ used	6	member	net/minecraft/network/play/INetHandlerPlayClient	processChunkUnloa
 used	6	member	net/minecraft/world/chunk/BlockStateContainer	getSerializedSize()I	
 used	6	member	net/minecraftforge/fml/common/ModContainer	getSigningCertificate()Ljava/security/cert/Certificate;	
 used	5	member	net/minecraft/client/gui/FontRenderer	getResource(Lnet/minecraft/util/ResourceLocation;)Lnet/minecraft/client/resources/IResource;	
-used	5	member	net/minecraft/client/renderer/OpenGlHelper	glDeleteProgram(I)V	
-used	5	member	net/minecraft/client/renderer/OpenGlHelper	glShaderSource(ILjava/nio/ByteBuffer;)V	
 used	5	class	net/minecraft/enchantment/EnchantmentUntouching		
 used	5	signature	net/minecraftforge/client/model/ICustomModelLoader	onResourceManagerReload(Lnet/minecraft/client/resources/IResourceManager;Ljava/util/function/Predicate;)V	
 used	5	class	net/minecraftforge/fml/client/GuiOldSaveLoadConfirm		
@@ -215,7 +179,6 @@ used	2	member	net/minecraft/client/entity/AbstractClientPlayer	getDownloadImageS
 used	2	member	net/minecraft/client/gui/GuiMainMenu	MORE_INFO_TEXT:Ljava/lang/String;	
 used	2	class	net/minecraft/client/gui/advancements/GuiAdvancementTab		
 used	2	member	net/minecraft/client/renderer/BlockRendererDispatcher	onResourceManagerReload(Lnet/minecraft/client/resources/IResourceManager;)V	
-used	2	member	net/minecraft/client/renderer/GLAllocation	deleteDisplayLists(II)V	
 used	2	member	net/minecraft/client/renderer/RenderGlobal	stopChunkUpdates()V	
 used	2	member	net/minecraft/client/renderer/block/model/ModelBakery	LOCATIONS_BUILTIN_TEXTURES:Ljava/util/Set;	
 used	2	member	net/minecraft/client/renderer/block/model/ModelBakery	loadBlocks()V	

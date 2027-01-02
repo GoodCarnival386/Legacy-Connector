@@ -157,28 +157,40 @@ def real_api(universal, version, mappings):
 
 
 def layer_api(paths, version):
-    """{class without the layer's prefix: parsed class}, from jars, class folders and folders of both; a later path wins."""
+    """{class without the layer's prefix: parsed class}, from jars, class folders and folders of both; a later path wins. A class of the other
+    shim that one of these may extend is kept as ~version/name."""
     prefix = PREFIX[version]
+    roots = {p: '' if p == prefix else '~%s/' % p.split('/')[1] for p in PREFIX.values()}
     out = {}
+
+    def own(s):
+        """a descriptor's types as the real ones name them"""
+        for p in PREFIX.values(): s = s.replace(p, '')
+        return s
+
+    def parent(s):
+        """a supertype: ours by name, another shim's marked ~, anything else !, the game's own classes have names the old ones had"""
+        if s is None: return None
+        return next((mark + s[len(p):] for p, mark in roots.items() if s.startswith(p)), '!' + s)
 
     def add(b):
         c = parse(b)
-        strip = lambda s: s.replace(prefix, '') if s else s
-        # a supertype outside the layer keeps a mark: the game's own classes have names the old ones had
-        parent = lambda s: s if s is None else s[len(prefix):] if s.startswith(prefix) else '!' + s
-        out[strip(c['name'])] = {'access': c['access'], 'super': parent(c['super']), 'ifaces': [parent(i) for i in c['ifaces']],
-                                 'fields': {(n, strip(d)): v for (n, d), v in c['fields'].items()},
-                                 'methods': {(n, strip(d)): v for (n, d), v in c['methods'].items()}}
+        name = parent(c['name'])
+        if name.startswith('!'): return
+        out[name] = {'access': c['access'], 'super': parent(c['super']), 'ifaces': [parent(i) for i in c['ifaces']],
+                     'fields': {(n, own(d)): v for (n, d), v in c['fields'].items()},
+                     'methods': {(n, own(d)): v for (n, d), v in c['methods'].items()}}
 
     for path in paths:
         if os.path.isdir(path):
-            for f in glob.glob(os.path.join(path, prefix, '**', '*.class'), recursive=True):
-                full = os.path.abspath(f)
-                with open('\\\\?\\' + full if os.name == 'nt' else full, 'rb') as h: add(h.read())
+            for p in roots:
+                for f in glob.glob(os.path.join(path, p, '**', '*.class'), recursive=True):
+                    full = os.path.abspath(f)
+                    with open('\\\\?\\' + full if os.name == 'nt' else full, 'rb') as h: add(h.read())
         else:
             with zipfile.ZipFile(path) as z:
                 for e in z.namelist():
-                    if e.startswith(prefix) and e.endswith('.class'): add(z.read(e))
+                    if e.startswith(tuple(roots)) and e.endswith('.class'): add(z.read(e))
     return out
 
 
@@ -205,7 +217,7 @@ def lookup(layer, owner, kind, name, desc, static):
         if not c: continue
         if kind == 'F':
             # a virtual field first (the linker turns a mod's access into the accessor; a field of that name may stand behind it)
-            if ('mcc$get$' + name, '(L%s;)%s' % (n, desc)) in c['methods']: return None if not static else 'static'
+            if ('mcc$get$' + name, '(L%s;)%s' % (n.split('/', 1)[1] if n.startswith('~') else n, desc)) in c['methods']: return None if not static else 'static'
             if ('mcc$get$' + name, '()' + desc) in c['methods']: return None if static else 'static'
             found = c['fields'].get((name, desc))
             if found is not None and not found[0] & PRIVATE: return None if bool(found[0] & STATIC) == static else 'static'
@@ -227,7 +239,7 @@ def compare(real, layer, version):
         if name not in layer:
             rows.append(('class', name, '', '', '', ''))
             continue
-        here = set(ancestors(layer, name))
+        here = {a.split('/', 1)[1] if a.startswith('~') else a for a in ancestors(layer, name)}
         for parent in [c['super']] + c['ifaces']:
             if parent and parent.startswith(GAME) and parent not in here: rows.append(('supertype', name, '', '', '', parent))
         for kind, members in (('F', c['fields']), ('M', c['methods'])):
