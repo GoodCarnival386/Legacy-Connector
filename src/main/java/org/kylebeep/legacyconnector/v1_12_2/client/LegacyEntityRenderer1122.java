@@ -49,7 +49,7 @@ public class LegacyEntityRenderer1122 extends EntityRenderer<Entity> implements 
     /**
      * Sodium (and Embeddium) and Entity Culling cull entities by their bounding box against the sections they consider visible, and
      * Entity Culling also by occlusion queries. A legacy entity's box is the 1.12 collision size, often much smaller than what its
-     * model draws (parasites, bosses), so with those mods installed legacy mobs were culled or half-drawn (#110). Their own
+     * model draws (large creatures, bosses), so with those mods installed legacy mobs were culled or half-drawn (#110). Their own
      * opt-out is the vanilla {@code noCulling} flag, which both read (Sodium's hook sits inside the frustum test that
      * {@code noCulling} skips; Entity Culling's {@code ignoresCulling} returns the flag). It skips the game's frustum test too, so
      * 1.12's is made here first ({@link EntityView1122}).

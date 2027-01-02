@@ -14525,15 +14525,6 @@
    "notes": "Automated check 0.3.23: translates offline and everything it uses exists (26 classes). But 19 features it uses are empty placeholders, so large parts probably do nothing. The game was not started: this only shows the jar translates, not that it works."
   },
   {
-   "name": "Cotesia Glomerata",
-   "version": "1.3.4h1",
-   "mc": "1.12.2",
-   "source": "probe",
-   "date": "2026-12-23",
-   "status": "fails",
-   "notes": "Automated check 0.6.2-nightly.54.26e5533: needs code from another mod or API that is not available or does not match: com.dhanantry.scapeandrunparasites.init.SRPBlocks.Gore:Lcom.dhanantry.scapeandrunparasites.block.BlockGore;, com.dhanantry.scapeandrunparasites.util.config.SRPConfig.useVinniT:Z, com.dhanantry.scapeandrunparasites.util.config.SRPConfigSystems.epelChanceCOTH:D, com.dhanantry.scapeandrunparasites.network.SRPPacketBiomeChange.<init>(Llegacyconnector.v1_12_2.net.minecraft.util.math.BlockPos;Z)V, com.dhanantry.scapeandrunparasites.util.ParasiteEventEntity.spawnM(Lcom.dhanantry.scapeandrunparasites.entity.ai.misc.EntityParasiteBase;[Ljava.lang.String;IZLjava.lang.String;)V (+7 more)."
-  },
-  {
    "name": "Counter Craft",
    "version": "1.4.4",
    "mc": "1.6.4",
@@ -59843,51 +59834,6 @@
    "notes": "Automated client survey: 11 items, 0 blocks, 0 entity types"
   },
   {
-   "name": "Scape and Run Parasites",
-   "version": "1.10.9",
-   "mc": "1.12.2",
-   "source": "client",
-   "date": "2026-10-30",
-   "status": "works",
-   "notes": "Self-tested in the 1.12.2 server self test (116 mods): 524 items, 293 blocks, 158 entity types; every block placed and used, every item used, every entity spawned without errors. 18 blocks did not stay placed."
-  },
-  {
-   "name": "Scape and Run: Meshi",
-   "version": "2.3.1",
-   "mc": "1.12.2",
-   "source": "probe",
-   "date": "2026-12-23",
-   "status": "loads",
-   "notes": "Automated check 0.6.2-nightly.54.26e5533: translates offline and everything it uses exists (15 classes). The game was not started: this only shows the jar translates, not that it works."
-  },
-  {
-   "name": "Scape and Run: Parasites Extra",
-   "version": "1.9.8",
-   "mc": "1.12.2",
-   "source": "probe",
-   "date": "2026-12-23",
-   "status": "fails",
-   "notes": "Automated check 0.6.2-nightly.54.26e5533: needs code from another mod or API that is not available or does not match: com.dhanantry.scapeandrunparasites.init.SRPBlocks.Gore:Lcom.dhanantry.scapeandrunparasites.block.BlockGore;, com.dhanantry.scapeandrunparasites.util.ParasiteEventWorld.blockInfestedCount:I, com.dhanantry.scapeandrunparasites.util.ParasiteEventWorld.blockParasiteCount:I, com.dhanantry.scapeandrunparasites.entity.ai.EntityAIAttackMeleeStatus.<init>(Lcom.dhanantry.scapeandrunparasites.entity.ai.misc.EntityParasiteBase;DZDI)V, com.dhanantry.scapeandrunparasites.entity.ai.EntityAIAvoidOrAttack.<init>(Lcom.dhanantry.scapeandrunparasites.entity.ai.misc.EntityParasiteBase;F)V (+8 more)."
-  },
-  {
-   "name": "Scape and Run: Parasites Meteor",
-   "version": "1.10.7",
-   "mc": "1.12.2",
-   "source": "probe",
-   "date": "2026-12-23",
-   "status": "loads",
-   "notes": "Automated check 0.6.2-nightly.54.26e5533: translates offline and everything it uses exists (28 classes). The game was not started: this only shows the jar translates, not that it works."
-  },
-  {
-   "name": "Scape and Run: Parasites Quark",
-   "version": "1.10.4.2",
-   "mc": "1.12.2",
-   "source": "probe",
-   "date": "2026-12-23",
-   "status": "loads",
-   "notes": "Automated check 0.6.2-nightly.54.26e5533: translates offline and everything it uses exists (42 classes). The game was not started: this only shows the jar translates, not that it works."
-  },
-  {
    "name": "Scarecrows",
    "version": "v1.0.8",
    "mc": "1.14.4",
@@ -64028,15 +63974,6 @@
    "date": "2026-12-23",
    "status": "loads",
    "notes": "Automated check 0.6.2-nightly.54.26e5533: translates offline and everything it uses exists (6 classes). The game was not started: this only shows the jar translates, not that it works."
-  },
-  {
-   "name": "SRP Addon Immalleable Generator",
-   "version": "1.0.0",
-   "mc": "1.12.2",
-   "source": "probe",
-   "date": "2026-12-23",
-   "status": "loads",
-   "notes": "Automated check 0.6.2-nightly.54.26e5533: translates offline and everything it uses exists (23 classes). The game was not started: this only shows the jar translates, not that it works."
   },
   {
    "name": "Stack Fix",

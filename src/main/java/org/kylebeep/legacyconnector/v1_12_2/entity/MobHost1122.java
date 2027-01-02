@@ -1485,7 +1485,7 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
 
     /**
      * The sound category of the legacy entity: 1.12's EntityMob (and mods overriding getSoundCategory) play as HOSTILE, but a host is a
-     * PathfinderMob, whose modern ambient/hurt/death/step sounds played as NEUTRAL (Scape and Run: Parasites' mobs followed the "Friendly
+     * PathfinderMob, whose modern ambient/hurt/death/step sounds played as NEUTRAL (a mod's monsters followed the "Friendly
      * Creatures" slider, #110). The legacy default asks the host back, hence the guard.
      */
     @Override

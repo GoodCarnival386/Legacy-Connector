@@ -4892,24 +4892,6 @@
   "silent_failed": 0,
   "verify_errors": 0
  },
- "srp": {
-  "blocks_ok": 579,
-  "blocks_placed": 586,
-  "blocks_problems": 0,
-  "content_blocks": 293,
-  "content_entities": 158,
-  "content_items": 613,
-  "crash_reports": 0,
-  "entities_alive": 141,
-  "entities_failed": 0,
-  "entities_not_spawned": 0,
-  "mods_failed": 0,
-  "placement_placed": 332,
-  "placement_total": 349,
-  "reached_selftest": 1,
-  "silent_failed": 0,
-  "verify_errors": 0
- },
  "starminer": {
   "b173_blocks": 0,
   "b173_callbacks_failed": 0,

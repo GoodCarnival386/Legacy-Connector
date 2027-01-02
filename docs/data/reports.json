@@ -105,21 +105,6 @@
    "awaiting_retest": true
   },
   {
-   "issue": 110,
-   "mod": "Scape and Run Parasites",
-   "reported_as": "SRParasites-1.10.9",
-   "mc": "1.12.2",
-   "status": "works",
-   "basis": "closed",
-   "details": "First look at scape & run parasites and already noticing some issues. - Rupters seem to not attack any mobs except the player, and even then seem to take a few moments to do so. - Rendering issues with the medium incomplete form - call of the hive effect particles are blue & icon is missing textures - sounds of the mobs so far seem to be controlled by the friendly creatures volume slider instead …",
-   "lc": "",
-   "neoforge": "21.1.257",
-   "link": "https://www.curseforge.com/minecraft/mc-mods/scape-and-run-parasites/files/all?page=1&pageSize=20&showAlphaFiles=show",
-   "date": "2026-11-24",
-   "open": false,
-   "note": "closed as fixed"
-  },
-  {
    "issue": 111,
    "mod": "Chocolate Quest/Better Dungeons",
    "reported_as": "Chocolate Quest/Better Dungeons 1.0 (1.7.10)",
@@ -189,21 +174,6 @@
    "neoforge": "21.1.265",
    "link": "https://www.curseforge.com/minecraft/mc-mods/fiskheroes",
    "date": "2026-11-24",
-   "open": false,
-   "note": "closed as fixed"
-  },
-  {
-   "issue": 121,
-   "mod": "Scape and Spartan Parasitess",
-   "reported_as": "Scape and Spartan: Parasitess v5 (1.12.2)",
-   "mc": "1.12.2",
-   "status": "works",
-   "basis": "closed",
-   "details": "- Items lack their textures and recipes seem to not work. <img width=\"430\" height=\"293\" alt=\"Image\" src=\"https://github.com/user-attachments/assets/f6bfdf05-4917-4cae-ab5a-a36a914a8933\" /> <img width=\"422\" height=\"300\" alt=\"Image\" src=\"https://github.com/user-attachments/assets/9614d8f8-e035-4cab-93bb-434f24fa55cd\" />",
-   "lc": "",
-   "neoforge": "21.1.257",
-   "link": "https://www.curseforge.com/minecraft/mc-mods/scape-and-spartan-parasites",
-   "date": "2026-11-13",
    "open": false,
    "note": "closed as fixed"
   },
@@ -447,21 +417,6 @@
    "note": "closed as fixed"
   },
   {
-   "issue": 158,
-   "mod": "Scape and Run Parasites",
-   "reported_as": "Scape and Run Parasites",
-   "mc": "1.12.2",
-   "status": "partial",
-   "basis": "label",
-   "details": "Several issues with the relay scanner, including these weird blocks rendering when they are supposed to be invisible, the scanner report not showing anything other than being a normal paper, i've provided some images of comparison, top image being on 1.21.1 and bottom being on 1.12.2 <img width=\"1920\" height=\"1171\" alt=\"Image\" src=\"https://github.com/user-attachments/assets/6782b934-3fae-4ada-861…",
-   "lc": "",
-   "neoforge": "21.1.257",
-   "link": "",
-   "date": "2026-12-11",
-   "open": true,
-   "awaiting_retest": true
-  },
-  {
    "issue": 159,
    "mod": "Engender The Age of",
    "reported_as": "Engender - The Age of Minecraft, 0.7 - Pre Release 1, 1.12.2",
@@ -473,21 +428,6 @@
    "neoforge": "21.1.265",
    "link": "https://www.curseforge.com/minecraft/mc-mods/engender-mod",
    "date": "2026-11-06",
-   "open": false,
-   "note": "closed as fixed"
-  },
-  {
-   "issue": 161,
-   "mod": "Scape and Run Parasites",
-   "reported_as": "Scape and Run Parasites",
-   "mc": "1.12.2",
-   "status": "works",
-   "basis": "closed",
-   "details": "Eats whole RAM no matter how much I allow minecraft to use. As more RAM than longer it eats, but always eats it whole, then freeze the game, and at the end crashes it, and if I try to enter the world freezes instantly. I've played and it crushed, crushes imediatly when I try to enter this world again. I allowed minecraft to use 8GB of RAM as GPT reccomended me to do, it took 23 minutes of active …",
-   "lc": "",
-   "neoforge": "21.1256",
-   "link": "",
-   "date": "2026-11-08",
    "open": false,
    "note": "closed as fixed"
   },
@@ -518,21 +458,6 @@
    "neoforge": "21.1.265",
    "link": "",
    "date": "2026-12-10",
-   "open": false,
-   "note": "closed as fixed"
-  },
-  {
-   "issue": 182,
-   "mod": "Scape and Run Parasites",
-   "reported_as": "Scape and Run Parasites",
-   "mc": "1.12.2",
-   "status": "works",
-   "basis": "closed",
-   "details": "When runs SRP and Tensura:Reicarnated, all the mobs instead of moving kind of teleporing, all the blocks breaks in few seconds later than should. Too high MSPT and too low TPS. No problem if run each of the mods mods separate. Problem with blocks solves with some mods, but not the problem with mobs. https://spark.lucko.me/D7LIzik5fb",
-   "lc": "",
-   "neoforge": "21.1.256",
-   "link": "https://www.curseforge.com/minecraft/mc-mods/scape-and-run-parasites",
-   "date": "2026-11-07",
    "open": false,
    "note": "closed as fixed"
   },
@@ -775,21 +700,6 @@
    "date": "2026-12-11",
    "open": true,
    "awaiting_retest": true
-  },
-  {
-   "issue": 255,
-   "mod": "Scape and Run Parasites",
-   "reported_as": "Scape And Run Parasites 1.10.9 (1.12.2)",
-   "mc": "1.12.2",
-   "status": "works",
-   "basis": "closed",
-   "details": "<img width=\"2560\" height=\"1440\" alt=\"2026-11-12_13 15 53\" src=\"https://github.com/user-attachments/assets/3e9cec4e-ecac-4fb9-a399-81167aa29331\" /> <img width=\"2560\" height=\"1440\" alt=\"2026-11-12_13 15 59\" src=\"https://github.com/user-attachments/assets/ee203bb8-1678-4c0d-b515-7456542a01b4\" /> - Villagers initially spawn in as farmers before reverting to unemployed. - Villagers change profession t…",
-   "lc": "",
-   "neoforge": "21.1.265",
-   "link": "https://www.curseforge.com/minecraft/mc-mods/scape-and-run-parasites/files/8787918",
-   "date": "2026-11-13",
-   "open": false,
-   "note": "closed as fixed"
   },
   {
    "issue": 256,
@@ -1221,21 +1131,6 @@
    "neoforge": "21.1.265",
    "link": "https://modrinth.com/mod/techguns/version/2.2.0.1",
    "date": "2026-11-23",
-   "open": false,
-   "note": "closed as fixed"
-  },
-  {
-   "issue": 319,
-   "mod": "Scape and Run Parasites",
-   "reported_as": "Scape and Run: Parasites 1.10.9 (Minecraft 1.12.2)",
-   "mc": "1.12.2",
-   "status": "works",
-   "basis": "closed",
-   "details": "- Game crashes on start.",
-   "lc": "",
-   "neoforge": "21.1.267",
-   "link": "https://www.curseforge.com/minecraft/mc-mods/scape-and-run-parasites/files/8787918",
-   "date": "2026-11-20",
    "open": false,
    "note": "closed as fixed"
   },
@@ -1939,21 +1834,6 @@
    "awaiting_retest": true
   },
   {
-   "issue": 466,
-   "mod": "Scape and Run Parasites",
-   "reported_as": "Scape and run: Parasites 1.9.21 (1.12.2)",
-   "mc": "1.12.2",
-   "status": "works",
-   "basis": "label",
-   "details": "Nodes do not work. They do appear, but there is no parasite biome spreading. Caution not to mistake it with all stages of beckons \"infesting\" terrain under itself, that feature works, im talking only about node that is placed by stage IV beckon or via command (i tested both, same result). Correctly working node (1.12.2 srparasites on 1.12.2): As we can see node immediately creates a small chunk o…",
-   "lc": "",
-   "neoforge": "21.1.268 (default c…",
-   "link": "https://www.curseforge.com/minecraft/mc-mods/scape-and-run-parasites/files/5370258",
-   "date": "2026-12-11",
-   "open": true,
-   "awaiting_retest": true
-  },
-  {
    "issue": 468,
    "mod": "Koushin-General-Mod",
    "reported_as": "Koushin-General-Mod-1.1.jar",
@@ -1964,20 +1844,6 @@
    "lc": "",
    "neoforge": "21.1.268",
    "link": "https://github.com/Koushinkyo-Minecraft-Department/Koushin-General-Mod/releases/tag/v1.1",
-   "date": "2026-12-16",
-   "open": false
-  },
-  {
-   "issue": 469,
-   "mod": "Scape and Run Parasites",
-   "reported_as": "scape and run parasite 1.10.9 (1.12.2)",
-   "mc": "1.12.2",
-   "status": "works",
-   "basis": "label",
-   "details": "i cant see due to crashes before game opens",
-   "lc": "",
-   "neoforge": "21.1.268",
-   "link": "https://www.curseforge.com/minecraft/mc-mods/scape-and-run-parasites",
    "date": "2026-12-16",
    "open": false
   },
@@ -2138,20 +2004,6 @@
    "neoforge": "21.1.268",
    "link": "https://www.curseforge.com/minecraft/mc-mods/shincolle-kai/files/10029875",
    "date": "2026-12-20",
-   "open": false
-  },
-  {
-   "issue": 487,
-   "mod": "Scape and Run Parasites",
-   "reported_as": "Scape and Run Parasites (1.12.2)",
-   "mc": "1.12.2",
-   "status": "works",
-   "basis": "label",
-   "details": "The following bugs exist: ・Changes in phase are not reflected in the game. (The types of enemies that appear do not change.) ・The inside of the Cyst cannot be opened. Please excuse any awkward phrasing, as this has been translated from Japanese.",
-   "lc": "",
-   "neoforge": "21.1.268",
-   "link": "https://www.curseforge.com/minecraft/mc-mods/scape-and-run-parasites/files/8787918",
-   "date": "2026-12-16",
    "open": false
   },
   {

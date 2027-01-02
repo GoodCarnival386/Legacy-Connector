@@ -608,7 +608,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     // Per-tick snapshots of the entity, tile entity and player lists. Mods read these fields on every step of a loop or for every mob
-    // (Scape and Run Parasites scan loadedEntityList in each mob's AI), so building them per read cost entities squared per tick.
+    // (a mod whose mobs scan loadedEntityList in their AI), so building them per read cost entities squared per tick.
     // A snapshot is a plain list, so a mob spawned while iterating cannot throw ConcurrentModificationException.
     private volatile List<Entity> mcc$entityList;
 
@@ -1180,7 +1180,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         if (off != null) return off;
         if (acc() instanceof ServerLevel sl) {
             // never wait for a chunk here: a known chunk that is still being finished made Level.getBlockState block the server thread
-            // for good (SRParasites' spawner reads blocks around players every tick)
+            // for good (a mod's spawner reads blocks around players every tick)
             var chunk = sl.getChunkSource().getChunkNow(p.getX() >> 4, p.getZ() >> 4);
             return chunk == null ? net.minecraft.world.level.block.Blocks.AIR.defaultBlockState() : chunk.getBlockState(p);
         }
