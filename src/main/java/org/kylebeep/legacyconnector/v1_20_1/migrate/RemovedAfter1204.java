@@ -99,6 +99,11 @@ public final class RemovedAfter1204 {
         return net.minecraft.world.level.storage.loot.predicates.LootItemCondition.DIRECT_CODEC;
     }
 
+    /** {@code ItemPredicate.fromJson(json)} of 20.2. */
+    public static java.util.Optional<net.minecraft.advancements.critereon.ItemPredicate> itemPredicate(com.google.gson.JsonElement json) {
+        return java.util.Optional.ofNullable(CritCompat.decodeOld("item", net.minecraft.advancements.critereon.ItemPredicate.CODEC, json));
+    }
+
     /* The attributes NeoForge 20.5 and 20.6 typed Holder. */
     public static net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> blockReach() {
         return EntityCompat.blockReach();

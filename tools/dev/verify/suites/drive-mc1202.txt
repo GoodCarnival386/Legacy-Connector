@@ -1,0 +1,17 @@
+# The automatic driver (docs/wiki/Diagnostics.md, "The driver") over 1.20.2: content mods with blocks, windows and creatures.
+# It uses everything they register and writes the log lines "DRIVE ..." (tools/dev/drive_report.py ranks them over several runs).
+# Jars from Modrinth (jars/drive-mc1202.json), never committed.
+# property: legacyconnector.drive=true
+# expect-log: DRIVE DONE
+# reject-log: DRIVE FAILED: the
+1.20.2 aether-1.20.2-1.5.1-neoforge.jar
+1.20.2 StorageDrawers-1.20.2-Forge-12.1.0.jar
+1.20.2 friendsandfoes-neoforge-mc1.20.2-3.0.9.jar
+1.20.2 appliedenergistics2-neoforge-16.0.2.jar
+1.20.2 toms_storage-1.20.2-1.6.12.jar
+1.20.2 TravelersBackpack-1.20.2-9.2.4.jar
+1.20.2 guardvillagers-2.0.0-1.20.2.jar
+1.20.2 gravestone-1.20.2-1.0.10.jar
+1.20.2 comforts-forge-7.0.1+1.20.2.jar
+1.20.2 corpse-1.20.2-1.0.9.jar
+1.20.2 geckolib-neoforge-1.20.2-4.3.1.jar

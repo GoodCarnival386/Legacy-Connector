@@ -20,9 +20,20 @@ import net.minecraft.resources.ResourceLocation;
 public abstract class LegacySimpleCriterionTrigger<T extends LegacyCriterionInstance> extends SimpleCriterionTrigger<T> {
     private Codec<T> codec;
 
-    public abstract ResourceLocation getId();
+    /** 1.20.1 triggers name themselves; a 20.2 trigger has no id of its own, it is the one it was registered under. */
+    public ResourceLocation getId() {
+        return net.minecraft.core.registries.BuiltInRegistries.TRIGGER_TYPES.getKey(this);
+    }
 
-    protected abstract T createInstance(JsonObject json, ContextAwarePredicate player, LegacyDeserializationContext context);
+    /** What a 1.20.1 trigger overrides. */
+    protected T createInstance(JsonObject json, ContextAwarePredicate player, LegacyDeserializationContext context) {
+        return createInstance(json, java.util.Optional.ofNullable(player), context);
+    }
+
+    /** What a 20.2 trigger overrides: the same with the player predicate as an Optional. */
+    protected T createInstance(JsonObject json, java.util.Optional<ContextAwarePredicate> player, LegacyDeserializationContext context) {
+        throw new UnsupportedOperationException(getClass().getName() + " overrides no createInstance");
+    }
 
     /** {@code createInstance(json, context)}: the 1.20.1 entry point that reads the {@code player} predicate and calls the mod's three-argument method. */
     public final T createInstance(JsonObject json, LegacyDeserializationContext context) {
