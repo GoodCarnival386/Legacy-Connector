@@ -107,6 +107,9 @@ public final class ReflectionCompat {
             args = withReceiver;
         }
         args = adaptResourceLocationToResourceKey(method, args);
+        if (method.getDeclaringClass() == ClassLoader.class && method.getName().equals("defineClass")) {
+            args = GeneratedClasses.arguments(args, org.kylebeep.legacyconnector.util.LegacyCallers.callerWrittenFor());
+        }
         try {
             try {
                 return invokeOpening(method, target, args);
