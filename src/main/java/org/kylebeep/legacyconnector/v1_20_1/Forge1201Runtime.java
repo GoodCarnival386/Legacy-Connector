@@ -80,6 +80,8 @@ public final class Forge1201Runtime {
         modBus.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, org.kylebeep.legacyconnector.v1_20_1.migrate.ContainerHandlers1201::register);
         // what hosted Fabric mods registered through Architectury before the containers existed goes on their buses now, before the registry events
         if (!FABRIC.isEmpty()) org.kylebeep.legacyconnector.compat.architectury.EarlyArchitectury.bind(modBus);
+        // attributes a mod put into entities' defaults before it registered them
+        org.kylebeep.legacyconnector.v1_20_1.migrate.UnregisteredAttributes1201.register(modBus);
         SelfTest1201.register();
         runStageQueues(modBus);
         org.kylebeep.legacyconnector.v1_20_1.migrate.MissingEggs1201.install(modBus);

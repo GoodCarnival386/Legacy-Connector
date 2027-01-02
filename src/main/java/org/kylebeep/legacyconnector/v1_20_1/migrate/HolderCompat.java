@@ -418,12 +418,15 @@ public final class HolderCompat {
 
     public static AttributeSupplier.Builder add(AttributeSupplier.Builder b, Attribute a) {
         Holder<Attribute> holder = holder(a);
+        UnregisteredAttributes1201.added(holder);
         // the horse's jump, 0.7 where a mod names no value; it became every mob's in 1.20.5 and starts at 0.42
         return holder.is(net.minecraft.world.entity.ai.attributes.Attributes.JUMP_STRENGTH) ? b.add(holder, OldAttributes1201.HORSE_JUMP) : b.add(holder);
     }
 
     public static AttributeSupplier.Builder add(AttributeSupplier.Builder b, Attribute a, double value) {
-        return b.add(holder(a), value);
+        Holder<Attribute> holder = holder(a);
+        UnregisteredAttributes1201.added(holder);
+        return b.add(holder, value);
     }
 
     // ------------------------------------------------------------------ enchantments

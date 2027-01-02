@@ -17,17 +17,20 @@ cmd /gamemode creative @s
 cmd /clear @s
 cmd /tp @s 0.5 149 0.5 0 20
 wait 20
+# walking, with the mods' hooks of the step height and the attributes they give every living entity
+walk forward 20
+walk back 20
 # Architectury: a command listener that takes "time set midnight" back, and only that
 cmd /time set noon
 js (function(){var A=Java.type('dev.architectury.event.EventActor');var R=Java.type('dev.architectury.event.EventResult');Java.type('dev.architectury.event.events.common.CommandPerformEvent').EVENT.register(new A(function(e){var t=''+e.getResults().getReader().getString();return t.indexOf('time set midnight')>=0?R.interruptFalse():R.pass();}));return 'listening';})()
 cmd /time set midnight
 wait 20
 expect ^kept true$ :: 'kept '+((mc.level.getDayTime()%24000)<12000)
-# reach: 1.21.1's 4.5 blocks and the library's 3
-expect ^reach 4\.5$ :: 'reach '+mc.player.blockInteractionRange()
+# reach: 1.21.1's 4.5 blocks and a creative player's 0.5 more, and the library's 3
+expect ^reach 5(\.0)?$ :: 'reach '+mc.player.blockInteractionRange()
 cmd /attribute @s reach-entity-attributes:reach base set 3
 wait 20
-expect ^reach 7\.5$ :: 'reach '+mc.player.blockInteractionRange()
+expect ^reach 8(\.0)?$ :: 'reach '+mc.player.blockInteractionRange()
 # Trinkets: the lantern worn, the world left and joined again
 expect ^worn trinketlantern: :: (function(){var r='';server.executeBlocking(function(){var p=server.getPlayerList().getPlayers().get(0);var Id=Java.type('net.minecraft.resources.ResourceLocation');var I=Java.type('net.minecraft.core.registries.BuiltInRegistries').ITEM;var keys=I.keySet().toArray();var item=null;for(var i=0;i<keys.length;i++){if((''+keys[i]).indexOf('trinketlantern:')==0){item=I.get(keys[i]);break;}}var c=Java.type('dev.emi.trinkets.api.TrinketsApi').getTrinketComponent(p).get().getInventory();var g=c.values().iterator();while(g.hasNext()){var s=g.next().values().iterator();if(s.hasNext()){s.next().setItem(0,new (Java.type('net.minecraft.world.item.ItemStack'))(item));r='worn '+item;return;}}r='no trinket slot';});return r;})()
 wait 20
