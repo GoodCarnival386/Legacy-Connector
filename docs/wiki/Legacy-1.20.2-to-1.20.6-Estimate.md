@@ -124,10 +124,18 @@ class and no descriptor mismatch. What is still dropped at translation are targe
 screen methods) and the Fabric half of multi-loader jars.
 A few injections name a call their target method no longer makes; they then do nothing.
 
+## Client and server
+
+Forge's channel builder of 1.20.2 and later, NeoForge's channels of 1.20.2 and its payload registration of 1.20.4 (play, configuration and both phases) are
+translated; 1.20.5 and 1.20.6 use 1.21.1's registration. Channels and payloads are optional and versions are not compared more strictly than NeoForge does.
+Both sides need the mod translated by this layer. Checked offline on 100 jars that use networking, and with unit tests; the client scene
+`join-server-1204` joins a dedicated server.
+
 ## What does not work yet
 
 - Data generators do not run in a game.
-- Network protocols between a client and a dedicated server are not checked.
+- Networking has not been played between a client and a server beyond that scene.
+- Mods that write vanilla packet or protocol internals (`ConnectionProtocol.CodecData`, `GameProtocols`) do not send those.
 - The mixins and data conversions above were measured offline, not by playing these mods.
 
 Offline probe: `python tools/compat/probe.py <dir> --mc 1.20.N` (the 1.20.1 gap report; each jar's release is read from the jar). Mods to probe:
