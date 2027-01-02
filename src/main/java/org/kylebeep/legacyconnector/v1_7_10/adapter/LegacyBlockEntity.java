@@ -493,14 +493,22 @@ public class LegacyBlockEntity extends BlockEntity implements org.kylebeep.legac
 
     /** {@link org.kylebeep.legacyconnector.core.FirstTickHold}: the ticks waited before the first one. */
     private int heldTicks;
+    /** {@link org.kylebeep.legacyconnector.core.VillageFirstTick}: the village's chunks still to come. */
+    private long[] villageAsked;
 
     private void update(TileEntity te) {
         if (heldTicks != org.kylebeep.legacyconnector.core.FirstTickHold.STARTED) {
             heldTicks = level instanceof net.minecraft.server.level.ServerLevel server ? org.kylebeep.legacyconnector.core.FirstTickHold.next(heldTicks,
-                    () -> org.kylebeep.legacyconnector.core.FirstTickHold.take(server, worldPosition),
-                    () -> org.kylebeep.legacyconnector.core.FirstTickHold.onTheWay(server, new net.minecraft.world.level.ChunkPos(worldPosition)))
+                    () -> {
+                        boolean generated = org.kylebeep.legacyconnector.core.FirstTickHold.take(server, worldPosition);
+                        if (generated) villageAsked = org.kylebeep.legacyconnector.core.VillageFirstTick.ask(server, worldPosition);
+                        return generated;
+                    },
+                    () -> org.kylebeep.legacyconnector.core.VillageFirstTick.missing(server, villageAsked)
+                            || org.kylebeep.legacyconnector.core.FirstTickHold.onTheWay(server, new net.minecraft.world.level.ChunkPos(worldPosition)))
                     : org.kylebeep.legacyconnector.core.FirstTickHold.STARTED;
             if (heldTicks != org.kylebeep.legacyconnector.core.FirstTickHold.STARTED) return;
+            villageAsked = null;
         }
         var outer = org.kylebeep.legacyconnector.v1_7_10.bridge.TileTickReads.enter(this);
         try {
