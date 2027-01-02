@@ -17,6 +17,7 @@ import net.minecraft.server.network.ConfigurationTask;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.network.configuration.ICustomConfigurationTask;
 import net.neoforged.neoforge.network.event.RegisterConfigurationTasksEvent;
+import legacyconnector.v1_20_1.net.minecraftforge.event.network.ChannelRegistrationChangeEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.apache.commons.lang3.tuple.Pair;
@@ -81,6 +82,9 @@ public final class ConnectionExchange {
     static void handle(Announced theirs, IPayloadContext context, Supplier<Announced> own) {
         context.connection().channel().attr(DATA).set(new ConnectionData(theirs.mods(), theirs.channels()));
         if (context.flow().isClientbound()) context.reply(own.get());
+        // Forge 48 and later told mods which channels the other side listens on
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new ChannelRegistrationChangeEvent(context.connection(),
+                ChannelRegistrationChangeEvent.Type.REGISTER, java.util.Set.copyOf(theirs.channels().keySet())));
     }
 
     static void forget(Connection connection) {

@@ -36,6 +36,30 @@ public final class RemovedAfter1204 {
         return new PlayPayloadContext(context).packetHandler();
     }
 
+    /** NeoForge 20.4's registry was an object; 1.21.1's is static, so there is none to hand out. */
+    public static net.neoforged.neoforge.network.registration.NetworkRegistry networkRegistry() {
+        return null;
+    }
+
+    public static boolean isConnected(net.neoforged.neoforge.network.registration.NetworkRegistry registry,
+            net.minecraft.network.protocol.common.ServerCommonPacketListener listener, net.minecraft.resources.ResourceLocation payload) {
+        return net.neoforged.neoforge.network.registration.NetworkRegistry.hasChannel(listener, payload);
+    }
+
+    public static boolean isConnected(net.neoforged.neoforge.network.registration.NetworkRegistry registry,
+            net.minecraft.network.protocol.common.ClientCommonPacketListener listener, net.minecraft.resources.ResourceLocation payload) {
+        return net.neoforged.neoforge.network.registration.NetworkRegistry.hasChannel(listener, payload);
+    }
+
+    /** 1.20.5 added whether the player came through a transfer. */
+    public static net.minecraft.server.network.CommonListenerCookie createInitial(com.mojang.authlib.GameProfile profile) {
+        return net.minecraft.server.network.CommonListenerCookie.createInitial(profile, false);
+    }
+
+    public static legacyconnector.v1_20_4.net.neoforged.neoforge.network.handling.IReplyHandler replyHandler(IPayloadContext context) {
+        return new PlayPayloadContext(context).replyHandler();
+    }
+
     public static legacyconnector.v1_20_4.net.neoforged.neoforge.network.handling.ISynchronizedWorkHandler workHandler(IPayloadContext context) {
         return new PlayPayloadContext(context).workHandler();
     }

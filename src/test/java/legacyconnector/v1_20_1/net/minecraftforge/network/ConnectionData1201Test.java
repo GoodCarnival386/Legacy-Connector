@@ -10,6 +10,7 @@ import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import legacyconnector.v1_20_1.net.minecraftforge.event.network.ChannelRegistrationChangeEvent;
 import net.minecraft.network.Connection;
 import net.minecraft.network.ConnectionProtocol;
 import net.minecraft.network.FriendlyByteBuf;
@@ -58,6 +59,25 @@ class ConnectionData1201Test {
                 LoginExchange1201Test.context(c, PacketFlow.CLIENTBOUND, replies), () -> own);
         assertEquals(List.of(own), replies);
         assertEquals(Pair.of("Their Mod", "1.2"), NetworkHooks.getConnectionData(c).getModData().get("theirs"));
+    }
+
+    @Test
+    void modsAreToldTheChannelsOfTheOtherSide() {
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.start();
+        Connection c = connection(PacketFlow.SERVERBOUND);
+        List<ChannelRegistrationChangeEvent> told = new ArrayList<>();
+        java.util.function.Consumer<ChannelRegistrationChangeEvent> listener = told::add;
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(ChannelRegistrationChangeEvent.class, listener);
+        try {
+            ConnectionExchange.handle(new ConnectionExchange.Announced(Map.of(), Map.of(CHANNEL, "3")),
+                    LoginExchange1201Test.context(c, PacketFlow.SERVERBOUND, new ArrayList<>()), () -> null);
+        } finally {
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.unregister(listener);
+        }
+        assertEquals(1, told.size());
+        assertEquals(ChannelRegistrationChangeEvent.Type.REGISTER, told.get(0).getType());
+        assertEquals(java.util.Set.of(CHANNEL), told.get(0).getChannels());
+        assertEquals(c, told.get(0).getSource());
     }
 
     @Test
