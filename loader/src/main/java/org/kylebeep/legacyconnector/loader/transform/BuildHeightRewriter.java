@@ -34,6 +34,7 @@ import org.objectweb.asm.tree.VarInsnNode;
  *   <li>{@code iload y; sipush 256; if_icmp* L} becomes {@code iload y; aload world; invokestatic BuildHeight.top; if_icmp* L}, and
  *       {@code sipush 255} likewise {@code BuildHeight.lastY} (top - 1).</li>
  * </ul>
+ * <p>A search for the ground that counts a local down and ends it at 0 ({@code while (y > 0 && air(x, y, z)) y--}) is one too ({@link #scanFloor}).</p>
  * <p>A structure generator's own offset height ({@code getY(j) >= 0}, {@link #offsetY}) is a y as well.</p>
  * <p>Two more y sources: a tile entity's local derived from {@code yCoord} ({@link #tileLocals}), and the {@code double y} of an
  * instance method {@code (double x, double y, double z, ...)} of a class holding one world field (rays, {@link #doubleY}).</p>
@@ -54,7 +55,16 @@ public final class BuildHeightRewriter {
             // 1.12.2 code takes positions as BlockPos (no int heights to widen), but (int) posY truncates there too, and an entity that ends itself at
             // posY < 0 does so on the ground of a flat world (Galacticraft's rockets, #336)
             int entityHeights = 0;
+            String world1122 = version.linkPrefix() + "net/minecraft/world/World";
+            String access1122 = version.linkPrefix() + "net/minecraft/world/IBlockAccess";
+            Map<String, Boolean> like = new HashMap<>();
+            java.util.function.Predicate<String> isWorld = t -> like.computeIfAbsent(t, n -> isWorldLike(n, world1122, access1122, hierarchy, 0));
+            String field = null;
             for (MethodNode m : node.methods) {
+                if (m.instructions != null && scansDown(m)) {
+                    if (field == null) field = worldField(node, isWorld);
+                    entityHeights += scanFloor(node.name, m, isWorld, field, PosHeightChecks.HELPER_1122, "(Ljava/lang/Object;)I");
+                }
                 if (m.instructions != null) entityHeights += floorPosY(m) + voidPosY(m, BuildHeightRewriter::readsEntityY, PosHeightChecks.HELPER_1122, "java/lang/Object")
                         + blockOfEntityY(m, BuildHeightRewriter::readsEntityY, PosHeightChecks.HELPER_1122, "java/lang/Object");
             }
@@ -75,6 +85,11 @@ public final class BuildHeightRewriter {
             rewritten += voidPosY(m, BuildHeightRewriter::readsEntityY, HELPER, entity);
             rewritten += blockOfEntityY(m, BuildHeightRewriter::readsEntityY, HELPER, entity);
             rewritten += voidViewY(m);
+            if (scansDown(m)) {
+                java.util.function.Predicate<String> isWorld = t -> worldLike.computeIfAbsent(t, n -> isWorldLike(n, world, access, hierarchy, 0));
+                if (worldField == null) worldField = worldField(node, isWorld);
+                rewritten += scanFloor(node.name, m, isWorld, worldField, HELPER, helperArg);
+            }
             if (worldGenerator == null) {
                 worldGenerator = isSubclassOf(node.superName, version.linkPrefix() + "net/minecraft/world/gen/feature/WorldGenerator", hierarchy, 0);
             }
@@ -132,6 +147,137 @@ public final class BuildHeightRewriter {
             }
         }
         return rewritten;
+    }
+
+    /** Whether the method counts some local down. */
+    private static boolean scansDown(MethodNode m) {
+        for (AbstractInsnNode in = m.instructions.getFirst(); in != null; in = in.getNext()) {
+            if (in instanceof org.objectweb.asm.tree.IincInsnNode inc && inc.incr < 0) return true;
+        }
+        return false;
+    }
+
+    /**
+     * A search for the ground from above ({@code for (y = top; y > 0; y--) if (!world.isAirBlock(x, y, z)) ...}): on the ground of a modern flat world
+     * (y -61), under a floating structure, or in a mine below y 0 it ends before it gets there. A local is such a height when the method counts it down
+     * and hands it, plainly or plus or minus a constant, to a world as y ({@code (x, y, z)}, {@code (world, x, y, z)}, {@code new BlockPos(x, y, z)}).
+     * Its comparisons {@code y < 0}, {@code >= 0}, {@code <= 0}, {@code > 0}, {@code < 1} and {@code >= 1} then count from the bottom of that world.
+     *
+     * <p>Left alone, because the 0 means something else or the range is storage: a local also compared with {@code == 0}/{@code != 0} (a "nothing
+     * found" value), one that is shifted, masked, narrowed or an array index, and every method that takes block arrays or a {@code ChunkPrimer} or
+     * calls one (those hold 0..255).</p>
+     */
+    private static int scanFloor(String owner, MethodNode m, java.util.function.Predicate<String> isWorld, String worldField, String helper, String helperArg) {
+        java.util.Set<Integer> counted = new java.util.HashSet<>();
+        for (Type t : Type.getArgumentTypes(m.desc)) {
+            if (t.getSort() == Type.ARRAY || t.getSort() == Type.OBJECT && t.getInternalName().endsWith("/ChunkPrimer")) return 0;
+        }
+        for (AbstractInsnNode in = m.instructions.getFirst(); in != null; in = in.getNext()) {
+            if (in instanceof org.objectweb.asm.tree.IincInsnNode inc && inc.incr < 0) counted.add(inc.var);
+            if (in instanceof MethodInsnNode c && c.owner.endsWith("/ChunkPrimer")) return 0;
+        }
+        org.objectweb.asm.tree.analysis.Frame<org.objectweb.asm.tree.analysis.SourceValue>[] frames;
+        try {
+            frames = new org.objectweb.asm.tree.analysis.Analyzer<>(new org.objectweb.asm.tree.analysis.SourceInterpreter()).analyze(owner, m);
+        } catch (org.objectweb.asm.tree.analysis.AnalyzerException e) {
+            return 0;
+        }
+        java.util.Set<Integer> heights = new java.util.HashSet<>();
+        AbstractInsnNode heldWorld = null; // "this.world" of a call that took one of the heights: the GETFIELD
+        AbstractInsnNode[] code = m.instructions.toArray();
+        for (int i = 0; i < code.length; i++) {
+            if (!(code[i] instanceof MethodInsnNode call) || frames[i] == null) continue;
+            Type[] args = Type.getArgumentTypes(call.desc);
+            int x = args.length > 0 && args[0].getSort() == Type.OBJECT && isWorld.test(args[0].getInternalName()) ? 1 : 0;
+            boolean ints = args.length >= x + 3 && args[x].getSort() == Type.INT && args[x + 1].getSort() == Type.INT && args[x + 2].getSort() == Type.INT;
+            if (!ints) continue;
+            boolean position = call.name.equals("<init>") && call.owner.endsWith("/math/BlockPos")
+                    || (call.owner.endsWith("BlockPos$MutableBlockPos") || call.owner.endsWith("BlockPos$PooledMutableBlockPos"));
+            boolean onWorld = call.getOpcode() != Opcodes.INVOKESTATIC && isWorld.test(call.owner);
+            if (x == 0 && !position && !onWorld) continue;
+            int top = frames[i].getStackSize();
+            int y = heightLocal(frames[i].getStack(top - args.length + x + 1), counted);
+            if (y < 0) continue;
+            heights.add(y);
+            if (onWorld && heldWorld == null) {
+                var receiver = frames[i].getStack(top - args.length - 1);
+                if (receiver.insns.size() == 1) {
+                    AbstractInsnNode from = receiver.insns.iterator().next();
+                    if (from.getOpcode() == Opcodes.GETFIELD && from.getPrevious() != null && from.getPrevious().getOpcode() == Opcodes.ALOAD
+                            && ((VarInsnNode) from.getPrevious()).var == 0) heldWorld = from;
+                }
+            }
+        }
+        if (heights.isEmpty()) return 0;
+        for (AbstractInsnNode in : code) {
+            int op = in.getOpcode();
+            if (op != Opcodes.ILOAD) continue;
+            int v = ((VarInsnNode) in).var;
+            AbstractInsnNode next = in.getNext(), after = next == null ? null : next.getNext();
+            if (next == null || !heights.contains(v)) continue;
+            int n = next.getOpcode();
+            int a = after == null ? -1 : after.getOpcode();
+            boolean stored = n == Opcodes.I2B || n == Opcodes.IALOAD || n == Opcodes.AALOAD || n == Opcodes.BALOAD
+                    || a == Opcodes.ISHL || a == Opcodes.ISHR || a == Opcodes.IUSHR || a == Opcodes.IAND;
+            if (n == Opcodes.IFEQ || n == Opcodes.IFNE || stored) heights.remove(v);
+        }
+        // where the world is: a parameter, the field the world calls read, or the class's only world field
+        int worldSlot = -1;
+        int slot = (m.access & Opcodes.ACC_STATIC) != 0 ? 0 : 1;
+        for (Type t : Type.getArgumentTypes(m.desc)) {
+            if (t.getSort() == Type.OBJECT && isWorld.test(t.getInternalName()) && !storesTo(m, slot)) {
+                worldSlot = slot;
+                break;
+            }
+            slot += t.getSize();
+        }
+        FieldInsnNode field = null;
+        if (worldSlot < 0 && heldWorld != null) {
+            field = (FieldInsnNode) heldWorld;
+        } else if (worldSlot < 0 && worldField != null && !worldField.isEmpty() && (m.access & Opcodes.ACC_STATIC) == 0) {
+            String[] f = worldField.split(" ");
+            field = new FieldInsnNode(Opcodes.GETFIELD, owner, f[0], f[1]);
+        }
+        if (worldSlot < 0 && field == null) return 0;
+        int rewritten = 0;
+        for (AbstractInsnNode in : code) {
+            if (in.getOpcode() != Opcodes.ILOAD || !heights.contains(((VarInsnNode) in).var) || in.getNext() == null) continue;
+            AbstractInsnNode next = in.getNext();
+            int op = next.getOpcode();
+            boolean zero = op == Opcodes.IFLT || op == Opcodes.IFGE || op == Opcodes.IFLE || op == Opcodes.IFGT;
+            boolean one = op == Opcodes.ICONST_1 && next.getNext() != null
+                    && (next.getNext().getOpcode() == Opcodes.IF_ICMPLT || next.getNext().getOpcode() == Opcodes.IF_ICMPGE);
+            if (!zero && !one) continue;
+            InsnList bottom = new InsnList();
+            if (field == null) {
+                bottom.add(new VarInsnNode(Opcodes.ALOAD, worldSlot));
+            } else {
+                bottom.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                bottom.add(new FieldInsnNode(Opcodes.GETFIELD, field.owner, field.name, field.desc));
+            }
+            bottom.add(new MethodInsnNode(Opcodes.INVOKESTATIC, helper, "bottom", helperArg, false));
+            m.instructions.insert(in, bottom);
+            if (zero) {
+                ((JumpInsnNode) next).setOpcode(op - Opcodes.IFLT + Opcodes.IF_ICMPLT);
+            } else {
+                m.instructions.insert(next, new org.objectweb.asm.tree.InsnNode(Opcodes.IADD)); // bottom + 1
+            }
+            rewritten++;
+        }
+        if (rewritten > 0) m.maxStack += 2;
+        return rewritten;
+    }
+
+    /** The counted local a stack value is: the local itself, or it plus or minus a constant; -1 otherwise. */
+    private static int heightLocal(org.objectweb.asm.tree.analysis.SourceValue value, java.util.Set<Integer> counted) {
+        if (value.insns.size() != 1) return -1;
+        AbstractInsnNode from = value.insns.iterator().next();
+        if (from.getOpcode() == Opcodes.IADD || from.getOpcode() == Opcodes.ISUB) {
+            AbstractInsnNode constant = from.getPrevious();
+            if (constant == null || constant.getOpcode() < Opcodes.ICONST_M1 || constant.getOpcode() > Opcodes.SIPUSH) return -1;
+            from = constant.getPrevious();
+        }
+        return from != null && from.getOpcode() == Opcodes.ILOAD && counted.contains(((VarInsnNode) from).var) ? ((VarInsnNode) from).var : -1;
     }
 
     /**

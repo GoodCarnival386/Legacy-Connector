@@ -562,6 +562,19 @@ public abstract class EntityLivingBase extends Entity {
                 legacyconnector.v1_7_10.net.minecraft.util.Vec3.createVectorHelper(eye.x + look.x * distance, eye.y + look.y * distance, eye.z + look.z * distance));
     }
 
+    /**
+     * What a 1.7.10 jar's {@code rayTrace} call gets (loader RayMiss1710): 1.7.10 answered a ray that hit nothing with its end, as a position of type
+     * {@code MISS}, and null only up to 1.6.4. A mod's override of {@code rayTrace} is the one asked.
+     */
+    public legacyconnector.v1_7_10.net.minecraft.util.MovingObjectPosition mcc$rayTraceOrMiss(double distance, float partialTicks) {
+        var hit = rayTrace(distance, partialTicks);
+        if (hit != null || mcc$entity == null) return hit;
+        var eye = mcc$entity.getEyePosition(partialTicks);
+        var look = mcc$entity.getViewVector(partialTicks);
+        return legacyconnector.v1_7_10.net.minecraft.util.MovingObjectPosition.mcc$miss(
+                eye.x + look.x * distance, eye.y + look.y * distance, eye.z + look.z * distance);
+    }
+
     public ItemStack getHeldItem() {
         return mcc$entity == null ? null : ItemStack.mcc$wrap(mcc$living().getMainHandItem());
     }

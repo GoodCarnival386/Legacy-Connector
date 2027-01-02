@@ -262,19 +262,18 @@ public final class LegacyRendererOverrides {
         picked = true;
         var mc = net.minecraft.client.Minecraft.getInstance();
         if (mc == null) return;
-        var hit = modern(value);
-        mc.hitResult = hit != null ? hit : nothing(mc);
+        var camera = mc.getCameraEntity();
+        mc.hitResult = camera == null ? written(modern(value), net.minecraft.world.phys.Vec3.ZERO, new net.minecraft.world.phys.Vec3(0, 0, 1))
+                : written(modern(value), camera.getEyePosition(), camera.getViewVector(1.0F));
     }
 
     /**
      * Nothing under the crosshair, as the modern game says it. A mod's own search writes null there (1.7.10 swung the arm before it looked at the
      * target, so that was harmless); the modern click stops at a null result without swinging. Mods still read null: {@link LegacyHits#of}.
      */
-    private static net.minecraft.world.phys.HitResult nothing(net.minecraft.client.Minecraft mc) {
-        var camera = mc.getCameraEntity();
-        if (camera == null) return net.minecraft.world.phys.BlockHitResult.miss(net.minecraft.world.phys.Vec3.ZERO, net.minecraft.core.Direction.UP, net.minecraft.core.BlockPos.ZERO);
-        var look = camera.getViewVector(1.0F);
-        var at = camera.getEyePosition().add(look.scale(5));
+    static net.minecraft.world.phys.HitResult written(net.minecraft.world.phys.HitResult hit, net.minecraft.world.phys.Vec3 eye, net.minecraft.world.phys.Vec3 look) {
+        if (hit != null) return hit;
+        var at = eye.add(look.scale(5));
         return net.minecraft.world.phys.BlockHitResult.miss(at, net.minecraft.core.Direction.getNearest(look.x, look.y, look.z).getOpposite(), net.minecraft.core.BlockPos.containing(at));
     }
 

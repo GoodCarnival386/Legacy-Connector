@@ -12,6 +12,15 @@ import net.minecraft.world.level.levelgen.FlatLevelSource;
 public final class FlatGround {
     private FlatGround() {}
 
+    /**
+     * Whether {@code level} is a view of a flat world that goes below y 0. The old generators see 0 as the bottom of the world while a chunk is made;
+     * in such a world the ground itself is under it (y -61), so a search for the ground that ends at 0 never reaches it.
+     */
+    public static boolean belowZero(LevelAccessor level) {
+        return level != null && level.getMinBuildHeight() < 0 && level instanceof ServerLevelAccessor server
+                && server.getLevel().getChunkSource().getGenerator() instanceof FlatLevelSource;
+    }
+
     /** The modern y of the first free block of a flat world ({@code level} may be null: the old answer, 4). */
     public static int spawnHeight(LevelAccessor level) {
         if (level == null || level.getMinBuildHeight() >= 0) return 4;

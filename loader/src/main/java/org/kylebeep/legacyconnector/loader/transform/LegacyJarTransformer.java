@@ -1491,6 +1491,7 @@ public final class LegacyJarTransformer {
             if (jar.sourceVersion != null && jar.sourceVersion.isNotchSource()) result.compatRedirects += DrawnBounds132.apply(node, hierarchy, version);
             buildHeightChecks += BuildHeightRewriter.apply(node, hierarchy, version);
             buildHeightChecks += PosHeightChecks.apply1122(node, version);
+            RayMiss1710.apply(node, hierarchy, version);
             floorReads += WorldFloorReadRewriter.apply(node, hierarchy, version);
             dropsMeta += DropsMetaParameter.apply(node, version);
             slotless += SlotlessInventories.apply(node, hierarchy, version);
