@@ -1,7 +1,6 @@
 package org.kylebeep.legacyconnector.core.drive;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -9,7 +8,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.TicketType;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
@@ -25,6 +23,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForgeConfig;
 import net.neoforged.neoforge.event.EventHooks;
+import org.kylebeep.legacyconnector.core.TestChunks;
 
 /** The driver's area (a stone floor high above the ground, far out) and its player, with the few things a step does with them. */
 final class DriveStage {
@@ -42,10 +41,6 @@ final class DriveStage {
     private DriveReport report;
     private boolean mobSpawning;
     private boolean removeEntities, removeBlockEntities;
-    /** The driver's own ticket: a mod's data pack may run {@code forceload remove all} every tick, which takes forced chunks away again. */
-    private static final TicketType<ChunkPos> TICKET = TicketType.create("legacyconnector_drive", Comparator.comparingLong(ChunkPos::toLong));
-    /** A region ticket's distance that makes its chunk entity ticking (level 31, as a forced chunk). */
-    private static final int DISTANCE = 2;
     private final List<ChunkPos> held = new ArrayList<>();
     private String current = "";
 
@@ -68,8 +63,7 @@ final class DriveStage {
         for (int x = (X >> 4) - 1; x <= (X + SIDE * SPACING >> 4) + 1; x++) {
             for (int z = (Z >> 4) - 1; z <= (Z + SIDE * SPACING >> 4) + 1; z++) {
                 ChunkPos at = new ChunkPos(x, z);
-                level.getChunkSource().addRegionTicket(TICKET, at, DISTANCE, at, true);
-                held.add(at);
+                if (TestChunks.hold(level, at)) held.add(at);
             }
         }
     }
@@ -131,7 +125,7 @@ final class DriveStage {
         AABB around = new AABB(X - 32, level.getMinBuildHeight(), Z - 32, X + SIDE * SPACING + 32, level.getMaxBuildHeight(), Z + SIDE * SPACING + 32);
         guarded("area", "clear", () -> level.getEntitiesOfClass(Entity.class, around, e -> !(e instanceof net.minecraft.world.entity.player.Player))
                 .forEach(Entity::discard));
-        for (ChunkPos c : held) level.getChunkSource().removeRegionTicket(TICKET, c, DISTANCE, c, true);
+        for (ChunkPos c : held) TestChunks.release(level, c);
         held.clear();
         level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(mobSpawning, server);
         NeoForgeConfig.SERVER.removeErroringEntities.set(removeEntities);
