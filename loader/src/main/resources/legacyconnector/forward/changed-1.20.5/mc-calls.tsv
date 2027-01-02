@@ -41,3 +41,6 @@ net/minecraft/world/entity/Entity	getMyRidingOffset	(Lnet/minecraft/world/entity
 # 20.x saved and read without the registry provider
 net/neoforged/neoforge/common/util/INBTSerializable	serializeNBT	()Lnet/minecraft/nbt/Tag;	RemovedAfter1204	serializeNbt	-
 net/neoforged/neoforge/common/util/INBTSerializable	deserializeNBT	(Lnet/minecraft/nbt/Tag;)V	RemovedAfter1204	deserializeNbt	-
+# RecipeManager.fromJson of 20.2 to 20.4 was public; 1.21.1 has it protected, with a registry provider
+net/minecraft/world/item/crafting/RecipeManager	fromJson	(Lnet/minecraft/resources/ResourceLocation;Lcom/google/gson/JsonObject;)Lnet/minecraft/world/item/crafting/RecipeHolder;	RemovedAfter1204	recipeHolderFromJson	-
+net/minecraft/world/item/crafting/RecipeManager	fromJson	(Lnet/minecraft/resources/ResourceLocation;Lcom/google/gson/JsonObject;Lnet/neoforged/neoforge/common/conditions/ICondition$IContext;)Lnet/minecraft/world/item/crafting/RecipeHolder;	RemovedAfter1204	recipeHolderFromJson	-

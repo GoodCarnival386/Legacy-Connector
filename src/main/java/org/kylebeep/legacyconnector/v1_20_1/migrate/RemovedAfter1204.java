@@ -56,6 +56,18 @@ public final class RemovedAfter1204 {
         ((net.neoforged.neoforge.common.util.INBTSerializable<net.minecraft.nbt.Tag>) value).deserializeNBT(MigrateContext.provider(), tag);
     }
 
+    /** {@code RecipeManager.fromJson(id, json)} of 20.2 to 20.4. */
+    public static net.minecraft.world.item.crafting.RecipeHolder<?> recipeHolderFromJson(net.minecraft.resources.ResourceLocation id, com.google.gson.JsonObject json) {
+        return new net.minecraft.world.item.crafting.RecipeHolder<>(id, Round6Compat.recipeFromJson(id, json));
+    }
+
+    public static net.minecraft.world.item.crafting.RecipeHolder<?> recipeHolderFromJson(net.minecraft.resources.ResourceLocation id, com.google.gson.JsonObject json,
+            net.neoforged.neoforge.common.conditions.ICondition.IContext context) {
+        return recipeHolderFromJson(id, json);
+    }
+
+    }
+
     /* The attributes NeoForge 20.5 and 20.6 typed Holder. */
     public static net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> blockReach() {
         return EntityCompat.blockReach();
