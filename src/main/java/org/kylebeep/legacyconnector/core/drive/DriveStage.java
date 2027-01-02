@@ -320,6 +320,11 @@ final class DriveStage {
         player.resetFallDistance();
     }
 
+    /** See {@link DriveReport#observed}. */
+    void observed(String check, String mod, String object, String nothing) {
+        report.observed(check, mod, object, nothing);
+    }
+
     void hold(ItemStack stack) {
         // a window of what is in the hand is closed before the hand changes: its mod reads the item it was opened from
         if (player.containerMenu != player.inventoryMenu) player.closeContainer();

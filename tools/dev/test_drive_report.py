@@ -19,6 +19,18 @@ OTHER = LOG.replace("FAILED a ", "FAILED b ").replace("== a", "== b").replace("a
 
 
 class DriveReportTest(unittest.TestCase):
+    def test_no_effect_is_listed_by_kind_and_a_kind_that_flags_most_is_left_out(self):
+        lines = ("DRIVE CHECK food: 1 of 5 flagged\nDRIVE NOEFFECT a a:apple food: eating or drinking it changed nothing\n"
+                 "DRIVE CHECK tool: 3 of 4 flagged\nDRIVE NOEFFECT a a:pick tool: slow\n")
+        runs = [("drive-mc1201", drive_report.parse(lines))]
+        entries, wrong = drive_report.no_effect(runs)
+        self.assertEqual(["food"], [e["key"][0] for e in entries])
+        self.assertEqual(["tool"], wrong)
+        text = drive_report.render(drive_report.rank(runs), silent=(entries, wrong))
+        self.assertIn("== ran without effect", text)
+        self.assertIn("a (1.20.1): a:apple", text)
+        self.assertEqual({}, drive_report.parse(lines)["failures"])
+
     def test_a_failure_counts_once_with_the_count_of_the_end(self):
         parsed = drive_report.parse(LOG)
         self.assertEqual([("a", "a:machine", "use with iron_ingot")], list(parsed["failures"]))

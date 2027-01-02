@@ -25,6 +25,8 @@ FAILED = re.compile(r"^DRIVE FAILED (?!the )(?P<mod>\S+) (?P<object>tooltips \d+
 DRIVER_FAILED = re.compile(r"^DRIVE FAILED: (?P<what>.*)$")
 SUBJECT = re.compile(r"^DRIVE (?P<what>(?:block|item|entity|effect|enchantment|command|advancement|screen) .*?)(?: \(\d+ left\))?$")
 GAP = re.compile(r"^(?:DRIVE GAPS )?\s*(?P<tier>GAP|suspect)\s+(?P<method>\S+): (?P<happened>.*?) x(?P<count>\d+), (?P<why>.*)$")
+NOEFFECT = re.compile(r"^DRIVE NOEFFECT (?P<mod>\S+) (?P<object>\S+) (?P<check>\S+): (?P<what>.*)$")
+CHECK = re.compile(r"^DRIVE CHECK (?P<check>\S+): (?P<flagged>\d+) of (?P<tried>\d+) flagged")
 MOD = re.compile(r"^(?:DRIVE GAPS )?\s*== (?P<mod>\S+)$")
 
 
@@ -36,6 +38,7 @@ def messages(text):
 def parse(text):
     """{failures: {(mod, object, step): (type, message, frames, count)}, gaps: {(mod, method, occasion): (tier, count, why)}, unfinished: reason or None}"""
     failures, gaps = {}, {}
+    noeffect, checks = {}, {}
     mod = None
     started = done = False
     last = driver = None
@@ -51,6 +54,10 @@ def parse(text):
             count = int(m["count"] or 1)
             # the first sight of a failure has no count, the list at the end has it
             failures[key] = (m["type"], m["message"], m["rest"], max(count, failures.get(key, (0, 0, 0, 0))[3]))
+        elif (m := NOEFFECT.match(line)):
+            noeffect[(m["mod"], m["object"], m["check"])] = m["what"]
+        elif (m := CHECK.match(line)):
+            checks[m["check"]] = (int(m["flagged"]), int(m["tried"]))
         elif (m := MOD.match(line)):
             mod = m["mod"]
         elif (m := GAP.match(line)) and mod:
@@ -65,7 +72,7 @@ def parse(text):
         unfinished = driver
     elif started and not done:
         unfinished = "no DRIVE DONE (crash, hang or time limit); the last subject named: %s" % (last or "none")
-    return {"failures": failures, "gaps": gaps, "unfinished": unfinished}
+    return {"failures": failures, "gaps": gaps, "unfinished": unfinished, "noeffect": noeffect, "checks": checks}
 
 
 def cause(kind, rest):
@@ -74,6 +81,23 @@ def cause(kind, rest):
     top = rest.split(",")[0]
     frame = frames.get("layer") or frames.get("mod") or top
     return kind, re.sub(r":-?\d+$", "", frame)
+
+
+def no_effect(runs):
+    """(entries, left out): what ran without effect, one entry per kind of check over all mods; a kind that flags most of all is left out."""
+    totals, found = {}, {}
+    for name, r in runs:
+        for check, (flagged, tried) in r.get("checks", {}).items():
+            before = totals.get(check, (0, 0))
+            totals[check] = (before[0] + flagged, before[1] + tried)
+        for (mod, obj, check), what in r.get("noeffect", {}).items():
+            entry = found.setdefault(check, {"mods": {}, "count": 0, "why": what, "key": (check, "")})
+            entry["mods"].setdefault((mod, name), []).append(obj)
+            entry["count"] += 1
+    wrong = sorted(c for c, (flagged, tried) in totals.items() if tried >= 4 and flagged * 2 > tried)
+    for entry in found.values():
+        entry["tried"] = totals.get(entry["key"][0], (0, 0))[1]
+    return [found[c] for c in sorted(found) if c not in wrong], wrong
 
 
 def simple(method):
@@ -122,7 +146,7 @@ def state(ranked, runs, previous=None):
     return {"failures": out}
 
 
-def render(ranked, limit=50, previous=None):
+def render(ranked, limit=50, previous=None, silent=((), ())):
     unfinished, failures, sure, suspect = ranked
     out = ["%d runs unfinished, %d causes of failures, %d sure gaps, %d suspects" % (len(unfinished), len(failures), len(sure), len(suspect))]
     for u in unfinished:
@@ -155,6 +179,10 @@ def render(ranked, limit=50, previous=None):
     section("failures", failures, lambda e: e["example"], few)
     section("sure gaps", sure, lambda e: "%s not run when %s (%s)" % (e["key"][0], e["key"][1], e["why"]), few)
     section("suspects", suspect, lambda e: "%s not run when %s (%s)" % (e["key"][0], e["key"][1], e["why"]), few)
+    entries, wrong = silent
+    section("ran without effect (suspects, not failures)", entries, lambda e: "%s, %s (of %d looked at)" % (e["key"][0], e["why"], e["tried"]), few)
+    for check in wrong:
+        out.append("check '%s' flags most of what it looks at: left out" % check)
     return "\n".join(out)
 
 
@@ -207,7 +235,7 @@ def main(argv=None):
         if not (r["failures"] or r["gaps"] or r["unfinished"]):
             print("note: %s has no findings (or no DRIVE lines)" % name, file=sys.stderr)
     ranked = rank(runs)
-    print(render(ranked, args.limit, previous))
+    print(render(ranked, args.limit, previous, no_effect(runs)))
     if args.state_out:
         with open(args.state_out, "w", encoding="utf-8") as f:
             json.dump(state(ranked, runs, previous), f, indent=1, sort_keys=True)

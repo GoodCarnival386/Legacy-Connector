@@ -223,6 +223,7 @@ public final class Drive {
         if (report.setAside() > 0) {
             out.add("DRIVE set aside: " + report.setAside() + " exceptions that say they are meant, or that a stack without data causes in the original too");
         }
+        out.addAll(report.noEffectLines());
         out.addAll(plan.notReached());
         Map<String, Integer> marked = new HashMap<>(Gaps.markedPerMod());
         out.addAll(DriveReport.tried(new java.util.TreeMap<>(marked), before, after));

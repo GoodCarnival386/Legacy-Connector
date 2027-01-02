@@ -29,6 +29,8 @@ public final class DriveReport {
             "(?i)forcefully crash|intentional|on purpose|deliberate|debug crash|manual(ly)?[ -](triggered )?crash|crash command"
                     // a command that declares players and asks Brigadier for a player itself: the original throws the same
                     + "|is defined as EntitySelector, not class"
+                    // an effect of a mod that takes whoever has it for a player, given to an animal: the original throws the same
+                    + "|animal\\.\\w+ cannot be cast to class net\\.minecraft\\.(world\\.entity\\.player\\.|server\\.level\\.ServerPlayer)"
                     + "|(getTagCompound|stackTagCompound)(\\(\\))?\"? is null");
     /** Words of a command that ends, stalls or rewrites a server. */
     private static final java.util.regex.Pattern HARMFUL = java.util.regex.Pattern.compile(
@@ -37,6 +39,38 @@ public final class DriveReport {
 
     private final Map<String, Failure> failures = new LinkedHashMap<>();
     private int setAside;
+
+    /** Of one kind of check: how often it was made and which subjects showed no effect. */
+    private static final class Check {
+        int tried;
+        final Map<String, String> flagged = new LinkedHashMap<>();
+    }
+
+    private static final int LEAST_TO_JUDGE = 4, LINES_PER_CHECK = 40;
+    private final Map<String, Check> checks = new TreeMap<>();
+
+    /**
+     * A step that should change something was looked at: {@code nothing} is what did not happen, or null when it had its effect. A subject counts
+     * once. These are suspects, never failures.
+     */
+    public void observed(String check, String mod, String object, String nothing) {
+        Check c = checks.computeIfAbsent(check.replace(' ', '_'), k -> new Check());
+        c.tried++;
+        if (nothing != null) c.flagged.putIfAbsent(mod + " " + object, nothing);
+    }
+
+    /** Per kind how many were flagged, then the flagged ones; a kind that flags most of its subjects says nothing about them. */
+    public List<String> noEffectLines() {
+        List<String> out = new ArrayList<>();
+        checks.forEach((name, c) -> {
+            boolean wrong = c.tried >= LEAST_TO_JUDGE && c.flagged.size() * 2 > c.tried;
+            out.add("DRIVE CHECK " + name + ": " + c.flagged.size() + " of " + c.tried + " flagged"
+                    + (wrong ? ", left out: most are, so the check is wrong and not the mods" : ""));
+            if (!wrong) c.flagged.entrySet().stream().limit(LINES_PER_CHECK)
+                    .forEach(f -> out.add("DRIVE NOEFFECT " + f.getKey() + " " + name + ": " + f.getValue()));
+        });
+        return out;
+    }
 
     static boolean harmfulWord(String word) {
         return HARMFUL.matcher(word).matches();
