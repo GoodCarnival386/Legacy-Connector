@@ -142,12 +142,35 @@ final class DriveStage {
         }
         for (int i = 0; i < places; i++) guarded("area", "clear", cleared(i));
         // what walked or fell out of its place
-        AABB around = new AABB(X - 32, level.getMinBuildHeight(), Z - 32, X + SIDE * SPACING + 32, level.getMaxBuildHeight(), Z + SIDE * SPACING + 32);
-        guarded("area", "clear", () -> level.getEntitiesOfClass(Entity.class, around, e -> !(e instanceof net.minecraft.world.entity.player.Player))
+        guarded("area", "clear", () -> level.getEntitiesOfClass(Entity.class, around(), e -> !(e instanceof net.minecraft.world.entity.player.Player))
                 .forEach(Entity::discard));
         for (ChunkPos c : held) TestChunks.release(level, c);
         held.clear();
         level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(mobSpawning, server);
+    }
+
+    private AABB around() {
+        return new AABB(X - 32, level.getMinBuildHeight(), Z - 32, X + SIDE * SPACING + 32, level.getMaxBuildHeight(), Z + SIDE * SPACING + 32);
+    }
+
+    /**
+     * Takes away what earlier subjects left behind and every tick since pays for: entities away from the places, drops that lie for half a
+     * minute, and chunks a command or a mod forced.
+     */
+    void sweep() {
+        guarded("area", "sweep", () -> {
+            AABB around = around();
+            for (net.minecraft.server.level.ServerLevel l : server.getAllLevels()) {
+                List<Entity> left = new java.util.ArrayList<>();
+                for (Entity e : l.getAllEntities()) {
+                    if (e == null || e instanceof net.minecraft.world.entity.player.Player || e.isPassenger() || e.isVehicle()) continue;
+                    boolean drop = e instanceof net.minecraft.world.entity.item.ItemEntity || e instanceof net.minecraft.world.entity.ExperienceOrb;
+                    if (drop ? e.tickCount > 600 : l != level || !around.intersects(e.getBoundingBox())) left.add(e);
+                }
+                left.forEach(Entity::discard);
+                for (long chunk : l.getForcedChunks().toLongArray()) l.setChunkForced(ChunkPos.getX(chunk), ChunkPos.getZ(chunk), false);
+            }
+        });
     }
 
     private Runnable cleared(int place) {
@@ -256,10 +279,16 @@ final class DriveStage {
 
     /** The player as a fresh one, standing in a place and looking at a point: nothing in the hands and pockets, no effect, no open window. */
     void ready(String what, BlockPos stand, Vec3 lookAt) {
+        String before = current;
         current = what;
         if (player == null || player.isRemoved()) enter();
         if (player.isDeadOrDying()) respawn(); // a step between death and respawn failed
         if (player.serverLevel() != level) travel(level, Vec3.atBottomCenterOf(stand));
+        GameType mode = player.gameMode.getGameModeForPlayer();
+        if (mode != GameType.SURVIVAL) { // a mod's command or effect: a spectator's clicks reach no block and no item
+            Drive.LOG.info("DRIVE the player was {} after '{}': back to survival", mode.getName(), before);
+            player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+        }
         if (player.containerMenu != player.inventoryMenu) player.closeContainer();
         player.stopUsingItem();
         player.stopRiding();
@@ -292,6 +321,8 @@ final class DriveStage {
     }
 
     void hold(ItemStack stack) {
+        // a window of what is in the hand is closed before the hand changes: its mod reads the item it was opened from
+        if (player.containerMenu != player.inventoryMenu) player.closeContainer();
         player.setItemInHand(InteractionHand.MAIN_HAND, stack);
     }
 

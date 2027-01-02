@@ -179,6 +179,7 @@ Not counted: exceptions that say they are meant, and a stack without data failin
   the random seed of the driver are fixed (the world's own randomness is not). A further block or item of a class already driven gets a short script
   (place, use, neighbour, break; use, craft, carry), and a window of a kind is gone through once for each subject.
 * Budget: by default all there is (40 ticks a subject allowed, 6000 at least) and no new subject after 10 minutes of wall time;
+Every 200 ticks it takes away what earlier subjects left: entities away from the places, drops older than half a minute, forced chunks.
   `legacyconnector.driveTicks` sets the ticks instead (then 60 ms a tick is the wall limit). A test server sprints through them. A run cut off by the
   clock can differ from a fast one. What was not reached is listed.
 * `legacyconnector.driveMod=a,b` limits it to those mods.

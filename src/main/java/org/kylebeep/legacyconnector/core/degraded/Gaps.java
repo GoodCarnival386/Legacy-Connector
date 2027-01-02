@@ -93,6 +93,9 @@ public final class Gaps {
     private static final Map<String, List<Hook>> BY_CLASS = new ConcurrentHashMap<>();
     private static final Map<Trigger, Map<List<String>, Subject>> TRIGGERS = new ConcurrentHashMap<>();
     private static final Map<String, AtomicLong> POSTED = new ConcurrentHashMap<>();
+    /** Events of the shim's buses, whose listeners are judged by registration too, and the marked listeners that stood in such an event's list. */
+    private static final java.util.Set<String> ON_SHIM_BUSES = ConcurrentHashMap.newKeySet();
+    private static final java.util.Set<String> OFFERED = ConcurrentHashMap.newKeySet();
 
     private Gaps() {}
 
@@ -171,7 +174,23 @@ public final class Gaps {
     /** An event was posted on one of the shim's buses. Costs one read while nothing is awaited. */
     public static void postedObject(Object event) {
         if (awaitedLegacy.isEmpty()) return;
-        for (String name : AWAITED.get(event.getClass())) posted(name);
+        for (String name : AWAITED.get(event.getClass())) {
+            ON_SHIM_BUSES.add(name);
+            posted(name);
+        }
+    }
+
+    /** Whether events of the shim's buses are awaited, and so {@link #offered} is to be told. */
+    public static boolean watching() {
+        return !awaitedLegacy.isEmpty();
+    }
+
+    /**
+     * An event was posted on a shim bus on which the listener {@code key} ({@code owner#name(desc)}) is registered, and it takes that event. A
+     * listener never offered was not registered there (a class of the other side, a feature switched off): that its event was posted says nothing.
+     */
+    public static void offered(String key) {
+        OFFERED.add(key);
     }
 
     /** The events marked listeners still wait for. */
@@ -230,7 +249,7 @@ public final class Gaps {
                 if (found.containsKey(h.key())) continue;
                 AtomicLong posted = h.kind().equals("listener") ? POSTED.get(h.detail()) : null;
                 // a listener may rightly be added only when a setting asks for it: never more than a suspect
-                if (posted != null) found.put(h.key(), new Finding(h.mod(), Tier.SUSPECT, h, "event posted", posted.get()));
+                if (posted != null && (!ON_SHIM_BUSES.contains(h.detail()) || OFFERED.contains(h.key()))) found.put(h.key(), new Finding(h.mod(), Tier.SUSPECT, h, "event posted", posted.get()));
                 else notTried.add(h);
             }
         }
@@ -280,5 +299,8 @@ public final class Gaps {
         BY_CLASS.clear();
         TRIGGERS.clear();
         POSTED.clear();
+        ON_SHIM_BUSES.clear();
+        OFFERED.clear();
+        awaitedLegacy = java.util.Set.of();
     }
 }

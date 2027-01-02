@@ -11,7 +11,9 @@
 1.7.10 Mantle-1.7.10-0.3.2b.jar
 1.7.10 TConstruct-1.7.10-1.8.8.jar
 1.7.10 buildcraft-7.1.23
+# Mekanism 1.7.10 cannot start without ForgeMultipart (its cables are multiparts; NoClassDefFoundError in preInit without it, as in Forge).
 1.7.10 Mekanism-1.7.10-9.1.1.1031.jar
+1.7.10 ForgeMultipart-1.7.10-1.2.0.345-universal.jar
 1.7.10 appliedenergistics2-rv3-beta-6
 1.7.10 weaponmod-forge-1.7.10-1.26.0
 1.7.10 GrimoireOfGaia3-1.7.10-1.2.7

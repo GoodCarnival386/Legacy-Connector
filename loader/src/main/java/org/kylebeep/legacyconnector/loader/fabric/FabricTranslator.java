@@ -365,6 +365,8 @@ public final class FabricTranslator {
         else {
             Map<String, ClassInfo> peers = new HashMap<>(platform);
             for (Unit other : units) if (other != u) for (ClassInfo c : other.scan) if (!u.classes.contains(c.name)) peers.putIfAbsent(c.name, c);
+            // Fabric Loader takes them out before anything reads a class: a method the translation adds beside an override must not call one that goes afterwards
+            dropOtherSide(u.named, side);
             Path translated = Files.createDirectories(u.named.resolveSibling("out")).resolve("translated.jar");
             FabricFacts.Peers set = new FabricFacts.Peers(peers, answers);
             LegacyJarTransformer.Result unit = transformer(u).transform(legacyJar(u), translated, set);
@@ -377,7 +379,7 @@ public final class FabricTranslator {
             Set<String> clientOnly = clientMixins(u.meta, out);
             for (var e : out.entrySet()) {
                 if (!e.getKey().endsWith(".class")) continue;
-                byte[] c = withoutOtherSide(e.getValue(), side);
+                byte[] c = e.getValue();
                 if ("SERVER".equals(side) && !clientOnly.contains(e.getKey())) c = ConnectorMixins.withoutClientCode(c, dropped);
                 e.setValue(ConnectorMixins.fit(c, u.classes, game, dropped));
             }
@@ -429,6 +431,21 @@ public final class FabricTranslator {
         ClassWriter out = new ClassWriter(0);
         node.accept(out);
         return out.toByteArray();
+    }
+
+    /** {@link #withoutOtherSide} for every class of a jar, in place. */
+    private static void dropOtherSide(Path jar, String side) throws IOException {
+        if (side == null) return;
+        Map<String, byte[]> entries = read(Files.readAllBytes(jar));
+        boolean changed = false;
+        for (var e : entries.entrySet()) {
+            if (!e.getKey().endsWith(".class")) continue;
+            byte[] c = withoutOtherSide(e.getValue(), side);
+            if (c == e.getValue()) continue;
+            e.setValue(c);
+            changed = true;
+        }
+        if (changed) Files.write(jar, zip(entries));
     }
 
     /** The mixin classes (as entries) that the jar's configs list for the client alone. */

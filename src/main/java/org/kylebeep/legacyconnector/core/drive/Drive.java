@@ -171,6 +171,7 @@ public final class Drive {
         stage.tickPlayer();
         boolean more = engine.tick();
         if (engine.ticks() % 100 == 0) GapEvents.look(server);
+        if (engine.ticks() % 200 == 0) stage.sweep();
         if (!more) end(server);
     }
 
