@@ -491,7 +491,17 @@ public class LegacyBlockEntity extends BlockEntity implements org.kylebeep.legac
         update(te);
     }
 
+    /** {@link org.kylebeep.legacyconnector.core.FirstTickHold}: the ticks waited before the first one. */
+    private int heldTicks;
+
     private void update(TileEntity te) {
+        if (heldTicks != org.kylebeep.legacyconnector.core.FirstTickHold.STARTED) {
+            heldTicks = level instanceof net.minecraft.server.level.ServerLevel server ? org.kylebeep.legacyconnector.core.FirstTickHold.next(heldTicks,
+                    () -> org.kylebeep.legacyconnector.core.FirstTickHold.take(server, worldPosition),
+                    () -> org.kylebeep.legacyconnector.core.FirstTickHold.onTheWay(server, new net.minecraft.world.level.ChunkPos(worldPosition)))
+                    : org.kylebeep.legacyconnector.core.FirstTickHold.STARTED;
+            if (heldTicks != org.kylebeep.legacyconnector.core.FirstTickHold.STARTED) return;
+        }
         var outer = org.kylebeep.legacyconnector.v1_7_10.bridge.TileTickReads.enter(this);
         try {
             te.updateEntity();
@@ -513,6 +523,7 @@ public class LegacyBlockEntity extends BlockEntity implements org.kylebeep.legac
         // and the ticket would be gone from the world's save.
         if (legacy != null && !chunkUnloading && arrivesWith == null) invalidateLegacy(legacy);
         HOSTS.remove(level, this);
+        if (level instanceof net.minecraft.server.level.ServerLevel) org.kylebeep.legacyconnector.core.FirstTickHold.take(level, worldPosition); // broken before its first tick
         super.setRemoved();
     }
 
