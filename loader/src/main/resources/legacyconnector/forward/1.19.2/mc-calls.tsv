@@ -2342,3 +2342,5 @@ net/minecraft/client/player/LocalPlayer	canInteractWith	(Lnet/minecraft/world/en
 
 # behaviour changes (docs/wiki/Behaviour-Changes.md): 1.19.4 gave endless effects the duration -1; older mods read it as almost over
 net/minecraft/world/effect/MobEffectInstance	getDuration	()I	org/kylebeep/legacyconnector/core/EndlessEffects	duration	-
+# a plain new sprite through 1.19.2's constructor (a mod's own subclass is moved by OldSprite1192Pass)
+net/minecraft/client/renderer/texture/TextureAtlasSprite	<init>	(Lnet/minecraft/client/renderer/texture/TextureAtlas;Lorg/kylebeep/legacyconnector/v1_19_2/migrate/LegacySpriteInfo1192;IIIIILcom/mojang/blaze3d/platform/NativeImage;)V	org/kylebeep/legacyconnector/v1_19_2/migrate/LegacyAtlasSprite1192	create	-
