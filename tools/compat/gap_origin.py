@@ -12,7 +12,7 @@ probe-wanted.json (docs/data) is the note of what to download next time, per Min
 """
 import io, json, pathlib, re, zipfile
 
-import fabric_probe, resolve_probe_deps as deps
+import fabric_probe, leave_out, resolve_probe_deps as deps
 
 # what is ours to provide whatever the jar folder says (probe.cause uses the same list)
 SHIM_PREFIXES = ("legacyconnector.", "org.kylebeep.legacyconnector.", "net.minecraft.", "net.minecraftforge.", "net.neoforged.", "cpw.mods.",
@@ -379,5 +379,6 @@ def update_wanted(path, mc, records, date, index=None, tried=True):
         versions.pop(mc, None)
     data = {"_comment": "Mods and libraries the automated check found missing: the next probe downloads them first (tools/compat/gap_origin.py).",
             "versions": dict(sorted(versions.items()))}
+    data = leave_out.clean(data)
     pathlib.Path(path).write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     return entries
