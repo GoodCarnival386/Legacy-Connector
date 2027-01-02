@@ -34,10 +34,10 @@ porting notes that were used.
 | Change (old, new) | Who depends | Mark | Where | Sure |
 |---|---|---|---|---|
 | Hit at any rate; now attack cooldown, and swords lose blocking | every weapon mod up to 1.8.9 | handled (`items.modernCombat` picks; old combat is the opt-in) | `core/LegacyConfig.java:185` | traced |
-| One hand; now an off hand, and a click is tried with both | every block or item with a right click | handled for block clicks (main hand only) and for a shield beside a sword; **open**: a 1.7.10 item's right-click code also runs from the off hand and then reads the main hand | `v1_7_10/adapter/LegacyBlockCore.java:1201`, `v1_7_10/adapter/ItemCallbacks.java:49` | traced |
+| One hand; now an off hand, and a click is tried with both | every block or item with a right click | handled: block clicks take the main hand only, a shield beside a sword takes the click, and a 1.7.10 family item used from the off hand finds itself in the selected slot while its code runs | `v1_7_10/adapter/LegacyBlockCore.java:1201`, `core/OffHandUse.java` | traced |
 | Explosion damage (impact² + impact) x 8 x size + 1; now x 7 | mod explosives and exploding mobs up to 1.8.9 | handled for explosions an old mod makes | `core/OldExplosions.java` | traced |
 | 10 ticks of hurt cooldown, knockback numbers | PvP and mob mods | handled for mod content | `core/HurtCooldown.java:7`, `core/LegacyKnockback.java:15` | traced |
-| Armour reduced 4% per point (cap 25); now the toughness formula (cap 30 points) | armour mods up to 1.8.9 | handled for 1.7.10 (`combat.legacyArmor`); **open** for 1.8.9 | `core/LegacyConfig.java:178` | traced |
+| Armour reduced 4% per point (cap 25); now the toughness formula (cap 30 points) | armour mods up to 1.8.9 | handled for 1.7.10 and 1.8.9 plain armour (`combat.legacyArmor`); a set with an `ISpecialArmor` piece uses that interface's own shares | `core/LegacyConfig.java:178`, `v1_12_2/bridge/ArmorBridge1122.java` | traced |
 | Sharpness +1.25 per level, Protection by random roll; now new formulas | mod weapons and armour | native for vanilla items and enchantments; mod enchantments keep their own numbers | `mixin/EnchantmentHelperLegacyDamageMixin.java` | - |
 | Potions told apart by damage value; now an item tag | mods reading or making potions by damage value | handled for reading and making through the shim's potion item | `shim 1710/net/minecraft/item/ItemPotion.java:169` | traced |
 | Brewing stands need blaze powder as fuel | machines that fill a vanilla brewing stand | **open** | none | traced |
@@ -72,7 +72,7 @@ porting notes that were used.
 | Numeric ids and metadata; now flattened ids and states | every mod up to 1.12.2 | handled | `core/flatten/VanillaFlattening.java:320` | traced |
 | Water is a block of its own; now blocks can be waterlogged | legacy stairs, slabs, fences and the like | handled | [Bridges](Bridges.md), "Waterlogging of legacy blocks" | read only |
 | Liquids wash a block away by its material; now by shape and per-block answers | small mod blocks | handled | `core/WaterKinds.java:28`, `core/LavaOnOldWater.java:19` | traced |
-| Leaves decay away from `log` blocks (distance 4); now the `logs` tag, distance 6 | mod trees and vanilla leaves beside mod logs | handled (mod logs join `minecraft:logs`) | `v1_7_10/bridge/BlockTagMirror.java:30` | traced |
+| Leaves decay away from `log` blocks (distance 4); now the `logs` tag, distance 6 | mod trees and vanilla leaves beside mod logs | handled (mod logs join `minecraft:logs`) | `v1_7_10/bridge/BlockTagMirror.java:30`, `v1_12_2/bridge/ToolTags1122.java` | traced |
 | Neighbour updates and tick order differ | redstone and transport mods | handled for the cases found | `core/NeighbourUpdates.java:22`, `core/LegacyTickTurns.java:14` | read only |
 | Breath filled up at once on land; now bit by bit | mods that store their own air value | handled | `core/LandBreath.java` | traced |
 | Items sink in water; now they float | item transport built of water | native | none | - |
@@ -104,7 +104,7 @@ porting notes that were used.
 
 | Change (old, new) | Who depends | Mark | Where | Sure |
 |---|---|---|---|---|
-| UUIDs as two longs (`UUIDMost`/`UUIDLeast`); now four ints | mods reading entity NBT | handled for the entity's own id; **open** for owner keys read from vanilla mobs' tags | `shim 1122/net/minecraft/entity/Entity.java:1429`, `core/OldKeys.java:16` | traced |
+| UUIDs as two longs (`UUIDMost`/`UUIDLeast`); now four ints | mods reading entity NBT | handled (the shims' views of vanilla pets write `OwnerUUID`); **open** for 1.14.4 and 1.15.2 mods in place | `shim 1122/net/minecraft/entity/Entity.java:1429`, `v1_7_10/bridge/VanillaMobViews.java:63` | traced |
 | Attribute ids renamed | mods naming attributes in NBT or by string | handled | `core/OldModifierIds.java:18` | read only |
 | Attribute modifiers are saved by a flag; now permanent or transient | 1.14.4 and 1.15.2 mods | handled | `v1_15_2/migrate/Modifiers1152.java` | read only |
 | Damage tags (`setDamageBypassesArmor`, ...) | mods with own damage sources | handled | `shim 1122/net/minecraft/util/DamageSource.java:253` | traced |
