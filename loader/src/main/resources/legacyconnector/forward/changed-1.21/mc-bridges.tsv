@@ -1,0 +1,2 @@
+# Methods 1.20.5 and 1.20.6 mods override that 1.21.1 shaped differently (format: forward/1.20.1/mc-bridges.tsv).
+net/neoforged/neoforge/client/gui/IConfigScreenFactory	createScreen	(Lnet/minecraft/client/Minecraft;Lnet/minecraft/client/gui/screens/Screen;)Lnet/minecraft/client/gui/screens/Screen;	createScreen	(Lnet/neoforged/fml/ModContainer;Lnet/minecraft/client/gui/screens/Screen;)Lnet/minecraft/client/gui/screens/Screen;	Later120Client.minecraft@0,1	-	-
