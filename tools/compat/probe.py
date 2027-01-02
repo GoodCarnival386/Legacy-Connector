@@ -701,7 +701,9 @@ def kind(rec):
     if rec["result"] == "unresolved" and rec.get("soft"):
         return "soft"
     if rec["result"] == "links":
-        return "stubs" if rec.get("synthesizedMembers", 0) >= STUB_LIMIT else "links"
+        if rec.get("synthesizedMembers", 0) < STUB_LIMIT:
+            return "links"
+        return "gap_dep" if (rec.get("gapOrigin") or {}).get("absent") else "stubs"   # placeholders for a mod that is not there
     origin = rec.get("gapOrigin")
     if rec["result"] == "missing-dependency":   # a layer gap beside the absent mod is not hidden by it
         return "gap_shim" if origin and origin.get("shim") and not rec.get("soft") and not rec.get("linksWithoutDependency") else "gap_dep"
