@@ -177,6 +177,10 @@ The shim lanes (1.7.10, 1.12.2 and what runs on them, Beta) are driven like the 
 subtypes are items of their own or, in Beta and for data variants, stacks the creative tabs list (each used or placed too, eight per item at most), and
 their commands are attributed through `core/CommandOwners`.
 
+`python tools/dev/drive_report.py <log or suite artifact folder> ...` reads the `DRIVE` lines of several runs and prints one ranked list: runs that did
+not finish, failures (the same cause in one entry, most mods first), then sure gaps and suspects (the same method and occasion in one entry), each with
+mod, version and method.
+
 ### The driver in a client
 
 The control command `drive <modid> [minutes]` (a step of a client scenario; no property needed, and only test clients read commands) runs the server
