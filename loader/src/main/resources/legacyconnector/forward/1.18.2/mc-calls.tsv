@@ -1059,3 +1059,6 @@ net/minecraft/advancements/critereon/LocationPredicate$Builder	setStructure	(Lne
 net/neoforged/neoforge/client/ClientHooks	hasPresetEditor	(Ljava/util/Optional;)Z	org/kylebeep/legacyconnector/v1_16_5/client/WorldPreset1165	hasPresetEditor	-
 # the element switches its attribute off by index (Armourer's Workshop's own vertex buffers)
 com/mojang/blaze3d/vertex/VertexFormatElement	clearBufferState	(I)V	org/kylebeep/legacyconnector/v1_16_5/client/ClientArrays1165	clearBufferState	(Lcom/mojang/blaze3d/vertex/VertexFormatElement;I)V
+# the private static register methods (Fabric mods open them), gone with the records
+net/minecraft/world/entity/ai/village/poi/PoiType	register	(Ljava/lang/String;Ljava/util/Set;II)Lnet/minecraft/world/entity/ai/village/poi/PoiType;	org/kylebeep/legacyconnector/v1_18_2/migrate/Villagers1182	registerPoiType	-
+net/minecraft/world/entity/npc/VillagerProfession	register	(Ljava/lang/String;Lnet/minecraft/world/entity/ai/village/poi/PoiType;Lnet/minecraft/sounds/SoundEvent;)Lnet/minecraft/world/entity/npc/VillagerProfession;	org/kylebeep/legacyconnector/v1_18_2/migrate/Villagers1182	registerProfession	-
