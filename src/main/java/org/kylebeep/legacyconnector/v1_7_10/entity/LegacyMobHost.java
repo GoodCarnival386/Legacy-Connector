@@ -1781,7 +1781,21 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
     /** 1.7.10's {@code moveEntity} of a mod's class. */
     @Override
     public void move(net.minecraft.world.entity.MoverType type, net.minecraft.world.phys.Vec3 by) {
+        // a client copy that walks itself also finds out for itself whether it stands (see mcc$groundsItself)
+        if (level().isClientSide() && type == net.minecraft.world.entity.MoverType.SELF) ownStep = tickCount + 1;
         if (!HostForwards1710.moved(legacy, by)) super.move(type, by);
+    }
+
+    /** The tick after the one of this copy's last own step; 0 before the first. */
+    private int ownStep;
+
+    /**
+     * Client: whether this copy moved itself in its last tick, as a mob whose class walks in its own {@code moveEntityWithHeading} does. Old position
+     * messages said nothing about the ground, so such a copy kept its own answer: it left a floor with the floor's friction on the first tick of a leap.
+     * 1.21.1's messages carry the server's answer, and with that one the copy flew ahead by the air's friction and was then pulled back (#542).
+     */
+    public boolean mcc$groundsItself() {
+        return ownStep != 0 && tickCount <= ownStep;
     }
 
     /** 1.7.10's {@code updatePotionEffects} of a mod's class. */

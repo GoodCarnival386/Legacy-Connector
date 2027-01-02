@@ -988,6 +988,7 @@
     "ScreenRender1122Mixin",
     "CameraHookModern1122Mixin",
     "ClientPacketListenerHookModern1122Mixin", "ClientPacketListenerToldPlacesMixin",
+    "ClientPacketListenerOldGroundMixin",
     "ClientPacketListenerHook1710Mixin",
     "ClientPacketListenerLateRemovalMixin",
     "ClientPacketListenerEntityStatesMixin",
