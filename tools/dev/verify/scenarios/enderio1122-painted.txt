@@ -1,0 +1,49 @@
+# Ender IO 1.12.2's painted blocks, painted with stone (PaintUtil.setSourceBlock, what the Painting Machine writes) and unpainted.
+# Unpainted, the original draws them with the missing sprite: PaintRegistry bakes its template with TextureMap.getMissingSprite() when there is no paint
+# state (paint_overlay goes on top of the item), and getSubBlocks lists none of them, so a player gets one only painted. Purple and black unpainted is
+# therefore no defect; painted, no quad of an item or a block may use that sprite.
+# judge: -items: the painted blocks look like stone in their own shapes; -world: the front row is stone in those shapes, the row behind purple and black.
+mods: 1.12.2 EnderCore-1.12.2-0.5.76
+mods: 1.12.2 EnderIO-1.12.2-5.0.46
+world: minecraft:flat
+failures: all
+js load(String(mc.gameDirectory.toPath().resolve("../../tools/dev/verify/scenarios/looks751.js").normalize().toAbsolutePath())); "loaded"
+expect ^LOADED 2 OF 2$ :: L751.loaded(["endercore", "enderio"])
+cmd /gamerule doMobSpawning false
+cmd /gamerule doDaylightCycle false
+cmd /gamerule doWeatherCycle false
+cmd /weather clear
+cmd /time set noon
+cmd /gamemode creative @s
+cmd /fill -14 148 -4 14 148 12 minecraft:stone
+cmd /fill -14 149 -4 14 154 12 minecraft:air
+cmd /tp @s 0.5 153 -5.5 0 35
+wait 40
+js NAMES = ["slab", "stone_slab", "stair", "stone_stair", "fence", "stone_fence", "fence_gate", "wall", "carpet", "pressure_plate", "wooden_trapdoor", "iron_trapdoor", "dark_steel_trapdoor", "wooden_door", "iron_door", "dark_steel_door", "stone", "glowstone"]; "ok"
+js function plain(n) { var I = Java.type("net.minecraft.core.registries.BuiltInRegistries").ITEM, R = Java.type("net.minecraft.resources.ResourceLocation"); var k = R.parse("enderio:block_painted_" + n); return I.containsKey(k) ? new (Java.type("net.minecraft.world.item.ItemStack"))(I.get(k)) : null; } "ok"
+js function painted(n) { var B = Java.type("org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122"), s = B.fromModern(plain(n)); Java.type("crazypants.enderio.base.paint.PaintUtil").setSourceBlock(s, Java.type("legacyconnector.v1_12_2.net.minecraft.init.Blocks").STONE.getDefaultState()); return B.toModern(s); } "ok"
+expect ^HAVE 18 OF 18$ :: "HAVE " + NAMES.filter(function (n) { return plain(n) !== null; }).length + " OF " + NAMES.length
+js function spriteOf(q, found) { if (String(q.getSprite().contents().name()) === "minecraft:missingno") found.v = true; } "ok"
+js function itemMissing(st) { var D = Java.type("net.minecraft.core.Direction"), rnd = Java.type("net.minecraft.util.RandomSource").create(1), f = {v: false}; var m = mc.getItemRenderer().getModel(st, mc.level, mc.player, 0); if (m === mc.getModelManager().getMissingModel()) return "no model"; var passes = m.getRenderPasses(st, false).iterator(); while (passes.hasNext()) { var p = passes.next(); [null, D.UP, D.DOWN, D.NORTH, D.SOUTH, D.EAST, D.WEST].forEach(function (d) { var it = p.getQuads(null, d, rnd).iterator(); while (it.hasNext()) spriteOf(it.next(), f); }); } return f.v ? "missing" : "fine"; } "ok"
+js function items(make) { var bad = []; NAMES.forEach(function (n) { var r; try { r = itemMissing(make(n)); } catch (e) { r = "error " + e; } if (r !== "fine") bad.push(n + " " + r); }); return bad; } "ok"
+expect ^PAINTED ITEMS 0 ?$ :: (function () { var b = items(painted); return "PAINTED ITEMS " + b.length + " " + b.join("; "); })()
+# as the original: unpainted ones draw the missing sprite
+expect ^UNPAINTED ITEMS [1-9] :: (function () { var b = items(plain); return "UNPAINTED ITEMS " + b.length + " " + b.join("; "); })()
+# the painted fused quartz items take the unpainted glass's item model (ICustomItemResourceLocation): a model, not none
+expect ^QUARTZ 0 ?$ :: (function () { var bad = [], I = Java.type("net.minecraft.core.registries.BuiltInRegistries").ITEM, R = Java.type("net.minecraft.resources.ResourceLocation"); ["", "1", "2"].forEach(function (s) { var k = R.parse("enderio:block_painted_fused_quartz" + s); if (!I.containsKey(k)) return; if (itemMissing(new (Java.type("net.minecraft.world.item.ItemStack"))(I.get(k))) === "no model") bad.push("quartz" + s); }); return "QUARTZ " + bad.length + " " + bad.join("; "); })()
+js function put(make, z) { var bad = []; NAMES.forEach(function (n, i) { var x = i - 9 + (i > 8 ? 1 : 0), r = L751.use(make(n), x, 149, z, 0); if (/minecraft:air|^error/.test(r)) bad.push(n + " " + r); }); return "PUT " + (NAMES.length - bad.length) + " OF " + NAMES.length + " " + bad.join("; "); } "ok"
+expect ^PUT 18 OF 18 ?$ :: put(painted, 2)
+expect ^PUT 18 OF 18 ?$ :: put(plain, 6)
+wait 40
+js function blockMissing(x, y, z) { var P = Java.type("net.minecraft.core.BlockPos"), D = Java.type("net.minecraft.core.Direction"), rnd = Java.type("net.minecraft.util.RandomSource").create(1), f = {v: false}; var at = new P(x | 0, y | 0, z | 0), st = mc.level.getBlockState(at); if (st.isAir()) return "air"; var m = mc.getBlockRenderer().getBlockModel(st), md = m.getModelData(mc.level, at, st, mc.level.getModelData(at)), types = m.getRenderTypes(st, rnd, md).iterator(); while (types.hasNext()) { var t = types.next(); [null, D.UP, D.DOWN, D.NORTH, D.SOUTH, D.EAST, D.WEST].forEach(function (d) { var it = m.getQuads(st, d, rnd, md, t).iterator(); while (it.hasNext()) spriteOf(it.next(), f); }); } return f.v ? "missing" : "fine"; } "ok"
+js function blocks(z) { var out = "not run"; mc.executeBlocking(function () { try { var bad = []; NAMES.forEach(function (n, i) { var r = blockMissing(i - 9 + (i > 8 ? 1 : 0), 149, z); if (r !== "fine") bad.push(n + " " + r); }); out = bad.length + " " + bad.join("; "); } catch (e) { out = "error " + e; } }); return out; } "ok"
+expect within 10 ^PAINTED BLOCKS 0 ?$ :: "PAINTED BLOCKS " + blocks(2)
+shot enderio1122-painted-world
+expect ^PAGE 0 HAS 18 OF 18 :: L751.fill(NAMES.map(painted), 0)
+cmd /gamemode survival @s
+wait 20
+inv
+mouse 2 2
+wait 20
+shot enderio1122-painted-items
+close
