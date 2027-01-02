@@ -2,7 +2,7 @@
 """Builds the test mod of scenario medibeam1122-sound: a Forge 1.12.2 mod of our own (SRG names) whose healing sound travels the way a weapon mod's does
 (KyleBeep/Legacy-Connector#178). A capability of the player holds an EntityDataManager of its own; the server changes a value in it, writes the dirty
 entries into a SimpleNetworkWrapper message, and the client reads them with setEntryValues, compares before and after, and on a change starts a repeating
-MovingSound (category NEUTRAL) at the player through Minecraft's SoundHandler. Every step adds a line to the system property ``lcmedi`` (``S:`` server,
+MovingSound (category NEUTRAL, one play, at 0,0,0 until its first update) at the player through Minecraft's SoundHandler. Every step adds a line to the system property ``lcmedi`` (``S:`` server,
 ``C:`` client). Setting the property ``lcmedi.heal`` to a number is the server's order to set the target.
 
 The class files are compiled against stand-ins of the game's, Forge's and Netty's classes written here (names and descriptors only; they stay out of the jar).
@@ -242,6 +242,11 @@ public class TargetHandler implements IMessageHandler<TargetMessage, IMessage> {
         SoundEvent event = ForgeRegistries.SOUND_EVENTS.getValue(new ResourceLocation("lctestmedibeam:heal"));
         if (event == null) { Trace.add("C:no sound event"); return; }
         EntityLivingBase at = (EntityLivingBase) found;
+        // a sound of the weapon's own in the same tick, replaced at once as a weapon mod replaces a player's sound: told to end, the next one played
+        SoundEvent shot = ForgeRegistries.SOUND_EVENTS.getValue(new ResourceLocation("lctestmedibeam:weapon"));
+        WeaponShot weapon = new WeaponShot(shot, at);
+        Minecraft.func_71410_x().func_147118_V().func_147682_a(weapon);
+        weapon.setDone();
         // the control beside it: a plain 1.12.2 sound with the same event, category and place, by the same call
         Minecraft.func_71410_x().func_147118_V().func_147682_a(new PositionedSoundRecord(event, SoundCategory.NEUTRAL, 2.0F, 1.0F,
                 (float) at.field_70165_t, (float) at.field_70163_u, (float) at.field_70161_v));
@@ -268,8 +273,7 @@ public class HealSound extends MovingSound {
         this.entity = entity;
         this.held = entity.func_184586_b(EnumHand.MAIN_HAND).func_77973_b();
         this.field_147662_b = 2.0F;
-        this.field_147659_g = true;
-        this.field_147665_h = 0;
+        this.field_147659_g = false; // one play, as a weapon mod's healing sound: it starts at 0,0,0 until the first update
     }
 
     public void func_73660_a() {
@@ -279,7 +283,35 @@ public class HealSound extends MovingSound {
         if (ticks++ == 0) Trace.add("C:update");
         if (entity.func_184586_b(EnumHand.MAIN_HAND).func_77973_b() != held) { Trace.add("C:done held item changed"); field_147668_j = true; }
         if (entity.field_70128_L) { Trace.add("C:done entity dead"); field_147668_j = true; }
-        if (ticks == 40) Trace.add("C:playing after 40 ticks " + Minecraft.func_71410_x().func_147118_V().func_147692_c(this));
+        if (ticks == 10) Trace.add("C:playing after 10 ticks " + Minecraft.func_71410_x().func_147118_V().func_147692_c(this)
+                + " weapon updates " + WeaponShot.updates);
+    }
+}""",
+    "WeaponShot": """
+import net.minecraft.client.audio.MovingSound;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.util.SoundCategory;
+import net.minecraft.util.SoundEvent;
+
+public class WeaponShot extends MovingSound {
+    static int updates;
+    private final EntityLivingBase entity;
+
+    public WeaponShot(SoundEvent event, EntityLivingBase entity) {
+        super(event, SoundCategory.NEUTRAL);
+        this.entity = entity;
+        this.field_147662_b = 2.0F;
+        this.field_147659_g = true; // a loop: nothing but setDone ends it
+        updates = 0;
+    }
+
+    public void setDone() { field_147668_j = true; }
+
+    public void func_73660_a() {
+        updates++;
+        field_147660_d = (float) entity.field_70165_t;
+        field_147661_e = (float) entity.field_70163_u;
+        field_147658_f = (float) entity.field_70161_v;
     }
 }""",
     "MediMod": """
@@ -314,8 +346,10 @@ public class MediMod {
 
     @SubscribeEvent
     public void sounds(RegistryEvent.Register<SoundEvent> event) {
-        ResourceLocation name = new ResourceLocation("lctestmedibeam:heal");
-        event.getRegistry().register(new SoundEvent(name).setRegistryName(name));
+        for (String path : new String[] {"heal", "weapon"}) {
+            ResourceLocation name = new ResourceLocation("lctestmedibeam:" + path);
+            event.getRegistry().register(new SoundEvent(name).setRegistryName(name));
+        }
     }
 
     @SubscribeEvent
@@ -347,7 +381,8 @@ public class MediMod {
 }""",
 }
 
-SOUNDS = '{"heal": {"category": "neutral", "sounds": ["minecraft:random/orb"]}}'
+SOUNDS = ('{"heal": {"category": "neutral", "sounds": ["minecraft:random/orb"]},'
+          ' "weapon": {"category": "neutral", "sounds": ["minecraft:random/orb"]}}')
 
 
 def main(out):

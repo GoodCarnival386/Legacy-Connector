@@ -5,10 +5,18 @@ var LCM = (function () {
     var Consumer = Java.type("java.util.function.Consumer"), Bus = Java.type("net.neoforged.neoforge.common.NeoForge").EVENT_BUS;
     var offered = new (Java.type("java.util.concurrent.CopyOnWriteArrayList"))(), active = new (Java.type("java.util.concurrent.ConcurrentHashMap"))();
     var self = {};
+    function unwrapped(s) {
+        if (!Wrapped.class.isInstance(s)) return s;
+        var field = s.getClass().getDeclaredField("inner");
+        field.setAccessible(true);
+        return field.get(s);
+    }
     /** control: a sound the scene plays itself; legacy: the test mod's, tickable or plain. Null for every other sound. */
     function kind(s) {
-        var id = String(s.getLocation()), ticks = Tickable.class.isInstance(s) ? "tickable" : "plain";
-        if (id.indexOf("lctestmedibeam:") == 0) return "legacy-" + ticks;
+        var id = String(s.getLocation());
+        if (id == "lctestmedibeam:weapon") return "weapon";
+        // a positioned sound arrives in the layer's fall-off wrapper, itself a tickable one: what it wraps says which it is
+        if (id.indexOf("lctestmedibeam:") == 0) return "legacy-" + (Tickable.class.isInstance(unwrapped(s)) ? "tickable" : "plain");
         if (id == "minecraft:entity.arrow.hit_player") return "control-plain";
         if (id == "minecraft:item.elytra.flying") return "control-tickable";
         return null;
@@ -49,5 +57,9 @@ var LCM = (function () {
         return "controls ordered";
     };
     self.played = function (name) { return name + " offered " + offered.stream().anyMatch(function (s) { return kind(s) == name; }) + " active " + active.containsKey(name); };
+    /** Whether a sound of this kind is playing now. */
+    self.now = function (name) {
+        return name + " playing " + offered.stream().anyMatch(function (s) { return kind(s) == name && mc.getSoundManager().isActive(s); });
+    };
     return self;
 })();
