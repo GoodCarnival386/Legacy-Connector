@@ -76,6 +76,16 @@ class Origins(unittest.TestCase):
     def origin(self, symbol, mc="1.20.1"):
         return gap_origin.classify(self.index, "mod.jar", symbol, mc)
 
+    def test_a_bundled_library_is_not_another_mods(self):
+        tmp = pathlib.Path(tempfile.mkdtemp(prefix="origin-lib-"))
+        self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
+        jars = {"mod.jar": classes(("com/me/mod/A",)), "bundler.jar": classes(("org/lwjgl/Sys",), ("org/objectweb/asm/AnnotationWriter",))}
+        for name, entries in jars.items():
+            (tmp / name).write_bytes(zipped(entries))
+        index = gap_origin.Index([tmp / n for n in jars])
+        for symbol in ("org.objectweb.asm.AnnotationWriter.next:Lorg.objectweb.asm.AnnotationWriter;", "org.lwjgl.sdl.SDLError"):
+            self.assertEqual(gap_origin.classify(index, "mod.jar", symbol, "1.7.10"), "lib", symbol)
+
     def test_ours(self):
         for symbol in ("net.neoforged.fml.loading.FMLLoader.getCurrent", "org.kylebeep.legacyconnector.v1_20_1.migrate.FrameTimer1201.<init>",
                        "x.y.Z.m<final, overridden by a.B>",

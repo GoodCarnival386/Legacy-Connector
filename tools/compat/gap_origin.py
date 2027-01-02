@@ -265,6 +265,8 @@ def classify(index, jar, symbol, mc, defects=()):
             return found
         origins = {_external(index, jar, f.replace("/", "."), mc) for f in found}
         return next(o for o in ("shim", "absent", "mismatch", "lib", "defect") if o in origins)
+    if symbol.startswith(LIB_PREFIXES + SHIM_PREFIXES):   # the game takes its own library: a copy some jar of the set bundles says nothing
+        return _external(index, jar, symbol, mc)
     if holders:
         return "mismatch"
     return _external(index, jar, symbol, mc)
