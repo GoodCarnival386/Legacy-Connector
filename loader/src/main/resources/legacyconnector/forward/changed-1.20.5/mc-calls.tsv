@@ -35,3 +35,6 @@ net/minecraft/server/packs/repository/Pack$Metadata	<init>	(Lnet/minecraft/netwo
 net/minecraft/server/packs/PathPackResources$PathResourcesSupplier	<init>	(Ljava/nio/file/Path;Z)V	Later120Packs	pathSupplier	-
 net/minecraft/server/packs/FilePackResources$FileResourcesSupplier	<init>	(Ljava/io/File;Z)V	Later120Packs	fileSupplier	-
 net/minecraft/server/packs/FilePackResources$FileResourcesSupplier	<init>	(Ljava/nio/file/Path;Z)V	Later120Packs	fileSupplier	-
+# how far a rider sat above the seat of its vehicle, 20.2 to 20.4
+net/minecraft/world/entity/Entity	getMyRidingOffset	(Lnet/minecraft/world/entity/Entity;)F	RemovedAfter1204	ridingOffset	-
+net/minecraft/world/entity/Entity	getMyRidingOffset	(Lnet/minecraft/world/entity/Entity;)F@special	RemovedAfter1204	superRidingOffset	-

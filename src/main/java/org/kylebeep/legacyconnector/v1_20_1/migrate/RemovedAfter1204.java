@@ -28,6 +28,18 @@ public final class RemovedAfter1204 {
         return net.minecraft.world.level.levelgen.structure.pools.JigsawPlacement.addPieces(context, pool, jigsawName, depth, pos, expansionHack, heightmap,
                 maxDistance, aliases, net.minecraft.world.level.levelgen.structure.pools.DimensionPadding.ZERO,
                 net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings.APPLY_WATERLOGGING);
+    }
+
+    /** {@code entity.getMyRidingOffset(vehicle)} of 20.2 to 20.4: a mod's own answer, or what the game's entities answered then. */
+    public static float ridingOffset(net.minecraft.world.entity.Entity entity, net.minecraft.world.entity.Entity vehicle) {
+        return entity instanceof LegacyRidingOffset204 own ? own.getMyRidingOffset(vehicle) : superRidingOffset(entity, vehicle);
+    }
+
+    /** {@code super.getMyRidingOffset(vehicle)} in a mod's override. */
+    public static float superRidingOffset(net.minecraft.world.entity.Entity entity, net.minecraft.world.entity.Entity vehicle) {
+        return (float) OldBody1201.rider(entity, "1.20.4");
+    }
+
     /** {@code stack.areAttachmentsCompatible(other)}: 1.21.1's stacks carry no attachments. */
     public static boolean attachmentsCompatible(net.minecraft.world.item.ItemStack stack, net.minecraft.world.item.ItemStack other) {
         return true;
