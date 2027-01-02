@@ -784,4 +784,7 @@ public class Minecraft {
     }
 
     private static final org.apache.logging.log4j.Logger logger = org.apache.logging.log4j.LogManager.getLogger();
+
+    /** Memory 1.7.10 held back to free when it ran out; the game keeps its own, mods only drop this one. */
+    public static byte[] memoryReserve = new byte[0];
 }
