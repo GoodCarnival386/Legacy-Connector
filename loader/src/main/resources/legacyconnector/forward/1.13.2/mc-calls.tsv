@@ -123,8 +123,8 @@ net/minecraft/client/gui/screens/Screen	func_189646_b	(Lnet/minecraft/client/gui
 net/neoforged/neoforge/client/event/ScreenEvent$Init$Post	addButton	(Lnet/minecraft/client/gui/components/Button;)V	org/kylebeep/legacyconnector/client/InPlaceOptionRows	addUpTo1192	(Lnet/neoforged/neoforge/client/event/ScreenEvent$Init;Lnet/minecraft/client/gui/components/events/GuiEventListener;)V
 # list entries, mouse wheel, keys
 net/minecraft/client/gui/components/ObjectSelectionList	func_195085_a	(Lnet/minecraft/client/gui/components/ObjectSelectionList$Entry;)V	=ret	addEntry	(Lnet/minecraft/client/gui/components/AbstractSelectionList$Entry;)I
-net/minecraft/client/gui/components/ObjectSelectionList$Entry	func_195001_c	()I	org/kylebeep/legacyconnector/v1_13_2/migrate/Gui1132	entryY	(Ljava/lang/Object;)I
-net/minecraft/client/gui/components/ObjectSelectionList$Entry	func_195002_d	()I	org/kylebeep/legacyconnector/v1_13_2/migrate/Gui1132	entryX	(Ljava/lang/Object;)I
+net/minecraft/client/gui/components/AbstractSelectionList$Entry	func_195001_c	()I	org/kylebeep/legacyconnector/v1_13_2/migrate/Gui1132	entryY	(Ljava/lang/Object;)I
+net/minecraft/client/gui/components/AbstractSelectionList$Entry	func_195002_d	()I	org/kylebeep/legacyconnector/v1_13_2/migrate/Gui1132	entryX	(Ljava/lang/Object;)I
 net/minecraft/client/gui/components/events/GuiEventListener	mouseScrolled	(D)Z	=args	org/kylebeep/legacyconnector/v1_13_2/migrate/Gui1132.mouseX@,org/kylebeep/legacyconnector/v1_13_2/migrate/Gui1132.mouseY@,org/kylebeep/legacyconnector/v1_13_2/migrate/Gui1132.noScroll@,0	(DDDD)Z
 net/minecraft/client/gui/screens/Screen	mouseScrolled	(D)Z	=args	org/kylebeep/legacyconnector/v1_13_2/migrate/Gui1132.mouseX@,org/kylebeep/legacyconnector/v1_13_2/migrate/Gui1132.mouseY@,org/kylebeep/legacyconnector/v1_13_2/migrate/Gui1132.noScroll@,0	(DDDD)Z
 com/mojang/blaze3d/platform/InputConstants	func_197956_a	(I)Z	=args:isKeyDown	org/kylebeep/legacyconnector/v1_13_2/migrate/Gui1132.window@,0	(JI)Z

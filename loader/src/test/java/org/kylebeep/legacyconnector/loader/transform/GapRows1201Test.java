@@ -155,6 +155,14 @@ class GapRows1201Test {
     }
 
     @Test
+    void anyListEntryOf113HasAPlace() {
+        for (String entry : List.of("AbstractSelectionList$Entry", "ObjectSelectionList$Entry", "ContainerObjectSelectionList$Entry")) {
+            assertEquals("org/kylebeep/legacyconnector/v1_13_2/migrate/Gui1132.entryY(Ljava/lang/Object;)I",
+                    translated("1.13.2", Opcodes.INVOKEVIRTUAL, "net/minecraft/client/gui/components/" + entry, "func_195001_c", "()I"), entry);
+        }
+    }
+
+    @Test
     void theLitItemDrawOf114() {
         String hooks = "net/neoforged/neoforge/client/ClientHooks";
         String desc = "(Lnet/minecraft/client/renderer/entity/ItemRenderer;Lnet/minecraft/client/resources/model/BakedModel;ILnet/minecraft/world/item/ItemStack;)V";
