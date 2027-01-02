@@ -286,11 +286,15 @@ public final class CuriosCompat {
      * Curios 5 asked the stack for the capability, so it found what mods attached ({@code AttachCapabilitiesEvent}, {@code initCapabilities}). Curios 9
      * asks NeoForge's item capability: every item answers it with the attached provider (any item can get one through the event).
      */
+    @SuppressWarnings("unchecked")
     public static void registerCapabilities(RegisterCapabilitiesEvent event) {
         for (var item : BuiltInRegistries.ITEM) {
             event.registerItem(CuriosCapability.ITEM, (stack, context) -> {
                 ICapabilityProvider attached = Caps1201.itemProvider(stack);
-                ICurio curio = attached == null ? null : attached.getCapability(itemCapability(), null).resolve().orElse(null);
+                // a 1.14 or 1.15 mod attaches its own kind of curio under the same key
+                Object held = attached == null ? null : attached.getCapability((Capability<Object>) (Capability<?>) itemCapability(), null).resolve().orElse(null);
+                ICurio curio = held instanceof org.kylebeep.legacyconnector.v1_14_4.curios.Curio1144 before
+                        ? new org.kylebeep.legacyconnector.v1_14_4.curios.CurioAdapter1144(before, stack) : (ICurio) held;
                 if (curio instanceof CurioAnimated) animate();
                 return curio;
             }, item);

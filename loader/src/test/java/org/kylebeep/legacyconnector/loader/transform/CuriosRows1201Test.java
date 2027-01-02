@@ -170,4 +170,12 @@ class CuriosRows1201Test implements Opcodes {
         assertTrue(n.methods.stream().anyMatch(m -> m.name.equals("getSlotsTooltip")
                 && m.desc.equals("(" + list + "Lnet/minecraft/world/item/Item$TooltipContext;" + stack + ")" + list)), () -> n.methods.stream().map(m -> m.name + m.desc).toList().toString());
     }
+
+    @Test
+    void theApiOfCuriosOneHasClassesToLinkTo() {
+        String api = "top/theillusivec4/curios/api/", layer = "org/kylebeep/legacyconnector/v1_14_4/curios/";
+        assertEquals(layer + "CurioImc1144", Mc1201Tables.classOf(api + "imc/CurioIMCMessage"));
+        assertEquals(layer + "CuriosApi1144", Mc1201Tables.classOf(api + "CuriosAPI"));
+        assertEquals(layer + "Curio1144", Mc1201Tables.classOf(api + "capability/ICurio"));
+    }
 }
