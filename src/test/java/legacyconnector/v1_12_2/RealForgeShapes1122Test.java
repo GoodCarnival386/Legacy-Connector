@@ -38,7 +38,7 @@ class RealForgeShapes1122Test {
         }
 
         @Override
-        protected void init() {
+        public void init() { // public: the build widens the shim, as the loader widens a mod's override
             inits++;
         }
     }
