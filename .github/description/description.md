@@ -161,10 +161,6 @@ All taken in a real game client on NeoForge 1.21.1, with unmodified legacy mods 
 
 ![Atum's creatures](https://raw.githubusercontent.com/KyleBeep/Legacy-Connector/master/docs/images/atum-creatures.png)
 
-**1.12.2: Scape and Run: Parasites**, with its own models and renderers:
-
-![Scape and Run: Parasites lineup](https://raw.githubusercontent.com/KyleBeep/Legacy-Connector/master/docs/images/srparasites-lineup.png)
-
 **1.12.2: The Midnight**, the Deceitful Bog with its own biomes, Bogshrooms, and night sky:
 
 ![The Midnight's Deceitful Bog](https://raw.githubusercontent.com/KyleBeep/Legacy-Connector/master/docs/images/midnight-bog.png)
