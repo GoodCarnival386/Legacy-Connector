@@ -17,7 +17,7 @@ import java.util.function.Predicate;
  * {@link Reach#reached} and {@link #compare}.
  */
 public final class Gaps {
-    /** One marked method. {@code kind}: override, stale, listener, mixin, callback; {@code detail}: the game class, event, target or interface. */
+    /** One marked method. {@code kind}: override, stale, listener, static, consumer (listeners: of an object, of a class, added in code), mixin, callback; {@code detail}: the game class, event, target or interface. */
     public record Hook(String owner, String name, String desc, String kind, String detail, String mod) {
         public String key() {
             return owner + "#" + name + desc;
@@ -40,6 +40,8 @@ public final class Gaps {
         BLOCK_HARVEST("block harvested by a player whose tool gets its drops", "playerDestroy", "harvestBlock"),
         BLOCK_PLACE("block placed by a player", "getStateForPlacement", "setPlacedBy", "onPlace", "onBlockPlaced", "onBlockPlacedBy", "onBlockAdded",
                 "onPlaced"),
+        BLOCK_PLACE_BY_ITEM("block placed by a player with an item that places it itself", "setPlacedBy", "onPlace", "onBlockPlaced", "onBlockPlacedBy",
+                "onBlockAdded", "onPlaced"),
         ITEM_USE("item used in the air", "use!", "onItemRightClick!"),
         ITEM_USE_ON("item used on a block", "useOn", "onItemUseFirst", "onItemUse", "useOnBlock"),
         ITEM_HIT("entity hit with the item", "onLeftClickEntity!", "hurtEnemy", "hitEntity", "postHit"),
@@ -85,7 +87,7 @@ public final class Gaps {
         public String line() {
             String why = switch (hook.kind()) {
                 case "stale" -> "nothing of 1.21.1 has this method and nothing of the mod calls it";
-                case "listener" -> "the listener of " + hook.detail().substring(hook.detail().lastIndexOf('/') + 1) + " never ran";
+                case "listener", "static", "consumer" -> "the listener of " + hook.detail().substring(hook.detail().lastIndexOf('/') + 1) + " never ran";
                 case "callback" -> "its " + hook.detail().substring(hook.detail().lastIndexOf('/') + 1) + " callback never ran";
                 default -> "it never ran";
             };
@@ -104,6 +106,27 @@ public final class Gaps {
     /** Events of the shim's buses, whose listeners are judged by registration too, and the marked listeners that stood in such an event's list. */
     private static final java.util.Set<String> ON_SHIM_BUSES = ConcurrentHashMap.newKeySet();
     private static final java.util.Set<String> OFFERED = ConcurrentHashMap.newKeySet();
+    /** The classes (and their parents) of what was given to NeoForge's buses, and whether that could be read at all. */
+    private static final java.util.Set<String> REGISTERED = ConcurrentHashMap.newKeySet();
+    private static volatile boolean registrationKnown;
+
+    /**
+     * {@code target} was put on a bus: a class makes its static {@code @SubscribeEvent} methods listeners, an object its instance ones (and, before
+     * 1.13, its static ones too).
+     */
+    public static void registered(Object target) {
+        boolean isClass = target instanceof Class<?>;
+        for (Class<?> c = isClass ? (Class<?>) target : target.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
+            String name = c.getName().replace('.', '/');
+            REGISTERED.add(name);
+            if (!isClass) REGISTERED.add(name + "#");
+        }
+    }
+
+    /** What NeoForge's game bus holds has been told to {@link #registered}: a subscriber class not among it was never registered. */
+    public static void registrationRead() {
+        registrationKnown = true;
+    }
 
     private Gaps() {}
 
@@ -272,7 +295,7 @@ public final class Gaps {
     /** The events marked listeners still wait for. */
     public static java.util.Set<String> awaitedEvents() {
         java.util.Set<String> out = new java.util.TreeSet<>();
-        for (List<Hook> hooks : BY_CLASS.values()) for (Hook h : hooks) if (h.kind().equals("listener") && !Reach.reached(h.key())) out.add(h.detail());
+        for (List<Hook> hooks : BY_CLASS.values()) for (Hook h : hooks) if (isListener(h.kind()) && !Reach.reached(h.key())) out.add(h.detail());
         return out;
     }
 
@@ -323,7 +346,10 @@ public final class Gaps {
                     continue;
                 }
                 if (found.containsKey(h.key())) continue;
-                AtomicLong posted = h.kind().equals("listener") ? POSTED.get(h.detail()) : null;
+                AtomicLong posted = isListener(h.kind()) ? POSTED.get(h.detail()) : null;
+                // a client class's subscriber, or an optional integration's, is never put on a bus here: its event says nothing
+                if (registrationKnown && !h.kind().equals("consumer") && !ON_SHIM_BUSES.contains(h.detail()) && !shimEvent(h.detail())
+                        && !REGISTERED.contains(h.kind().equals("static") ? h.owner() : h.owner() + "#")) posted = null;
                 // a listener may rightly be added only when a setting asks for it: never more than a suspect
                 if (posted != null && (!ON_SHIM_BUSES.contains(h.detail()) || OFFERED.contains(h.key()))) found.put(h.key(), new Finding(h.mod(), Tier.SUSPECT, h, "event posted", posted.get()));
                 else notTried.add(h);
@@ -371,12 +397,23 @@ public final class Gaps {
         return out;
     }
 
+    private static boolean isListener(String kind) {
+        return kind.equals("listener") || kind.equals("static") || kind.equals("consumer");
+    }
+
+    /** An event of the shim's own buses (1.7.10, 1.12.2, Beta): NeoForge's game bus says nothing about who listens. */
+    private static boolean shimEvent(String name) {
+        return name.startsWith("legacyconnector/v1_7_10/") || name.startsWith("legacyconnector/v1_12_2/") || name.startsWith("legacyconnector/vb1_7_3/");
+    }
+
     static void reset() {
         BY_CLASS.clear();
         TRIGGERS.clear();
         POSTED.clear();
         ON_SHIM_BUSES.clear();
         OFFERED.clear();
+        REGISTERED.clear();
+        registrationKnown = false;
         awaitedLegacy = java.util.Set.of();
     }
 }

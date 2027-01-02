@@ -789,6 +789,7 @@ public final class ForgeApi1201 {
     private static void registerEachMethod(net.neoforged.bus.api.IEventBus bus, Object target) {
         boolean isClass = target instanceof Class<?>;
         Class<?> type = isClass ? (Class<?>) target : target.getClass();
+        org.kylebeep.legacyconnector.core.degraded.Gaps.registered(target);
         for (java.lang.reflect.Method m : listenerCandidates(type, isClass)) {
             net.neoforged.bus.api.SubscribeEvent sub = m.getAnnotation(net.neoforged.bus.api.SubscribeEvent.class);
             if (sub == null || m.getParameterCount() != 1) continue;

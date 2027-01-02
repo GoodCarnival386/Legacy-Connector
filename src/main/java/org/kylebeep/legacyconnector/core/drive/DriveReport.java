@@ -97,6 +97,18 @@ public final class DriveReport {
         return setAsideTicks.putIfAbsent(root.getMessage() + frame, line) == null ? line : null;
     }
 
+    /**
+     * Notes an exception from a step with an item no creative tab lists, held bare: a {@code NullPointerException} there is set aside (no player holds
+     * such a stack; a mod's tool made of parts reads parts it does not have), anything else is a failure as ever.
+     */
+    public String madeUpStack(String mod, String object, String step, Throwable t) {
+        Throwable root = root(t);
+        if (!(root instanceof NullPointerException)) return failed(mod, object, step, t);
+        setAside++;
+        String line = "DRIVE set aside " + mod + " " + object + " " + step + ": a stack no creative tab lists (" + root.getMessage() + ")";
+        return setAsideTicks.putIfAbsent(object + root.getMessage(), line) == null ? line : null;
+    }
+
     public List<String> setAsideLines() {
         return new ArrayList<>(setAsideTicks.values());
     }

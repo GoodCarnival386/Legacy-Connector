@@ -45,6 +45,7 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobSpawnType;
@@ -118,6 +119,8 @@ final class DriveScripts {
     private static final int VARIANTS_PER_ITEM = 8;
     /** Items no creative tab lists bare (a tool that is made of parts): what stands for them, the first listed stack. */
     private final Map<Item, ItemStack> neverBare = new HashMap<>();
+    /** Subjects that are items no tab lists, of a mod whose other items are listed: the bare stack held of one is made up. */
+    final Set<String> unlisted = new java.util.HashSet<>();
 
     DriveScripts(DriveStage stage, Set<String> mods) {
         this.stage = stage;
@@ -242,6 +245,12 @@ final class DriveScripts {
                 out.add(new Subject(id.getNamespace(), kind, subject, cls, i == 0 ? untriedOfPlain : 0));
             }
         });
+        Set<String> listing = new java.util.HashSet<>();
+        for (Set<Item> items : List.of(bare, found.keySet())) for (Item item : items) listing.add(BuiltInRegistries.ITEM.getKey(item).getNamespace());
+        for (ResourceLocation id : BuiltInRegistries.ITEM.keySet()) {
+            Item item = BuiltInRegistries.ITEM.get(id);
+            if (listing.contains(id.getNamespace()) && !(item instanceof BlockItem) && !bare.contains(item) && !found.containsKey(item)) unlisted.add(id.toString());
+        }
     }
 
     /** The mods' items, what is crafted by which recipe and what the mods' own recipe types take. */
@@ -456,6 +465,8 @@ final class DriveScripts {
         Runnable set = () -> {
             parts.forEach((at, state) -> level.setBlock(at, state, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE));
             level.setBlock(m, placed[0], Block.UPDATE_ALL);
+            // put back by nobody it would have a block entity with no owner and none of the item's data, which no player's block lacks
+            if (level.getBlockState(m).is(b)) b.setPlacedBy(level, m, level.getBlockState(m), stage.player, placing.copy());
         };
         Runnable restore = () -> {
             if (!level.getBlockState(m).is(b) || parts.keySet().stream().anyMatch(at -> !level.getBlockState(at).is(b))) {
@@ -1132,6 +1143,8 @@ final class DriveScripts {
         script.add(new Step("spawn", false, false, 60, x -> {
             it[0] = type.spawn(level, m, MobSpawnType.SPAWN_EGG);
             if (it[0] == null) x.stop();
+            // a projectile is somebody's shot: mods ask it who
+            if (it[0] instanceof Projectile shot && shot.getOwner() == null) shot.setOwner(stage.player);
         }));
         script.add(alone("look at it", 1, () -> GapEvents.look(stage.server)));
         script.add(player(place, "use it with an empty hand", 2, () -> {
