@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * Forge 1.18-1.20.1 dropped every ingredient's cached item list when tags were updated ({@code Ingredient.invalidateAll}, checked by
- * {@code getItems()} and {@code getStackingIds()}); NeoForge 1.21.1 binds tags before recipes load and keeps the first list for good. Legacy code relied
+ * {@code getItems()} and {@code getStackingIds()}); NeoForge 1.21.1 keeps the first list for good. Legacy code relied
  * on the refresh: a script mod answers a tag value's items from its own tag view while recipes load, an empty tag there gives an empty list, and
  * without the refresh that empty list stayed: the recipe could never match, and its reader refused the empty ingredient the server sent (the client was
  * disconnected). The layer's tag-update count ({@link MiddleCompat#invalidateAll}) is checked here as Forge did. A stale list is computed again on the spot:
@@ -47,16 +47,5 @@ public abstract class IngredientCacheGeneration1201Mixin {
         itemStacks = null;
         // a mod's subclass fills the list in its own getItems
         if (customIngredient == null && (Object) this.getClass() == Ingredient.class) itemStacks = IngredientGeneration.stacks(values);
-    }
-
-    /** The "Empty Tag" barrier stands for "nothing known yet" as well as for an empty tag: it is never kept. */
-    @Inject(method = "getItems", at = @At("RETURN"))
-    private void legacyconnector$forgetEmptyTagBarrier(CallbackInfoReturnable<ItemStack[]> cir) {
-        if (IngredientGeneration.emptyTagBarrier(cir.getReturnValue())) itemStacks = null;
-    }
-
-    @Inject(method = "getStackingIds", at = @At("RETURN"))
-    private void legacyconnector$forgetEmptyTagIds(CallbackInfoReturnable<?> cir) {
-        if (itemStacks == null) stackingIds = null;
     }
 }
