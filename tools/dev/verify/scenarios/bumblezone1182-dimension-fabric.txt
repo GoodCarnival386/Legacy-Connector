@@ -1,0 +1,10 @@
+# The Bumblezone 5.1.2 for Fabric 1.18.2: the steps of bumblezone1182-dimension (see there) on the Fabric jar.
+# Jars: tools/dev/verify/jars/client/bumblezone1182-dimension-fabric.json.
+mods: fabric-1.18.2 the_bumblezone_fabric-5.1.2
+mods: fabric-1.18.2 feature_nbt_deadlock_be_gone_fabric-2.0.0
+mods: fabric-1.18.2 cloth-config-6.5.102-fabric
+mods: . connector-2.0.0-beta.17+1.21.1-full.jar
+mods: . forgified-fabric-api-0.116.15+2.3.6+1.21.1.jar
+prop: legacyconnector.fabric1182=true
+world: minecraft:normal
+steps: bumblezone1182-dimension

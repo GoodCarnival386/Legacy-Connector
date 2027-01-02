@@ -3495,6 +3495,8 @@ public final class InjectionRepair {
                 || CallShape1201.MODIFY_RECEIVER.equals(injector))
                 && callShapeNatural(injector, at, name, idx) >= 0) gone = null;
         if (gone != null) return Outcome.dead("signature of " + name + desc + " changed in 1.21.1, and the call " + gone + " the injector hooks is not made there");
+        // a @ModifyArgs handler may also take the target's parameters after the Args: where the row only changed the return type they are the same ones
+        if (MODIFY_ARGS.equals(injector) && ha.length > 1 && takesSameParameters(ha, desc, re)) return Outcome.repair(selector, List.of());
         int natural = switch (injector) {
             case MODIFY_CONSTANT, MODIFY_ARGS, MODIFY_EXPRESSION, MODIFY_RETURN -> 1;
             case MODIFY_ARG -> ha.length == 1 ? 1 : invokeNatural(idx, at, false);
@@ -3618,6 +3620,14 @@ public final class InjectionRepair {
         if (keep < captured) dropTrailingParameters(handler, 1 + keep);
         setValue(a, "ordinal", newOrdinal);
         return Outcome.repair(selector, List.of());
+    }
+
+    /** The handler's parameters after its value are leading parameters of the target, and the row's new method has exactly the old parameters. */
+    private static boolean takesSameParameters(Type[] ha, String desc, TargetRemap.Entry re) {
+        Type[] old = Type.getArgumentTypes(desc);
+        if (ha.length - 1 > old.length || !inOrder(re) || !Arrays.equals(old, Type.getArgumentTypes(re.newDesc()))) return false;
+        for (int i = 1; i < ha.length; i++) if (!ha[i].equals(old[i - 1])) return false;
+        return true;
     }
 
     /** True when the handler's parameters from index {@code from} on are never read or written in its body (and carry no local annotations). */

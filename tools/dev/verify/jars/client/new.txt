@@ -155,3 +155,5 @@ join-server-1204
 join-server-1202
 chat1182-mca
 options1171-concerto
+bumblezone1182-dimension
+bumblezone1182-dimension-fabric

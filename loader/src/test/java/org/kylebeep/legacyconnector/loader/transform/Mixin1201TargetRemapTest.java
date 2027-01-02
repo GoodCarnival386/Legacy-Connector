@@ -267,6 +267,56 @@ class Mixin1201TargetRemapTest implements Opcodes {
         assertEquals(0, st.repair.dropped);
     }
 
+    /**
+     * Fluid hooks of 1.18.2/1.19.2: a {@code @ModifyArgs} of a corner's draw and a {@code @ModifyVariable} of a face flag, both also taking the
+     * parameters of tesselate. The draw takes floats and an alpha now, so the first gets a wrapper with the old arguments.
+     */
+    @Test
+    void fluidCornerArgumentsAndFaceFlagsFollow_liquidBlockRendererTesselate() {
+        String renderer = "net/minecraft/client/renderer/block/LiquidBlockRenderer";
+        String params = "Lnet/minecraft/world/level/BlockAndTintGetter;Lnet/minecraft/core/BlockPos;" + VC
+                + "Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/material/FluidState;";
+        String args = "Lorg/spongepowered/asm/mixin/injection/invoke/arg/Args;";
+        ClassNode n = mixin("m/FluidMixin", renderer);
+        MethodNode draw = handler(n, "corner", "(" + args + params + ")V", "tesselate(" + params + ")Z");
+        select(draw, "Lorg/spongepowered/asm/mixin/injection/ModifyArgs;", "L" + renderer + ";vertex(" + VC + "DDDFFFFFI)V", null);
+        MethodNode face = handler(n, "bottom", "(Z" + params + ")Z", "tesselate(" + params + ")Z");
+        face.instructions.clear();
+        face.instructions.add(new VarInsnNode(ILOAD, 1));
+        face.instructions.add(new InsnNode(IRETURN));
+        select(face, "Lorg/spongepowered/asm/mixin/injection/ModifyVariable;", "L" + renderer + ";shouldRenderFace(Lnet/minecraft/world/level/BlockAndTintGetter;"
+                + "Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/material/FluidState;Lnet/minecraft/world/level/block/state/BlockState;"
+                + "Lnet/minecraft/core/Direction;Lnet/minecraft/world/level/material/FluidState;)Z", 2);
+
+        Mixin1201.Stats st = run(n);
+
+        assertEquals(List.of(), st.dropped.stream().filter(s -> s.contains("dropped")).toList(), String.join("\n", st.dropped));
+        MethodNode wrapper = n.methods.stream().filter(m -> m.name.equals("corner$mcc1201args")).findFirst().orElseThrow();
+        AnnotationNode moved = wrapper.visibleAnnotations.get(0);
+        assertEquals("L" + renderer + ";vertex(" + VC + "FFFFFFFFFI)V",
+                ((AnnotationNode) ((List<?>) moved.values.get(moved.values.indexOf("at") + 1)).get(0)).values.get(3));
+        for (MethodNode m : n.methods) {
+            if (m.visibleAnnotations == null && m.invisibleAnnotations == null) continue;
+            AnnotationNode a = m.visibleAnnotations != null ? m.visibleAnnotations.get(0) : m.invisibleAnnotations.get(0);
+            if (a.values == null || !a.values.contains("method")) continue;
+            assertEquals(List.of("tesselate(" + params + ")V"), a.values.get(a.values.indexOf("method") + 1), m.name);
+        }
+    }
+
+    /** Turns a handler's {@code @Inject} into another injector at an INVOKE, optionally one that picks a variable by ordinal. */
+    private static void select(MethodNode m, String injector, String target, Integer ordinal) {
+        AnnotationNode old = m.invisibleAnnotations.get(0);
+        AnnotationNode a = new AnnotationNode(injector);
+        AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        at.values = new ArrayList<>(List.of("value", "INVOKE", "target", target, "ordinal", 0));
+        a.values = new ArrayList<>(List.of("method", old.values.get(1), "at", ordinal == null ? new ArrayList<Object>(List.of(at)) : at));
+        if (ordinal != null) {
+            a.values.add("ordinal");
+            a.values.add(ordinal);
+        }
+        m.invisibleAnnotations = new ArrayList<>(List.of(a));
+    }
+
     @Test
     void droppedAndLeadingParameters_dropCustomDeathLootAndFinalizeSpawn() {
         ClassNode n = mixin("m/SkeletonMixin", "net/minecraft/world/entity/monster/Skeleton");
