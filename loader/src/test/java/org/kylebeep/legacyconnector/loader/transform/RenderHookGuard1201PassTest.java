@@ -143,4 +143,24 @@ class RenderHookGuard1201PassTest {
         broken(render, "modify", "(I)F", "ModifyArg");
         assertEquals(0, RenderHookGuard1201Pass.apply(render, List.of("m"), new ArrayList<>()));
     }
+
+    /** Sinytra Connector's adapter asks for the one instruction behind each argument of a call and ends the mod where there is none (Zenith Renewed). */
+    @Test
+    void everyArgumentOfACallHasItsInstruction() throws Exception {
+        ClassNode n = mixin("net/minecraft/client/gui/Gui");
+        broken(n, "wrap", "(IFLcom/llamalad7/mixinextras/injector/wrapoperation/Operation;)V", "Inject");
+        broken(n, "value", "(JI)J", "ModifyVariable");
+        assertEquals(2, RenderHookGuard1201Pass.apply(n, List.of("m"), new ArrayList<>()));
+        for (MethodNode m : n.methods) {
+            m.maxStack = 12;
+            var frames = new org.objectweb.asm.tree.analysis.Analyzer<>(new org.objectweb.asm.tree.analysis.SourceInterpreter()).analyze(n.name, m);
+            for (int i = 0; i < frames.length; i++) {
+                if (!(m.instructions.get(i) instanceof MethodInsnNode call) || frames[i] == null) continue;
+                int operands = Type.getArgumentTypes(call.desc).length + (call.getOpcode() == INVOKESTATIC ? 0 : 1);
+                for (int k = 1; k <= operands; k++) {
+                    assertEquals(1, frames[i].getStack(frames[i].getStackSize() - k).insns.size(), m.name + ": argument of " + call.name);
+                }
+            }
+        }
+    }
 }

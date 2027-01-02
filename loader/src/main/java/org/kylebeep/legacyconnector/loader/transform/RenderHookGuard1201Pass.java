@@ -117,6 +117,9 @@ final class RenderHookGuard1201Pass {
         m.instructions.insert(before);
         m.instructions.add(end);
         m.instructions.add(handler);
+        // through a local, as javac does: Sinytra Connector's adapter looks for the instruction behind every argument of a call, and a caught error has none
+        m.instructions.add(new VarInsnNode(Opcodes.ASTORE, local));
+        m.instructions.add(new VarInsnNode(Opcodes.ALOAD, local));
         m.instructions.add(new LdcInsnNode(key));
         m.instructions.add(new LdcInsnNode(mods));
         m.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, GUARD, "failed", "(Ljava/lang/Throwable;Ljava/lang/String;Ljava/lang/String;)V", false));
@@ -124,7 +127,7 @@ final class RenderHookGuard1201Pass {
         if (m.tryCatchBlocks == null) m.tryCatchBlocks = new ArrayList<>();
         // last: the handler's own try blocks keep priority
         m.tryCatchBlocks.add(new TryCatchBlockNode(start, end, handler, "java/lang/LinkageError"));
-        m.maxLocals = local;
+        m.maxLocals = local + 1;
         m.maxStack = Math.max(m.maxStack, 8);
         return true;
     }

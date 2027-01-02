@@ -759,6 +759,7 @@ final class Mixin1201 {
             m.instructions.insert(before);
             m.instructions.add(end);
             m.instructions.add(handler);
+            throughLocal(m);
             m.instructions.add(new org.objectweb.asm.tree.LdcInsnNode(node.name.replace('/', '.') + "." + m.name));
             if (map) m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(org.objectweb.asm.Opcodes.ALOAD, first));
             else m.instructions.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.ACONST_NULL));
@@ -807,6 +808,7 @@ final class Mixin1201 {
             m.instructions.insert(start);
             m.instructions.add(end);
             m.instructions.add(handler);
+            throughLocal(m);
             m.instructions.add(new org.objectweb.asm.tree.LdcInsnNode(node.name.replace('/', '.') + "." + m.name));
             m.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, "org/kylebeep/legacyconnector/v1_20_1/migrate/DataFixGuard1201", "failed",
                     "(Ljava/lang/Throwable;Ljava/lang/String;)V", false));
@@ -6280,5 +6282,13 @@ final class Mixin1201 {
         } catch (RuntimeException e) {
             return json;
         }
+    }
+
+    /** A caught error goes through a local of its own, as javac does: Sinytra Connector's adapter needs an instruction behind every argument of a call. */
+    static void throughLocal(MethodNode m) {
+        int local = Math.max(m.maxLocals, Type.getArgumentsAndReturnSizes(m.desc) >> 2);
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(org.objectweb.asm.Opcodes.ASTORE, local));
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(org.objectweb.asm.Opcodes.ALOAD, local));
+        m.maxLocals = local + 1;
     }
 }
