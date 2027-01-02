@@ -2359,8 +2359,8 @@ public final class ItemBridge {
         if (vanillaReady && AbsentNames.closed()) {
             Item known = BY_NAME.published(full);
             if (known != null && !onlyTheBlocks(known)) return known;
-            if (ABSENT.has(full)) return null;
         }
+        if (ABSENT.has(full)) return null;
         ensureVanilla(); // before the lock: each constant takes it
         synchronized (ItemBridge.class) {
             Object asked = ABSENT.asking();
