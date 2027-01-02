@@ -1,27 +1,74 @@
 package org.kylebeep.legacyconnector.core;
 
 import it.unimi.dsi.fastutil.longs.Long2BooleanOpenHashMap;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
 import java.util.function.BooleanSupplier;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.level.ChunkEvent;
 
 /**
- * Whether an old mod's tile entity in new land waits with its first tick. One that world generation placed may reach far in that tick or soon after
- * (a village's wall is built by a tile entity, chunks away from it), and what it reaches into is read and written at once, as 1.7.10 did, whose chunks
- * cost a fraction of today's: beside land still being generated the server stood seconds waiting. While chunks around it are on their way the tile
- * entity does not tick; the worker threads finish them meanwhile. Land a player has stayed at is not new, and no tile entity waits longer than
- * {@value #MAX_TICKS} ticks.
+ * Whether an old mod's tile entity that world generation placed waits with its first tick. Such a one may reach far in that tick or soon after (a
+ * village's wall is built by a tile entity, chunks away from it), and what it reaches into is read and written at once, as 1.7.10 did, whose chunks
+ * cost a fraction of today's: beside land still being generated the server stood seconds waiting. While chunks around it are on their way it does not
+ * tick; the worker threads finish them meanwhile, for {@value #MAX_TICKS} ticks at most.
+ *
+ * <p>Generation placed it when it came with a new chunk, or a generator's late write made it. One that a player, a mod's tick or a command places starts
+ * at once. The marks are in memory only: a chunk that is unloaded while one waits saves its tile entity as any other, and it ticks at once when loaded
+ * again.
  */
 public final class FirstTickHold {
     private FirstTickHold() {}
 
-    static final int RADIUS = 6, MAX_TICKS = 200, NEW_LAND = 600;
+    static final int RADIUS = 6, MAX_TICKS = 200;
     /** What {@link #next} answers once the tile entity ticks. */
     public static final int STARTED = -1;
 
-    /** The new count of ticks waited, or {@link #STARTED}. {@code inhabited}: how long players have been near its chunk. */
-    public static int next(int waited, long inhabited, BooleanSupplier onTheWay) {
-        return waited != STARTED && waited < MAX_TICKS && inhabited < NEW_LAND && onTheWay.getAsBoolean() ? waited + 1 : STARTED;
+    /** The new count of ticks waited, or {@link #STARTED}. {@code generated} is asked before the first tick only. */
+    public static int next(int waited, BooleanSupplier generated, BooleanSupplier onTheWay) {
+        if (waited == STARTED || waited == 0 && !generated.getAsBoolean()) return STARTED;
+        return waited < MAX_TICKS && onTheWay.getAsBoolean() ? waited + 1 : STARTED;
+    }
+
+    /** By level and chunk, the places of the tile entities generation made that have not ticked. On the server thread. */
+    private static final Map<Object, Map<Long, Set<BlockPos>>> MARKS = new WeakHashMap<>();
+
+    public static void mark(Object level, BlockPos pos) {
+        MARKS.computeIfAbsent(level, l -> new HashMap<>()).computeIfAbsent(ChunkPos.asLong(pos), c -> new HashSet<>()).add(pos.immutable());
+    }
+
+    /** Whether the place was marked; it is not any more. */
+    public static boolean take(Object level, BlockPos pos) {
+        Map<Long, Set<BlockPos>> chunks = MARKS.get(level);
+        Set<BlockPos> here = chunks == null ? null : chunks.get(ChunkPos.asLong(pos));
+        if (here == null || !here.remove(pos)) return false;
+        if (here.isEmpty()) chunks.remove(ChunkPos.asLong(pos));
+        return true;
+    }
+
+    public static void unloaded(Object level, ChunkPos at) {
+        Map<Long, Set<BlockPos>> chunks = MARKS.get(level);
+        if (chunks != null) chunks.remove(at.toLong());
+    }
+
+    private static boolean listening;
+
+    /** From registration on: whatever a new chunk holds when it is loaded, generation placed. */
+    public static synchronized void listen() {
+        if (listening) return;
+        listening = true;
+        NeoForge.EVENT_BUS.addListener((ChunkEvent.Load e) -> {
+            if (e.isNewChunk() && e.getLevel() instanceof ServerLevel level) for (BlockPos pos : e.getChunk().getBlockEntitiesPos()) mark(level, pos);
+        });
+        NeoForge.EVENT_BUS.addListener((ChunkEvent.Unload e) -> {
+            if (e.getLevel() instanceof ServerLevel level) unloaded(level, e.getChunk().getPos());
+        });
     }
 
     // one answer a chunk and tick: new land has many tile entities in one chunk
@@ -50,5 +97,6 @@ public final class FirstTickHold {
     public static void drop() {
         CACHE.clear();
         cachedLevel = null;
+        MARKS.clear();
     }
 }

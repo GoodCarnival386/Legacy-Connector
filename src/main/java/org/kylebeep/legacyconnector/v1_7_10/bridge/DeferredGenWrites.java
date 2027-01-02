@@ -1870,6 +1870,7 @@ public final class DeferredGenWrites {
                 if (next == current || value >= 0 && intoStructure(level, level, pos, next, source)) return;
                 boolean swap = swaps(level, pos);
                 if (swap && !takeOver(level, pos)) return;
+                if (source != 0 && value >= 0 && next.hasBlockEntity()) org.kylebeep.legacyconnector.core.FirstTickHold.mark(level, pos);
                 WaitingBlockReach.placing(level, next.getBlock(), pos.getX(), pos.getZ(), () -> {
                     boolean spawner = value >= 0 && next.is(net.minecraft.world.level.block.Blocks.SPAWNER) && org.kylebeep.legacyconnector.core.PlacedSpawner.made(level.getBlockState(pos), next);
                     boolean set = swap ? org.kylebeep.legacyconnector.core.UnloadingChunk.swapping(pos, () -> level.setBlock(pos, next, WRITE_FLAGS))
