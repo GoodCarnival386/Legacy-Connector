@@ -856,6 +856,7 @@ public final class LegacyJarInspector {
         // 1.14.4 (Forge 26 to 28, MCP names; forward stage Z0 in front of A0) before all of them: Mc1165Jars takes every MCP-named jar of an open range
         // 1.20.2 to 1.20.6 first of all: its range or loader bound leaves out every release the detectors below ask about
         String later = Mc120xJars.release(path, dependencyRange(text, "minecraft"), forgeMajor(text), dependencyRange(text, "neoforge"));
+        if (later == null) later = Mc120xJars.byNeoForge(path, dependencyRange(text, "minecraft"), dependencyRange(text, "forge"), dependencyRange(text, "neoforge"));
         String bySrg = later != null ? null : Mc120xJars.bySrgIds(zip, path, dependencyRange(text, "minecraft"),
                 () -> org.kylebeep.legacyconnector.loader.mapping.SrgMojangTable.onlyIn("1.20.4"));
         if (later != null || bySrg != null) {

@@ -81,6 +81,19 @@ public final class Mc120xJars {
         return false;
     }
 
+    /**
+     * The release of a jar whose {@code mods.toml} needs {@code neoforge} and not {@code forge}, though its Minecraft range also holds 1.20.1 (a template's
+     * lower bound): NeoForge 1.20.1 still went by the name {@code forge}, so this is a 1.20.2 or later build, and hosted as 1.20.1 it misses the classes
+     * NeoForge had by then. Null for every other jar.
+     */
+    static String byNeoForge(Path path, String mc, String forgeRange, String neoForgeRange) {
+        if (neoForgeRange == null || forgeRange != null) return null;
+        String folder = folderOf(path), neo = fromNeoForge(neoForgeRange);
+        if (mc != null && !mc.contains("${") && !LegacyJarInspector.namesNoVersion(mc) && RELEASES.stream().noneMatch(r -> holds(mc, r))) return null;
+        String release = folder != null ? folder : neo != null ? neo : "1.20.4";
+        return enabled(release) ? release : null;
+    }
+
     private static final java.util.regex.Pattern SRG_ID = java.util.regex.Pattern.compile("[mf]_\\d+_");
 
     /**

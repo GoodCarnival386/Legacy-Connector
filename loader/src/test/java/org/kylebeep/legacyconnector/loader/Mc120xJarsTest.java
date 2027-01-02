@@ -74,6 +74,15 @@ class Mc120xJarsTest {
     }
 
     @Test
+    void aModsTomlThatNeedsNeoForgeAndNotForgeIsAfter1201() {
+        assertEquals("1.20.4", Mc120xJars.byNeoForge(IN_MODS, "[1.20,)", null, "[20,)"));
+        assertEquals("1.20.2", Mc120xJars.byNeoForge(IN_MODS, "[1.20,1.21)", null, "[20.2,)"));
+        assertNull(Mc120xJars.byNeoForge(IN_MODS, "[1.20.1]", null, "[1,)"));
+        assertNull(Mc120xJars.byNeoForge(IN_MODS, "[1.20,)", "[47,)", "[20,)"));
+        assertNull(Mc120xJars.byNeoForge(IN_MODS, "[1.20,)", null, null));
+    }
+
+    @Test
     void eachReleaseHasAToggle() {
         Properties off = new Properties();
         off.setProperty("versions.minecraft1204", "false");
