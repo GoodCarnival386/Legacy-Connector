@@ -1375,6 +1375,14 @@ public final class Forge1201Transformer {
     }
 
     private LegacyJarTransformer.Result transformJar(LegacyJar jar, Path output, Map<String, org.kylebeep.legacyconnector.loader.shim.ClassInfo> peers) throws IOException {
+        // the jar's large assets stay in it until the translated jar is written (DeferredAssets)
+        try (var deferred = new org.kylebeep.legacyconnector.loader.DeferredAssets(jar.existing(), org.kylebeep.legacyconnector.loader.DeferredAssets.IN_PLACE)) {
+            return transformJar(jar, output, peers, deferred);
+        }
+    }
+
+    private LegacyJarTransformer.Result transformJar(LegacyJar jar, Path output, Map<String, org.kylebeep.legacyconnector.loader.shim.ClassInfo> peers,
+            org.kylebeep.legacyconnector.loader.DeferredAssets deferred) throws IOException {
         LegacyJarTransformer.Result result = new LegacyJarTransformer.Result();
         useSourceOf(jar);
         this.currentPeers = peers;
@@ -1390,8 +1398,12 @@ public final class Forge1201Transformer {
                 ZipEntry e = en.nextElement();
                 if (e.isDirectory() || ClassRefs.isMacFile(e.getName())) continue;
                 byte[] data;
-                try (InputStream in = zip.getInputStream(e)) {
-                    data = budget.read(in);
+                if (deferred.wants(e)) {
+                    data = deferred.take(e, budget);
+                } else {
+                    try (InputStream in = zip.getInputStream(e)) {
+                        data = budget.read(in);
+                    }
                 }
                 String name = e.getName();
                 if (name.equals("META-INF/MANIFEST.MF")) manifest = org.kylebeep.legacyconnector.loader.LenientManifest.read(data);
