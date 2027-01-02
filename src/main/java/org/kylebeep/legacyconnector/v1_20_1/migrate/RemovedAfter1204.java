@@ -18,6 +18,23 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 public final class RemovedAfter1204 {
     private RemovedAfter1204() {}
 
+    /* The attributes NeoForge 20.5 and 20.6 typed Holder. */
+    public static net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> blockReach() {
+        return EntityCompat.blockReach();
+    }
+
+    public static net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> entityReach() {
+        return EntityCompat.entityReach();
+    }
+
+    public static net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> entityGravity() {
+        return EntityCompat.entityGravity();
+    }
+
+    public static net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> stepHeightAddition() {
+        return EntityCompat.stepHeightAddition();
+    }
+
     /** {@code recipe.assemble(container, provider)} of 1.20.5 and 1.20.6. */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static net.minecraft.world.item.ItemStack assemble(net.minecraft.world.item.crafting.Recipe recipe, net.minecraft.world.Container container,
