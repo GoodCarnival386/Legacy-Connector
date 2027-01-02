@@ -3740,3 +3740,5 @@ net/minecraft/client/particle/FireworkParticles$Starter	createParticleShape	(D[[
 net/minecraft/client/particle/FireworkParticles$Starter	createParticleBall	(DI[I[IZZ)V	=args	0,1,RemovedAfter1204.intList@2,RemovedAfter1204.intList@3,4,5	(DILit/unimi/dsi/fastutil/ints/IntList;Lit/unimi/dsi/fastutil/ints/IntList;ZZ)V
 net/minecraft/client/particle/FireworkParticles$Starter	createParticleBurst	([I[IZZ)V	=args	RemovedAfter1204.intList@0,RemovedAfter1204.intList@1,2,3	(Lit/unimi/dsi/fastutil/ints/IntList;Lit/unimi/dsi/fastutil/ints/IntList;ZZ)V
 net/minecraft/nbt/CompoundTag	builder	()Llegacyconnector/v1_20_1/net/minecraftforge/common/util/INBTBuilder$Builder;	RemovedAfter1204	nbtBuilder	-
+# LootTable.getRandomItems(context, consumer) ran no global loot modifiers up to 1.20.1; 1.21.1's does (a modifier rolling a table recursed)
+net/minecraft/world/level/storage/loot/LootTable	getRandomItems	(Lnet/minecraft/world/level/storage/loot/LootContext;Ljava/util/function/Consumer;)V	MiddleCompat	randomItems	(Lnet/minecraft/world/level/storage/loot/LootTable;Lnet/minecraft/world/level/storage/loot/LootContext;Ljava/util/function/Consumer;)V
