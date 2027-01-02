@@ -327,6 +327,7 @@ public final class ContentB173 {
         }
         for (BaseMod mod : due) {
             if (deadCallback(mod, "OnTickInGame")) continue;
+            org.kylebeep.legacyconnector.core.degraded.Gaps.trigger(org.kylebeep.legacyconnector.core.degraded.Gaps.Trigger.TICK_HANDLER, mod.getClass(), mod.getClass().getSimpleName());
             try { mod.OnTickInGame(server); }
             catch (RuntimeException | LinkageError error) {
                 noteFailure(mod, "OnTickInGame", error);
