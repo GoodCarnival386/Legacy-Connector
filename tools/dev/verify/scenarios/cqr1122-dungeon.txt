@@ -21,10 +21,10 @@ js java.lang.System.setProperty('lc.far', C.count(3000, -60, 60)); java.lang.Sys
 expect ^true NEAR .* FAR .* :: C.same(java.lang.System.getProperty('lc.near'), java.lang.System.getProperty('lc.far'))
 expect BADDOORS\s0\s :: java.lang.System.getProperty('lc.near')
 expect BADDOORS\s0\s :: java.lang.System.getProperty('lc.far')
-cmd /tp @s 0 -20 20 0 30
+cmd /tp @s 0 20 0 0 30
 wait 60
 shot cqr-dungeon-near
-cmd /tp @s 3000 -20 20 0 30
+cmd /tp @s 3000 20 0 0 30
 wait 100
 shot cqr-dungeon-far
 logabsent NullPointerException

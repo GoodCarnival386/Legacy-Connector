@@ -7,6 +7,7 @@ mods: 1.12.2 geckolib-forge-1.12.2-3.0.31
 world: minecraft:flat
 player: safe
 js load(String(mc.gameDirectory.toPath().resolve("../../tools/dev/verify/scenarios/real1122.js").normalize().toAbsolutePath())); "loaded"
+js load(String(mc.gameDirectory.toPath().resolve("../../tools/dev/verify/scenarios/cqr1122.js").normalize().toAbsolutePath())); "loaded"
 cmd /gamerule doDaylightCycle false
 cmd /gamerule doMobSpawning false
 cmd /time set 6000
@@ -17,6 +18,13 @@ cmd /tp @s 0.5 149 -7.5 0 5
 wait 20
 cmd /gamemode survival @s
 cmd /summon cqrepoured:skeleton 0.5 149 8.5 {Rotation:[180f,0f]}
+# where the chain breaks, should the mob not come
+wait 5
+js C.trace()
+wait 20
+js C.trace()
+wait 40
+js C.trace()
 expect within 30 ^NEAR true :: R.onServer(function(p){var l=p.serverLevel().getEntitiesOfClass(Java.type('net.minecraft.world.entity.Mob').class, p.getBoundingBox().inflate(40));var s='';for(var i=0;i<l.size();i++){var e=l.get(i);if(String(e.getType()).indexOf('cqrepoured')>=0)return 'NEAR '+(e.distanceTo(p)<5)+' '+e.distanceTo(p).toFixed(1);}return 'NEAR none';})
 shot cqr-walk
 logabsent NullPointerException
