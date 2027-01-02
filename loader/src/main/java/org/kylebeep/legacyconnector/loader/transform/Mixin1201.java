@@ -4192,7 +4192,9 @@ final class Mixin1201 {
                 for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions.toArray()) {
                     if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.owner.equals(node.name) && mi.name.equals(s.name) && mi.desc.equals(s.desc)
                             && (isStatic ? mi.getOpcode() == org.objectweb.asm.Opcodes.INVOKESTATIC
-                                    : mi.getOpcode() == org.objectweb.asm.Opcodes.INVOKEVIRTUAL || mi.getOpcode() == org.objectweb.asm.Opcodes.INVOKESPECIAL)) {
+                                    : mi.getOpcode() == org.objectweb.asm.Opcodes.INVOKEVIRTUAL || mi.getOpcode() == org.objectweb.asm.Opcodes.INVOKESPECIAL
+                                    // a mixin into a game interface is an interface itself
+                                    || mi.getOpcode() == org.objectweb.asm.Opcodes.INVOKEINTERFACE)) {
                         m.instructions.set(mi, new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, call.helper(), call.helperName(), hdesc, false));
                     }
                 }
