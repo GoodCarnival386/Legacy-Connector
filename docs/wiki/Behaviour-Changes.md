@@ -14,8 +14,13 @@ Code paths: `core/` and `v1_*/` are under `src/main/java/org/kylebeep/legacyconn
 **no code** for a "native" mark where the layer has nothing to follow: the running game's rule applies on every lane, and it was not checked whether a
 particular mod's content relies on the old one.
 
-Read on minecraft.wiki: the "Changes" sections of the 1.8 to 1.21.1 releases and of the point releases, their "Additions" and "Fixes" filtered by keywords, and
-the pages from Beta 1.8 to 1.7.10 (with the same filter for additions). Also the NeoForge porting primers 1.14 to 1.21.1, the NeoForge release posts 20.2 to
+The "no code" rows were then held against the classes of the test mods where reliance would leave a trace there. One did (the sneak click before 1.4.6, now
+handled). The others concern what players build (farms, water streams, spawn chunks) or the game's own content, which no mod class shows.
+
+Read on minecraft.wiki: the "Changes" sections of the 1.8 to 1.21.1 releases and of the point releases (1.2.2 to 1.21), and the pages from Beta 1.8 to
+1.7.10. Their "Additions" and "Fixes" were read in full for 1.9, 1.11, 1.13, 1.14, 1.16, 1.17, 1.19.4, 1.20.2, 1.20.5 and 1.5 to 1.7.10 (leaving out
+lines about sounds, textures, menus and translations) and filtered by keywords for the rest.
+Also the NeoForge porting primers 1.14 to 1.21.1, the NeoForge release posts 20.2 to
 21.0 and the Fabric release posts 1.14 to 1.21, searched for sentences about events, sides and defaults (not read in full). Forge's own documentation has no
 porting notes that were used.
 
@@ -182,7 +187,7 @@ Of 1.8.1 to 1.20.6 few point releases change a rule that a mod's code relies on;
 | Enchantment levels above 255 are no longer stored as such (1.17.1, components in 1.20.5) | mods with very high levels | handled (kept in the stack's custom data) | `core/EnchantmentLists.java:29` | traced |
 | 1.15.2 keeps an effect that a stronger one overwrites and brings it back | mods that cut an effect short by adding a stronger one | native | none | no code |
 | 1.14.3 made the four protection enchantments exclusive again | none known | native | none | no code |
-| 1.16.3 to 1.16.5, 1.19.2, 1.20.1, 1.20.4, 1.20.6 | nothing found | native | none | no code |
+| 1.2.2 to 1.7.9 point releases, 1.16.3 to 1.16.5, 1.19.1, 1.19.2, 1.20.1, 1.20.4, 1.20.6 | nothing found | native | none | no code |
 
 ## Mod loader behaviour (Forge, NeoForge, Fabric)
 
@@ -212,5 +217,5 @@ what is listed is what the running game does differently around it. Sources: [Be
 | World height 128; 1.2 made it 256 and 1.18 added the space below 0 | generators | handled for 1.7.10 shim lanes (deep layer); Beta mods' ores stay between 0 and 127: **open** | `core/worldgen/OreSpread.java` | traced |
 | Single player was one world; 1.3 split client and server | mods of 1.2.5 and older | handled for 1.2.5 | `v1_7_10/adapter/ItemCallbacks.java` | traced |
 | Hoppers and comparators (1.5) reach every inventory | old mods' containers | native by project rule (containers are exposed) | none | traced |
-| Sneaking with an item in hand still used the block (before 1.4.6) | Beta and 1.2.5 machines | native | none | no code |
+| Sneaking with an item in hand still used the block (before 1.4.6) | 1.2.5 and older machines that read the sneak key in their right click (17 jars of 91 tested; none of 86 Beta jars) | handled for those blocks; other blocks keep today's rule | `core/SneakUse.java` | traced |
 | Biome temperature falls with height (1.7.2) | mod biomes' snow | native | none | no code |
