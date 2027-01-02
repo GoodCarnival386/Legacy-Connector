@@ -36,6 +36,10 @@ public final class RemovedAfter1204 {
         return new PlayPayloadContext(context).packetHandler();
     }
 
+    public static legacyconnector.v1_20_4.net.neoforged.neoforge.network.handling.IReplyHandler replyHandler(IPayloadContext context) {
+        return new PlayPayloadContext(context).replyHandler();
+    }
+
     public static legacyconnector.v1_20_4.net.neoforged.neoforge.network.handling.ISynchronizedWorkHandler workHandler(IPayloadContext context) {
         return new PlayPayloadContext(context).workHandler();
     }
