@@ -144,6 +144,26 @@ class DatagenCalledAtRunTime1201Test implements Opcodes {
         assertEquals(List.of(RETURN), opcodes(n, "add"));
     }
 
+    /** A call through an interface of the jar reaches what implements it, as a class and as a lambda. */
+    @Test
+    void anInterfaceCallReachesItsImplementations() {
+        String desc = "(L" + SOUND + ";)V";
+        ClassNode api = cls("m/Api");
+        api.access = ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT;
+        method(api, ACC_PUBLIC | ACC_ABSTRACT, "use", desc);
+        ClassNode impl = cls("m/Impl");
+        impl.interfaces = new ArrayList<>(List.of("m/Api"));
+        method(impl, ACC_PUBLIC, "use", desc, new InsnNode(ICONST_0), new InsnNode(POP), new InsnNode(RETURN));
+        ClassNode main = cls("m/Main");
+        method(main, ACC_PUBLIC | ACC_STATIC, "run", "(Lm/Api;)V",
+                reference("use", desc, "()Lm/Api;", H_INVOKESTATIC, "m/Main", "lambda$run$0", desc, desc), new InsnNode(POP),
+                new VarInsnNode(ALOAD, 0), new InsnNode(ACONST_NULL), new MethodInsnNode(INVOKEINTERFACE, "m/Api", "use", desc, true), new InsnNode(RETURN));
+        method(main, ACC_PRIVATE | ACC_STATIC | ACC_SYNTHETIC, "lambda$run$0", desc, new InsnNode(ICONST_1), new InsnNode(POP), new InsnNode(RETURN));
+        apply(HOST_HAS_ALL, api, impl, main);
+        assertEquals(List.of(ICONST_0, POP, RETURN), opcodes(impl, "use"));
+        assertEquals(List.of(ICONST_1, POP, RETURN), opcodes(main, "lambda$run$0"));
+    }
+
     /** {@code definition::with} in run-time code: the game's method where it has it, the stub that does nothing where it does not. */
     @Test
     void aReferenceToADataMethodTheGameHasStays() {

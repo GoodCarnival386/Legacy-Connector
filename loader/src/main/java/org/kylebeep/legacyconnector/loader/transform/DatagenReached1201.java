@@ -54,14 +54,15 @@ final class DatagenReached1201 {
         }
         if (targets.isEmpty()) return Set.of();
         Map<String, Found> out = new HashMap<>();
+        Targets reached = new Targets(nodes, byName, shells);
         ArrayDeque<Found> todo = new ArrayDeque<>();
         for (ClassNode n : nodes) {
             if (shells.contains(n.name) || Datagen1201.datagenPackage(n.name)) continue;
             for (MethodNode m : n.methods) {
-                if (Datagen1201.descriptorDatagenType(m.desc) == null && calls(m, targets) && has(m, Opcodes.ACONST_NULL)) follow(new Found(n, m), nodes, byName, shells, targets, out, todo);
+                if (Datagen1201.descriptorDatagenType(m.desc) == null && calls(m, targets) && has(m, Opcodes.ACONST_NULL)) follow(new Found(n, m), reached, targets, out, todo);
             }
         }
-        while (!todo.isEmpty()) follow(todo.poll(), nodes, byName, shells, targets, out, todo);
+        while (!todo.isEmpty()) follow(todo.poll(), reached, targets, out, todo);
         return new HashSet<>(out.keySet());
     }
 
@@ -74,6 +75,7 @@ final class DatagenReached1201 {
             java.util.function.Predicate<MethodNode> runsHere) {
         Set<String> out = new HashSet<>();
         ArrayDeque<MethodNode> todo = new ArrayDeque<>();
+        Targets targets = new Targets(nodes, byName, shells);
         for (ClassNode n : nodes) {
             if (shells.contains(n.name) || Datagen1201.datagenPackage(n.name)) continue;
             for (MethodNode m : n.methods) {
@@ -85,7 +87,7 @@ final class DatagenReached1201 {
             if (m.instructions == null) continue;
             for (AbstractInsnNode in : m.instructions) {
                 if (in instanceof MethodInsnNode call) {
-                    for (Found f : targetsOf(call, nodes, byName, shells)) reach(f, runsHere, out, todo);
+                    for (Found f : targets.of(call)) reach(f, runsHere, out, todo);
                 } else if (in instanceof InvokeDynamicInsnNode indy) {
                     for (Object arg : indy.bsmArgs) {
                         if (!(arg instanceof Handle h) || h.getTag() < Opcodes.H_INVOKEVIRTUAL || h.getTag() == Opcodes.H_NEWINVOKESPECIAL) continue;
@@ -149,8 +151,7 @@ final class DatagenReached1201 {
     }
 
     /** Adds the methods {@code from} calls with null, or with its own parameter handed on, for every data generation parameter. */
-    private static void follow(Found from, List<ClassNode> nodes, Map<String, ClassNode> byName, Set<String> shells, Set<String> targets, Map<String, Found> out,
-            ArrayDeque<Found> todo) {
+    private static void follow(Found from, Targets callees, Set<String> targets, Map<String, Found> out, ArrayDeque<Found> todo) {
         MethodNode m = from.method;
         if (!calls(m, targets)) return;
         Frame<SourceValue>[] frames;
@@ -168,7 +169,7 @@ final class DatagenReached1201 {
                 if (Datagen1201.datagenType(args[a])) empty = nothing(frames[i].getStack(frames[i].getStackSize() - args.length + a), m, reached);
             }
             if (!empty) continue;
-            for (Found f : targetsOf(call, nodes, byName, shells)) if (out.putIfAbsent(f.key(), f) == null) todo.add(f);
+            for (Found f : callees.of(call)) if (out.putIfAbsent(f.key(), f) == null) todo.add(f);
         }
     }
 
@@ -191,29 +192,60 @@ final class DatagenReached1201 {
         return true;
     }
 
-    /** The declared method a call reaches; for one without a body also the jar's implementations, as classes and as lambdas. */
-    private static List<Found> targetsOf(MethodInsnNode call, List<ClassNode> nodes, Map<String, ClassNode> byName, Set<String> shells) {
-        List<Found> out = new ArrayList<>();
-        Found declared = declared(call.owner, call.name + call.desc, byName, new HashSet<>());
-        if (declared == null || !reachable(declared.owner, declared.method, shells)) return out;
-        out.add(declared);
-        if ((declared.method.access & Opcodes.ACC_ABSTRACT) == 0) return out;
-        for (ClassNode n : nodes) {
-            if (shells.contains(n.name)) continue;
-            for (MethodNode m : n.methods) {
-                if (m != declared.method && m.name.equals(call.name) && m.desc.equals(call.desc) && (m.access & Opcodes.ACC_STATIC) == 0
-                        && isA(n.name, declared.owner.name, byName, new HashSet<>())) out.add(new Found(n, m));
-                if (m.instructions == null) continue;
-                for (AbstractInsnNode in : m.instructions) {
-                    if (!(in instanceof InvokeDynamicInsnNode lambda) || !lambda.name.equals(call.name) || lambda.bsmArgs.length < 3
-                            || !(lambda.bsmArgs[0] instanceof Type sam) || !sam.getDescriptor().equals(call.desc) || !(lambda.bsmArgs[1] instanceof Handle body)
-                            || !isA(Type.getReturnType(lambda.desc).getInternalName(), declared.owner.name, byName, new HashSet<>())) continue;
-                    Found f = declared(body.getOwner(), body.getName() + body.getDesc(), byName, new HashSet<>());
-                    if (f != null && reachable(f.owner, f.method, shells)) out.add(f);
+    /**
+     * The declared method a call reaches; for one without a body also the jar's implementations, as classes and as lambdas. The jar's methods and lambdas
+     * are read once and each call answered once: searching the whole jar for every call of an abstract method took a large mod's translation hours
+     * (Cobblemon).
+     */
+    private static final class Targets {
+        /** One lambda: the interface it implements and the method that is its body. */
+        private record Lambda(String type, Handle body) {}
+
+        private final Map<String, ClassNode> byName;
+        private final Set<String> shells;
+        private final Map<String, List<Found>> instanceMethods = new HashMap<>();
+        private final Map<String, List<Lambda>> lambdas = new HashMap<>();
+        private final Map<String, List<Found>> answered = new HashMap<>();
+
+        Targets(List<ClassNode> nodes, Map<String, ClassNode> byName, Set<String> shells) {
+            this.byName = byName;
+            this.shells = shells;
+            for (ClassNode n : nodes) {
+                if (shells.contains(n.name)) continue;
+                for (MethodNode m : n.methods) {
+                    if ((m.access & Opcodes.ACC_STATIC) == 0) instanceMethods.computeIfAbsent(m.name + m.desc, k -> new ArrayList<>(1)).add(new Found(n, m));
+                    if (m.instructions == null) continue;
+                    for (AbstractInsnNode in : m.instructions) {
+                        if (in instanceof InvokeDynamicInsnNode indy && indy.bsmArgs.length >= 3 && indy.bsmArgs[0] instanceof Type sam
+                                && indy.bsmArgs[1] instanceof Handle body) {
+                            lambdas.computeIfAbsent(indy.name + sam.getDescriptor(), k -> new ArrayList<>(1))
+                                    .add(new Lambda(Type.getReturnType(indy.desc).getInternalName(), body));
+                        }
+                    }
                 }
             }
         }
-        return out;
+
+        List<Found> of(MethodInsnNode call) {
+            return answered.computeIfAbsent(call.owner + "." + call.name + call.desc, k -> find(call.owner, call.name + call.desc));
+        }
+
+        private List<Found> find(String owner, String key) {
+            List<Found> out = new ArrayList<>();
+            Found declared = declared(owner, key, byName, new HashSet<>());
+            if (declared == null || !reachable(declared.owner, declared.method, shells)) return out;
+            out.add(declared);
+            if ((declared.method.access & Opcodes.ACC_ABSTRACT) == 0) return out;
+            for (Found f : instanceMethods.getOrDefault(key, List.of())) {
+                if (f.method != declared.method && isA(f.owner.name, declared.owner.name, byName, new HashSet<>())) out.add(f);
+            }
+            for (Lambda lambda : lambdas.getOrDefault(key, List.of())) {
+                if (!isA(lambda.type, declared.owner.name, byName, new HashSet<>())) continue;
+                Found f = declared(lambda.body.getOwner(), lambda.body.getName() + lambda.body.getDesc(), byName, new HashSet<>());
+                if (f != null && reachable(f.owner, f.method, shells)) out.add(f);
+            }
+            return out;
+        }
     }
 
     private static Found declared(String owner, String nameDesc, Map<String, ClassNode> byName, Set<String> seen) {
