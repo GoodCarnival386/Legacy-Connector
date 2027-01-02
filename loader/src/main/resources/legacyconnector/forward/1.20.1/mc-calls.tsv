@@ -2306,6 +2306,7 @@ net/minecraft/world/item/CrossbowItem	onCrossbowShot	(Lnet/minecraft/world/level
 net/minecraft/world/inventory/AbstractFurnaceMenu	getBurnProgress	()I	RemovedCalls1201	getBurnProgress
 net/minecraft/world/inventory/AbstractFurnaceMenu	getLitProgress	()I	RemovedCalls1201	getLitProgress
 net/minecraft/server/level/WorldGenRegion	$get$firstPos	()Lnet/minecraft/world/level/ChunkPos;	RemovedCalls1201	worldGenFirstPos
+net/minecraft/server/level/WorldGenRegion	$get$lastPos	()Lnet/minecraft/world/level/ChunkPos;	RemovedCalls1201	worldGenLastPos
 net/minecraft/server/level/WorldGenRegion	$get$size	()I	RemovedCalls1201	worldGenSize
 net/minecraft/world/entity/animal/MushroomCow	$get$effect	()Lnet/minecraft/world/effect/MobEffect;	RemovedCalls1201	mushroomEffect
 net/minecraft/world/entity/animal/MushroomCow	$get$effectDuration	()I	RemovedCalls1201	mushroomEffectDuration
@@ -3696,3 +3697,8 @@ net/minecraft/client/gui/screens/Screen	magicalSpecialHackyFocus	(Lnet/minecraft
 net/minecraft/client/gui/components/events/ContainerEventHandler	magicalSpecialHackyFocus	(Lnet/minecraft/client/gui/components/events/GuiEventListener;)V	org/kylebeep/legacyconnector/v1_19_2/migrate/GuiGaps1192	focus	(Lnet/minecraft/client/gui/components/events/ContainerEventHandler;Lnet/minecraft/client/gui/components/events/GuiEventListener;)V
 # 1.20.1's ClientPacketListener constructor (a fake player to draw: oωo's entity component): 1.21.1 takes a CommonListenerCookie
 net/minecraft/client/multiplayer/ClientPacketListener	<init>	(Lnet/minecraft/client/Minecraft;Lnet/minecraft/client/gui/screens/Screen;Lnet/minecraft/network/Connection;Lnet/minecraft/client/multiplayer/ServerData;Lcom/mojang/authlib/GameProfile;Lnet/minecraft/client/telemetry/WorldSessionTelemetryManager;)V	ClientCompat	packetListener	-
+# accessors and invokers of members 1.21.1 keeps the value of elsewhere (a llama's carpet, a player's skin model)
+net/minecraft/world/entity/animal/horse/Llama	setSwag	(Lnet/minecraft/world/item/DyeColor;)V	AccessorValues1201	setSwag	-
+net/minecraft/client/multiplayer/PlayerInfo	$set$skinModel	(Ljava/lang/String;)V	AccessorValues1201	setSkinModel	(Lnet/minecraft/client/multiplayer/PlayerInfo;Ljava/lang/String;)V
+# accessors and invokers of members 1.21.1 lacks or renamed, which answered null or false (#751)
+net/minecraft/client/resources/SkinManager	$get$textureManager	()Lnet/minecraft/client/renderer/texture/TextureManager;	AccessorValues1201	skinTextureManager	(Lnet/minecraft/client/resources/SkinManager;)Lnet/minecraft/client/renderer/texture/TextureManager;
