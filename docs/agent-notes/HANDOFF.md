@@ -122,16 +122,18 @@ the cause is unknown without it, and let the reporter confirm the rest.
 
 **0.6.5** holds rounds 8 to 17. **Known fault in 0.6.4 and 0.6.5:** a mod for 1.6.4 or older that reads a decimal number from its settings as a whole number stopped at the start. Repaired on master in round 19.
 
-**On master since 0.6.5** (the next release would be 0.6.6; the maintainer has been asked and has not answered):
-- the settings fault above; RedPower floor buttons (#312); the glint and Mending on the native Tinkers' Construct (#935): our rule for older mods had taken the durability off its tools, since 0.6.0;
-- mods for 1.12.2 and older no longer find classes that only newer games have;
-- arms while gliding with Fisk's Superheroes (#103), missing members for 1.13.2 to 1.20.1, Techguns client scenes.
+**On master since 0.6.5** (the next release would be 0.6.6; the maintainer has been asked and has not answered). The list in plain words is `.github/release-highlights.md`; rounds 18 to 42 are in, nightly 910. In short:
+- the settings fault above; the maintainer's own FTB Infinity pack (EnderCore's mod list, cursor, tooltips, AE2's meteors, village walls); RedPower floor and Assembler buttons (#312); Mending on Tinkers' tools (#935, closed);
+- recipe pages of 1.13.2 to 1.18.2 mods in JEI, recipe results named by tag, The Midnight (#853, waiting for its reporter), render hooks of a mod that failed to set up are left out instead of ending the game;
+- 1.20.2 to 1.20.6: data packs, networking; Fabric: all 17 sets pass with Create for 1.19.2, Trinkets keeps its items.
 
-**In work, rounds 24 and 25** (branches `lead-round24`, later `lead-round25`; the agents' branches are called `w0101s-*`):
-- the maintainer's own FTB Infinity pack: EnderCore's mod list does not open, cursor, tooltips name "Minecraft" as the mod, glass and lag at AE2's meteors, generated blocks that wait for their chunk;
-- item numbers of 1.5.2 and older (suite `old147b`), entity spawn data for 1.4.7 to 1.6.4, FPGA Programmer pictures (#138, seen fixed in a client), PortalMod beside Fisk's Superheroes (#103);
-- Techguns 1.12.2: the jetpack keeps lifting when switched off; laser and fragmentation grenade did no damage in the test. Everything else in its eleven scenes passes;
-- recipe pages of 1.16.5 mods in JEI, Fabric leftovers, missing members and hooks that are never called (#751).
+**In test, round 43** (branch `lead-round43`): dependencies and events of NeoForge 1.20.2 to 1.20.4 mods, Mending and chat events for Fabric, MCA's chat listener, missing members for 1.14.4 to 1.19.2.
+
+**In work** (agents' branches `w0101s-*`, notes in their commit messages):
+- Fabric: captured locals that NeoForge moved, chunk spawn redirect, armour textures, a client scene for reach, chat and Trinkets slots after rejoining;
+- 1.20.2 to 1.20.6: stand-ins that are never fired, data components and attachments, a scene that plays with content;
+- 1.16.5 and 1.19.2 gaps, MCA and Concerto scenes; defects without an error message in every version.
+- Known and not started: The Bumblezone's 1.18.2 generator, LoTAS 1.7.10 (copies the whole world launch), Replay Mod's image library (needs `lwjgl-tinyexr`, about 625 KB, in our jar), the baseline of the suite `mixed`.
 
 Before every release run the sets for old versions too (`old147a`, `old147b`, `old152a`, `old164a`, `fam*`): a short release check missed the settings fault twice.
 
