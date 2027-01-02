@@ -139,6 +139,10 @@ class ReshapedLambdasTest {
         site.maxStack = 1;
         node.methods.add(site);
         Mc1201Migration.apply(node, new Mc1201Hierarchy().add(node), Mc1201Tables.loadChain(ForwardStage.chainFrom("fabric-1.20.1")));
-        assertTrue(calls(adapter(lambda), "java/lang/Integer", "valueOf"));
+        MethodNode adapter = adapter(lambda);
+        assertTrue(calls(adapter, "java/lang/Integer", "valueOf"));
+        // and the Object it answers is cast to what the interface returns, or the class does not verify
+        var cast = (org.objectweb.asm.tree.TypeInsnNode) adapter.instructions.getLast().getPrevious();
+        assertEquals("net/minecraft/world/inventory/AbstractContainerMenu", cast.desc);
     }
 }

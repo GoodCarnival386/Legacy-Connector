@@ -1996,7 +1996,11 @@ public final class Mc1201Migration {
         }
         boolean fromObject = from.getSort() >= Type.ARRAY;
         boolean toObject = to.getSort() >= Type.ARRAY;
-        if (fromObject && toObject) return;
+        if (fromObject && toObject) {
+            // a generic implementation answers Object (factory::apply); the metafactory cast it to the interface's type
+            if (!to.getDescriptor().equals("Ljava/lang/Object;")) m.visitTypeInsn(Opcodes.CHECKCAST, to.getInternalName());
+            return;
+        }
         var g = new org.objectweb.asm.commons.GeneratorAdapter(Opcodes.ASM9, m, m.access, m.name, m.desc) { };
         if (fromObject) g.unbox(to);
         else if (toObject) g.valueOf(from);
