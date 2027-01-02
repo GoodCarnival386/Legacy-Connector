@@ -272,6 +272,13 @@ public final class NativeLibraries1201 {
         return roots;
     }
 
+    /** The package roots of these classes (internal names), as {@link #fallbackRoots} takes them from a jar. */
+    public static Set<String> rootsOf(java.util.Collection<String> classes) {
+        Set<String> roots = new java.util.TreeSet<>();
+        for (String name : classes) addRoot(roots, name + ".class");
+        return roots;
+    }
+
     /** A class in a package of fewer segments ({@code library/api/Point}) is a root of its own: the package's name would take in packages that are not the library's. */
     private static void addRoot(Set<String> roots, String name) {
         if (!name.endsWith(".class") || name.startsWith("META-INF/")) return;

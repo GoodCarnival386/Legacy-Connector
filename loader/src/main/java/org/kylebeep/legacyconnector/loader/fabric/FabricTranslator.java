@@ -28,6 +28,7 @@ import org.kylebeep.legacyconnector.loader.ArchivePaths;
 import org.kylebeep.legacyconnector.loader.LegacyJar;
 import org.kylebeep.legacyconnector.loader.LegacyModDecl;
 import org.kylebeep.legacyconnector.loader.LegacyVersion;
+import org.kylebeep.legacyconnector.loader.NativeLibraries1201;
 import org.kylebeep.legacyconnector.loader.fabric.compat.FabricAsmEnums;
 import org.kylebeep.legacyconnector.loader.fabric.compat.FabricGeckoArmorMixin;
 import org.kylebeep.legacyconnector.loader.fabric.compat.FabricHandMadeAtlas;
@@ -36,6 +37,7 @@ import org.kylebeep.legacyconnector.loader.shim.ClassInfo;
 import org.kylebeep.legacyconnector.loader.shim.ShimIndex;
 import org.kylebeep.legacyconnector.loader.transform.Forge1201Transformer;
 import org.kylebeep.legacyconnector.loader.transform.LegacyJarTransformer;
+import org.kylebeep.legacyconnector.loader.transform.Mc1201Tables;
 import org.kylebeep.legacyconnector.loader.transform.SideOnlyStripper;
 import org.kylebeep.legacyconnector.loader.transform.NativeClasses1201;
 import org.kylebeep.legacyconnector.loader.transform.TranslationDeps;
@@ -266,6 +268,7 @@ public final class FabricTranslator {
         scan();
         Unit top = tops.get(jar);
         Result r = new Result(top.file, outputDir.resolve(top.file));
+        Set<String> before = useOwnLibraries();
         try {
             byte[] data = deps == null ? translate(top, r, null) : deps.during(() -> translate(top, r, answers));
             Path tmp = r.output.resolveSibling(r.output.getFileName() + ".tmp");
@@ -273,8 +276,26 @@ public final class FabricTranslator {
             Files.move(tmp, r.output, StandardCopyOption.REPLACE_EXISTING);
         } catch (Exception e) {
             r.failure = e;
+        } finally {
+            Mc1201Tables.setFallbackRoots(before);
         }
         return r;
+    }
+
+    /**
+     * A library the set brings itself (Create for Fabric) is the API its callers link against, as a Forge pack's own 1.20.1 library jar is: the rows that
+     * reshape calls to the native 1.21.1 build of it stay off, or the library and its addons reference classes only that build has.
+     *
+     * @return the roots to put back
+     */
+    private Set<String> useOwnLibraries() {
+        Set<String> before = Mc1201Tables.fallbackRoots();
+        Set<String> roots = new java.util.TreeSet<>(before);
+        for (Unit u : units) {
+            if (u.meta != null && NativeLibraries1201.table().containsKey(u.meta.id())) roots.addAll(NativeLibraries1201.rootsOf(u.classes));
+        }
+        Mc1201Tables.setFallbackRoots(roots);
+        return before;
     }
 
     /** What the other jars' translations may ask about this one. */

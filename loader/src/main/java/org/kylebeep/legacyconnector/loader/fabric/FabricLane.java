@@ -389,10 +389,17 @@ public final class FabricLane {
                 nativeFacts.write(nativeFactsFile);
             }
 
+            // a library the set brings itself changes how every jar of the set is translated (FabricTranslator.useOwnLibraries)
+            Set<String> ownLibraries = new java.util.TreeSet<>();
+            for (Path jar : jars) {
+                FabricMetadata meta = FabricMetadata.of(jar);
+                if (meta != null && org.kylebeep.legacyconnector.loader.NativeLibraries1201.table().containsKey(meta.id())) ownLibraries.add(meta.id());
+            }
+
             List<Entry> entries = new ArrayList<>();
             for (Path jar : jars) {
                 String digest = digest(jar);
-                Path dir = root.resolve(hash(buildId + "|" + switches() + "|" + side() + "|" + game.id() + "|" + sources.get(jar) + "|" + jar.getFileName() + "|" + digest + "|" + leftOut.get(jar)));
+                Path dir = root.resolve(hash(buildId + "|" + switches() + "|" + side() + "|" + game.id() + "|" + sources.get(jar) + "|" + jar.getFileName() + "|" + digest + "|" + leftOut.get(jar) + "|" + ownLibraries));
                 used.add(dir);
                 entries.add(new Entry(jar, digest, dir));
             }

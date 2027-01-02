@@ -197,6 +197,10 @@ public final class Mc1201Tables {
         bySource.clear();
     }
 
+    public static Set<String> fallbackRoots() {
+        return fallbackRoots;
+    }
+
     /** Whether Embeddium is the installed chunk renderer: Sodium's old classes lead to its own ({@link EmbeddiumNames1201}). */
     private static volatile boolean embeddium;
 

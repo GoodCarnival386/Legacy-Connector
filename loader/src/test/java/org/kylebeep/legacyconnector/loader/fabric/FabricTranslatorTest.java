@@ -784,6 +784,33 @@ class FabricTranslatorTest {
     }
 
     /** A class of {@code id}'s own package, calling into {@code other}. */
+    /** A set that brings Create itself links against that Create; only a set without it gets the names of the Create installed for 1.21.1. */
+    @Test
+    void theRowsOfALibraryTheSetBringsItselfStayOff(@TempDir Path temp) throws Exception {
+        String serializer = "com/simibubi/create/content/processing/recipe/ProcessingRecipeSerializer";
+        for (boolean own : new boolean[] {true, false}) {
+            String id = own ? "create" : "addon", name = (own ? "com/simibubi/create/content" : "addon/code/here") + "/Machine";
+            ClassWriter w = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+            w.visit(Opcodes.V17, Opcodes.ACC_PUBLIC, name, null, "java/lang/Object", null);
+            var m = w.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "use", "(L" + serializer + ";Lnet/minecraft/class_2248;)V", null, null); // a class without Minecraft code stays as it is
+            m.visitCode();
+            m.visitInsn(Opcodes.RETURN);
+            m.visitMaxs(0, 0);
+            m.visitEnd();
+            w.visitEnd();
+            Path jar = temp.resolve(id + ".jar");
+            Files.write(jar, FabricTranslator.zip(Map.of(name + ".class", w.toByteArray(), "fabric.mod.json",
+                    bytes("{\"id\":\"" + id + "\",\"version\":\"1\",\"depends\":{\"minecraft\":\"1.20.1\"}}"))));
+            FabricTranslator t = new FabricTranslator(ShimIndex.empty(), Files.createDirectory(temp.resolve("work-" + id)), table());
+            t.add(jar);
+            var result = t.translate(temp.resolve("out-" + id)).get(0);
+            assertNull(result.failure);
+            ClassNode machine = node(FabricTranslator.read(Files.readAllBytes(result.output)).get(name + ".class"));
+            String desc = method(machine, "use").desc;
+            assertEquals(own, desc.startsWith("(L" + serializer + ";"), desc);
+        }
+    }
+
     private static byte[] small(String id, String other, String text) throws Exception {
         ClassWriter w = new ClassWriter(ClassWriter.COMPUTE_MAXS);
         w.visit(Opcodes.V17, Opcodes.ACC_PUBLIC, id + "/Main", null, other == null ? "java/lang/Object" : other + "/Main", null);
