@@ -58,6 +58,7 @@ STUBS = {
                                                   "public static void func_147590_a(net.minecraft.util.AxisAlignedBB box, int color) {} }",
     "net/minecraft/util/MovingObjectPosition": "package net.minecraft.util; public class MovingObjectPosition { public int field_72311_b, field_72312_c, field_72309_d; public net.minecraft.entity.Entity field_72308_g; }",
     "net/minecraft/util/AxisAlignedBB": "package net.minecraft.util; public class AxisAlignedBB { "
+                                        "public double field_72340_a, field_72338_b, field_72339_c, field_72336_d, field_72337_e, field_72334_f; "
                                         "public static AxisAlignedBB func_72330_a(double a, double b, double c, double d, double e, double f) { return null; } "
                                         "public AxisAlignedBB func_72314_b(double x, double y, double z) { return null; } "
                                         "public AxisAlignedBB func_72325_c(double x, double y, double z) { return null; } }",
@@ -94,6 +95,7 @@ STUBS = {
     "net/minecraft/entity/Entity": "package net.minecraft.entity; public abstract class Entity { public net.minecraft.world.World field_70170_p; "
                                    "public double field_70165_t, field_70163_u, field_70161_v, field_70142_S, field_70137_T, field_70136_U; "
                                    "protected DataWatcher field_70180_af; public int field_70173_aa; public float field_70129_M; public Entity(net.minecraft.world.World w) {} "
+                                   "public net.minecraft.util.AxisAlignedBB field_70121_D; public float field_70130_N; public void func_70091_d(double x, double y, double z) {} "
                                    "protected abstract void func_70088_a(); protected abstract void func_70037_a(net.minecraft.nbt.NBTTagCompound t); "
                                    "protected abstract void func_70014_b(net.minecraft.nbt.NBTTagCompound t); public void func_70107_b(double x, double y, double z) {} "
                                    "protected void func_70105_a(float w, float h) {} public boolean func_70067_L() { return false; } "
@@ -272,6 +274,23 @@ public class EntityLcCraft extends EntityLivingBase implements IEntityMultiPart 
         field_70712_bm = yaw;
         field_70705_bn = pitch;
         field_70716_bi = steps;
+    }
+
+    // a craft that moves with a narrower box than its own: the box is 0.4 wide around its middle while it moves, and the width is put back
+    // around the position afterwards, one side at a time
+    public void func_70091_d(double x, double y, double z) {
+        double midX = (field_70121_D.field_72340_a + field_70121_D.field_72336_d) / 2.0;
+        field_70121_D.field_72340_a = midX - 0.2;
+        field_70121_D.field_72336_d = midX + 0.2;
+        double midZ = (field_70121_D.field_72339_c + field_70121_D.field_72334_f) / 2.0;
+        field_70121_D.field_72339_c = midZ - 0.2;
+        field_70121_D.field_72334_f = midZ + 0.2;
+        super.func_70091_d(x, y, z);
+        float half = field_70130_N / 2.0F;
+        field_70121_D.field_72340_a = field_70165_t - half;
+        field_70121_D.field_72336_d = field_70165_t + half;
+        field_70121_D.field_72339_c = field_70161_v - half;
+        field_70121_D.field_72334_f = field_70161_v + half;
     }
 
     public void func_70636_d() {

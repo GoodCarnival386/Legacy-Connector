@@ -2,6 +2,8 @@
 # Its energy in data watcher slot 11 has to count up on the server and arrive on the client, no name may show over it, it has to stay where it is while
 # nobody moves it, and it has to be there still after the player was far away (beyond 128 blocks, then out of loading range) and came back.
 #   SEARCH_EXTRA=<test jars dir> tools/dev/verify-client.sh seatpart1710-craft
+# The craft moves as one with a narrowed box does: 0.4 wide while it moves, the width put back around its position afterwards. The box then stays
+# its own size when a position from the server arrives (#787: it grew on one side, and the client craft stood off by half of that).
 mods: 1.7.10 lctestseat-1.0
 world: minecraft:flat
 failures: all
