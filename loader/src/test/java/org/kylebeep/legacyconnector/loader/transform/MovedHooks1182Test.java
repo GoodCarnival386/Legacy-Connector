@@ -1,6 +1,7 @@
 package org.kylebeep.legacyconnector.loader.transform;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -512,6 +513,19 @@ class MovedHooks1182Test implements Opcodes {
         n = mixin(SCREEN);
         handler(n, "(" + GRAPHICS + "IIF" + CI + ")V", INJECT, "render", at("INVOKE", "L" + SCREEN + ";renderBg(" + POSE + "FII)V"));
         assertEquals("L" + SCREEN + ";renderBg(" + GRAPHICS + "FII)V", value((AnnotationNode) ((List<?>) value(injector(moved(n)), "at")).get(0), "target"));
+    }
+
+    /** Architectury's chunk-generation spawn check: NeoForge asks its own event method where the mob's rules were asked. */
+    @Test
+    void theChunkGenerationSpawnRedirectAnswersForTheRules() {
+        String mob = "Lnet/minecraft/world/entity/Mob;", reason = "Lnet/minecraft/world/entity/MobSpawnType;";
+        ClassNode n = mixin("net/minecraft/world/level/NaturalSpawner");
+        MethodNode hook = handler(n, "(" + mob + "Lnet/minecraft/world/level/LevelAccessor;" + reason + ")Z", "Lorg/spongepowered/asm/mixin/injection/Redirect;",
+                "spawnMobsForChunkGeneration", at("INVOKE", "Lnet/minecraft/world/entity/Mob;checkSpawnRules(Lnet/minecraft/world/level/LevelAccessor;" + reason + ")Z"));
+        hook.access = ACC_PRIVATE | ACC_STATIC;
+        MethodNode w = moved(n);
+        assertTrue(calls(w).containsAll(List.of("hook", "chunkSpawnPosition")), String.valueOf(calls(w)));
+        assertTrue(String.valueOf(value((AnnotationNode) value(injector(w), "at"), "target")).startsWith("Lnet/neoforged/neoforge/event/EventHooks;checkSpawnPosition("));
     }
 
     /** A Fabric refmap writes owner, name and descriptor; the mixin keeps a hook of the same class (Architectury's stitch events). */
