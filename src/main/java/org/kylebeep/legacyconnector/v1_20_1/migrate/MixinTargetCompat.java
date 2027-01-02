@@ -1822,4 +1822,14 @@ public final class MixinTargetCompat {
             return null;
         };
     }
+
+    /** A position 1.21.1 passes as a float, as the double an older call took. */
+    public static double wide(float value) {
+        return value;
+    }
+
+    /** What an older handler left in a double position, as the float 1.21.1's call takes ({@code passed} is replaced). */
+    public static float narrow(float passed, double left) {
+        return (float) left;
+    }
 }
