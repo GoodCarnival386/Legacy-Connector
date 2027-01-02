@@ -9,3 +9,7 @@
 - **Fabric:** Yttr, Bookshelf and VeinMining load.
 - **1.20.5 and 1.20.6:** recipes and loot tables with attribute bonuses load, and conditions that ask for an enchantment check the right one.
 - **A mod that fails to set up no longer ends the game from its screen effects** (1.13.2 to 1.20.6): such hooks are left out and the log says why.
+- **Recipes that name their result by tag** give the item again instead of a barrier block, for example Immersive Engineering's Alloy Kiln (1.13.2 to 1.20.6).
+- **The Midnight** (1.20.1) loads, and its dimension can be entered.
+- **1.20.2 to 1.20.4 in multiplayer:** messages of Balm, Collective, Moonlight and Simple Voice Chat are registered and sent.
+- **Fabric:** Create for 1.19.2 loads, Trinkets keeps what is in its slots, and spawn, texture and save hooks of Architectury and Porting Lib work.
