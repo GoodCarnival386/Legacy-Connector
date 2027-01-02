@@ -57,8 +57,13 @@ public final class Probed1152 {
         return new Dynamic<>(ops, ops.emptyMap());
     }
 
-    /** The server's player data storage, for a mod's own player list (the field is protected). */
-    public static net.minecraft.world.level.storage.PlayerDataStorage playerData(net.minecraft.server.MinecraftServer server) {
+    /** The dedicated server's player data storage, for a mod's own player list. */
+    public static net.minecraft.world.level.storage.PlayerDataStorage playerData(net.minecraft.server.dedicated.DedicatedServer server) {
+        return storage(server);
+    }
+
+    /** The server's player data storage (the field is protected). */
+    static net.minecraft.world.level.storage.PlayerDataStorage storage(net.minecraft.server.MinecraftServer server) {
         try {
             var field = net.minecraft.server.MinecraftServer.class.getDeclaredField("playerDataStorage");
             field.setAccessible(true);
