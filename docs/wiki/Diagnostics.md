@@ -152,7 +152,7 @@ layer does not call stays not run. Code: `core/drive` (`DrivePlan` order and sha
 | entity | spawned, used with empty hand, food and the mod's items, mounted, saved and loaded, attacked, killed, drops picked up |
 | effect, enchantment, advancement, command | on the player and a pig; on a fitting item; awarded; run without or with simple arguments (none that generates, reloads, stops or deletes) |
 
-Dimensions, structures and screens are not part of it (screens and other client code stay "not tried").
+Dimensions and structures are not part of it. Screens are the client part (below).
 
 The area is a floor at 30000, 200, 30000 in the overworld. The player is a server player with no client, takes no harm and is put back before every
 step. Mob spawning is off while it runs, and an entity or block entity that throws while ticking is removed, not a crash (a block tick the game
@@ -170,6 +170,21 @@ marked methods are tried now and were before, the most frequent override names n
 (`DRIVE GAPS`). The same is in `logs/legacyconnector-drive.txt`.
 
 Server suites: `drive-mc1144` and `drive-mc120` (`# property: legacyconnector.drive=true`, `# expect-log: DRIVE DONE`).
+
+### The driver in a client
+
+The control command `drive <modid> [minutes]` (a step of a client scenario; no property needed, and only test clients read commands) runs the server
+part for that mod while the player watches the area from above in spectator, so that its entities and blocks are drawn. Then, for the real player
+(`core/drive/ClientDrive`):
+
+* every item of the mod is put in the inventory, 36 at a time, and hovered in the inventory screen (tooltips);
+* every block (those with a block entity first), item that is not a block item, and entity is right clicked; each screen class that opens is drawn,
+  its slots hovered, its widgets and a few points of a container window clicked and a key typed, all through the client's mouse and keyboard
+  handlers. Buttons that look like links, quit or report are left alone.
+
+Half of the minutes goes to each part. The log has `DRIVE screen <id> <class>` before a screen (a crash while drawing ends the game: the last one names
+it), `DRIVE FAILED <mod> <id> screen: <step>` for what threw on a click or key, and `DRIVE CLIENT DONE` with the tried shares and the gap report.
+Scene: `drive1201-farmersdelight`.
 
 ## Runtime audits
 
