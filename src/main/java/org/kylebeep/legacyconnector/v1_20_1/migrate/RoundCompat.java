@@ -204,6 +204,11 @@ public final class RoundCompat {
                 entity.getType().updateInterval(), entity.getType().trackDeltas(), p -> { });
     }
 
+    /** The same for the constructors up to 1.19.2 that took a living entity (a row's helper is called with the old argument's type). */
+    public static net.minecraft.server.level.ServerEntity tracker(net.minecraft.world.entity.LivingEntity entity) {
+        return tracker((net.minecraft.world.entity.Entity) entity);
+    }
+
     /** {@code NbtUtils.writeGameProfile}: name, id and the properties (value and signature) in the 1.20.1 layout. */
     public static CompoundTag writeGameProfile(CompoundTag tag, com.mojang.authlib.GameProfile profile) {
         if (profile.getName() != null && !profile.getName().isEmpty()) tag.putString("Name", profile.getName());
