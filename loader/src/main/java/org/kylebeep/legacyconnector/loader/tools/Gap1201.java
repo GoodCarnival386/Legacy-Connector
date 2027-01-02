@@ -1075,8 +1075,24 @@ public final class Gap1201 {
             SOFT_MIXIN.put(jar, s.mixinSymbols());
         });
         originalSupers = classHeaders(named);
+        gamePackages = gamePackages(target.keySet());
         Files.deleteIfExists(report.resolveSibling(report.getFileName() + ".conflicts.tsv"));
         check(translated, named, datagenReferrers(named), List.of(), nested, libraries, report, title);
+    }
+
+    /**
+     * Fabric jars only: the packages the game's modules and libraries hold. Sinytra Connector leaves a mod's classes in them out (split packages), so
+     * a library a mod carries under its own name (Gson, Guava, SLF4J, Commons) is the game's at run time and the mod's copy is not read.
+     */
+    private Set<String> gamePackages = Set.of();
+
+    static Set<String> gamePackages(Set<String> targetClasses) {
+        Set<String> packages = new HashSet<>();
+        for (String c : targetClasses) {
+            if (c.startsWith("org/kylebeep/legacyconnector/") || c.startsWith("legacyconnector/")) continue;
+            packages.add(packageOf(c));
+        }
+        return packages;
     }
 
     private void check(List<Path> mods, List<Path> asWritten, DatagenReferrers referrers, List<Path> providers, Map<Path, List<Path>> nested, Set<Path> libraries, Path report, String title)
@@ -1103,6 +1119,8 @@ public final class Gap1201 {
             for (Path inner : e.getValue()) for (var c : indexSet(inner, own).entrySet()) versions.computeIfAbsent(e.getKey(), k -> new HashMap<>()).putIfAbsent(c.getKey(), c.getValue());
         }
         indexingSet = false;
+        own.keySet().removeIf(c -> gamePackages.contains(packageOf(c)));
+        versions.values().forEach(v -> v.keySet().removeIf(c -> gamePackages.contains(packageOf(c))));
         for (Path p : providers) indexProviderLibraries(p, own, target.keySet());
         // the mods' own members must be renamed like the references to them (descriptors with moved classes, SRG names of overrides)
         List<Cls> indexed = new ArrayList<>(own.values());
@@ -1601,6 +1619,7 @@ public final class Gap1201 {
                 } catch (RuntimeException ex) {
                     continue;
                 }
+                if (gamePackages.contains(packageOf(n.name))) continue; // Connector loads the game's class of that package, not this one
                 boolean mixin = isMixin(n);
                 if (mixin) mixinClasses.add(n.name);
                 // a mixin whose every target is a data generator (an accessor of vanilla's RecipeProvider, a mixin into the model builders) applies only
