@@ -26,6 +26,15 @@ class Datagen1201ReachSitesTest {
             calling("m/Play", "load", Opcodes.INVOKESTATIC, "helper", "()V"));
 
     @Test
+    void constructionsAreTakenPerClassOfTheJar() {
+        ClassNode provider = new ClassNode();
+        provider.name = "m/Provider";
+        var all = new java.util.ArrayList<>(nodes);
+        all.add(provider);
+        assertEquals(java.util.Map.of("m/Provider", Set.of("m/Gather.gather()V")), Datagen1201.constructions(all));
+    }
+
+    @Test
     void aConstructorIsReachedByWhatConstructs() {
         assertEquals(Set.of("m/Gather.gather()V"), Datagen1201.reachSites(nodes, "m/Provider", "<init>", null, false));
     }

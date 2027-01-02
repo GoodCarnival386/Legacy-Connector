@@ -1531,6 +1531,7 @@ public final class Forge1201Transformer {
             rawMixins.translated(e.getKey(), node);
         }
         // a class whose super class is in another jar of the set: the hierarchy (peers) says whether that one is a world generation class
+        Map<String, Set<String>> constructed = Datagen1201.constructions(nodes);
         Datagen1201.Stats datagen = Datagen1201.apply(nodes, hierarchy::isExtensiblePeer, RuntimeProviders1201::keep,
                 name -> hierarchy.minecraftAncestors(name).stream().anyMatch(a -> a.startsWith("net/minecraft/world/level/levelgen/")),
                 hierarchy::plainPeerFamily, new DatagenCounterparts1201(tables(), hierarchy::minecraftAncestors)::has);
@@ -2423,7 +2424,8 @@ public final class Forge1201Transformer {
                         + String.join(", ", e.getValue().stream().limit(4).map(x -> x.replace('/', '.')).toList()) + (e.getValue().size() > 4 ? ", ..." : "")
                         + "); it is a shell whose constructors throw, so the run-time data generation that builds it fails");
                 result.softSymbols.add("method " + e.getKey() + ".<init>");
-                Set<String> at = Datagen1201.reachSites(nodes, e.getKey(), "<init>", null, false);
+                Set<String> at = new java.util.TreeSet<>(Datagen1201.reachSites(nodes, e.getKey(), "<init>", null, false));
+                at.addAll(constructed.getOrDefault(e.getKey(), Set.of()));
                 if (!at.isEmpty()) result.softSites.put("method " + e.getKey() + ".<init>", at);
             }
             result.softLinked += keptFallen.size();
