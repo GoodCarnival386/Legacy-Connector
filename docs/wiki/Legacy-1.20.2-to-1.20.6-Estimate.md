@@ -119,9 +119,10 @@ predicates, advancements, enchantments and the commands of functions). Measured 
 
 ## Mixins
 
-Checked offline on 102 jars with mixins (these releases): about 2600 names and 1600 shadow, accessor and injection descriptors, with no missing target
+Checked offline on 95 jars with mixins (these releases): about 2600 names and 1600 shadow, accessor and injection descriptors, with no missing target
 class and no descriptor mismatch. What is still dropped at translation are targets 1.21 removed or reshaped (`BufferBuilder`, some render type and
 screen methods) and the Fabric half of multi-loader jars.
+A few injections name a call their target method no longer makes; they then do nothing.
 
 ## What does not work yet
 
