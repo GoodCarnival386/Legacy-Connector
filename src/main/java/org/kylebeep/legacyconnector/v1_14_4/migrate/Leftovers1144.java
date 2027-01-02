@@ -100,6 +100,12 @@ public final class Leftovers1144 {
         }
     }
 
+    /** {@code netherPortalBlock.isPortal(level, pos)}: the frame without portal blocks around the position, null when there is none. */
+    public static net.minecraft.world.level.portal.PortalShape emptyPortal(net.minecraft.world.level.block.NetherPortalBlock block,
+            net.minecraft.world.level.LevelAccessor level, net.minecraft.core.BlockPos pos) {
+        return net.minecraft.world.level.portal.PortalShape.findEmptyPortalShape(level, pos, net.minecraft.core.Direction.Axis.X).orElse(null);
+    }
+
     // ---- numbers 1.15 made constructor parameters
 
     /** How far 1.14's {@code FlyingMoveControl} let a mob tilt per tick. */

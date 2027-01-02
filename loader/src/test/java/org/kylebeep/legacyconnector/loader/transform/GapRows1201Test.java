@@ -163,6 +163,16 @@ class GapRows1201Test {
     }
 
     @Test
+    void thePortalFrameOf114() {
+        String block = "net/minecraft/world/level/block/NetherPortalBlock";
+        String desc = "Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/portal/PortalShape;";
+        for (String source : List.of("1.13.2", "1.14.4")) {
+            assertEquals("org/kylebeep/legacyconnector/v1_14_4/migrate/Leftovers1144.emptyPortal(L" + block + ";" + desc,
+                    translated(source, Opcodes.INVOKEVIRTUAL, block, "isPortal", "(" + desc), source);
+        }
+    }
+
+    @Test
     void theLitItemDrawOf114() {
         String hooks = "net/neoforged/neoforge/client/ClientHooks";
         String desc = "(Lnet/minecraft/client/renderer/entity/ItemRenderer;Lnet/minecraft/client/resources/model/BakedModel;ILnet/minecraft/world/item/ItemStack;)V";
