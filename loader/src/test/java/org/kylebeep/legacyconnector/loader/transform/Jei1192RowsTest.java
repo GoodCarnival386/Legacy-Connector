@@ -87,4 +87,26 @@ class Jei1192RowsTest implements Opcodes {
         assertEquals(JEI, forwarded.owner);
         assertEquals("(L" + API + "gui/drawable/IDrawableAnimated;" + P + ")V", forwarded.desc);
     }
+
+    /** A pack's own JEI 11 is translated and loaded with its API (the locator names its packages fallback roots): these rows are off for it and for its plugins. */
+    @Test
+    void aPacksOwnOldViewerKeepsTheOldShapes() {
+        Mc1201Tables.setFallbackRoots(java.util.Set.of("mezz/jei/api/"));
+        try {
+            Mc1201Tables hosted = Mc1201Tables.loadChain(ForwardStage.chainFrom("1.19.2"));
+            ClassNode n = new ClassNode();
+            n.version = V17;
+            n.access = ACC_PUBLIC;
+            n.name = "some/mod/Drawable";
+            n.superName = "java/lang/Object";
+            n.interfaces.add(API + "gui/drawable/IDrawable");
+            method(n, "draw", "(" + P + "II)V");
+            Mc1201Hierarchy h = new Mc1201Hierarchy();
+            h.add(n);
+            Mc1201Migration.apply(n, h, hosted);
+            assertEquals(null, find(n, "(" + G + "II)V"));
+        } finally {
+            Mc1201Tables.setFallbackRoots(java.util.Set.of());
+        }
+    }
 }
