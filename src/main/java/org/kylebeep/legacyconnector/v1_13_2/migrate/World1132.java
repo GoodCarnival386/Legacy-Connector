@@ -335,6 +335,40 @@ public final class World1132 {
         }
     }
 
+    /**
+     * {@code chunkProvider.getChunk(x, z, load, generate)} (func_186025_d): the chunk, loading or generating it when asked to generate; with
+     * {@code load} alone only one that is there already, so that no chunk is generated that the caller did not ask for.
+     */
+    public static net.minecraft.world.level.chunk.LevelChunk chunk(net.minecraft.server.level.ServerChunkCache chunks, int x, int z, boolean load,
+            boolean generate) {
+        return generate ? chunks.getChunk(x, z, true) : chunks.getChunkNow(x, z);
+    }
+
+    /** {@code world.isAreaLoaded(from, to, allowEmpty)} (func_175706_a). */
+    @SuppressWarnings("deprecation")
+    public static boolean areaLoaded(net.minecraft.world.level.LevelReader level, net.minecraft.core.BlockPos from, net.minecraft.core.BlockPos to,
+            boolean allowEmpty) {
+        return level.hasChunksAt(from, to);
+    }
+
+    /** {@code world.isChunkLoaded(chunkX, chunkZ, allowEmpty)} (func_175680_a). */
+    @SuppressWarnings("deprecation")
+    public static boolean chunkLoaded(net.minecraft.world.level.LevelReader level, int x, int z, boolean allowEmpty) {
+        return level.hasChunk(x, z);
+    }
+
+    /** {@code worldGenRegion.chunkExists(chunkX, chunkZ)} (func_201678_a). */
+    @SuppressWarnings("deprecation")
+    public static boolean chunkExists(net.minecraft.world.level.LevelReader level, int x, int z) {
+        return level.hasChunk(x, z);
+    }
+
+    /** {@code worldClient.getSkyColor(entity, partialTicks)} (func_72833_a): the sky where the entity is. */
+    public static net.minecraft.world.phys.Vec3 skyColor(net.minecraft.client.multiplayer.ClientLevel level, net.minecraft.world.entity.Entity entity,
+            float partialTicks) {
+        return level.getSkyColor(entity.getEyePosition(partialTicks), partialTicks);
+    }
+
     /** {@code lootContextBuilder.build()}: 1.13 checked no parameter set. */
     public static LootContext buildLoot(LegacyLootContextBuilder1192 builder) {
         LootContextParamSet set = anyParams;

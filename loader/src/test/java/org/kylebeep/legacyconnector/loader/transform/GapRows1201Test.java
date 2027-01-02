@@ -173,6 +173,17 @@ class GapRows1201Test {
     }
 
     @Test
+    void theChunkQuestionsOf113() {
+        String helpers = "org/kylebeep/legacyconnector/v1_13_2/migrate/World1132.";
+        assertEquals(helpers + "chunk(Lnet/minecraft/server/level/ServerChunkCache;IIZZ)Lnet/minecraft/world/level/chunk/LevelChunk;", translated("1.13.2",
+                Opcodes.INVOKEVIRTUAL, "net/minecraft/server/level/ServerChunkCache", "func_186025_d", "(IIZZ)Lnet/minecraft/world/level/chunk/LevelChunk;"));
+        assertEquals(helpers + "chunkLoaded(Lnet/minecraft/world/level/LevelReader;IIZ)Z",
+                translated("1.13.2", Opcodes.INVOKEINTERFACE, "net/minecraft/world/level/LevelAccessor", "func_175680_a", "(IIZ)Z"));
+        assertEquals(helpers + "chunkExists(Lnet/minecraft/world/level/LevelReader;II)Z",
+                translated("1.13.2", Opcodes.INVOKEVIRTUAL, "net/minecraft/server/level/WorldGenRegion", "func_201678_a", "(II)Z"));
+    }
+
+    @Test
     void theLitItemDrawOf114() {
         String hooks = "net/neoforged/neoforge/client/ClientHooks";
         String desc = "(Lnet/minecraft/client/renderer/entity/ItemRenderer;Lnet/minecraft/client/resources/model/BakedModel;ILnet/minecraft/world/item/ItemStack;)V";
