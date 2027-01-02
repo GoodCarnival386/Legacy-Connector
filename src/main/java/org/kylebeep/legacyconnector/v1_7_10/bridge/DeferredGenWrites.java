@@ -490,11 +490,19 @@ public final class DeferredGenWrites {
         int source = source(name);
         Run run = RUN.get();
         if (run == null) {
+            if (name == null && !loggedSources.contains("?")) name = modCaller();
             if (loggedSources.add(name == null ? "?" : name)) logFirst(level, name, pos);
             if (!queue(level, key(pos), w -> merge(w, pos.getX(), pos.getY(), pos.getZ(), value, source, true, false))) dropped(name, 1);
             return;
         }
-        if (run.name == null) run.name = name;
+        if (run.name == null) {
+            // a biome's decorator or a structure piece runs under no guard that names it: the mod's class that is writing, asked once a run
+            if (name == null && !run.asked) {
+                run.asked = true;
+                name = modCaller();
+            }
+            run.name = name;
+        }
         Waiting w = run.top().at(level, key(pos));
         // the run is held no larger than the queue would let it grow
         int before = w.blocks.size();
@@ -504,6 +512,13 @@ public final class DeferredGenWrites {
         }
         merge(w, pos.getX(), pos.getY(), pos.getZ(), value, source, false, false);
         run.blocks += w.blocks.size() - before;
+    }
+
+    /** The nearest class of a mod on this thread's stack, or null: who to name in a log line. */
+    private static String modCaller() {
+        return StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE).walk(frames -> frames
+                .filter(f -> org.kylebeep.legacyconnector.core.degraded.DegradedOwners.ofMod(f.getDeclaringClass()) != null)
+                .findFirst().map(StackWalker.StackFrame::getClassName).orElse(null));
     }
 
     private static void logFirst(ServerLevel level, String name, BlockPos pos) {
@@ -995,6 +1010,8 @@ public final class DeferredGenWrites {
         final java.util.List<Object[]> entities = new java.util.ArrayList<>();
         /** The generator that wrote first, the packed blocks held (over all layers) and those that found no room. */
         String name;
+        /** Whether the stack was asked for a name already. */
+        boolean asked;
         int blocks;
         int dropped;
 

@@ -462,6 +462,8 @@ final class Mixin1201 {
         changed += applyOne(node, srg, h, t, st, forge) + guardDataFix(node, st) + guardLootHooks(node, st);
         changed += inheritedOverrides(node, h, st);
         changed += org.kylebeep.legacyconnector.loader.transform.mixin1201.ConstructorPreSuper.apply(node, targetsOf(node), st.repair.notes);
+        changed += org.kylebeep.legacyconnector.loader.transform.mixin1201.StaticClash.apply(node, targetsOf(node), McMembers1201::isStatic, st.repair.notes);
+        changed += org.kylebeep.legacyconnector.loader.transform.mixin1201.StaticClash.shadows(node, targetsOf(node), McMembers1201::isStatic, st.repair.notes);
         // last: a mixin that was given up must not leave an added one behind
         if (!st.droppedClasses.contains(node.name)) changed += InheritedAccessors1201.apply(node, targetsOf(node), h, st);
         if (moved == null) return changed;
@@ -472,6 +474,8 @@ final class Mixin1201 {
         guardLootHooks(moved, st);
         inheritedOverrides(moved, h, st);
         org.kylebeep.legacyconnector.loader.transform.mixin1201.ConstructorPreSuper.apply(moved, targetsOf(moved), st.repair.notes);
+        org.kylebeep.legacyconnector.loader.transform.mixin1201.StaticClash.apply(moved, targetsOf(moved), McMembers1201::isStatic, st.repair.notes);
+        org.kylebeep.legacyconnector.loader.transform.mixin1201.StaticClash.shadows(moved, targetsOf(moved), McMembers1201::isStatic, st.repair.notes);
         String refused = st.droppedClasses.remove(moved.name) || targetsOf(moved).equals(List.of(from)) ? "they could not be moved"
                 : movedSelectors(moved).isEmpty() ? "the translation dropped them (see its notes)"
                 : org.kylebeep.legacyconnector.loader.transform.mixin1201.ShadowsToSuper.rewrite(moved, from, targetsOf(moved), h::supers);
@@ -4188,7 +4192,9 @@ final class Mixin1201 {
                 for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions.toArray()) {
                     if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.owner.equals(node.name) && mi.name.equals(s.name) && mi.desc.equals(s.desc)
                             && (isStatic ? mi.getOpcode() == org.objectweb.asm.Opcodes.INVOKESTATIC
-                                    : mi.getOpcode() == org.objectweb.asm.Opcodes.INVOKEVIRTUAL || mi.getOpcode() == org.objectweb.asm.Opcodes.INVOKESPECIAL)) {
+                                    : mi.getOpcode() == org.objectweb.asm.Opcodes.INVOKEVIRTUAL || mi.getOpcode() == org.objectweb.asm.Opcodes.INVOKESPECIAL
+                                    // a mixin into a game interface is an interface itself
+                                    || mi.getOpcode() == org.objectweb.asm.Opcodes.INVOKEINTERFACE)) {
                         m.instructions.set(mi, new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, call.helper(), call.helperName(), hdesc, false));
                     }
                 }

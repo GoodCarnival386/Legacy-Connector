@@ -81,7 +81,9 @@ public class TextureManager implements ITickable, IResourceManagerReloadListener
     }
 
     public boolean loadTickableTexture(ResourceLocation textureLocation, ITickableTextureObject textureObj) {
-        return loadTexture(textureLocation, textureObj);
+        if (!loadTexture(textureLocation, textureObj)) return false;
+        if (!(textureObj instanceof TextureMap) && !mcc$tickables.contains(textureObj)) mcc$tickables.add(textureObj); // the atlas is the game's and animates itself
+        return true;
     }
 
     public boolean loadTexture(ResourceLocation textureLocation, ITextureObject textureObj) {
@@ -246,9 +248,19 @@ public class TextureManager implements ITickable, IResourceManagerReloadListener
         return location;
     }
 
-    /** Animated textures tick with the modern texture manager. */
+    private final java.util.List<ITickable> mcc$tickables = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    /** As the game each client tick: a mod's animated texture draws its next frame. One that fails is not asked again. */
     @Override
     public void tick() {
+        for (ITickable texture : mcc$tickables) {
+            try {
+                texture.tick();
+            } catch (RuntimeException | LinkageError e) {
+                mcc$tickables.remove(texture);
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/TextureTick").warn("{} stopped animating", texture.getClass().getName(), e);
+            }
+        }
     }
 
     public void deleteTexture(ResourceLocation textureLocation) {

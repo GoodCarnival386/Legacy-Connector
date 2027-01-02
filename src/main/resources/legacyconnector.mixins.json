@@ -665,6 +665,7 @@
     "StructurePlacementAccess",
     "ServerLevelBlockFamilyMixin",
     "LevelChunkAirMarkMixin",
+    "ChunkAccessPendingTilesAccess", "LevelChunkPendingTileMixin",
     "LevelChunkBlockFamilyMixin",
     "LevelBlockInterceptionB173Mixin",
     "LevelBlockWriteHooksMixin",

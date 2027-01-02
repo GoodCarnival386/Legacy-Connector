@@ -41,6 +41,10 @@ cmd /gamemode spectator @s
 expect ^LOOKING :: R.onServer(function(p){var c=T.found.chests[0];if(!c)return 'none';p.teleportTo(p.serverLevel(),c[0]+0.5,c[1]+16,c[2]-11.5,0,55);return 'LOOKING '+c;})
 wait 200
 shot world-structure
+# the same place with the trees taken away, and what is there in numbers: blocks of the mod around the chest, its height, the ground beside it
+expect ^BUILT [1-9]\d* :: R.onServer(function(p){var c=T.found.chests[0],l=p.serverLevel(),BP=Java.type('net.minecraft.core.BlockPos'),air=Java.type('net.minecraft.world.level.block.Blocks').AIR.defaultBlockState(),mod=0,built=0,top=[];for(var x=c[0]-20;x<=c[0]+20;x++)for(var z=c[2]-20;z<=c[2]+20;z++)for(var y=c[1]-6;y<=c[1]+30;y++){var q=new BP(x,y,z),s=l.getBlockState(q),n=String(s.getBlockHolder().getRegisteredName());if(/_leaves|_log$/.test(n)){l.setBlock(q,air,18);continue;}if(n.indexOf('techguns:')===0)mod++;else if(!/air|grass|dirt|stone$|water|gravel|sand$|ore|fern|flower|tulip|poppy|dandelion/.test(n))built++;}[[-20,0],[20,0],[0,-20],[0,20]].forEach(function(d){var y=c[1]+30;while(y>0&&l.getBlockState(new BP(c[0]+d[0],y,c[2]+d[1])).isAir())y--;top.push(y);});return 'BUILT '+(mod+built)+' techguns '+mod+' other '+built+', chest at y '+c[1]+', ground 20 blocks off at '+top.join(' ');})
+wait 40
+shot world-structure-cleared
 cmd /gamemode creative @s
 expect ^spawners [1-9] :: R.onServer(function(p){return 'spawners '+T.found.spawners.length;})
 expect ^AT :: R.onServer(function(p){var c=T.found.spawners[0];if(!c)return 'none';p.teleportTo(p.serverLevel(),c[0]+0.5,c[1]+2,c[2]-4.5,0,25);return 'AT '+c;})
