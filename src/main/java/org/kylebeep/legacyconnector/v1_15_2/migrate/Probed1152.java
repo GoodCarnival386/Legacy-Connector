@@ -67,4 +67,36 @@ public final class Probed1152 {
             throw new IllegalStateException("The server's player data storage cannot be read", e);
         }
     }
+
+    /** 1.15 {@code NetworkPlayerInfo.loadPlayerTextures}: today the first question for the skin starts the load. */
+    public static void registerTextures(net.minecraft.client.multiplayer.PlayerInfo info) {
+        info.getSkin();
+    }
+
+    public static boolean isProbablyModded(net.minecraft.client.Minecraft minecraft) {
+        return net.minecraft.client.Minecraft.checkModStatus().shouldReportAsModified();
+    }
+
+    /** 1.15 ordered languages by their code, which the entry no longer holds: equal entries are the same language, others by what they show. */
+    public static int compareLanguages(net.minecraft.client.resources.language.LanguageInfo one, net.minecraft.client.resources.language.LanguageInfo other) {
+        return one.equals(other) ? 0 : (one.name() + one.region()).compareTo(other.name() + other.region());
+    }
+
+    /** Whether the selected language reads right to left. */
+    public static boolean isBidirectional(net.minecraft.client.resources.language.LanguageManager languages) {
+        var selected = languages.getLanguage(languages.getSelected());
+        return selected != null && selected.bidirectional();
+    }
+
+    /** 1.15 {@code EndPortalTileEntityRenderer.getPasses}: fewer layers the farther the portal is (squared distance). */
+    public static int endPortalPasses(net.minecraft.client.renderer.blockentity.TheEndPortalRenderer<?> renderer, double distanceSquared) {
+        return passes(distanceSquared);
+    }
+
+    static int passes(double distanceSquared) {
+        double[] over = {36864, 25600, 16384, 9216, 4096, 1024, 576, 256};
+        int[] layers = {1, 3, 5, 7, 9, 11, 13, 14};
+        for (int i = 0; i < over.length; i++) if (distanceSquared > over[i]) return layers[i];
+        return 15;
+    }
 }

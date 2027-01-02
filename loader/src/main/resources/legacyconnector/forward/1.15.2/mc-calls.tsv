@@ -1454,3 +1454,10 @@ net/minecraft/world/level/levelgen/feature/configurations/FeatureConfiguration	s
 # a mod's own player list (set in place of the server's): 1.16 added the registries and the player data storage to the constructors
 net/minecraft/server/dedicated/DedicatedPlayerList	<init>	(Lnet/minecraft/server/dedicated/DedicatedServer;)V	=args	0,0>registries,org/kylebeep/legacyconnector/v1_15_2/migrate/Probed1152.playerData@0	(Lnet/minecraft/server/dedicated/DedicatedServer;Lnet/minecraft/core/LayeredRegistryAccess;Lnet/minecraft/world/level/storage/PlayerDataStorage;)V
 net/minecraft/client/server/IntegratedPlayerList	<init>	(Lnet/minecraft/client/server/IntegratedServer;)V	=args	0,0>registries,org/kylebeep/legacyconnector/v1_15_2/migrate/Probed1152.playerData@0	(Lnet/minecraft/client/server/IntegratedServer;Lnet/minecraft/core/LayeredRegistryAccess;Lnet/minecraft/world/level/storage/PlayerDataStorage;)V
+# members mods need that 1.16 and later dropped or reshaped (probe)
+net/minecraft/server/packs/resources/ReloadableResourceManager	<init>	(Lnet/minecraft/server/packs/PackType;Ljava/lang/Thread;)V	=args	0	(Lnet/minecraft/server/packs/PackType;)V
+net/minecraft/client/multiplayer/PlayerInfo	registerTextures	()V	Probed1152	registerTextures	-
+net/minecraft/client/Minecraft	isProbablyModded	()Z	Probed1152	isProbablyModded	-
+net/minecraft/client/resources/language/LanguageInfo	compareTo	(Lnet/minecraft/client/resources/language/LanguageInfo;)I	Probed1152	compareLanguages	-
+net/minecraft/client/resources/language/LanguageManager	isBidirectional	()Z	Probed1152	isBidirectional	-
+net/minecraft/client/renderer/blockentity/TheEndPortalRenderer	getPasses	(D)I	Probed1152	endPortalPasses	-
