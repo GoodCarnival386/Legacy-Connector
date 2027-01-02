@@ -13,7 +13,7 @@ How they behave:
 
 <!-- switches:begin (generated from Flags, CompatFlags and LoaderFlags; run SwitchRegistryTest with SWITCH_DOCS_UPDATE=1 to rewrite) -->
 
-244 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
+245 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
 
 ### Debug (42)
 
@@ -222,7 +222,7 @@ How they behave:
 | `legacyconnector.openNewerWorld` | flag | `false` | runtime | true: a world saved by a newer Legacy Connector, or whose save number cannot be read, is opened after a backup without a question; a dedicated server refuses it otherwise (wiki Save-Format). |
 | `legacyconnector.renderLock` | flag | `unset` | both | true: legacy renderers take the capture lock (the loader sets it when a jar has a render library with static state). |
 
-### Tool (38)
+### Tool (39)
 
 | Switch | Type | Default | Read by | What it does |
 |---|---|---|---|---|
@@ -252,6 +252,7 @@ How they behave:
 | `legacyconnector.check.vanillaJar` | path | `unset` | loader | Vanilla jar of the offline check. |
 | `legacyconnector.check.verify` | string | `unset` | loader | false: the offline check skips the bytecode verification. |
 | `legacyconnector.check.verify.fail` | string | `unset` | loader | true: a non-zero exit code when the bytecode verification finds anything (CI). |
+| `legacyconnector.gameJar` | path | `unset` | loader | A jar of the game's classes for the offline tools, instead of the installed one. |
 | `legacyconnector.machineAuditBatch` | int | `16` | runtime | Machine audit: machines placed, fed and run side by side at once. |
 | `legacyconnector.machineAuditMods` | string | `unset` | runtime | Machine audit: comma list of mod ids to audit (environment MACHINE_AUDIT_MODS); unset audits every mod. |
 | `legacyconnector.machineAuditOnly` | string | `unset` | runtime | Machine audit: comma list of machine item ids to rerun (environment MACHINE_AUDIT_ONLY); unset runs every machine. |
