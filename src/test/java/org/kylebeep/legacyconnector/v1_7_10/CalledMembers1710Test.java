@@ -253,14 +253,16 @@ class CalledMembers1710Test {
     @Test
     void anEnchantmentAddedToTheBookListIsListed() {
         var enchantment = legacyconnector.v1_7_10.net.minecraft.enchantment.Enchantment.protection;
-        var before = legacyconnector.v1_7_10.net.minecraft.enchantment.Enchantment.enchantmentsBookList;
+        var listed = legacyconnector.v1_7_10.net.minecraft.enchantment.Enchantment.enchantmentsBookList;
+        var before = java.util.Arrays.stream(listed).filter(e -> e != enchantment).toArray(legacyconnector.v1_7_10.net.minecraft.enchantment.Enchantment[]::new);
         try {
+            legacyconnector.v1_7_10.net.minecraft.enchantment.Enchantment.enchantmentsBookList = before;
             legacyconnector.v1_7_10.net.minecraft.enchantment.Enchantment.addToBookList(enchantment);
             var after = legacyconnector.v1_7_10.net.minecraft.enchantment.Enchantment.enchantmentsBookList;
             assertEquals(before.length + 1, after.length);
             assertSame(enchantment, after[before.length]);
         } finally {
-            legacyconnector.v1_7_10.net.minecraft.enchantment.Enchantment.enchantmentsBookList = before;
+            legacyconnector.v1_7_10.net.minecraft.enchantment.Enchantment.enchantmentsBookList = listed;
         }
     }
 }

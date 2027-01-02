@@ -47,6 +47,11 @@ public class TextureMap extends AbstractTexture implements ITickableTextureObjec
         this(basePathIn, iconCreatorIn, false);
     }
 
+    /** A map over the block atlas, not one a mod stitches itself. Takes any object: the texture manager must verify without this class. */
+    public static boolean mcc$isBlocks(Object texture) {
+        return texture instanceof TextureMap map && !map.mcc$own();
+    }
+
     public TextureMap(String basePathIn, ITextureMapPopulator iconCreatorIn, boolean skipFirst) {
         basePath = basePathIn;
         iTextureMapPopulator = iconCreatorIn;
