@@ -57,4 +57,12 @@ class AccessorValues1201Test {
         var call = Mc1201Tables.forSource("1.16.5").calls.get("net/minecraft/world/entity/animal/horse/Llama.setSwag(Lnet/minecraft/world/item/DyeColor;)V");
         assertTrue(call != null && call.toString().contains("AccessorValues1201"), String.valueOf(call));
     }
+
+    /** Entity Texture Features (1.18.2/1.19.2) reads the texture manager off the skin manager. */
+    @Test
+    void theSkinManagersTextureManagerIsTheGames() {
+        String textures = goesTo("1.19.2", "net/minecraft/client/resources/SkinManager",
+                accessor("getTextureManager", "()Lnet/minecraft/client/renderer/texture/TextureManager;", null));
+        assertTrue(textures.contains("skinTextureManager"), textures);
+    }
 }

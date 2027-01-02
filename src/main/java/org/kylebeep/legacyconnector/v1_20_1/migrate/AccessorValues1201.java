@@ -27,6 +27,20 @@ import net.neoforged.fml.util.ObfuscationReflectionHelper;
  * {@code mc-calls.tsv} tables; without a row such a call answers null or an empty collection and a write does nothing).
  */
 public final class AccessorValues1201 {
+    /** {@code SkinManager.textureManager} (1.20.1 field): the game keeps one texture manager, which 1.21.1's skin manager no longer holds. */
+    public static net.minecraft.client.renderer.texture.TextureManager skinTextureManager(net.minecraft.client.resources.SkinManager skins) {
+        return net.minecraft.client.Minecraft.getInstance().getTextureManager();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T> T read(Class<?> owner, Object instance, String field) {
+        try {
+            return (T) net.neoforged.fml.util.ObfuscationReflectionHelper.findField(owner, field).get(instance);
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     private AccessorValues1201() {}
 
     /** 1.16's {@code ServerWorld.entitiesByUuid}: the level's entities by id (1.17 keeps them in its entity manager). Read only. */
