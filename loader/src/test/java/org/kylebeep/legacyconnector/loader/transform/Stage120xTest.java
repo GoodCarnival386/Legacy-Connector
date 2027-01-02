@@ -80,4 +80,12 @@ class Stage120xTest {
         assertEquals("net/neoforged/neoforge/common/ItemAbility", classes.get("net/neoforged/neoforge/common/ToolAction"));
         assertTrue(Mc1201Tables.load(ForwardStage.G_1204).classes.get("net/neoforged/neoforge/event/TickEvent$ServerTickEvent").endsWith("TickEvent$ServerTickEvent"));
     }
+
+    @Test
+    void the204GrowthEventsAndHookAnswerAsInAForgeJar() {
+        var tables = Mc1201Tables.load(ForwardStage.G_1204);
+        assertEquals("net/neoforged/neoforge/event/level/block/CropGrowEvent$Pre", tables.classes.get("net/neoforged/neoforge/event/level/BlockEvent$CropGrowEvent$Pre"));
+        assertTrue(tables.classes.get("net/neoforged/neoforge/event/level/SaplingGrowTreeEvent").startsWith("legacyconnector/v1_20_1/"));
+        assertTrue(calls(ForwardStage.G_1204).contains("net/neoforged/neoforge/event/EventHooks\tblockGrowFeature\t"));
+    }
 }

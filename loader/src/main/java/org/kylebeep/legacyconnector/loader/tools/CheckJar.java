@@ -406,6 +406,15 @@ public final class CheckJar {
             System.out.println(jar.fileName() + " [" + jar.version.id() + ", " + jar.versionEvidence + "]: " + result.classes + " classes, "
                     + result.links.errorCount() + " unresolved, " + result.links.synthesizedClasses.size() + " synthesized classes, "
                     + result.links.stubbedMembers.size() + " synthesized members");
+            if (Files.isRegularFile(outJar)) {
+                var absent = MissingStandInMembers.of(outJar, index);
+                if (!absent.isEmpty()) {
+                    JsonArray list = new JsonArray();
+                    absent.forEach(list::add);
+                    rec.add("missingStandInMembers", list);
+                    absent.forEach(member -> System.out.println("  missing on a stand-in: " + member));
+                }
+            }
             if (jar.coreModClass != null) System.out.println("  coremod: " + jar.coreModClass + " (not executed)");
             for (String note : result.notes) System.out.println("  note: " + note);
             for (String handler : result.mixinsInPlace) System.out.println("  mixin handler: " + handler); // tab-separated: handler, kind, classes, methods, verdict

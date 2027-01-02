@@ -13,8 +13,8 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 /**
- * A NeoForge, FancyModLoader or event bus class of 20.2 to 20.6 that the host lacks and the layer has a stand-in of (under the Forge name) needs a class row
- * for every release that had it. The fml and bus packages are not soft linked and the offline check does not report them, so a missing row only shows in game.
+ * A NeoForge, FancyModLoader or event bus class of 20.2 to 20.6 that the host lacks needs a class row for every release that had it, when the layer has a
+ * stand-in of it (under the Forge name) or another release has a row for it. Else a mod of the release left out finds nothing.
  */
 class StandInRows120xTest {
     private static final Map<String, List<ForwardStage>> LINES = Map.of(
@@ -33,14 +33,15 @@ class StandInRows120xTest {
     private static final Path REMOVED = ROOT.resolve(Path.of("loader", "src", "test", "resources", "neoforge20-removed-classes.txt"));
 
     @Test
-    void everyStandInOfARemovedClassHasARow() throws IOException {
+    void aRemovedClassWithAnAnswerHasItsRowInEveryRelease() throws IOException {
         assertTrue(Files.isDirectory(STAND_INS), STAND_INS.toAbsolutePath().toString());
         String list = Files.readString(REMOVED);
         var missing = new ArrayList<String>();
         for (String line : list.split("\n")) {
             if (line.isBlank() || line.startsWith("#")) continue;
             String[] columns = line.trim().split("\t");
-            if (!hasStandIn(columns[0])) continue;
+            boolean rowSomewhere = LINES.values().stream().flatMap(List::stream).anyMatch(stage -> Mc1201Tables.load(stage).classes.containsKey(columns[0]));
+            if (!rowSomewhere && !hasStandIn(columns[0])) continue;
             for (String version : columns[1].split(",")) {
                 for (ForwardStage stage : LINES.get(version)) {
                     if (!Mc1201Tables.load(stage).classes.containsKey(columns[0])) missing.add(columns[0] + " for NeoForge " + version);
