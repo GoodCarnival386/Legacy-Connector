@@ -1622,8 +1622,11 @@ W	net/minecraft/client/gui/components/PlayerTabOverlay	renderPingIcon	(Lcom/moja
 S	net/neoforged/neoforge/server/ServerLifecycleHooks	lambda$runModifiers$5	(Ljava/util/List;Lnet/minecraft/core/Holder$Reference;)V	lambda$runModifiers$*	(Ljava/util/List;Lnet/minecraft/core/RegistryAccess;Lnet/minecraft/core/Registry;Ljava/util/Set;Lnet/minecraft/core/Holder$Reference;)V	Lnet/neoforged/neoforge/common/world/ModifiableBiomeInfo;applyBiomeModifiers(	Lnet/neoforged/neoforge/common/world/ModifiableBiomeInfo;applyBiomeModifiers(Lnet/minecraft/core/Holder;Ljava/util/List;Lnet/minecraft/core/RegistryAccess;)Z
 # RecipeManager.getRecipesFor takes a RecipeInput since 1.21 (the smithing menu still asks it and stores the list)
 A	net/minecraft/world/item/crafting/RecipeManager	getRecipesFor	(Lnet/minecraft/world/item/crafting/RecipeType;Lnet/minecraft/world/Container;Lnet/minecraft/world/level/Level;)Ljava/util/List;	getRecipesFor	(Lnet/minecraft/world/item/crafting/RecipeType;Lnet/minecraft/world/item/crafting/RecipeInput;Lnet/minecraft/world/level/Level;)Ljava/util/List;
+# 1.20.1 took a Player; only a server player ever arrived (a hook of the start, or of the found entry: Trinkets' worn items)
+M	net/minecraft/world/entity/ExperienceOrb	repairPlayerItems	(Lnet/minecraft/world/entity/player/Player;I)I	(Lnet/minecraft/server/level/ServerPlayer;I)I	0,1		narrowed,sameLocals=Ljava/util/Optional;
 # the item an orb mends: 1.20.1 kept the found entry (slot, stack) in the local slot 3, 1.21.1 keeps the optional EnchantedItemInUse there
 V	net/minecraft/world/entity/ExperienceOrb	repairPlayerItems	(Lnet/minecraft/server/level/ServerPlayer;I)I	Ljava/util/Map$Entry;	Ljava/util/Optional;	MixinTargetCompat.enchantedEntry	MixinTargetCompat.enchantedItem	slot=3:3
+V	net/minecraft/world/entity/ExperienceOrb	repairPlayerItems	(Lnet/minecraft/world/entity/player/Player;I)I	Ljava/util/Map$Entry;	Ljava/util/Optional;	MixinTargetCompat.enchantedEntry	MixinTargetCompat.enchantedItem	slot=3:3
 # 1.20.1 PointedDripstoneBlock.maybeFillCauldron is maybeTransferFluid (same parameters, called from randomTick the same way)
 R	net/minecraft/world/level/block/PointedDripstoneBlock	maybeFillCauldron	maybeTransferFluid
 # the effect packet writes itself with registries; its reading hook moves by itself, and one without the other breaks the stream

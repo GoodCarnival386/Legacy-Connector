@@ -467,6 +467,24 @@ class MovedHooks1182Test implements Opcodes {
         assertTrue(calls(m).contains("atlas"), "the atlas is the stand-in's");
     }
 
+    /** Trinkets' Mending: a hook of the start that keeps the player, and one that puts its own entry where the orb's item was found. */
+    @Test
+    void theHooksThatOfferTheOrbAnotherItemFollow() {
+        String orb = "net/minecraft/world/entity/ExperienceOrb", player = "Lnet/minecraft/world/entity/player/Player;";
+        String entry = "Ljava/util/Map$Entry;", selector = "repairPlayerItems(" + player + "I)I";
+        ClassNode n = mixin(orb);
+        MethodNode head = handler(n, "(" + player + "I" + CIR + ")V", INJECT, selector, at("HEAD", null));
+        MethodNode found = handler(n, "(" + entry + ")" + entry, MODIFY_VARIABLE, selector, at("INVOKE_ASSIGN",
+                "Lnet/minecraft/world/item/enchantment/EnchantmentHelper;getRandomItemWith(Lnet/minecraft/world/item/enchantment/Enchantment;"
+                + "Lnet/minecraft/world/entity/LivingEntity;Ljava/util/function/Predicate;)" + entry));
+        found.name = "found";
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
+        assertEquals(0, st.repair.dropped + st.repair.atDropped, String.valueOf(st.repair.notes));
+        assertEquals(2, n.methods.stream().filter(m -> injector(m) != null).count(), String.valueOf(st.repair.notes));
+        assertTrue(n.methods.stream().anyMatch(m -> calls(m).contains("enchantedEntry") && calls(m).contains("enchantedItem")), String.valueOf(st.repair.notes));
+    }
+
     /** Calls with the same meaning: ChunkMap's write answers a future now, a screen's labels are drawn on the graphics. */
     @Test
     void hooksBesideACallThatOnlyChangedItsTypesFollow() {
