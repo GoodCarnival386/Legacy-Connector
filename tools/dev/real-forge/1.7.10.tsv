@@ -1,30 +1,12 @@
 # group	mod jars	status	class	member	note  (tools/compat/real_forge_delta.py 1.7.10; names only)
-used	669	supertype	net/minecraft/client/Minecraft		net/minecraft/profiler/IPlayerUsage
-used	402	supertype	net/minecraft/server/MinecraftServer		net/minecraft/profiler/IPlayerUsage
-used	311	supertype	net/minecraft/util/RegistryNamespaced		net/minecraft/util/IObjectIntIterable
-used	78	supertype	net/minecraft/dispenser/IBlockSource		net/minecraft/dispenser/ILocatableSource
 used	27	supertype	net/minecraft/tileentity/TileEntityBrewingStand		net/minecraft/tileentity/TileEntity
-used	21	member	net/minecraft/world/storage/ISaveHandler	saveWorldInfoWithPlayer(Lnet/minecraft/world/storage/WorldInfo;Lnet/minecraft/nbt/NBTTagCompound;)V	
-used	18	supertype	net/minecraft/util/ObjectIntIdentityMap		net/minecraft/util/IObjectIntIterable
 used	17	signature	net/minecraftforge/oredict/OreDictionary	getOres(Ljava/lang/String;Z)Ljava/util/List;	
-used	14	member	cpw/mods/fml/common/DummyModContainer	acceptableMinecraftVersionRange()Lcpw/mods/fml/common/versioning/VersionRange;	
-used	11	class	net/minecraft/item/ItemRedstone		
 used	11	supertype	net/minecraftforge/common/ForgeModContainer		cpw/mods/fml/common/DummyModContainer
 used	11	supertype	net/minecraftforge/common/ForgeModContainer		cpw/mods/fml/common/WorldAccessContainer
 used	9	member	net/minecraft/network/NetworkManager	setConnectionState(Lnet/minecraft/network/EnumConnectionState;)V	
+used	8	member	net/minecraft/client/Minecraft	memoryReserve:[B	
 used	8	class	net/minecraft/client/gui/GuiScreenRealmsProxy		
 used	8	member	net/minecraft/entity/player/EntityPlayerMP	func_147100_a(Lnet/minecraft/network/play/client/C15PacketClientSettings;)V	
-used	8	member	net/minecraft/network/NetHandlerPlayServer	processAnimation(Lnet/minecraft/network/play/client/C0APacketAnimation;)V	
-used	8	member	net/minecraft/network/NetHandlerPlayServer	processClickWindow(Lnet/minecraft/network/play/client/C0EPacketClickWindow;)V	
-used	8	member	net/minecraft/network/NetHandlerPlayServer	processClientSettings(Lnet/minecraft/network/play/client/C15PacketClientSettings;)V	
-used	8	member	net/minecraft/network/NetHandlerPlayServer	processConfirmTransaction(Lnet/minecraft/network/play/client/C0FPacketConfirmTransaction;)V	
-used	8	member	net/minecraft/network/NetHandlerPlayServer	processCreativeInventoryAction(Lnet/minecraft/network/play/client/C10PacketCreativeInventoryAction;)V	
-used	8	member	net/minecraft/network/NetHandlerPlayServer	processEnchantItem(Lnet/minecraft/network/play/client/C11PacketEnchantItem;)V	
-used	8	member	net/minecraft/network/NetHandlerPlayServer	processKeepAlive(Lnet/minecraft/network/play/client/C00PacketKeepAlive;)V	
-used	8	member	net/minecraft/network/NetHandlerPlayServer	processPlayerAbilities(Lnet/minecraft/network/play/client/C13PacketPlayerAbilities;)V	
-used	8	member	net/minecraft/network/NetHandlerPlayServer	processTabComplete(Lnet/minecraft/network/play/client/C14PacketTabComplete;)V	
-used	8	member	net/minecraft/network/NetHandlerPlayServer	processUpdateSign(Lnet/minecraft/network/play/client/C12PacketUpdateSign;)V	
-used	8	member	net/minecraft/network/NetHandlerPlayServer	processVanilla250Packet(Lnet/minecraft/network/play/client/C17PacketCustomPayload;)V	
 used	8	member	net/minecraft/network/NetworkManager	channelActive(Lio/netty/channel/ChannelHandlerContext;)V	
 used	8	member	net/minecraft/network/NetworkManager	channelInactive(Lio/netty/channel/ChannelHandlerContext;)V	
 used	7	class	net/minecraft/network/rcon/RConConsoleSource		
@@ -32,17 +14,11 @@ used	7	class	net/minecraft/realms/RealmsScreen
 used	6	member	net/minecraft/network/NetworkManager	enableEncryption(Ljavax/crypto/SecretKey;)V	
 used	6	member	net/minecraft/network/NetworkManager	exceptionCaught(Lio/netty/channel/ChannelHandlerContext;Ljava/lang/Throwable;)V	
 used	6	member	net/minecraft/world/World	initialize(Lnet/minecraft/world/WorldSettings;)V	
-used	5	member	cpw/mods/fml/common/ModContainer	bindMetadata(Lcpw/mods/fml/common/MetadataCollection;)V	
 used	4	supertype	net/minecraftforge/classloading/FMLForgePlugin		cpw/mods/fml/relauncher/IFMLLoadingPlugin
 used	3	member	cpw/mods/fml/client/FMLClientHandler	tryLoadExistingWorld(Lnet/minecraft/client/gui/GuiSelectWorld;Ljava/lang/String;Ljava/lang/String;)V	
-used	3	member	cpw/mods/fml/common/ModContainer	acceptableMinecraftVersionRange()Lcpw/mods/fml/common/versioning/VersionRange;	
-used	3	member	cpw/mods/fml/common/ModContainer	getSigningCertificate()Ljava/security/cert/Certificate;	
-used	3	member	cpw/mods/fml/common/ModContainer	setEnabledState(Z)V	
 used	3	class	net/minecraft/client/AnvilConverterException		
 used	2	member	cpw/mods/fml/client/FMLClientHandler	isLoading()Z	
 used	2	class	cpw/mods/fml/client/SplashProgress		
-used	2	member	cpw/mods/fml/common/DummyModContainer	getSigningCertificate()Ljava/security/cert/Certificate;	
-used	2	member	net/minecraft/client/Minecraft	isSnooperEnabled()Z	
 used	2	member	net/minecraft/client/entity/EntityPlayerSP	isRidingHorse()Z	
 used	2	member	net/minecraft/client/multiplayer/WorldClient	doPreChunk(IIZ)V	
 used	2	member	net/minecraft/client/multiplayer/WorldClient	removeAllEntities()V	
@@ -57,7 +33,6 @@ used	2	signature	net/minecraft/entity/ai/attributes/ServersideAttributeMap	getAt
 used	2	member	net/minecraft/entity/player/EntityPlayer	field_71082_cx:F	
 used	2	class	net/minecraft/item/ItemFireball		
 used	2	class	net/minecraft/item/crafting/RecipesMapExtending		
-used	2	member	net/minecraft/server/MinecraftServer	isSnooperEnabled()Z	
 used	2	class	net/minecraft/server/network/NetHandlerLoginServer		
 used	2	member	net/minecraft/world/World	setActivePlayerChunksAndCheckLight()V	
 used	1	signature	cpw/mods/fml/client/config/DummyConfigElement	setRequiresMcRestart(Z)Lcpw/mods/fml/client/config/IConfigElement;	
@@ -72,6 +47,7 @@ used	1	member	cpw/mods/fml/common/registry/LanguageRegistry	loadLanguagesFor(Lcp
 used	1	member	net/minecraft/client/Minecraft	addGraphicsAndWorldToCrashReport(Lnet/minecraft/crash/CrashReport;)Lnet/minecraft/crash/CrashReport;	
 used	1	member	net/minecraft/client/Minecraft	displayCrashReport(Lnet/minecraft/crash/CrashReport;)V	
 used	1	member	net/minecraft/client/Minecraft	loadScreen()V	
+used	1	member	net/minecraft/client/Minecraft	skipRenderWorld:Z	
 used	1	class	net/minecraft/client/gui/GuiCommandBlock		
 used	1	class	net/minecraft/client/gui/GuiMemoryErrorScreen		
 used	1	class	net/minecraft/client/gui/ServerSelectionList		
@@ -163,7 +139,6 @@ reachable	0	member	cpw/mods/fml/client/registry/RenderingRegistry	loadEntityRend
 reachable	0	class	cpw/mods/fml/common/BukkitPluginRef		
 reachable	0	class	cpw/mods/fml/common/BukkitProxy		
 reachable	0	class	cpw/mods/fml/common/ClassNameUtils		
-reachable	0	member	cpw/mods/fml/common/DummyModContainer	bindMetadata(Lcpw/mods/fml/common/MetadataCollection;)V	
 reachable	0	class	cpw/mods/fml/common/DuplicateModsFoundException		
 reachable	0	member	cpw/mods/fml/common/EnhancedRuntimeException	getMessage()Ljava/lang/String;	
 reachable	0	member	cpw/mods/fml/common/FMLCommonHandler	beginLoading(Lcpw/mods/fml/common/IFMLSidedHandler;)V	
@@ -193,9 +168,7 @@ reachable	0	member	cpw/mods/fml/common/FMLCommonHandler	queryUser(Lcpw/mods/fml/
 reachable	0	member	cpw/mods/fml/common/FMLCommonHandler	shouldServerBeKilledQuietly()Z	
 reachable	0	member	cpw/mods/fml/common/FMLCommonHandler	waitForPlayClient()V	
 reachable	0	signature	cpw/mods/fml/common/FMLLog	<init>()V	
-reachable	0	member	cpw/mods/fml/common/FMLModContainer	acceptableMinecraftVersionRange()Lcpw/mods/fml/common/versioning/VersionRange;	
 reachable	0	member	cpw/mods/fml/common/FMLModContainer	constructMod(Lcpw/mods/fml/common/event/FMLConstructionEvent;)V	
-reachable	0	member	cpw/mods/fml/common/FMLModContainer	getSigningCertificate()Ljava/security/cert/Certificate;	
 reachable	0	member	cpw/mods/fml/common/FMLModContainer	searchForVersionProperties()Ljava/util/Properties;	
 reachable	0	class	cpw/mods/fml/common/IASMHook		
 reachable	0	member	cpw/mods/fml/common/IFMLSidedHandler	addModAsResource(Lcpw/mods/fml/common/ModContainer;)V	
@@ -213,10 +186,6 @@ reachable	0	member	cpw/mods/fml/common/IFMLSidedHandler	serverStopped()V
 reachable	0	member	cpw/mods/fml/common/IFMLSidedHandler	shouldAllowPlayerLogins()Z	
 reachable	0	member	cpw/mods/fml/common/IFMLSidedHandler	shouldServerShouldBeKilledQuietly()Z	
 reachable	0	member	cpw/mods/fml/common/IFMLSidedHandler	waitForPlayClient()V	
-reachable	0	member	cpw/mods/fml/common/InjectedModContainer	acceptableMinecraftVersionRange()Lcpw/mods/fml/common/versioning/VersionRange;	
-reachable	0	member	cpw/mods/fml/common/InjectedModContainer	bindMetadata(Lcpw/mods/fml/common/MetadataCollection;)V	
-reachable	0	member	cpw/mods/fml/common/InjectedModContainer	getSigningCertificate()Ljava/security/cert/Certificate;	
-reachable	0	member	cpw/mods/fml/common/InjectedModContainer	setEnabledState(Z)V	
 reachable	0	member	cpw/mods/fml/common/LoadController	activeContainer()Lcpw/mods/fml/common/ModContainer;	
 reachable	0	member	cpw/mods/fml/common/LoadController	buildModList(Lcpw/mods/fml/common/event/FMLLoadEvent;)V	
 reachable	0	member	cpw/mods/fml/common/LoadController	buildModObjectList()Lcom/google/common/collect/ImmutableBiMap;	
@@ -245,7 +214,6 @@ reachable	0	member	cpw/mods/fml/common/Loader	serverStopped()V
 reachable	0	member	cpw/mods/fml/common/Loader	serverStopping()V	
 reachable	0	class	cpw/mods/fml/common/MCPDummyContainer		
 reachable	0	class	cpw/mods/fml/common/MetadataCollection$ArtifactVersionAdapter		
-reachable	0	member	cpw/mods/fml/common/MinecraftDummyContainer	getSigningCertificate()Ljava/security/cert/Certificate;	
 reachable	0	member	cpw/mods/fml/common/Mod	asmHookClass()Ljava/lang/String;	
 reachable	0	member	cpw/mods/fml/common/Mod	bukkitPlugin()Ljava/lang/String;	
 reachable	0	member	cpw/mods/fml/common/Mod	canBeDeactivated()Z	
@@ -572,8 +540,6 @@ reachable	0	member	net/minecraft/crash/CrashReportCategory	firstTwoElementsOfSta
 reachable	0	member	net/minecraft/crash/CrashReportCategory	func_147152_a()[Ljava/lang/StackTraceElement;	
 reachable	0	member	net/minecraft/crash/CrashReportCategory	getPrunedStackTrace(I)I	
 reachable	0	member	net/minecraft/crash/CrashReportCategory	trimStackTraceEntriesFromBottom(I)V	
-reachable	0	class	net/minecraft/dispenser/ILocatableSource		
-reachable	0	class	net/minecraft/dispenser/ILocation		
 reachable	0	class	net/minecraft/enchantment/EnchantmentArrowDamage		
 reachable	0	class	net/minecraft/enchantment/EnchantmentArrowFire		
 reachable	0	class	net/minecraft/enchantment/EnchantmentArrowInfinite		
@@ -814,7 +780,6 @@ reachable	0	class	net/minecraft/potion/PotionAbsoption
 reachable	0	class	net/minecraft/potion/PotionAttackDamage		
 reachable	0	class	net/minecraft/potion/PotionHealth		
 reachable	0	class	net/minecraft/potion/PotionHealthBoost		
-reachable	0	class	net/minecraft/profiler/IPlayerUsage		
 reachable	0	signature	net/minecraft/profiler/PlayerUsageSnooper	<init>(Ljava/lang/String;Lnet/minecraft/profiler/IPlayerUsage;J)V	
 reachable	0	member	net/minecraft/profiler/PlayerUsageSnooper	addClientStat(Ljava/lang/String;Ljava/lang/Object;)V	
 reachable	0	member	net/minecraft/profiler/PlayerUsageSnooper	addStatToSnooper(Ljava/lang/String;Ljava/lang/Object;)V	
@@ -853,6 +818,7 @@ reachable	0	member	net/minecraft/server/MinecraftServer	canCreateBonusChest(Z)V
 reachable	0	member	net/minecraft/server/MinecraftServer	canStructuresSpawn()Z	
 reachable	0	member	net/minecraft/server/MinecraftServer	clearCurrentTask()V	
 reachable	0	member	net/minecraft/server/MinecraftServer	convertMapIfNeeded(Ljava/lang/String;)V	
+reachable	0	member	net/minecraft/server/MinecraftServer	currentTask:Ljava/lang/String;	
 reachable	0	member	net/minecraft/server/MinecraftServer	e(Ljava/lang/String;)V	
 reachable	0	member	net/minecraft/server/MinecraftServer	enableProfiling()V	
 reachable	0	member	net/minecraft/server/MinecraftServer	finalTick(Lnet/minecraft/crash/CrashReport;)V	
@@ -873,8 +839,10 @@ reachable	0	member	net/minecraft/server/MinecraftServer	m(Ljava/lang/String;)V
 reachable	0	member	net/minecraft/server/MinecraftServer	main([Ljava/lang/String;)V	
 reachable	0	member	net/minecraft/server/MinecraftServer	outputPercentRemaining(Ljava/lang/String;I)V	
 reachable	0	member	net/minecraft/server/MinecraftServer	p()Ljava/lang/String;	
+reachable	0	member	net/minecraft/server/MinecraftServer	percentDone:I	
 reachable	0	member	net/minecraft/server/MinecraftServer	refreshStatusNextTick()V	
 reachable	0	member	net/minecraft/server/MinecraftServer	saveAllWorlds(Z)V	
+reachable	0	member	net/minecraft/server/MinecraftServer	serverProxy:Ljava/net/Proxy;	
 reachable	0	member	net/minecraft/server/MinecraftServer	setConfigManager(Lnet/minecraft/server/management/ServerConfigurationManager;)V	
 reachable	0	member	net/minecraft/server/MinecraftServer	setDemo(Z)V	
 reachable	0	member	net/minecraft/server/MinecraftServer	setFolderName(Ljava/lang/String;)V	
@@ -907,7 +875,6 @@ reachable	0	member	net/minecraft/server/dedicated/DedicatedServer	canStructuresS
 reachable	0	member	net/minecraft/server/dedicated/DedicatedServer	finalTick(Lnet/minecraft/crash/CrashReport;)V	
 reachable	0	member	net/minecraft/server/dedicated/DedicatedServer	func_152363_m()Z	
 reachable	0	member	net/minecraft/server/dedicated/DedicatedServer	getGuiEnabled()Z	
-reachable	0	member	net/minecraft/server/dedicated/DedicatedServer	isSnooperEnabled()Z	
 reachable	0	member	net/minecraft/server/dedicated/DedicatedServer	j:Ljava/util/List;	
 reachable	0	member	net/minecraft/server/dedicated/DedicatedServer	setPlayerIdleTimeout(I)V	
 reachable	0	member	net/minecraft/server/dedicated/DedicatedServer	shareToLAN(Lnet/minecraft/world/WorldSettings$GameType;Z)Ljava/lang/String;	
@@ -922,7 +889,6 @@ reachable	0	member	net/minecraft/server/integrated/IntegratedServer	addServerSta
 reachable	0	member	net/minecraft/server/integrated/IntegratedServer	canStructuresSpawn()Z	
 reachable	0	member	net/minecraft/server/integrated/IntegratedServer	finalTick(Lnet/minecraft/crash/CrashReport;)V	
 reachable	0	member	net/minecraft/server/integrated/IntegratedServer	func_152363_m()Z	
-reachable	0	member	net/minecraft/server/integrated/IntegratedServer	isSnooperEnabled()Z	
 reachable	0	member	net/minecraft/server/integrated/IntegratedServer	loadAllWorlds(Ljava/lang/String;Ljava/lang/String;JLnet/minecraft/world/WorldType;Ljava/lang/String;)V	
 reachable	0	member	net/minecraft/server/integrated/IntegratedServer	startServer()Z	
 reachable	0	member	net/minecraft/server/integrated/IntegratedServer	stopServer()V	
@@ -959,7 +925,6 @@ reachable	0	class	net/minecraft/util/ChatComponentTranslationFormatException
 reachable	0	class	net/minecraft/util/CombatEntry		
 reachable	0	class	net/minecraft/util/HttpUtil		
 reachable	0	class	net/minecraft/util/HttpUtil$DownloadListener		
-reachable	0	class	net/minecraft/util/IObjectIntIterable		
 reachable	0	member	net/minecraft/util/JsonUtils	getJsonElementTypeDescription(Lcom/google/gson/JsonElement;)Ljava/lang/String;	
 reachable	0	class	net/minecraft/util/MessageDeserializer		
 reachable	0	class	net/minecraft/util/MessageDeserializer2		
@@ -994,7 +959,6 @@ reachable	0	member	net/minecraft/world/gen/structure/MapGenStronghold	field_1515
 reachable	0	member	net/minecraft/world/storage/SaveFormatOld	convertMapFormat(Ljava/lang/String;Lnet/minecraft/util/IProgressUpdate;)Z	
 reachable	0	member	net/minecraft/world/storage/SaveFormatOld	deleteFiles([Ljava/io/File;)Z	
 reachable	0	member	net/minecraft/world/storage/SaveHandler	getPlayerNBT(Lnet/minecraft/entity/player/EntityPlayerMP;)Lnet/minecraft/nbt/NBTTagCompound;	
-reachable	0	member	net/minecraft/world/storage/SaveHandler	saveWorldInfoWithPlayer(Lnet/minecraft/world/storage/WorldInfo;Lnet/minecraft/nbt/NBTTagCompound;)V	
 reachable	0	member	net/minecraft/world/storage/WorldInfo	addToCrashReport(Lnet/minecraft/crash/CrashReportCategory;)V	
 reachable	0	member	net/minecraftforge/classloading/FMLForgePlugin	getASMTransformerClass()[Ljava/lang/String;	
 reachable	0	member	net/minecraftforge/classloading/FMLForgePlugin	getAccessTransformerClass()Ljava/lang/String;	
