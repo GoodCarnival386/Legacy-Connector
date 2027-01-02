@@ -60,6 +60,18 @@ class FabricCallRowsTest {
                 .anyMatch(line -> line.endsWith("\t" + written)), written);
     }
 
+    /**
+     * Fabric API's block settings accessor keeps its name: its 1.21.1 getters are reached by the rows keyed on it. Renamed to the settings class itself,
+     * the calls named methods the settings do not have.
+     */
+    @Test
+    void theBlockSettingsAccessorKeepsItsName() throws Exception {
+        for (String version : List.of("1.16.5", "1.18.2", "1.19.2", "1.20.1")) {
+            Path classes = Path.of("loader/src/main/resources/legacyconnector/forward/fabric-" + version + "/mc-classes.tsv");
+            assertTrue(Files.readAllLines(classes).stream().noneMatch(l -> l.startsWith("net/fabricmc/fabric/mixin/object/builder/AbstractBlockSettingsAccessor\t")), version);
+        }
+    }
+
     private static int helpersHaveTheDescriptorOfTheirRow(String version) throws Exception {
         Path table = Path.of("loader/src/main/resources/legacyconnector/forward/fabric-" + version + "/mc-calls.tsv");
         String helpers = "org/kylebeep/legacyconnector/fabric/v" + version.replace('.', '_') + "/";
