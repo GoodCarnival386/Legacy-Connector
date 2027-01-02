@@ -321,6 +321,7 @@ public final class ModernViews1710 {
         if (c instanceof legacyconnector.v1_7_10.net.minecraft.inventory.ContainerMerchant) return new Trading(s);
         if (c instanceof legacyconnector.v1_7_10.net.minecraft.inventory.ContainerHopper) return new Hopper(s);
         if (c instanceof legacyconnector.v1_7_10.net.minecraft.inventory.ContainerBeacon) return new Beacon(s);
+        if (ModernContainers1710.horseOf(c) != null && inventory() != null) return new Horse(s);
         return new Slots(s);
     }
 
@@ -509,6 +510,26 @@ public final class ModernViews1710 {
 
         Beacon(AbstractContainerScreen<?> modern) {
             super((legacyconnector.v1_7_10.net.minecraft.inventory.ContainerBeacon) container(modern));
+            this.modern = modern;
+        }
+
+        @Override
+        public void mcc$initView(Minecraft mc, int width, int height) {
+            super.mcc$initView(mc, width, height);
+            follow(this, modern);
+        }
+
+        @Override
+        public AbstractContainerScreen<?> modern() {
+            return modern;
+        }
+    }
+
+    public static final class Horse extends legacyconnector.v1_7_10.net.minecraft.client.gui.inventory.GuiScreenHorseInventory implements Window {
+        private final AbstractContainerScreen<?> modern;
+
+        Horse(AbstractContainerScreen<?> modern) {
+            super(inventory(), container(modern).getSlot(0).inventory, ModernContainers1710.horseOf(container(modern)));
             this.modern = modern;
         }
 
