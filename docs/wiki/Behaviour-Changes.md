@@ -69,6 +69,7 @@ and most point releases. Rows that come from general knowledge of a release's ad
 | Liquids wash a block away by its material; now by shape and per-block answers | small mod blocks | handled | `core/WaterKinds.java:28`, `core/LavaOnOldWater.java:19` |
 | Leaves decay away from `log` blocks (distance 4); now the `logs` tag, distance 6 | mod trees and vanilla leaves beside mod logs | handled (mod logs join `minecraft:logs`) | `v1_7_10/bridge/BlockTagMirror.java:30` |
 | Neighbour updates and tick order differ | redstone and transport mods | handled for the cases found | `core/NeighbourUpdates.java:22`, `core/LegacyTickTurns.java:14` |
+| Breath filled up at once on land; now bit by bit | mods that store their own air value | handled | `core/LandBreath.java` |
 | Items sink in water; now they float | item transport built of water | native | none |
 | Undead mobs float; now sink, and zombies turn into drowned | mod mobs | native | none |
 | Command syntax rewritten | mods that run commands from code or command blocks | handled | `core/CommandAnswers.java:21`, [Bridges](Bridges.md), "Commands old mods run from code" |
@@ -82,7 +83,7 @@ and most point releases. Rows that come from general knowledge of a release's ad
 |---|---|---|---|
 | Villages are doors; now beds and job blocks. Professions changed | village mods | handled (`villagers.jobSites`, `villages.legacyBuildings`); village detection by a mod that counts doors is **open** | `core/LegacyConfig.java` |
 | Block drops are code; now loot tables | mods changing vanilla drops | handled (harvest events) | `core/OldOreDrops.java:15` |
-| Light engine rewritten, light updates are late | mods that read light right after writing a block | handled for the cases found | `core/LandBreath.java`, `core/SkyDarken.java` |
+| Light engine rewritten, light updates are late | mods that read light right after writing a block | handled for the cases found | `core/LightViews.java` |
 | Vanilla recipes list items, not ore dictionary names | modpacks relying on mod ores in vanilla recipes | handled (1.7.10); 1.12.2 mods register tags | [Recipes](Recipes.md), "Vanilla recipes take legacy ore items" |
 | Sneaking height 1.65; now 1.5 | none known | native | none |
 
@@ -106,3 +107,60 @@ and most point releases. Rows that come from general knowledge of a release's ad
 | Fishing treasure needs open water | fish farm mods | native | none |
 | Chat and translation components are objects in JSON | mods building chat JSON | handled | `core/OldText.java:12` |
 | Lava is slower to enter, pushes entities | mods with lava | native | `core/LavaHop.java` |
+
+## 1.17 to 1.21.1
+
+### 1.17 ([source](https://minecraft.wiki/w/Java_Edition_1.17)), old side 1.16.5
+
+| Change (old, new) | Who depends | Mark | Where |
+|---|---|---|---|
+| Experience orbs merge only as entities; now one orb stands for a `count` of equal orbs | magnets and XP collectors that read an orb's value and remove it | fixed for 1.7.10 and 1.12.2 families; **open** for 1.14.4 to 1.16.5 | `core/OrbFold.java` |
+| Iron and gold ore drop themselves; now raw metal | tools that change ore drops | handled | `core/OldOreDrops.java:15` |
+| Water cauldron is one block with a level; now `water_cauldron` | machines filling or draining cauldrons | handled | `core/flatten/VanillaFlattening.java`, `shim 1122/net/minecraft/block/BlockCauldron.java` |
+| Rails wash away in water; now waterloggable | legacy tracks | handled | [Bridges](Bridges.md), "Mods' tracks" |
+| OpenGL fixed function removed (core profile) | every rendering mod | handled | [Rendering](Rendering.md) |
+
+### 1.18 ([source](https://minecraft.wiki/w/Java_Edition_1.18)), old side 1.17.1
+
+| Change (old, new) | Who depends | Mark | Where |
+|---|---|---|---|
+| World from 0 to 255; now -64 to 319, ores spread over it | ore generating mods | handled (`deepLayer.mode`) | [World generation](World-Generation.md), "The deep layer" |
+| Monsters spawn up to block light 7; now at 0 in the overworld | mod mobs with their own light check | native (follows the running game, as does the vanilla light test mods call) | `shim 1710/net/minecraft/entity/monster/EntityMob.java:128` |
+| Monster cap per loaded area; now per player | mob farms | native | none |
+| Water and lava lakes differ | world generators | native | [World generation](World-Generation.md) |
+
+### 1.19 to 1.19.4 ([1.19](https://minecraft.wiki/w/Java_Edition_1.19), [1.19.3](https://minecraft.wiki/w/Java_Edition_1.19.3), [1.19.4](https://minecraft.wiki/w/Java_Edition_1.19.4))
+
+| Change (old, new) | Who depends | Mark | Where |
+|---|---|---|---|
+| A new spawner holds a pig; now it is empty | structure generators that place spawners | handled | `core/PlacedSpawner.java` |
+| Creative tabs are fields on items; now registry entries (1.19.3) | every item mod | handled | [Bridges](Bridges.md), "Creative listing" |
+| Only listed texture folders are stitched (1.19.3) | mods with textures in own folders | handled | [Rendering](Rendering.md) |
+| Damage source flags; now data-driven damage types (1.19.4) | mods asking `isUnblockable`, `isDamageAbsolute` and the like about vanilla damage | handled for 1.12.2; 1.7.10 missed "absolute" (starving), fixed with this page | `shim 1710/net/minecraft/util/DamageSource.java` |
+| Endless effects are `-1` ticks (1.19.4) | mods reading effect durations | **open** | none |
+
+### 1.20 to 1.20.4 ([1.20](https://minecraft.wiki/w/Java_Edition_1.20), [1.20.2](https://minecraft.wiki/w/Java_Edition_1.20.2), [1.20.3](https://minecraft.wiki/w/Java_Edition_1.20.3))
+
+| Change (old, new) | Who depends | Mark | Where |
+|---|---|---|---|
+| Signs have one side; now two | mods reading sign text | native (old code sees the front) | `shim 1710`, `TileEntitySign` |
+| GUI sheets split into sprites, some pictures gone (1.20.2) | every mod GUI drawing from vanilla sheets | handled | [Rendering](Rendering.md), "Vanilla GUI pictures 1.20.2 removed" |
+| Effect ids are numbers in NBT; now names (1.20.2) | mods writing effect NBT | handled for old formats the shims write | `shim 1122/net/minecraft/entity/EntityLivingBase.java` |
+| `minecraft:grass` is now `short_grass` (1.20.3) | mods naming it by string | handled | `core/flatten/VanillaFlattening.java` |
+
+1.20.4 has no "Changes" section.
+
+### 1.20.5 to 1.21.1 ([1.20.5](https://minecraft.wiki/w/Java_Edition_1.20.5), [1.21](https://minecraft.wiki/w/Java_Edition_1.21), [1.21.1](https://minecraft.wiki/w/Java_Edition_1.21.1))
+
+| Change (old, new) | Who depends | Mark | Where |
+|---|---|---|---|
+| Item NBT; now data components | every mod with item data | handled | `core/OldStackTags.java:21`, [Bridges](Bridges.md), "Other item data in a stack's NBT" |
+| An item could have durability and stack; now one of the two | few mod items | **open** (the game refuses; the layer makes them stack to 1) | `v1_7_10/bridge/ItemBridge.java:1522` |
+| Stack limit up to 64 assumed; now a component up to 99 | mods asking for bigger stacks | handled (cut to 99) | [Bridges](Bridges.md), "Stack sizes" |
+| Spawn chunks radius 10; now 2 | machines that relied on spawn chunks | native (a game rule now) | none |
+| Map marker sheet removed | mods drawing map icons | handled | `v1_12_2/client/MapIcons1122.java:17`, `v1_20_1/client/MapIcons1201.java:22` |
+| Menu dirt background removed | old screens | handled | [Rendering](Rendering.md), "Backgrounds of old screens and lists" |
+| Enchantments are code; now data (1.21) | every mod with enchantments | handled | [Entities](Entities.md), "Mod enchantments in a fight" |
+| Data pack folders are singular (1.21) | every mod with data files | handled | `core/pack/OldModPacks.java:21` |
+| Attribute modifiers by UUID; now by name (1.21) | mods with equipment modifiers | handled | `core/OldModifierIds.java:18` |
+| Explosion damage was a whole number (to 1.20.6) | mods with explosives | handled | `core/OldExplosions.java:12` |
