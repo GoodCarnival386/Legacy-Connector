@@ -34,8 +34,10 @@ public final class Gaps {
         BLOCK_USE_ITEM("block used with an item in hand", "useItemOn!", "use!", "onBlockActivated", "onUse"),
         BLOCK_USE_EMPTY("block used with an empty hand", "useWithoutItem!", "use!", "onBlockActivated!", "onUse!"),
         BLOCK_ATTACK("block hit", "attack!", "onBlockClicked!", "onBlockBreakStart!"),
-        BLOCK_BREAK("block broken by a player", "playerWillDestroy!", "onDestroyedByPlayer!", "onRemove!", "playerDestroy", "breakBlock!",
-                "removedByPlayer!", "onBlockDestroyedByPlayer", "onBlockHarvested", "onPlayerDestroy", "harvestBlock", "onBreak!"),
+        BLOCK_BREAK("block broken by a player", "playerWillDestroy!", "onDestroyedByPlayer!", "onRemove!", "breakBlock!",
+                "removedByPlayer!", "onBlockDestroyedByPlayer", "onBlockHarvested", "onPlayerDestroy", "onBreak!"),
+        /** Only a break that gets the drops: the game runs no harvest code for a creative player, nor with a tool the block refuses. */
+        BLOCK_HARVEST("block harvested by a player whose tool gets its drops", "playerDestroy", "harvestBlock"),
         BLOCK_PLACE("block placed by a player", "getStateForPlacement", "setPlacedBy", "onPlace", "onBlockPlaced", "onBlockPlacedBy", "onBlockAdded",
                 "onPlaced"),
         ITEM_USE("item used in the air", "use!", "onItemRightClick!"),
