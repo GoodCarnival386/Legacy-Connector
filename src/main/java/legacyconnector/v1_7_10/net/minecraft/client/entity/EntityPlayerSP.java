@@ -305,6 +305,6 @@ public class EntityPlayerSP extends AbstractClientPlayer implements legacyconnec
     }
 
     public boolean isRidingHorse() {
-        return ridingEntity instanceof legacyconnector.v1_7_10.net.minecraft.entity.passive.EntityHorse horse && horse.isHorseSaddled();
+        return legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$ridingEntity(this) instanceof legacyconnector.v1_7_10.net.minecraft.entity.passive.EntityHorse horse && horse.isHorseSaddled();
     }
 }
