@@ -199,6 +199,7 @@ public class Enchantment {
 
     /** Forge 1.7.10: books of this enchantment are listed (a librarian's trades): the game's list holds only its own. */
     public static void addToBookList(Enchantment enchantment) {
+        for (Enchantment listed : enchantmentsBookList) if (listed == enchantment) return; // registered again: one entry is enough
         Enchantment[] more = java.util.Arrays.copyOf(enchantmentsBookList, enchantmentsBookList.length + 1);
         more[more.length - 1] = enchantment;
         enchantmentsBookList = more;
