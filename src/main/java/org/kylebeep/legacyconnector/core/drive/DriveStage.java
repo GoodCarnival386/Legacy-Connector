@@ -26,7 +26,6 @@ import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.NeoForgeConfig;
 import net.neoforged.neoforge.event.EventHooks;
 import org.kylebeep.legacyconnector.core.TestChunks;
 
@@ -45,7 +44,6 @@ final class DriveStage {
     DriveScripts scripts;
     private DriveReport report;
     private boolean mobSpawning;
-    private boolean removeEntities, removeBlockEntities;
     private final List<ChunkPos> held = new ArrayList<>();
     private String current = "";
 
@@ -121,11 +119,6 @@ final class DriveStage {
         this.report = report;
         mobSpawning = level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING);
         level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, server);
-        // a ticking entity or block entity that throws is taken out and logged, instead of ending the server
-        removeEntities = NeoForgeConfig.SERVER.removeErroringEntities.get();
-        removeBlockEntities = NeoForgeConfig.SERVER.removeErroringBlockEntities.get();
-        NeoForgeConfig.SERVER.removeErroringEntities.set(true);
-        NeoForgeConfig.SERVER.removeErroringBlockEntities.set(true);
         enter();
     }
 
@@ -149,14 +142,35 @@ final class DriveStage {
         }
         for (int i = 0; i < places; i++) guarded("area", "clear", cleared(i));
         // what walked or fell out of its place
-        AABB around = new AABB(X - 32, level.getMinBuildHeight(), Z - 32, X + SIDE * SPACING + 32, level.getMaxBuildHeight(), Z + SIDE * SPACING + 32);
-        guarded("area", "clear", () -> level.getEntitiesOfClass(Entity.class, around, e -> !(e instanceof net.minecraft.world.entity.player.Player))
+        guarded("area", "clear", () -> level.getEntitiesOfClass(Entity.class, around(), e -> !(e instanceof net.minecraft.world.entity.player.Player))
                 .forEach(Entity::discard));
         for (ChunkPos c : held) TestChunks.release(level, c);
         held.clear();
         level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(mobSpawning, server);
-        NeoForgeConfig.SERVER.removeErroringEntities.set(removeEntities);
-        NeoForgeConfig.SERVER.removeErroringBlockEntities.set(removeBlockEntities);
+    }
+
+    private AABB around() {
+        return new AABB(X - 32, level.getMinBuildHeight(), Z - 32, X + SIDE * SPACING + 32, level.getMaxBuildHeight(), Z + SIDE * SPACING + 32);
+    }
+
+    /**
+     * Takes away what earlier subjects left behind and every tick since pays for: entities away from the places, drops that lie for half a
+     * minute, and chunks a command or a mod forced.
+     */
+    void sweep() {
+        guarded("area", "sweep", () -> {
+            AABB around = around();
+            for (net.minecraft.server.level.ServerLevel l : server.getAllLevels()) {
+                List<Entity> left = new java.util.ArrayList<>();
+                for (Entity e : l.getAllEntities()) {
+                    if (e == null || e instanceof net.minecraft.world.entity.player.Player || e.isPassenger() || e.isVehicle()) continue;
+                    boolean drop = e instanceof net.minecraft.world.entity.item.ItemEntity || e instanceof net.minecraft.world.entity.ExperienceOrb;
+                    if (drop ? e.tickCount > 600 : l != level || !around.intersects(e.getBoundingBox())) left.add(e);
+                }
+                left.forEach(Entity::discard);
+                for (long chunk : l.getForcedChunks().toLongArray()) l.setChunkForced(ChunkPos.getX(chunk), ChunkPos.getZ(chunk), false);
+            }
+        });
     }
 
     private Runnable cleared(int place) {
@@ -282,7 +296,12 @@ final class DriveStage {
         player.getInventory().clearContent();
         player.inventoryMenu.setCarried(ItemStack.EMPTY);
         player.getInventory().selected = 0;
-        player.removeAllEffects();
+        try {
+            player.removeAllEffects();
+        } catch (RuntimeException e) {
+            // an effect whose removal changes the effects: its own step reports that, and every later step must not fail of it
+            player.getActiveEffectsMap().clear();
+        }
         player.setHealth(player.getMaxHealth());
         player.getFoodData().setFoodLevel(12); // hungry enough to eat
         place(stand, lookAt);
@@ -302,6 +321,8 @@ final class DriveStage {
     }
 
     void hold(ItemStack stack) {
+        // a window of what is in the hand is closed before the hand changes: its mod reads the item it was opened from
+        if (player.containerMenu != player.inventoryMenu) player.closeContainer();
         player.setItemInHand(InteractionHand.MAIN_HAND, stack);
     }
 

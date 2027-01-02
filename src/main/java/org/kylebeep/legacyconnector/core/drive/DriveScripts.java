@@ -169,7 +169,7 @@ final class DriveScripts {
         for (CommandNode<CommandSourceStack> root : dispatcher().getRoot().getChildren()) {
             String mod = CommandOwners.of(root.getName());
             if (mod == null) mod = modOfCommands(root, 0);
-            if (mod != null && mods.contains(mod)) out.add(new Subject(mod, Kind.COMMAND, root.getName(), root.getName(), 0));
+            if (mod != null && mods.contains(mod) && !DriveReport.harmfulWord(root.getName())) out.add(new Subject(mod, Kind.COMMAND, root.getName(), root.getName(), 0));
         }
         for (var advancement : stage.server.getAdvancements().getAllAdvancements()) {
             ResourceLocation id = advancement.id();
@@ -215,8 +215,9 @@ final class DriveScripts {
             String cls = classes.getOrDefault(kind + " " + plain, item.getClass().getName());
             // no player ever holds the bare item: mods read data of it that only their listed stacks have
             int untriedOfPlain = 0;
+            if (!bare.contains(item)) neverBare.put(item, stacks.get(0));
+            // a block of that kind stays a subject of its own: it is placed with what is listed
             if (kind == Kind.ITEM && !bare.contains(item)) {
-                neverBare.put(item, stacks.get(0));
                 for (Subject s : out) {
                     if (s.kind() != kind || !s.id().equals(id.toString())) continue;
                     untriedOfPlain = s.untried();
@@ -287,7 +288,8 @@ final class DriveScripts {
 
     // ---- the scripts ----
 
-    Script script(Subject s, int place) {
+    /** @param brief a further one of a class already driven: only what its own data can change */
+    Script script(Subject s, int place, boolean brief) {
         Script script = new Script(s);
         script.add(new Step("prepare", false, false, 1, x -> stage.clear(place, true)));
         ItemStack variant = variants.get(s.id());
@@ -295,9 +297,14 @@ final class DriveScripts {
         switch (s.kind()) {
             case BLOCK -> {
                 Block block = variant == null ? BuiltInRegistries.BLOCK.get(id) : ((BlockItem) variant.getItem()).getBlock();
-                block(script, place, block, variant == null ? new ItemStack(block.asItem()) : variant);
+                if (brief) briefBlock(script, place, block, variant == null ? held(block.asItem()) : variant);
+                else block(script, place, block, variant == null ? held(block.asItem()) : variant);
             }
-            case ITEM -> item(script, place, variant == null ? new ItemStack(BuiltInRegistries.ITEM.get(id)) : variant);
+            case ITEM -> {
+                ItemStack proto = variant == null ? held(BuiltInRegistries.ITEM.get(id)) : variant;
+                if (brief) briefItem(script, place, proto);
+                else item(script, place, proto);
+            }
             case ENTITY -> entity(script, place, BuiltInRegistries.ENTITY_TYPE.get(id));
             case EFFECT -> effect(script, place, id);
             case ENCHANTMENT -> enchantment(script, place, id);
@@ -382,7 +389,7 @@ final class DriveScripts {
     private void dress(String mod) {
         int slot = 0;
         for (Item item : own(mod, 200)) {
-            ItemStack stack = new ItemStack(item);
+            ItemStack stack = held(item);
             Equipable wearable = Equipable.get(stack);
             EquipmentSlot at = wearable == null ? null : wearable.getEquipmentSlot();
             if (at != null && at != EquipmentSlot.MAINHAND && stage.player.getItemBySlot(at).isEmpty()) stage.player.setItemSlot(at, stack);
@@ -431,12 +438,18 @@ final class DriveScripts {
     private void block(Script script, int place, Block b, ItemStack placing) {
         net.minecraft.server.level.ServerLevel level = stage.level;
         BlockPos m = stage.middle(place);
-        // the default state until placing said better: a "place" step that throws leaves the later steps something to set down
+        // the default one until the placing tells better: a placing that throws must not leave the later steps with nothing to set
         BlockState[] placed = {b.defaultBlockState()};
+        // the other parts of a block of two or more (a door, a bed, a tall plant): a mod reads them and finds air when only one is set back
+        Map<BlockPos, BlockState> parts = new LinkedHashMap<>();
+        Runnable set = () -> {
+            parts.forEach((at, state) -> level.setBlock(at, state, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE));
+            level.setBlock(m, placed[0], Block.UPDATE_ALL);
+        };
         Runnable restore = () -> {
-            if (placed[0] != null && !level.getBlockState(m).is(b)) {
+            if (!level.getBlockState(m).is(b) || parts.keySet().stream().anyMatch(at -> !level.getBlockState(at).is(b))) {
                 stage.clear(place, true);
-                level.setBlock(m, placed[0], Block.UPDATE_ALL);
+                set.run();
             }
         };
         script.add(new Step("place", true, false, 3, x -> {
@@ -445,9 +458,15 @@ final class DriveScripts {
                 stage.hold(placing.copy());
                 stage.useOn(m.below(), Direction.UP);
             }
-            if (!level.getBlockState(m).is(b)) level.setBlock(m, b.defaultBlockState(), Block.UPDATE_ALL);
-            if (level.getBlockState(m).is(b)) placed[0] = level.getBlockState(m);
-            else x.stop(); // it does not stay on a stone floor
+            if (!level.getBlockState(m).is(b)) set(m, b, placing);
+            if (!level.getBlockState(m).is(b)) {
+                x.stop(); // it does not stay on a stone floor
+                return;
+            }
+            placed[0] = level.getBlockState(m);
+            for (BlockPos at : BlockPos.betweenClosed(m.offset(-2, 0, -2), m.offset(2, 3, 2))) {
+                if (!at.equals(m) && level.getBlockState(at).is(b)) parts.put(at.immutable(), level.getBlockState(at));
+            }
         }));
         script.add(player(place, "use with empty hand", 1, () -> use(place, ItemStack.EMPTY, false, restore)));
         script.add(player(place, "sneak use", 1, () -> use(place, ItemStack.EMPTY, true, restore)));
@@ -471,7 +490,7 @@ final class DriveScripts {
         }));
         script.add(alone("neighbour change", 3, () -> {
             stage.clear(place, true);
-            level.setBlock(m, placed[0], Block.UPDATE_ALL);
+            set.run();
             level.setBlock(m.east(), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
             level.setBlock(m.east(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         }));
@@ -487,7 +506,7 @@ final class DriveScripts {
                 level.getBlockState(m).randomTick(level, m, random);
             }
             // a crop, a sapling or a fire may tick only at some ages: the first few states that do
-            b.getStateDefinition().getPossibleStates().stream().filter(BlockState::isRandomlyTicking).limit(4).forEach(state -> {
+            b.getStateDefinition().getPossibleStates().stream().filter(s -> parts.isEmpty() && s.isRandomlyTicking()).limit(4).forEach(state -> {
                 stage.clear(place, true);
                 level.setBlock(m, state, Block.UPDATE_ALL);
                 if (level.getBlockState(m).is(b)) level.getBlockState(m).randomTick(level, m, random);
@@ -513,9 +532,14 @@ final class DriveScripts {
         // a structure that holds it, placed turned and mirrored: what /place, jigsaws and structure mods do
         script.add(alone("structure turned and mirrored", 4, () -> {
             stage.clear(place, true);
-            level.setBlock(m, placed[0], Block.UPDATE_ALL);
+            set.run();
             StructureTemplate template = new StructureTemplate();
-            template.fillFromWorld(level, m, new Vec3i(1, 1, 1), false, Blocks.STRUCTURE_VOID);
+            BlockPos from = m, to = m;
+            for (BlockPos at : parts.keySet()) {
+                from = BlockPos.min(from, at);
+                to = BlockPos.max(to, at);
+            }
+            template.fillFromWorld(level, from, to.subtract(from).offset(1, 1, 1), false, Blocks.STRUCTURE_VOID);
             turned(template, m.east(3), Rotation.CLOCKWISE_90, Mirror.LEFT_RIGHT);
             turned(template, m.south(3), Rotation.COUNTERCLOCKWISE_90, Mirror.FRONT_BACK);
             // a second time over the first: a block entity that is replaced is emptied first
@@ -524,7 +548,7 @@ final class DriveScripts {
         // dust connects to it (canConnectRedstone) and reads its signal
         script.add(alone("redstone dust beside it", 4, () -> {
             stage.clear(place, true);
-            level.setBlock(m, placed[0], Block.UPDATE_ALL);
+            set.run();
             for (Direction d : Direction.Plane.HORIZONTAL) {
                 BlockPos at = m.relative(d);
                 level.setBlock(at, Block.updateFromNeighbourShapes(Blocks.REDSTONE_WIRE.defaultBlockState(), level, at), Block.UPDATE_ALL);
@@ -550,13 +574,13 @@ final class DriveScripts {
         }));
         script.add(alone("piston", 6, () -> {
             stage.clear(place, true);
-            level.setBlock(m, placed[0], Block.UPDATE_ALL);
+            set.run();
             level.setBlock(m.west(), Blocks.PISTON.defaultBlockState().setValue(DirectionalBlock.FACING, Direction.EAST), Block.UPDATE_ALL);
             level.setBlock(m.west(2), Blocks.REDSTONE_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
         }));
         script.add(alone("explosion", 3, () -> {
             stage.clear(place, true);
-            level.setBlock(m, placed[0], Block.UPDATE_ALL);
+            set.run();
             level.explode(null, m.getX() + 2.5, m.getY() + 0.5, m.getZ() + 0.5, 2.0F, Level.ExplosionInteraction.BLOCK);
         }));
         breaking(script, place, b, restore);
@@ -725,6 +749,10 @@ final class DriveScripts {
     private void menu(Script script, String from) {
         AbstractContainerMenu menu = stage.player.containerMenu;
         if (menu == stage.player.inventoryMenu) return;
+        if (!script.windows.add(menu.getClass().getName())) { // gone through already: the same window again
+            stage.player.closeContainer();
+            return;
+        }
         script.keepPlayer();
         script.then(List.of(new Step("window of " + from, true, true, 10, x -> clicks(x.subject.mod())),
                 new Step("close the window of " + from, true, false, 1, x -> stage.player.closeContainer())));
@@ -737,12 +765,17 @@ final class DriveScripts {
         int n = 9;
         for (Item item : own(mod, 6)) player.getInventory().setItem(n++, held(item));
         for (ItemStack s : machineInputs.getOrDefault(mod, List.of())) if (n < 30) player.getInventory().setItem(n++, s.copy());
-        player.getInventory().setItem(0, new ItemStack(Items.COAL, 64));
-        player.getInventory().setItem(1, new ItemStack(Items.IRON_INGOT, 64));
-        player.getInventory().setItem(2, new ItemStack(Items.WATER_BUCKET));
+        // not into the hand, and the hand's slot is not clicked: a window opened from the held item stays with it, as a mod's own slot lock has it
+        int held = player.getInventory().selected, hand = 0;
+        for (ItemStack s : List.of(new ItemStack(Items.COAL, 64), new ItemStack(Items.IRON_INGOT, 64), new ItemStack(Items.WATER_BUCKET))) {
+            if (hand == held) hand++;
+            player.getInventory().setItem(hand++, s);
+        }
         int slots = Math.min(menu.slots.size(), MENU_SLOTS);
-        for (int i = 0; i < slots && player.containerMenu == menu; i++) menu.clicked(i, 0, ClickType.QUICK_MOVE, player);
+        java.util.function.IntPredicate ofHand = i -> menu.slots.get(i).container == player.getInventory() && menu.slots.get(i).getContainerSlot() == held;
+        for (int i = 0; i < slots && player.containerMenu == menu; i++) if (!ofHand.test(i)) menu.clicked(i, 0, ClickType.QUICK_MOVE, player);
         for (int i = 0; i < slots && player.containerMenu == menu; i++) {
+            if (ofHand.test(i)) continue;
             menu.clicked(i, 0, ClickType.PICKUP, player);
             menu.clicked(i, 1, ClickType.PICKUP, player);
             menu.clicked(i, 0, ClickType.PICKUP, player);
@@ -764,6 +797,52 @@ final class DriveScripts {
         }
     }
 
+    /** Sets the block where placing it by hand did not, and has it set its other parts as a placing would. */
+    private void set(BlockPos m, Block b, ItemStack placing) {
+        stage.level.setBlock(m, b.defaultBlockState(), Block.UPDATE_ALL);
+        if (stage.level.getBlockState(m).is(b)) b.setPlacedBy(stage.level, m, stage.level.getBlockState(m), stage.player, placing.copy());
+    }
+
+    /** Placed, used with an empty hand, told of a neighbour, broken. */
+    private void briefBlock(Script script, int place, Block b, ItemStack placing) {
+        net.minecraft.server.level.ServerLevel level = stage.level;
+        BlockPos m = stage.middle(place);
+        script.add(player(place, "place", 1, () -> {
+            if (!placing.isEmpty()) {
+                stage.hold(placing.copy());
+                stage.useOn(m.below(), Direction.UP);
+            }
+            if (!level.getBlockState(m).is(b)) set(m, b, placing);
+        }));
+        script.add(player(place, "use with empty hand", 1, () -> {
+            if (level.getBlockState(m).is(b)) stage.useOn(m, Direction.WEST);
+        }));
+        script.add(alone("neighbour change", 2, () -> {
+            level.setBlock(m.east(), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+            level.setBlock(m.east(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        }));
+        script.add(player(place, "break", 1, () -> {
+            if (level.getBlockState(m).is(b)) stage.player.gameMode.destroyBlock(m);
+        }));
+    }
+
+    /** Used on a block and in the air, crafted if a recipe makes it, carried. */
+    private void briefItem(Script script, int place, ItemStack proto) {
+        BlockPos m = stage.middle(place);
+        script.add(player(place, "use on a block", 1, () -> {
+            stage.hold(proto.copy());
+            stage.useOn(m.below(), Direction.UP);
+        }));
+        script.add(player(place, "use in the air", 1, () -> {
+            stage.hold(proto.copy());
+            stage.use();
+            stage.player.releaseUsingItem();
+        }));
+        RecipeHolder<CraftingRecipe> recipe = crafted.get(proto.getItem());
+        if (recipe != null) script.add(player(place, "craft it", 1, () -> craft(place, recipe.value())));
+        script.add(player(place, "carry it", 1, () -> stage.hold(proto.copy())));
+    }
+
     private void item(Script script, int place, ItemStack proto) {
         Item item = proto.getItem();
         net.minecraft.server.level.ServerLevel level = stage.level;
@@ -779,7 +858,9 @@ final class DriveScripts {
             stage.player.getInventory().setItem(9, new ItemStack(Items.ARROW, 16));
             stage.player.getFoodData().setFoodLevel(6); // a full player eats nothing
             stage.use();
-            int hold = stage.player.isUsingItem() ? Math.min(40, stage.player.getUseItem().getUseDuration(stage.player)) : 0;
+            // long enough to finish eating or drinking; what is held longer (a bow) is let go after a second
+            int duration = stage.player.isUsingItem() ? stage.player.getUseItem().getUseDuration(stage.player) : 0;
+            int hold = duration <= 40 ? duration : 20;
             x.then(List.of(new Step("hold it", true, true, hold, y -> {}), new Step("release it", true, false, 2, y -> {
                 if (stage.player.isUsingItem()) stage.player.releaseUsingItem();
                 menu(y, "use in the air");
@@ -812,7 +893,7 @@ final class DriveScripts {
         ItemStack probe = proto.copy();
         Equipable wearable = Equipable.get(probe);
         EquipmentSlot slot = wearable == null ? null : wearable.getEquipmentSlot();
-        script.add(new Step(slot != null && slot.isArmor() ? "wear it" : "carry it", true, true, 25, x -> {
+        script.add(new Step(slot != null && slot.isArmor() ? "wear it" : "carry it", true, true, slot != null && slot.isArmor() ? 12 : 4, x -> {
             ready(x, place, "carry");
             if (slot != null && slot.isArmor()) stage.player.setItemSlot(slot, proto.copy());
             else {
@@ -1036,7 +1117,7 @@ final class DriveScripts {
                 Object type = argument.getType();
                 word = type instanceof IntegerArgumentType ? "1" : type instanceof BoolArgumentType ? "true" : type instanceof StringArgumentType ? "a"
                         : type instanceof EntityArgument ? "@s" : type instanceof BlockPosArgument ? "~ ~ ~" : null;
-            } else if (word.matches("(?i).*(generat|pregen|reload|stop|shutdown|delete|reset|purge).*")) {
+            } else if (DriveReport.harmfulWord(word)) {
                 word = null;
             }
             if (word != null) lines(child, line + " " + word, depth + 1, out);

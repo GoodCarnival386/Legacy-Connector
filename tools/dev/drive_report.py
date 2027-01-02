@@ -14,9 +14,9 @@ import os
 import re
 import sys
 
-VERSIONS = {"mc125": "1.2.5", "mc1710": "1.7.10", "mc172": "1.7.2", "mc189": "1.8.9", "mc194": "1.9.4", "mc1102": "1.10.2", "mc1112": "1.11.2", "mc1122": "1.12.2",
+VERSIONS = {"mc125": "1.2.5", "mc1710": "1.7.10", "mc172": "1.7.2", "mc189": "1.8.9", "mc194": "1.9.4", "mc1102": "1.10.2", "mc1112": "1.11.2", "mc1122": "1.12.2", "mc1122b": "1.12.2",
             "mc1132": "1.13.2", "mc1144": "1.14.4", "mc1152": "1.15.2", "mc1165": "1.16.5", "mc1182": "1.18.2", "mc1192": "1.19.2", "mc120": "1.20",
-            "mc1201": "1.20.1", "mc1204": "1.20.4", "mc1206": "1.20.6", "fabric1165": "Fabric 1.16.5", "fabric1182": "Fabric 1.18.2",
+            "mc1201": "1.20.1", "mc1201b": "1.20.1", "mc1204": "1.20.4", "mc1206": "1.20.6", "fabric1165": "Fabric 1.16.5", "fabric1182": "Fabric 1.18.2",
             "fabric1192": "Fabric 1.19.2", "fabric1201": "Fabric 1.20.1", "b173": "Beta 1.7.3"}
 LOG_NAMES = ("legacyconnector-drive.txt", "latest.log", "log.txt")
 PREFIX = re.compile(r"^\[[^\]]*\].*?\]: ")
@@ -158,11 +158,25 @@ def render(ranked, limit=50, previous=None):
     return "\n".join(out)
 
 
+def log_in(path):
+    return [os.path.join(d, f) for f in LOG_NAMES for d in (path, os.path.join(path, "logs")) if os.path.isfile(os.path.join(d, f))]
+
+
+def expand(spec):
+    """A folder of downloaded artifacts stands for the runs in it."""
+    if os.path.isdir(spec) and not log_in(spec):
+        inner = sorted(os.path.join(spec, d) for d in os.listdir(spec)
+                       if "drive-" in d and not d.endswith("-full-log") and os.path.isdir(os.path.join(spec, d)))
+        if inner:
+            return inner
+    return [spec]
+
+
 def read(spec):
     """(run name, text) of one argument; text None for a folder without a log."""
     name, path = spec.split("=", 1) if "=" in spec and not os.path.exists(spec) else (None, spec)
     if os.path.isdir(path):
-        found = [os.path.join(d, f) for f in LOG_NAMES for d in (path, os.path.join(path, "logs")) if os.path.isfile(os.path.join(d, f))]
+        found = log_in(path)
         path = found[0] if found else path
     if not name:
         hits = re.findall(r"drive-[a-z0-9]+", os.path.abspath(path).replace("\\", "/"))
@@ -181,7 +195,7 @@ def main(argv=None):
     parser.add_argument("--state-in", help="what an earlier report wrote with --state-out; a file that is not there is no earlier report")
     parser.add_argument("--state-out")
     args = parser.parse_args(argv)
-    found = [(name, text) for name, text in map(read, args.runs) if text is not None]
+    found = [(name, text) for name, text in (read(r) for spec in args.runs for r in expand(spec)) if text is not None]
     runs = [(name, parse(text)) for name, text in found]
     missing = sorted(set(args.expect.split()) - {name for name, _ in runs})
     runs += [(name, {"failures": {}, "gaps": {}, "unfinished": "no log: the run did not start or left nothing"}) for name in missing]

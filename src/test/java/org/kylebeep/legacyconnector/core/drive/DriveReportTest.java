@@ -1,6 +1,7 @@
 package org.kylebeep.legacyconnector.core.drive;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -50,5 +51,26 @@ class DriveReportTest {
         assertEquals("marked methods that ran: 1 before, 2 after, of 4", out.get(0));
         assertEquals("  ex: 2 of 4 tried (50%), 1 before the drive", out.get(1));
         assertEquals("most frequent not tried: listener SomeEvent 1, tick 1", out.get(2));
+    }
+
+    @Test
+    void whatSaysItIsMeantAndABareStacksOwnFaultAreSetAside() {
+        DriveReport report = new DriveReport();
+        assertEquals(null, report.failed("m", "m:x", "tick", new RuntimeException("Forcefully crashed the server.")));
+        assertEquals(null, report.failed("m", "m:x", "use", new NullPointerException(
+                "Cannot invoke \"NBT.get(String)\" because the return value of \"ItemStack.getTagCompound()\" is null")));
+        assertEquals(2, report.setAside());
+        assertEquals(0, report.failureCount());
+        assertTrue(report.failed("m", "m:x", "use", new NullPointerException("because \"this.board\" is null")) != null);
+    }
+
+    @Test
+    void commandsThatEndOrStallAServerAreLeftOut() {
+        for (String word : new String[] {"crash", "kill", "killall", "kill_items", "stop", "restart", "hang", "lag", "profiler", "pregen"}) {
+            assertTrue(DriveReport.harmfulWord(word), word);
+        }
+        for (String word : new String[] {"flag", "change", "skill", "list", "village"}) {
+            assertTrue(!DriveReport.harmfulWord(word), word);
+        }
     }
 }

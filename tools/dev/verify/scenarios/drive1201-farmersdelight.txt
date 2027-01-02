@@ -2,7 +2,7 @@
 # scene itself fails only when the driver does not end, the game crashes or the driver could not run.
 mods: 1.20.1 FarmersDelight-1.20.1
 wait 60
-# "screens": the server part is suite drive-mc1201's
+# "screens": the server part is suite drive-mc1201b's
 drive farmersdelight 6 screens
 wait 20
 shot drive1201-farmersdelight-end

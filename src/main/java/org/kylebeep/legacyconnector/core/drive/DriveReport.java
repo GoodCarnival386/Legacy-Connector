@@ -24,12 +24,36 @@ public final class DriveReport {
         }
     }
 
+    /** A mod's own crash command and the like say so; a bare stack (no data) of a tool that keeps everything in data fails in the original too. */
+    private static final java.util.regex.Pattern NOT_A_FINDING = java.util.regex.Pattern.compile(
+            "(?i)forcefully crash|intentional|on purpose|deliberate|debug crash|manual(ly)?[ -](triggered )?crash|crash command"
+                    // a command that declares players and asks Brigadier for a player itself: the original throws the same
+                    + "|is defined as EntitySelector, not class"
+                    + "|(getTagCompound|stackTagCompound)(\\(\\))?\"? is null");
+    /** Words of a command that ends, stalls or rewrites a server. */
+    private static final java.util.regex.Pattern HARMFUL = java.util.regex.Pattern.compile(
+            "(?i).*(generat|pregen|reload|stop|shutdown|delete|reset|purge|crash|restart|profil|freeze|stress|benchmark).*"
+                    + "|(.*[_-])?(kill|hang|lag|halt)(all.*|[_-].*)?");
+
     private final Map<String, Failure> failures = new LinkedHashMap<>();
+    private int setAside;
+
+    static boolean harmfulWord(String word) {
+        return HARMFUL.matcher(word).matches();
+    }
+
+    public int setAside() {
+        return setAside;
+    }
 
     /** Notes one exception; the line to log, or null when the same one was seen before. */
     public String failed(String mod, String object, String step, Throwable t) {
         Throwable root = t;
         for (int i = 0; i < 20 && root.getCause() != null && root.getCause() != root; i++) root = root.getCause();
+        if (root.getMessage() != null && NOT_A_FINDING.matcher(root.getMessage()).find()) {
+            setAside++;
+            return null;
+        }
         String modFrame = null, ourFrame = null;
         for (StackTraceElement f : root.getStackTrace()) {
             String c = f.getClassName();

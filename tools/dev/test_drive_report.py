@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """Tests of drive_report.py."""
+import os
+import tempfile
 import unittest
 
 import drive_report
@@ -58,6 +60,16 @@ class DriveReportTest(unittest.TestCase):
         self.assertEqual(known, drive_report.state(drive_report.rank(crashed), crashed, known))
         fixed = [("drive-mc1201", drive_report.parse(LOG.splitlines()[0] + "\nDRIVE DONE: 1"))]
         self.assertEqual({}, drive_report.state(drive_report.rank(fixed), fixed, known)["failures"])
+
+    def test_a_folder_of_artifacts_stands_for_its_runs(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for name in ("suite-drive-mc1122", "suite-drive-mc1122-full-log", "suite-drive-mc1201"):
+                os.mkdir(os.path.join(folder, name))
+            for name in ("suite-drive-mc1122", "suite-drive-mc1201"):
+                with open(os.path.join(folder, name, "log.txt"), "w") as f:
+                    f.write(LOG)
+            runs = [drive_report.read(r)[0] for r in drive_report.expand(folder)]
+        self.assertEqual(["drive-mc1122", "drive-mc1201"], runs)
 
     def test_the_driver_s_own_failure(self):
         parsed = drive_report.parse("DRIVE FAILED: the chunks of the driver's area did not load in 120 s")

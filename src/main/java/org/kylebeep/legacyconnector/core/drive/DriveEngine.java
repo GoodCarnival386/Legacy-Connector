@@ -25,6 +25,8 @@ public final class DriveEngine {
         private final Deque<Step> steps = new ArrayDeque<>();
         private boolean over;
         private boolean keepNow;
+        /** The windows (by class) already gone through for this subject. */
+        public final java.util.Set<String> windows = new java.util.HashSet<>();
 
         public Script(DrivePlan.Subject subject) {
             this.subject = subject;
