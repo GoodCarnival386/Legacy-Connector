@@ -327,6 +327,7 @@ public final class LegacyConnector {
         org.kylebeep.legacyconnector.core.RecipeSyncGuard.register();
         if (FMLEnvironment.dist.isClient()) org.kylebeep.legacyconnector.core.client.ScriptTooltipsClient.register();
         org.kylebeep.legacyconnector.compat.architectury.FabricChatEvents.register(FMLEnvironment.dist.isClient()); // Architectury of Fabric 1.16.5 and 1.18.2
+        org.kylebeep.legacyconnector.compat.fabric.ReachAttributes.register(); // the reach-entity-attributes library of Fabric mods
         if (FMLEnvironment.dist.isClient()) { // GeckoLib 3 armour of Fabric 1.16.5 mods
             modBus.addListener((net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) ->
                     event.enqueueWork(() -> org.kylebeep.legacyconnector.compat.fabric.GeckoArmor.register()));
