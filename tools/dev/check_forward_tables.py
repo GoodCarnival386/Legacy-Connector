@@ -7,7 +7,13 @@ Reports two kinds of problems:
   dup      two rows of one stage with the same key. The loader keeps the LAST row of a key (mc-classes, mc-members, mc-calls, mc-fields,
            lib-lambdas, forge-classes, forge-members, forge-call-rewrites; lib-X rows count after mc-X rows), so the earlier row silently
            loses. A generated mc-classes row below a hand row of the same class is skipped by design and not reported. In the other tables
-           (and in the 1.4.7-1.6.4 and 1.11.2 tables) only rows repeated word for word are reported.
+           (and in the 1.4.7-1.6.4 and 1.11.2 tables) only rows repeated word for word are reported. Also the same bridge twice in the mc-bridges/
+           lib-bridges rows of one stage (owner, old name and descriptor, new name and descriptor), whatever the other columns say: the mod's
+           class would get the method twice.
+  client   what two tests of the gate fail on, found from the sources alone. An mc-calls helper that takes another client class than the owner of
+           the instance call it stands for (Mc1201TablesAuditTest.clientReceiverHelpersTakeTheCallOwner: a common class holding the call fails to
+           link on a server). A forge-call-rewrites row of a config spec method whose helper class names a net.minecraft class
+           (ConfigSpecs1201NoMinecraftClassesTest: configs load before mixins are prepared; put the helper in a class that names none). Never baselined.
   missing  a helper of this repository (org/kylebeep/..., legacyconnector/...) a row names whose class has no source file under
            src/main/java, or whose method name occurs nowhere in that file:
            the stand-in classes of mc-classes, lib-classes and forge-classes, the result helpers and marker interfaces of mc-bridges,
@@ -157,6 +163,51 @@ def hook_wrong(f):
     return f"{helper}({', '.join(wanted)})"
 
 
+NEVER_BASELINED = ("unproven", "clientreceiver", "clientnamed")
+CONFIG_KEYS = ("net/neoforged/neoforge/common/ModConfigSpec", "net/neoforged/fml/config/")
+NOT_CODE = re.compile(r'''"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|//[^\n]*|/\*.*?\*/''', re.S)
+
+
+TYPE_ARGUMENTS = re.compile(r"<[^<>;(){}=]*>")
+
+
+def other_client_receiver(f):
+    """The receiver type of the helper of an mc-calls row of an instance call when it is a client class other than the call's owner, or None."""
+    if len(f) < 6 or f[1] == "<init>" or f[3].startswith("=") or not f[5].startswith("("):
+        return None
+    arg = re.compile(r"\[*(?:L[^;]+;|[BCDFIJSZ])")
+    old, new = (arg.findall(d[1:d.index(")")]) for d in (f[2], f[5]))
+    if len(new) != len(old) + 1 or not new[0].startswith("L"):
+        return None
+    receiver = new[0][1:-1]
+    return receiver if receiver != f[0] and receiver.startswith("net/minecraft/client/") else None
+
+
+def game_class_named(cls):
+    """A net.minecraft class the source of a class of the layer names outside comments, strings and type arguments, or None. A little stricter than
+    the gate's test, which reads the constant pool (a parameter that is only declared is not in it)."""
+    text = source(cls)
+    if text is None:
+        return None
+    text, n = NOT_CODE.sub(" ", text), 1
+    while n:   # inner type arguments first; they are erased, so the class file does not name them
+        text, n = TYPE_ARGUMENTS.subn(" ", text)
+    m = re.search(r"\bnet\.minecraft\.(?:\w+\.)*(?:[A-Z]\w*|\*)", text)
+    return m.group(0) if m else None
+
+
+def forge_helper(helper):
+    """(class, method) of the helper column of a forge-call-rewrites row, as the loader resolves it."""
+    if "/" in helper:
+        cls, _, method = helper.rpartition(".")
+        return (cls if "/" in cls else D_PACKAGE + cls), method
+    cls = "Caps1201" if "getcapability" in helper.lower() else "ForgeApi1201"
+    for prefix, owner in FORGE_PREFIXES.items():
+        if helper.startswith(prefix):
+            cls, helper = owner, helper[len(prefix):]
+    return FORGE_API + cls, helper
+
+
 def in_place(f):
     """(name, descriptor) a call has after an in-place row, or None for a row that calls a helper."""
     if len(f) < 6 or not (f[3] in ("=", "=args") or f[3].startswith("=args:")):
@@ -248,8 +299,10 @@ def scan():
             keyed(["forge-classes.tsv"], lambda f: f[0])
             keyed(["forge-members.tsv"], lambda f: f[0] + "." + f[1] if len(f) in (3, 4) else None)
             keyed(["forge-call-rewrites.tsv"], lambda f: f[0] if len(f) == 2 else None)
+            keyed(["mc-bridges.tsv", "lib-bridges.tsv"], lambda f: " ".join((f[0], f[1] + f[2], f[3] + f[4])))
             listed = {"mc-classes.tsv", "lib-classes.tsv", "mc-members.tsv", "lib-members.tsv", "mc-calls.tsv", "lib-calls.tsv", "mc-fields.tsv",
-                      "lib-fields.tsv", "lib-lambdas.tsv", "forge-classes.tsv", "forge-members.tsv", "forge-call-rewrites.tsv"}
+                      "lib-fields.tsv", "lib-lambdas.tsv", "forge-classes.tsv", "forge-members.tsv", "forge-call-rewrites.tsv",
+                      "mc-bridges.tsv", "lib-bridges.tsv"}
         for table in sorted(version_dir.glob("*.tsv")):
             if table.name not in listed:
                 keyed([table.name], lambda f: "\t".join(f))
@@ -300,21 +353,24 @@ def scan():
         for line, f in rows(version_dir / "forge-call-rewrites.tsv"):
             if len(f) != 2 or f[1].startswith("@"):
                 continue
-            helper = f[1]
-            if "/" in helper:
-                check_helper(f"{version}/forge-call-rewrites.tsv", line, *split_token(helper, D_PACKAGE))
-                continue
-            cls = "Caps1201" if "getcapability" in helper.lower() else "ForgeApi1201"
-            for prefix, owner in FORGE_PREFIXES.items():
-                if helper.startswith(prefix):
-                    cls, helper = owner, helper[len(prefix):]
-            check_helper(f"{version}/forge-call-rewrites.tsv", line, FORGE_API + cls, helper)
+            cls, method = forge_helper(f[1])
+            check_helper(f"{version}/forge-call-rewrites.tsv", line, cls, method)
+            if f[0].startswith(CONFIG_KEYS):
+                game = game_class_named(cls)
+                if game:
+                    report(f"clientnamed\t{version}/forge-call-rewrites.tsv\t{cls}", f"{version}/forge-call-rewrites.tsv:{line}; {cls} names {game}")
     tables = [(v, rows(FWD / v / "mc-calls.tsv")) for v in STAGE_PACKAGES]
     for version, table in tables:
         for line, f in table:
             wrong = hook_wrong(f)
             if wrong:
                 report(f"hook\t{version}/mc-calls.tsv\t{wrong}", f"{version}/mc-calls.tsv:{line}")
+    for table in sorted(FWD.glob("*/mc-calls.tsv")):
+        for line, f in rows(table):
+            receiver = other_client_receiver(f)
+            if receiver:
+                report(f"clientreceiver\t{table.parent.name}/mc-calls.tsv\t{f[0]}.{f[1]}{f[2]}",
+                       f"{table.parent.name}/mc-calls.tsv:{line}; the helper's receiver {receiver} is not the call's owner {f[0]}")
     for version, line, f, later, x in halfway(tables):
         report(f"halfway\t{version}/mc-calls.tsv\t{f[0]}.{f[1]}{f[2]}", f"{version}/mc-calls.tsv:{line}; {later} changes {x[1]}{x[2]} again")
     proof = read_proof()
@@ -364,11 +420,11 @@ def main(argv):
         return 0
     if "--update" in argv:
         BASELINE.write_text("# Forward-table problems that existed when tools/dev/check_forward_tables.py was added; may only shrink.\n"
-                            + "".join(p + "\n" for p in sorted(problems) if not p.startswith("unproven")), encoding="utf-8", newline="\n")
+                            + "".join(p + "\n" for p in sorted(problems) if not p.startswith(NEVER_BASELINED)), encoding="utf-8", newline="\n")
         print(f"baseline: {len(problems)} problem(s)")
         return 0
     base = {l for l in BASELINE.read_text(encoding="utf-8").splitlines() if l and not l.startswith("#")} if BASELINE.exists() else set()
-    new = sorted(p for p in problems if p not in base or p.startswith("unproven"))
+    new = sorted(p for p in problems if p not in base or p.startswith(NEVER_BASELINED))
     gone = sorted(base - set(problems))
     for p in new:
         print(f"NEW {p.replace(chr(9), ' ')}  ({problems[p]})")
@@ -378,7 +434,7 @@ def main(argv):
             print(f"  fixed {p.replace(chr(9), ' ')}")
     if new:
         print(f"{len(new)} new forward-table problem(s). A duplicate key: keep one row (the loader uses the last). A name-only call rule: name its class or run forward_rule_owners.py. A missing helper: point the row at "
-              "an existing helper or add it. standin: add the row named. See the docstring of tools/dev/check_forward_tables.py.")
+              "an existing helper or add it. standin: add the row named. client: type the receiver as the call's owner, or move the helper to a class without game classes. See the docstring of tools/dev/check_forward_tables.py.")
         return 1
     print(f"ok: {len(problems)} known forward-table problem(s) in the baseline, none new")
     return 0
