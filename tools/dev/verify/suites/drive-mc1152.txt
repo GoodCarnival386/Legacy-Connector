@@ -1,0 +1,18 @@
+# The automatic driver (docs/wiki/Diagnostics.md, "The driver") over 1.15.2: mobs, storage, machines and tools.
+# It uses everything they register and writes the log lines "DRIVE ..." (tools/dev/drive_report.py ranks them over several runs).
+# Jars pinned from other suites and scenes (jars/drive-mc1152.json), never committed.
+# property: legacyconnector.drive=true
+# expect-log: DRIVE DONE
+# reject-log: DRIVE FAILED: the
+1.15.2 iceandfire-2.1.0-1.15.2
+1.15.2 citadel-1.1.11-1.15.2
+1.15.2 Wyrmroost-1.15.2-1.2.7
+1.15.2 midnight-1.15.2-0.5.13
+1.15.2 refinedstorage-1.8.8
+1.15.2 toms_storage-
+1.15.2 rangedpumps-0.7.jar
+1.15.2 WirelessRedstone-1.15.2-1.0.1
+1.15.2 fantasy-weapons-1.0-1.15.2
+1.15.2 itemcollectors-
+1.15.2 supermartijn642corelib-
+1.15.2 supermartijn642configlib-
