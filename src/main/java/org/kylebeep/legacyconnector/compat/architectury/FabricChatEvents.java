@@ -121,7 +121,7 @@ public final class FabricChatEvents {
         return null;
     }
 
-    private static boolean is(Object result, String question) {
+    static boolean is(Object result, String question) {
         try {
             return Boolean.TRUE.equals(result.getClass().getMethod(question).invoke(result));
         } catch (ReflectiveOperationException e) {
