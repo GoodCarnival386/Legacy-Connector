@@ -181,4 +181,20 @@ class FunctionConverter1201Test {
         org.junit.jupiter.api.Assertions.assertTrue(own.endsWith(" 1"), own);
         org.junit.jupiter.api.Assertions.assertEquals("say hi {x}", FunctionConverter1201.convertCommand("say hi {x}"));
     }
+
+    @org.junit.jupiter.api.Test
+    void attributeModifiersAndOptionParticlesTakeThe121Forms() {
+        assertEquals("attribute @s minecraft:generic.armor modifier add legacy:00001234-1234-1234-0000-000000000001 -100 add_value",
+                FunctionConverter1201.convertCommand("attribute @s minecraft:generic.armor modifier add 1234-1234-1234-0-1 \"a b\" -100 add"));
+        assertEquals("execute as @a run attribute @s minecraft:generic.armor modifier remove legacy:00001234-1234-1234-0000-000000000001",
+                FunctionConverter1201.convertCommand("execute as @a run attribute @s minecraft:generic.armor modifier remove 1234-1234-1234-0-1"));
+        assertEquals("particle minecraft:shriek{delay:0} ~ ~ ~ 1 1 1 1 30", FunctionConverter1201.convertCommand("particle shriek 0 ~ ~ ~ 1 1 1 1 30"));
+        assertEquals("particle sculk_charge ~ ~ ~", FunctionConverter1201.convertCommand("particle sculk_charge ~ ~ ~"));
+        String mined = FunctionConverter1201.convertCommand("loot spawn ~ ~ ~ mine ~ ~ ~ minecraft:netherite_pickaxe{Unbreakable:1}");
+        assertTrue(mined.contains("netherite_pickaxe[minecraft:unbreakable="), mined);
+        assertEquals("enchant @s minecraft:sweeping_edge 3", FunctionConverter1201.convertCommand("enchant @s minecraft:sweeping 3"));
+        assertEquals("tellraw @s {\"text\":\"a\",\"underlined\":true}", FunctionConverter1201.convertCommand("tellraw @s {\"text\":\"a\",\"underlined\":\"true\"}"));
+        // a command that was incomplete already stays, it does not fail the jar
+        assertEquals("particle dust 1", FunctionConverter1201.convertCommand("particle dust 1"));
+    }
 }
