@@ -356,6 +356,76 @@ class BuildHeightRewriterTest implements Opcodes {
         assertEquals(0, BuildHeightRewriter.apply(notY, hierarchy(), LegacyVersion.V1_7_10));
     }
 
+    /**
+     * {@code static void find(World w, int x, int z) { int y = 100; while (y > 0 && w.air(x, y - 1, z)) y--; }} with {@code compare} as the
+     * loop's test and, when {@code extra} is given, one more test of y after it.
+     */
+    private static MethodNode scan(ClassNode n, int compare, Integer extra) {
+        MethodNode m = method(n, ACC_PUBLIC | ACC_STATIC, "(L" + WORLD + ";II)V");
+        Label loop = new Label(), end = new Label();
+        m.visitIntInsn(BIPUSH, 100);
+        m.visitVarInsn(ISTORE, 3);
+        m.visitLabel(loop);
+        m.visitVarInsn(ILOAD, 3);
+        m.visitJumpInsn(compare, end);
+        m.visitVarInsn(ALOAD, 0);
+        m.visitVarInsn(ILOAD, 1);
+        m.visitVarInsn(ILOAD, 3);
+        m.visitInsn(ICONST_1);
+        m.visitInsn(ISUB);
+        m.visitVarInsn(ILOAD, 2);
+        m.visitMethodInsn(INVOKEVIRTUAL, WORLD, "air", "(III)Z", false);
+        m.visitJumpInsn(IFEQ, end);
+        m.visitIincInsn(3, -1);
+        m.visitJumpInsn(GOTO, loop);
+        m.visitLabel(end);
+        if (extra != null) {
+            Label after = new Label();
+            m.visitVarInsn(ILOAD, 3);
+            m.visitJumpInsn(extra, after);
+            m.visitLabel(after);
+        }
+        m.visitInsn(RETURN);
+        m.maxStack = 5;
+        return m;
+    }
+
+    @Test
+    void aSearchForTheGroundEndsAtTheBottomOfItsWorld() {
+        ClassNode n = node();
+        MethodNode m = scan(n, IFLE, IFGT);
+        assertEquals(2, BuildHeightRewriter.apply(n, hierarchy(), LegacyVersion.V1_7_10), "the loop and the test after it");
+        List<String> ops = ops(m);
+        int at = ops.indexOf(ILOAD + " 3");
+        assertEquals(List.of(ILOAD + " 3", ALOAD + " 0", helperCall("bottom"), String.valueOf(IF_ICMPLE)), ops.subList(at, at + 4));
+
+        ClassNode nothingFound = node();
+        scan(nothingFound, IFLE, IFNE); // "y == 0": nothing found
+        assertEquals(0, BuildHeightRewriter.apply(nothingFound, hierarchy(), LegacyVersion.V1_7_10));
+    }
+
+    @Test
+    void aCounterThatIsNoHeightKeepsItsZero() {
+        ClassNode n = node();
+        MethodNode m = method(n, ACC_PUBLIC | ACC_STATIC, "(L" + WORLD + ";I)V");
+        Label loop = new Label(), end = new Label();
+        m.visitLabel(loop);
+        m.visitVarInsn(ILOAD, 1);
+        m.visitJumpInsn(IFLE, end);
+        m.visitVarInsn(ALOAD, 0);
+        m.visitVarInsn(ILOAD, 1);
+        m.visitInsn(ICONST_0);
+        m.visitInsn(ICONST_0);
+        m.visitMethodInsn(INVOKEVIRTUAL, WORLD, "air", "(III)Z", false); // the counter is x
+        m.visitInsn(POP);
+        m.visitIincInsn(1, -1);
+        m.visitJumpInsn(GOTO, loop);
+        m.visitLabel(end);
+        m.visitInsn(RETURN);
+        m.maxStack = 5;
+        assertEquals(0, BuildHeightRewriter.apply(n, hierarchy(), LegacyVersion.V1_7_10));
+    }
+
     @Test
     void tileLocalDerivedFromYCoordAsksTheTilesWorld() {
         ClassNode n = node();
