@@ -1968,3 +1968,5 @@ M	net/minecraft/server/level/ServerLevel	tickLiquid	(Lorg/kylebeep/legacyconnect
 # Entity.move set the field onGround after the collision (through 1.19.4); 1.21.1 calls setOnGroundWithMovement there. An @Inject at the first access of
 # the field (a mod clearing its own flag on landing) moves to that call; a handler capturing locals stays (they are others here)
 S	net/minecraft/world/entity/Entity	move	(Lnet/minecraft/world/entity/MoverType;Lnet/minecraft/world/phys/Vec3;)V	move	(Lnet/minecraft/world/entity/MoverType;Lnet/minecraft/world/phys/Vec3;)V	Lnet/minecraft/world/entity/Entity;onGround:	Lnet/minecraft/world/entity/Entity;setOnGroundWithMovement(ZLnet/minecraft/world/phys/Vec3;)V				0			nolocals
+# up to 1.19.2 a screen drew its labels with a pose stack: a hook beside that call (Architectury's foreground event)
+A	net/minecraft/client/gui/screens/inventory/AbstractContainerScreen	renderLabels	(Lcom/mojang/blaze3d/vertex/PoseStack;II)V	renderLabels	(Lnet/minecraft/client/gui/GuiGraphics;II)V

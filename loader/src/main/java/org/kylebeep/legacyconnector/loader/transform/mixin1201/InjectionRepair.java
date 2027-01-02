@@ -4752,6 +4752,12 @@ public final class InjectionRepair {
         String held = AT_SELECTOR_ONLY.contains(injector) ? holderOverload(rest, lk.chain()) : null;
         // one that does not take the call's value stands at a call that answers a holder now as well (getEffect, getAttribute)
         if (held == null && (INJECT.equals(injector) || MODIFY_VARIABLE.equals(injector))) held = heldOverload(rest, lk.chain());
+        // the same arguments with another answer (ChunkStorage.write returns its future now): a hook that only stands at the call takes neither
+        if (held == null && kind.equals("INVOKE") && (INJECT.equals(injector) || MODIFY_VARIABLE.equals(injector))) {
+            String arguments = rest.substring(0, rest.indexOf(')') + 1);
+            List<String> same = lk.chain().stream().filter(d -> d.startsWith(arguments)).distinct().toList();
+            if (same.size() == 1) held = same.get(0);
+        }
         if (held != null) return Outcome.repair("L" + owner + ";" + name + held, List.of());
         List<String> c = additions(rest, lk.chain());
         if (c.size() != 1) return Outcome.dead("call " + name + rest + " has another signature in 1.21.1 and no overload is the old one with parameters added");
