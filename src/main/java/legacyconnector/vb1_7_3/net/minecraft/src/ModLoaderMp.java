@@ -168,7 +168,7 @@ public final class ModLoaderMp {
         if (packet.modId != OWN_ID) {
             BaseModMp mod = mod(packet.modId);
             if (mod != null) {
-                org.kylebeep.legacyconnector.core.degraded.Gaps.trigger(org.kylebeep.legacyconnector.core.degraded.Gaps.Trigger.PACKET, mod.getClass(), mod.getClass().getSimpleName());
+                org.kylebeep.legacyconnector.core.degraded.Gaps.trigger(org.kylebeep.legacyconnector.core.degraded.Gaps.Trigger.PACKET, mod.getClass(), org.kylebeep.legacyconnector.core.degraded.Gaps.label(mod.getClass()));
                 mod.HandlePacket(packet);
             }
             return;
@@ -196,7 +196,7 @@ public final class ModLoaderMp {
         if (packet.modId != OWN_ID) {
             BaseModMp mod = mod(packet.modId);
             if (mod != null) {
-                org.kylebeep.legacyconnector.core.degraded.Gaps.trigger(org.kylebeep.legacyconnector.core.degraded.Gaps.Trigger.PACKET, mod.getClass(), mod.getClass().getSimpleName());
+                org.kylebeep.legacyconnector.core.degraded.Gaps.trigger(org.kylebeep.legacyconnector.core.degraded.Gaps.Trigger.PACKET, mod.getClass(), org.kylebeep.legacyconnector.core.degraded.Gaps.label(mod.getClass()));
                 mod.HandlePacket(packet, player);
             }
         } else if (packet.packetType == MOD_CHECK) {
@@ -235,7 +235,7 @@ public final class ModLoaderMp {
         boolean handled = false;
         for (BaseMod mod : ModLoader.getLoadedMods())
             if (mod instanceof BaseModMp mp) {
-                org.kylebeep.legacyconnector.core.degraded.Gaps.trigger(org.kylebeep.legacyconnector.core.degraded.Gaps.Trigger.COMMAND, mp.getClass(), mp.getClass().getSimpleName());
+                org.kylebeep.legacyconnector.core.degraded.Gaps.trigger(org.kylebeep.legacyconnector.core.degraded.Gaps.Trigger.COMMAND, mp.getClass(), org.kylebeep.legacyconnector.core.degraded.Gaps.label(mp.getClass()));
                 if (mp.HandleCommand(command, username, output, console)) handled = true;
             }
         return handled;
