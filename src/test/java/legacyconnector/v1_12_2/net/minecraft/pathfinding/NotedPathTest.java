@@ -36,6 +36,7 @@ class NotedPathTest {
             return path != null;
         }
 
+        @Override public void setSpeedModifier(double speed) { pace = speed; }
         @Override public net.minecraft.world.level.pathfinder.Path getPath() { return walked; }
         @Override public void stop() { walked = null; }
         @Override public boolean isDone() { return walked == null || walked.isDone(); }
@@ -71,6 +72,20 @@ class NotedPathTest {
         }
     }
 
+    /** Notes the path, looks at it (as {@code removeSunnyPath} does) and notes the speed afterwards. */
+    static final class LooksFirst extends PathNavigateGround {
+        LooksFirst() {
+            super(null, null);
+        }
+
+        @Override public boolean setPath(Path path, double speedIn) {
+            currentPath = path;
+            getPath();
+            speed = speedIn;
+            return true;
+        }
+    }
+
     static Mob mob;
 
     @BeforeAll
@@ -87,9 +102,13 @@ class NotedPathTest {
     }
 
     private static Noting navigator() throws ReflectiveOperationException {
+        return navigator(Noting.class);
+    }
+
+    private static <T extends PathNavigate> T navigator(Class<T> type) throws ReflectiveOperationException {
         var legacy = Allocated.of(Legacy.class);
         Allocated.set(legacy, legacyconnector.v1_12_2.net.minecraft.entity.Entity.class, "mcc$entity", mob);
-        var navigator = Allocated.of(Noting.class);
+        var navigator = Allocated.of(type);
         Allocated.set(navigator, PathNavigate.class, "entity", legacy);
         return navigator;
     }
@@ -112,6 +131,16 @@ class NotedPathTest {
         navigator.forget();
         assertTrue(navigator.noPath());
         assertNull(walked);
+    }
+
+    @Test
+    void aSpeedNotedAfterThePathReachesTheGame() throws ReflectiveOperationException {
+        var navigator = navigator(LooksFirst.class);
+        Path path = path();
+        navigator.setPath(path, 1.25D);
+        assertSame(path.mcc$modern(), walked);
+        navigator.mcc$sync();
+        assertEquals(1.25D, pace);
     }
 
     @Test
