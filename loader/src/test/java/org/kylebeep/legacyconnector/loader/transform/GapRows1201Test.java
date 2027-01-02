@@ -77,4 +77,72 @@ class GapRows1201Test {
         assertEquals(helpers + "World1132.saveAllWorlds(Lnet/minecraft/server/MinecraftServer;Z)V",
                 translated("1.13.2", Opcodes.INVOKEVIRTUAL, "net/minecraft/server/MinecraftServer", "func_71267_a", "(Z)V"));
     }
+
+    @Test
+    void theFieldOfViewHooksBefore118() {
+        for (String source : List.of("1.14.4", "1.15.2", "1.16.5", "1.17.1")) {
+            assertEquals("getFieldOfView", Forge1201Transformer.forgeMembers(source).get("net/minecraftforge/client/ForgeHooksClient.getFOVModifier"), source);
+            assertEquals("getFieldOfViewModifier", Forge1201Transformer.forgeMembers(source).get("net/minecraftforge/client/ForgeHooksClient.getOffsetFOV"), source);
+        }
+    }
+
+    @Test
+    void theCollisionCheckAndMoveStateOf113() {
+        String helpers = "org/kylebeep/legacyconnector/v1_13_2/migrate/World1132.";
+        String desc = "Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;)Z";
+        assertEquals(helpers + "unobstructed(Lnet/minecraft/world/level/CollisionGetter;" + desc,
+                translated("1.13.2", Opcodes.INVOKEINTERFACE, "net/minecraft/world/level/CollisionGetter", "func_195584_a", "(" + desc));
+        assertEquals(helpers + "updateMoveState(Lnet/minecraft/client/player/Input;)V",
+                translated("1.13.2", Opcodes.INVOKEVIRTUAL, "net/minecraft/client/player/Input", "func_78898_a", "()V"));
+    }
+
+    private static String translatedField(String source, int opcode, String owner, String name, String desc) {
+        ClassNode n = new ClassNode();
+        n.version = Opcodes.V17;
+        n.name = MOD;
+        n.superName = "java/lang/Object";
+        n.interfaces = new ArrayList<>();
+        MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "test", "()V", null, null);
+        m.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(opcode, owner, name, desc));
+        m.instructions.add(new InsnNode(Opcodes.RETURN));
+        m.maxStack = 8;
+        m.maxLocals = 1;
+        n.methods.add(m);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(n);
+        Mc1201Migration.apply(n, h, Mc1201Tables.forSource(source));
+        List<String> calls = new ArrayList<>();
+        for (AbstractInsnNode in : m.instructions) if (in instanceof MethodInsnNode c) calls.add(c.owner + "." + c.name + c.desc);
+        return String.join(", ", calls);
+    }
+
+    @Test
+    void theEnchantmentSeedFieldOf113() {
+        String menu = "net/minecraft/world/inventory/EnchantmentMenu", helpers = "org/kylebeep/legacyconnector/v1_13_2/migrate/World1132.";
+        assertEquals(helpers + "enchantmentSeed(L" + menu + ";)I", translatedField("1.13.2", Opcodes.GETFIELD, menu, "enchantmentSeed", "I"));
+        assertEquals(helpers + "setEnchantmentSeed(L" + menu + ";I)V", translatedField("1.13.2", Opcodes.PUTFIELD, menu, "enchantmentSeed", "I"));
+    }
+
+    @Test
+    void theListEntriesFieldOf113() {
+        String list = "net/minecraft/client/gui/components/AbstractSelectionList";
+        assertEquals("org/kylebeep/legacyconnector/v1_13_2/migrate/World1132.listEntries(L" + list + ";)Ljava/util/List;",
+                translatedField("1.13.2", Opcodes.GETFIELD, list, "field_195087_v", "Ljava/util/List;"));
+    }
+
+    @Test
+    void theLitItemDrawOf114() {
+        String hooks = "net/neoforged/neoforge/client/ClientHooks";
+        String desc = "(Lnet/minecraft/client/renderer/entity/ItemRenderer;Lnet/minecraft/client/resources/model/BakedModel;ILnet/minecraft/world/item/ItemStack;)V";
+        assertEquals("org/kylebeep/legacyconnector/v1_14_4/migrate/Draw1144.renderLitItem" + desc,
+                translated("1.14.4", Opcodes.INVOKESTATIC, hooks, "renderLitItem", desc));
+    }
+
+    @Test
+    void theCompositeModelsPartDataOf115() {
+        String data = "net/neoforged/neoforge/client/model/CompositeModel$Data";
+        String desc = "(Ljava/lang/String;Lnet/neoforged/neoforge/client/model/data/ModelData;)V";
+        assertEquals("org/kylebeep/legacyconnector/v1_15_2/client/Submodels1152.put(L" + data + ";" + desc.substring(1),
+                translated("1.15.2", Opcodes.INVOKEVIRTUAL, data, "putSubmodelData", desc));
+    }
 }
