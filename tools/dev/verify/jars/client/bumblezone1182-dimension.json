@@ -1,0 +1,6 @@
+{"suite": "bumblezone1182-dimension",
+ "jars": [
+  {"line": ["1.18.2", "the_bumblezone_forge-5.1.2"], "file": "the_bumblezone_forge-5.1.2+1.18.2.jar", "project": "38tpSycf", "version": "1s5rBT6B", "size": 4928378, "sha1": "41980dc6dfbf9e2f8106a33ed1ff2504d9c90b1e", "sha512": "7d58759be5078db4163fb076256aa222af9fd502d1952a8e43e7bdb0479aad445fbd0b3ded8486f2c10e7b2795e8efeea8f38d0906595c58f36f33ae00d87b4c", "url": "https://cdn.modrinth.com/data/38tpSycf/versions/5.1.2%2B1.18.2/the_bumblezone_forge-5.1.2%2B1.18.2.jar"},
+  {"line": ["1.18.2", "feature_nbt_deadlock_be_gone_forge-2.0.0"], "file": "feature_nbt_deadlock_be_gone_forge-2.0.0+1.18.2.jar", "project": "HMNV4z01", "version": "J0MaAT8x", "size": 14792, "sha1": "08b6b5f3ca060a81097e57763c94c09d23ee41a0", "sha512": "2c9a68cdf1a2bde545a94a9552ac2411f44f54b1600f20282fad1cf3a377b969625e58c40f57bfd5b2c19c64dacd990e62163b3ddfad10ca03b0400b57e4f165", "url": "https://cdn.modrinth.com/data/HMNV4z01/versions/2.0.0%2B1.18.2_forge/feature_nbt_deadlock_be_gone_forge-2.0.0%2B1.18.2.jar"}
+ ],
+ "missing": []}

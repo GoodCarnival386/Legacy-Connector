@@ -1,0 +1,28 @@
+# The Bumblezone 5.1.2 for 1.18.2 (Forge; bumblezone1182-dimension-fabric runs the same steps on the Fabric jar). Its generator drives the noise engine itself
+# (an 18-argument NoiseRouter, NoiseChunk.forColumn, its own SurfaceSystem), which did not load before forward/1.18.2's rows for a self-driven noise chunk. Checked:
+# the dimension's level runs the mod's generator; honeycomb terrain with open room in it (no void, no overworld stone, not solid through); the mod's own blocks;
+# more than one of its biomes over four thousand blocks; no generation or linking error in the log.
+# Jars: tools/dev/verify/jars/client/bumblezone1182-dimension.json.
+mods: 1.18.2 the_bumblezone_forge-5.1.2
+mods: 1.18.2 feature_nbt_deadlock_be_gone_forge-2.0.0
+world: minecraft:normal
+wait 40
+expect ^loaded true :: (function(){return 'loaded '+Java.type('net.neoforged.fml.ModList').get().isLoaded('the_bumblezone');})()
+cmd /gamerule doMobSpawning false
+cmd /gamemode spectator @s
+cmd /execute in the_bumblezone:the_bumblezone run tp @s 8 120 8 0 20
+wait 200
+expect within 90 ^generator .*bzchunkgenerator :: (function(){ return server.submit(new (Java.type('java.util.function.Supplier'))({ get: function(){ var RL=Java.type('net.minecraft.resources.ResourceLocation'); var RK=Java.type('net.minecraft.resources.ResourceKey'); var R=Java.type('net.minecraft.core.registries.Registries'); var lvl=server.getLevel(RK.create(R.DIMENSION, RL.parse('the_bumblezone:the_bumblezone'))); if (lvl == null) return 'no level'; return 'generator ' + lvl.getChunkSource().getGenerator().getClass().getName().toLowerCase(); } })).get(); })()
+# four chunks, every other column: solid and air between y 40 and 200 both there, no vanilla stone, the honeycomb and the mod's own blocks
+expect within 120 ^terrain ok :: (function(){ return server.submit(new (Java.type('java.util.function.Supplier'))({ get: function(){ var RL=Java.type('net.minecraft.resources.ResourceLocation'); var RK=Java.type('net.minecraft.resources.ResourceKey'); var R=Java.type('net.minecraft.core.registries.Registries'); var B=Java.type('net.minecraft.core.registries.BuiltInRegistries'); var P=Java.type('net.minecraft.core.BlockPos'); var lvl=server.getLevel(RK.create(R.DIMENSION, RL.parse('the_bumblezone:the_bumblezone'))); var at=[[0,0],[12,0],[0,12],[-12,-12]]; var solid=0, air=0, own=0, comb=0, stone=0, high=0, low=0; for (var i=0;i<at.length;i++) { var c=lvl.getChunk(at[i][0],at[i][1]); for (var x=0;x<16;x+=2) for (var z=0;z<16;z+=2) for (var y=0;y<256;y++) { var s=c.getBlockState(new P(at[i][0]*16+x, y, at[i][1]*16+z)); var id=String(B.BLOCK.getKey(s.getBlock())); var mid=(y>=40 && y<200); if (s.isAir()) { if (mid) air++; continue; } if (mid) solid++; if (id.indexOf('the_bumblezone:')==0) own++; if (id=='minecraft:honeycomb_block') comb++; if (id=='minecraft:stone' || id=='minecraft:deepslate' || id=='minecraft:netherrack' || id=='minecraft:end_stone') stone++; if (y<40) low++; if (y>=240) high++; } } var total=4*64*160; var ok=solid>total/20 && air>total/20 && comb>500 && own>200 && stone==0 && low>0 && high>0; return 'terrain ' + (ok ? 'ok' : 'wrong') + ' solid ' + solid + ' air ' + air + ' of ' + total + ' honeycomb ' + comb + ' own ' + own + ' stone ' + stone + ' low ' + low + ' high ' + high; } })).get(); })()
+expect within 60 ^biomes ([2-9]) :: (function(){ return server.submit(new (Java.type('java.util.function.Supplier'))({ get: function(){ var RL=Java.type('net.minecraft.resources.ResourceLocation'); var RK=Java.type('net.minecraft.resources.ResourceKey'); var R=Java.type('net.minecraft.core.registries.Registries'); var lvl=server.getLevel(RK.create(R.DIMENSION, RL.parse('the_bumblezone:the_bumblezone'))); var seen={}; var names=[]; for (var x=-2000;x<=2000;x+=160) for (var z=-2000;z<=2000;z+=160) { var n=String(lvl.getUncachedNoiseBiome(x>>2, 30, z>>2).unwrapKey().get().location()); if (!seen[n]) { seen[n]=true; names.push(n); } } return 'biomes ' + names.length + ' ' + names.join(' '); } })).get(); })()
+wait 100
+shot bumblezone1182-inside
+logabsent Exception generating new chunk
+logabsent Failed to generate chunk
+logabsent ReportedException
+logabsent at com\.telepathicgrunt\.the_bumblezone\.world\.dimension
+logabsent IncompatibleClassChangeError
+logabsent NoSuchMethodError
+logabsent NoSuchFieldError
+logabsent AbstractMethodError
