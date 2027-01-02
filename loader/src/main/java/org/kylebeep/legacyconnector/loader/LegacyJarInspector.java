@@ -706,6 +706,11 @@ public final class LegacyJarInspector {
         if (mc == null || mc.isBlank()) {
             if (DataPackJars.nativePack(zip)) return null;
             boolean forgeFile = zip.getEntry("META-INF/mods.toml") != null;
+            // filed under mods/1.20.x/: the player says which release it is, and left native it would meet a 1.21.1 it was not built for
+            if (Mc120xJars.folderOf(path) != null && (mc == null || mc.isBlank())) {
+                LegacyJar filed = inspectForge1201(zip, path, "META-INF/neoforge.mods.toml");
+                if (filed != null) return filed;
+            }
             // a data pack a converter wrapped for every loader: the pack format says which version its files are for. As a native mod the game would not
             // read its folders (recipes/, loot_tables/: 1.21 renamed them)
             // (a dependency on NeoForge 21 is a native mod's, whatever its pack format says)
