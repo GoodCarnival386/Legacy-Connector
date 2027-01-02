@@ -962,7 +962,23 @@ public final class ModernViews1710 {
             if (screen instanceof AbstractContainerScreen<?> window) widget.stayWith(window);
             return widget;
         });
+        if (view instanceof CreateWorld) org.kylebeep.legacyconnector.client.CreateWorldButtons.keep(screen.children(), view, RECTS, screen.width, screen.height);
     }
+
+    /** Where a button of a 1.7.10 mod is. */
+    private static final org.kylebeep.legacyconnector.client.CreateWorldButtons.Rect RECTS = new org.kylebeep.legacyconnector.client.CreateWorldButtons.Rect() {
+        @Override
+        public int[] of(Object button) {
+            return button instanceof GuiButton b && b.visible ? new int[] {b.xPosition, b.yPosition, b.width, b.height} : null;
+        }
+
+        @Override
+        public void move(Object button, int x, int y) {
+            GuiButton b = (GuiButton) button;
+            b.xPosition = x;
+            b.yPosition = y;
+        }
+    };
 
     private record Placed(GuiScreen view, List<GuiButton> added) {}
 
@@ -1009,13 +1025,17 @@ public final class ModernViews1710 {
             m.syncBack(buttons.contains(m));
             if (buttons.contains(m) && m.visible) taken.add(new int[] {m.xPosition, m.yPosition, m.width, m.height});
         }
+        boolean createWorld = view instanceof CreateWorld;
+        if (createWorld) taken = org.kylebeep.legacyconnector.client.CreateWorldButtons.obstacles(screen.children()); // the text box too
         List<GuiButton> added = new ArrayList<>();
         for (Object o : new ArrayList<>(buttons)) {
             if (!(o instanceof GuiButton b) || b instanceof Mirror) continue;
             b.xPosition += dx; // placed in the legacy frame
             if (b.visible) {
                 // mods placed their buttons for the old layout: one on top of a vanilla button moves to the nearest free spot
-                int[] spot = org.kylebeep.legacyconnector.client.ButtonPlacement.freeSpot(new int[] {b.xPosition, b.yPosition, b.width, b.height}, taken, screen.width, screen.height);
+                int[] wanted = {b.xPosition, b.yPosition, b.width, b.height};
+                int[] spot = createWorld ? org.kylebeep.legacyconnector.client.CreateWorldButtons.settle(b, wanted, taken, screen.width, screen.height)
+                        : org.kylebeep.legacyconnector.client.ButtonPlacement.freeSpot(wanted, taken, screen.width, screen.height);
                 b.xPosition = spot[0];
                 b.yPosition = spot[1];
                 taken.add(spot);
