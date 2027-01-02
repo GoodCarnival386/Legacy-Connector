@@ -9,6 +9,7 @@ import com.mojang.brigadier.tree.ArgumentCommandNode;
 import com.mojang.brigadier.tree.CommandNode;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -43,6 +44,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Equipable;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -75,6 +77,7 @@ import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.items.IItemHandler;
+import org.kylebeep.legacyconnector.core.CommandOwners;
 import org.kylebeep.legacyconnector.core.degraded.GapEvents;
 import org.kylebeep.legacyconnector.core.degraded.Gaps;
 import org.kylebeep.legacyconnector.core.drive.DriveEngine.Script;
@@ -95,6 +98,9 @@ final class DriveScripts {
     private final Map<String, List<ItemStack>> machineInputs = new HashMap<>();
     private final Map<Module, String> modules = new HashMap<>();
     private final Map<String, Integer> untried = new HashMap<>();
+    /** The stacks the mods' creative tabs list beside the plain item (subject id to stack), and a subject's class per registered id. */
+    private final Map<String, ItemStack> variants = new LinkedHashMap<>();
+    private static final int VARIANTS_PER_ITEM = 8;
 
     DriveScripts(DriveStage stage, Set<String> mods) {
         this.stage = stage;
@@ -124,6 +130,7 @@ final class DriveScripts {
             if (item.getClass() == BlockItem.class) continue; // placing the block uses it
             out.add(new Subject(id.getNamespace(), Kind.ITEM, id.toString(), item.getClass().getName(), untried(item.getClass())));
         }
+        variants(out);
         for (ResourceLocation id : BuiltInRegistries.ENTITY_TYPE.keySet()) {
             if (!mods.contains(id.getNamespace())) continue;
             try {
@@ -143,8 +150,9 @@ final class DriveScripts {
         stage.level.registryAccess().registryOrThrow(Registries.ENCHANTMENT).keySet().stream().filter(id -> mods.contains(id.getNamespace()))
                 .forEach(id -> out.add(new Subject(id.getNamespace(), Kind.ENCHANTMENT, id.toString(), id.toString(), 0)));
         for (CommandNode<CommandSourceStack> root : dispatcher().getRoot().getChildren()) {
-            String mod = modOfCommands(root, 0);
-            if (mod != null) out.add(new Subject(mod, Kind.COMMAND, root.getName(), root.getName(), 0));
+            String mod = CommandOwners.of(root.getName());
+            if (mod == null) mod = modOfCommands(root, 0);
+            if (mod != null && mods.contains(mod)) out.add(new Subject(mod, Kind.COMMAND, root.getName(), root.getName(), 0));
         }
         for (var advancement : stage.server.getAdvancements().getAllAdvancements()) {
             ResourceLocation id = advancement.id();
@@ -152,6 +160,45 @@ final class DriveScripts {
             out.add(new Subject(id.getNamespace(), Kind.ADVANCEMENT, id.toString(), id.toString(), 0));
         }
         return out;
+    }
+
+    /**
+     * What the creative tabs list that is not the plain item: subtypes kept as a damage value (Beta) and variants kept as data. Each is used like the
+     * item, or placed like the block, after the plain ones of its class.
+     */
+    private void variants(List<Subject> out) {
+        var shown = new CreativeModeTab.ItemDisplayParameters(stage.level.enabledFeatures(), false, stage.level.registryAccess());
+        Map<String, String> classes = new HashMap<>();
+        for (Subject s : out) classes.put(s.kind() + " " + s.id(), s.classKey());
+        Map<Item, List<ItemStack>> found = new LinkedHashMap<>();
+        for (ResourceLocation tabId : BuiltInRegistries.CREATIVE_MODE_TAB.keySet().stream().sorted().toList()) {
+            CreativeModeTab tab = BuiltInRegistries.CREATIVE_MODE_TAB.get(tabId);
+            if (tab.getType() != CreativeModeTab.Type.CATEGORY) continue;
+            try {
+                tab.buildContents(shown);
+                for (ItemStack stack : tab.getDisplayItems()) {
+                    Item item = stack.getItem();
+                    if (!mods.contains(BuiltInRegistries.ITEM.getKey(item).getNamespace()) || ItemStack.isSameItemSameComponents(stack, new ItemStack(item))) {
+                        continue;
+                    }
+                    List<ItemStack> of = found.computeIfAbsent(item, k -> new ArrayList<>());
+                    if (of.size() < VARIANTS_PER_ITEM && of.stream().noneMatch(o -> ItemStack.isSameItemSameComponents(o, stack))) of.add(stack.copyWithCount(1));
+                }
+            } catch (RuntimeException | LinkageError e) {
+                Drive.LOG.debug("creative tab {} lists nothing on this side", tabId, e); // a server builds no tabs: nothing a player meets
+            }
+        }
+        found.forEach((item, stacks) -> {
+            ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);
+            Kind kind = item instanceof BlockItem ? Kind.BLOCK : Kind.ITEM;
+            ResourceLocation plain = item instanceof BlockItem block ? BuiltInRegistries.BLOCK.getKey(block.getBlock()) : id;
+            String cls = classes.getOrDefault(kind + " " + plain, item.getClass().getName());
+            for (int i = 0; i < stacks.size(); i++) {
+                String subject = id + "#" + (i + 1);
+                variants.put(subject, stacks.get(i));
+                out.add(new Subject(id.getNamespace(), kind, subject, cls, 0));
+            }
+        });
     }
 
     /** The mods' items, what is crafted by which recipe and what the mods' own recipe types take. */
@@ -212,10 +259,14 @@ final class DriveScripts {
     Script script(Subject s, int place) {
         Script script = new Script(s);
         script.add(new Step("prepare", false, false, 1, x -> stage.clear(place, true)));
-        ResourceLocation id = s.kind() == Kind.COMMAND ? null : ResourceLocation.parse(s.id());
+        ItemStack variant = variants.get(s.id());
+        ResourceLocation id = s.kind() == Kind.COMMAND ? null : ResourceLocation.parse(variant == null ? s.id() : s.id().substring(0, s.id().indexOf('#')));
         switch (s.kind()) {
-            case BLOCK -> block(script, place, BuiltInRegistries.BLOCK.get(id));
-            case ITEM -> item(script, place, BuiltInRegistries.ITEM.get(id));
+            case BLOCK -> {
+                Block block = variant == null ? BuiltInRegistries.BLOCK.get(id) : ((BlockItem) variant.getItem()).getBlock();
+                block(script, place, block, variant == null ? new ItemStack(block.asItem()) : variant);
+            }
+            case ITEM -> item(script, place, variant == null ? new ItemStack(BuiltInRegistries.ITEM.get(id)) : variant);
             case ENTITY -> entity(script, place, BuiltInRegistries.ENTITY_TYPE.get(id));
             case EFFECT -> effect(script, place, id);
             case ENCHANTMENT -> enchantment(script, place, id);
@@ -250,7 +301,7 @@ final class DriveScripts {
         return all.subList(0, Math.min(most, all.size()));
     }
 
-    private void block(Script script, int place, Block b) {
+    private void block(Script script, int place, Block b, ItemStack placing) {
         net.minecraft.server.level.ServerLevel level = stage.level;
         BlockPos m = stage.middle(place);
         BlockState[] placed = {null};
@@ -262,9 +313,8 @@ final class DriveScripts {
         };
         script.add(new Step("place", true, false, 3, x -> {
             ready(x, place, "place");
-            Item item = b.asItem();
-            if (item != Items.AIR) {
-                stage.hold(new ItemStack(item));
+            if (!placing.isEmpty()) {
+                stage.hold(placing.copy());
                 stage.useOn(m.below(), Direction.UP);
             }
             if (!level.getBlockState(m).is(b)) level.setBlock(m, b.defaultBlockState(), Block.UPDATE_ALL);
@@ -520,17 +570,18 @@ final class DriveScripts {
         for (int button = 0; button < 8 && player.containerMenu == menu; button++) menu.clickMenuButton(player, button);
     }
 
-    private void item(Script script, int place, Item item) {
+    private void item(Script script, int place, ItemStack proto) {
+        Item item = proto.getItem();
         net.minecraft.server.level.ServerLevel level = stage.level;
         BlockPos m = stage.middle(place);
         script.add(player(place, "use on a block", 2, () -> {
-            stage.hold(new ItemStack(item));
+            stage.hold(proto.copy());
             stage.useOn(m.below(), Direction.UP);
         }));
         script.add(new Step("use in the air", true, true, 2, x -> {
             ready(x, place, "use in the air");
             stage.place(m.west(2), Vec3.atCenterOf(m.east(4).above()));
-            stage.hold(new ItemStack(item));
+            stage.hold(proto.copy());
             stage.player.getInventory().setItem(9, new ItemStack(Items.ARROW, 16));
             stage.use();
             int hold = stage.player.isUsingItem() ? Math.min(40, stage.player.getUseItem().getUseDuration(stage.player)) : 0;
@@ -545,43 +596,43 @@ final class DriveScripts {
             target[0] = (LivingEntity) EntityType.PIG.spawn(level, m, MobSpawnType.COMMAND);
         }));
         script.add(player(place, "attack with it", 2, () -> {
-            stage.hold(new ItemStack(item));
+            stage.hold(proto.copy());
             if (target[0] != null && target[0].isAlive()) {
                 beside(target[0]);
                 stage.player.attack(target[0]);
             }
         }));
         script.add(player(place, "use on an entity", 2, () -> {
-            stage.hold(new ItemStack(item));
+            stage.hold(proto.copy());
             if (target[0] != null && target[0].isAlive()) interact(target[0]);
         }));
         script.add(player(place, "mine with it", 2, () -> {
             stage.clear(place, true);
             level.setBlock(m, Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
-            stage.hold(new ItemStack(item));
+            stage.hold(proto.copy());
             stage.player.gameMode.destroyBlock(m);
         }));
         RecipeHolder<CraftingRecipe> recipe = crafted.get(item);
         if (recipe != null) script.add(player(place, "craft it", 2, () -> craft(place, recipe.value())));
-        ItemStack probe = new ItemStack(item);
+        ItemStack probe = proto.copy();
         Equipable wearable = Equipable.get(probe);
         EquipmentSlot slot = wearable == null ? null : wearable.getEquipmentSlot();
         script.add(new Step(slot != null && slot.isArmor() ? "wear it" : "carry it", true, true, 25, x -> {
             ready(x, place, "carry");
-            if (slot != null && slot.isArmor()) stage.player.setItemSlot(slot, new ItemStack(item));
+            if (slot != null && slot.isArmor()) stage.player.setItemSlot(slot, proto.copy());
             else {
-                stage.hold(new ItemStack(item));
-                stage.player.getInventory().setItem(9, new ItemStack(item));
+                stage.hold(proto.copy());
+                stage.player.getInventory().setItem(9, proto.copy());
             }
         }));
         script.add(new Step("look at it", true, false, 1, x -> GapEvents.look(stage.server)));
-        script.add(player(place, "drop it", 3, () -> stage.player.drop(new ItemStack(item), false)));
+        script.add(player(place, "drop it", 3, () -> stage.player.drop(proto.copy(), false)));
         script.add(player(place, "pick it up", 1, () -> pickUp(place)));
         if (probe.isDamageableItem()) {
             script.add(player(place, "wear it out", 2, () -> {
                 stage.clear(place, true);
                 level.setBlock(m, Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
-                ItemStack worn = new ItemStack(item);
+                ItemStack worn = proto.copy();
                 worn.setDamageValue(worn.getMaxDamage() - 1);
                 stage.hold(worn);
                 stage.player.gameMode.destroyBlock(m);
