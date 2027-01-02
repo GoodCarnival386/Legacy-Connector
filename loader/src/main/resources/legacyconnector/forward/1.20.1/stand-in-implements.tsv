@@ -54,3 +54,4 @@ org/kylebeep/legacyconnector/v1_18_2/world/structure/StructureFeature1182	codec(
 org/kylebeep/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192	codec()Lcom/mojang/serialization/MapCodec;
 org/kylebeep/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192	streamCodec()Lnet/minecraft/network/codec/StreamCodec;
 org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyMelonBlock	codec()Lcom/mojang/serialization/MapCodec;
+org/kylebeep/legacyconnector/v1_15_2/migrate/LegacySlotList1152	narrationPriority()Lnet/minecraft/client/gui/narration/NarratableEntry$NarrationPriority;
