@@ -66,6 +66,18 @@ class GapsTest {
     }
 
     @Test
+    void aLifecycleHandlerThatNeverRanIsReportedAndSoIsAPacketThatArrivedInVain() {
+        String event = "legacyconnector/v1_12_2/net/minecraftforge/fml/common/event/FMLInterModComms$IMCEvent";
+        hook("m/Main", "imc", "(L" + event + ";)V", "listener", event);
+        hook("m/Handler", "onMessage", "()V", "override", "x");
+        Gaps.lifecycle();
+        Gaps.trigger(Trigger.PACKET, List.of("m/Handler"), "Msg", 1);
+        Gaps.Result r = Gaps.compare(Set.<String>of()::contains);
+        assertEquals(List.of(Gaps.Tier.SURE, Gaps.Tier.SUSPECT), r.findings().stream().map(Gaps.Finding::tier).sorted().toList(), () -> r.findings().toString());
+        assertTrue(r.notTried().isEmpty());
+    }
+
+    @Test
     void aStaleMethodIsSureOnceItsOccasionCame() {
         hook("m/I", "useOn", "(I)V", "stale", "x");
         assertTrue(Gaps.report(Gaps.compare(k -> false), null).stream().anyMatch(l -> l.contains("m.I.useOn: nothing of 1.21.1")));

@@ -16,7 +16,7 @@ import org.objectweb.asm.tree.MethodNode;
 
 /**
  * Gameplay gaps on the shim lanes (1.2.5 to 1.12.2 and Beta): notes when the game reaches a mod's override of a shim method it should call on an
- * action ({@code core.degraded.Gaps}), and its event listeners. The mark is a constant and a static call, which any class file version takes. Only the
+ * action ({@code core.degraded.Gaps}), its event listeners and its lifecycle and IMC handlers. The mark is a constant and a static call, which any class file version takes. Only the
  * named methods are marked: a coremod's transformer runs while the jar is translated, where the runtime is not there to be called.
  */
 final class GapMarksShim {
@@ -27,7 +27,8 @@ final class GapMarksShim {
             "hitEntity", "postHit", "onBlockDestroyed", "postMine", "onUpdate", "addInformation", "tick", "onLivingUpdate", "onEntityUpdate",
             "updateAITasks", "attackEntityFrom", "damage", "onDeath", "onKilledBy", "interact", "processInteract", "processInitialInteract",
             "interactFirst", "update", "updateEntity", "canInteractWith", "detectAndSendChanges", "canUse", "sendContentUpdates", "init", "render",
-            "initGui", "drawScreen", "drawGuiContainerBackgroundLayer", "drawGuiContainerForegroundLayer", "drawBackground", "drawForeground");
+            "initGui", "drawScreen", "drawGuiContainerBackgroundLayer", "drawGuiContainerForegroundLayer", "drawBackground", "drawForeground",
+            "processCommand", "execute", "onMessage", "onPacketData", "tickStart", "tickEnd", "keyDown", "keyUp");
     private static final String REACH = "org/kylebeep/legacyconnector/core/degraded/Reach";
     private static final int NOT_OVERRIDABLE = Opcodes.ACC_STATIC | Opcodes.ACC_PRIVATE | Opcodes.ACC_FINAL;
 
@@ -57,7 +58,7 @@ final class GapMarksShim {
             if ((m.access & (Opcodes.ACC_ABSTRACT | Opcodes.ACC_NATIVE | Opcodes.ACC_STATIC)) != 0 || m.name.startsWith("<")) continue;
             String kind = null, detail = null;
             Type[] args = Type.getArgumentTypes(m.desc);
-            if (args.length == 1 && args[0].getSort() == Type.OBJECT && (annotated(m, "/SubscribeEvent;") || annotated(m, "/ForgeSubscribe;"))) {
+            if (args.length == 1 && args[0].getSort() == Type.OBJECT && (annotated(m, "/SubscribeEvent;") || annotated(m, "/ForgeSubscribe;") || handler(m))) {
                 kind = "listener";
                 detail = args[0].getInternalName();
             } else if (NAMES.contains(m.name) && (m.access & Opcodes.ACC_PRIVATE) == 0) {
@@ -101,6 +102,12 @@ final class GapMarksShim {
 
     private static boolean annotated(MethodNode m, String ending) {
         return has(m.visibleAnnotations, ending) || has(m.invisibleAnnotations, ending);
+    }
+
+    /** {@code @Mod.EventHandler}, {@code @Mod.IMCCallback} and 1.4.7's {@code @Mod.PreInit} and its like. */
+    private static boolean handler(MethodNode m) {
+        if (m.visibleAnnotations != null) for (AnnotationNode a : m.visibleAnnotations) if (a.desc.contains("/common/Mod$")) return true;
+        return false;
     }
 
     private static boolean isMixin(ClassNode c) {

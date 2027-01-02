@@ -52,7 +52,13 @@ public final class Gaps {
         BLOCK_ENTITY_EXISTS("block entity loaded", "tick!", "update!", "updateEntity"),
         MENU_OPEN("menu opened", "stillValid!", "broadcastChanges!", "canInteractWith!", "detectAndSendChanges!", "canUse!", "sendContentUpdates!"),
         SCREEN_OPEN("screen opened", "init!", "render!", "renderBg", "renderLabels", "initGui!", "drawScreen!", "drawGuiContainerBackgroundLayer!",
-                "drawGuiContainerForegroundLayer", "drawBackground", "drawForeground");
+                "drawGuiContainerForegroundLayer", "drawBackground", "drawForeground"),
+        COMMAND("command typed", "processCommand!", "execute!"),
+        PACKET("packet received", "onMessage!", "onPacketData!"),
+        /** The tick handlers of 1.2.5 to 1.6.4 that a running server has. */
+        TICK_HANDLER("tick handler registered", "tickStart", "tickEnd"),
+        /** Nothing notes a key press: these only count as tried or not. */
+        KEY("key pressed", "keyDown", "keyUp");
 
         public final String happened;
         final Map<String, Boolean> methods = new LinkedHashMap<>();
@@ -130,6 +136,29 @@ public final class Gaps {
 
     static void trigger(Trigger trigger, List<String> chain, String label, long n) {
         TRIGGERS.computeIfAbsent(trigger, t -> new ConcurrentHashMap<>()).computeIfAbsent(chain, k -> new Subject(chain, label, new AtomicLong())).count().addAndGet(n);
+    }
+
+    private static final List<Runnable> SAMPLERS = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    /** {@code sampler} notes, while the server runs, what is there that only its lane knows of. */
+    public static void addSampler(Runnable sampler) {
+        SAMPLERS.add(sampler);
+    }
+
+    static void runSamplers() {
+        SAMPLERS.forEach(Runnable::run);
+    }
+
+    /** FML gives these to every mod of a game that runs a server. */
+    private static final String[] LIFECYCLE = {"FMLPreInitializationEvent", "FMLInitializationEvent", "FMLPostInitializationEvent",
+            "FMLLoadCompleteEvent", "FMLServerAboutToStartEvent", "FMLServerStartingEvent", "FMLServerStartedEvent", "FMLInterModComms$IMCEvent"};
+
+    /** The lifecycle events count as posted: they were before the lists were read, or will be before a report is of use. */
+    public static void lifecycle() {
+        for (String event : LIFECYCLE) {
+            posted("legacyconnector/v1_7_10/cpw/mods/fml/common/event/" + event);
+            posted("legacyconnector/v1_12_2/net/minecraftforge/fml/common/event/" + event);
+        }
     }
 
     /** An event of the class a marked listener waits for was posted and not cancelled. */
