@@ -298,7 +298,67 @@ public final class LegacyJarTransformer {
         }
         else if (jar.neighbour != null) c.notes.add(NeighbourNames.apply(jar.neighbour, jar.version.id(), c.classes));
         c.notes.addAll(editedEnums(c.classes, jar.version));
+        c.notes.addAll(editedMembers(c.classes, jar.version, shim));
         return c;
+    }
+
+    /**
+     * What a 1.4.7 to 1.6.4 jar mod added to its obfuscated copies of game classes, which its own classes use ({@link EditedMembers}; 1.0 to 1.3.2 do it in their own name
+     * step). The copies themselves are left out afterwards ({@link #dropBundledVanilla}), which is how they are recognised here: a notch name of the version
+     * whose SourceFile is the vanilla class's. A class of the same letters that is the mod's own is not one.
+     */
+    static List<String> editedMembers(Map<String, byte[]> classes, LegacyVersion version, org.kylebeep.legacyconnector.loader.shim.ShimIndex shim) {
+        if (!version.numericIds()) return List.of();
+        org.kylebeep.legacyconnector.loader.mapping.NotchNames notch = org.kylebeep.legacyconnector.loader.mapping.NotchNames.get(version.id());
+        if (notch == null || notch.isEmpty()) return List.of();
+        EditedMembers.Game game = new EditedMembers.Game() {
+            private final Map<String, Boolean> names = new java.util.HashMap<>();
+
+            @Override
+            public boolean hasClass(String name) {
+                return names.computeIfAbsent(name, n -> {
+                    if (n.indexOf('/') >= 0 || notch.mcpClass(n) == null) return false;
+                    byte[] own = classes.get(n);
+                    return own == null || vanillaCopy(own, notch.mcpClass(n));
+                });
+            }
+
+            @Override
+            public boolean hasMember(String owner, String name, String desc) {
+                return desc.startsWith("(") ? notch.method(owner, name, desc, null) != null : notch.field(owner, name, null) != null;
+            }
+
+            @Override
+            public String superOf(String name) {
+                String[] up = notch.supertypes(name);
+                return up == null ? null : up[0];
+            }
+
+            // one name for the field however it is reached: a layer that draws for the mod reads it as CoremodFields names it
+            @Override
+            public String stateName(String name) {
+                String mcp = notch.mcpClass(name);
+                return mcp.substring(mcp.lastIndexOf('/') + 1);
+            }
+        };
+        List<String> notes = new java.util.ArrayList<>(EditedMembers.apply(classes, game, (owner, member) -> Notch125To147.provided(shim, notch.mcpClass(owner), member)));
+        notes.addAll(EditedParticles.apply(classes, game::hasClass));
+        return notes;
+    }
+
+    /** Whether the class file was compiled from the vanilla class of that MCP name. */
+    private static boolean vanillaCopy(byte[] bytes, String mcp) {
+        try {
+            ClassNode node = new ClassNode();
+            new ClassReader(bytes).accept(node, ClassReader.SKIP_CODE | ClassReader.SKIP_FRAMES);
+            String outer = mcp.substring(mcp.lastIndexOf('/') + 1);
+            int dollar = outer.indexOf('$');
+            if (dollar >= 0) outer = outer.substring(0, dollar);
+            String source = node.sourceFile == null ? "" : node.sourceFile.replaceAll("INNER\\d+(?=\\.java$)", "");
+            return source.equals(outer + ".java");
+        } catch (RuntimeException e) {
+            return false;
+        }
     }
 
     /** Constants a 1.4.7 to 1.6.4 jar mod wrote into its obfuscated copy of a game enum ({@link EditedEnums}; the older versions and Beta do it in their own name step). */
@@ -962,19 +1022,10 @@ public final class LegacyJarTransformer {
             if (name.indexOf('/') >= 0) continue;
             String mcp = notch.mcpClass(name);
             if (mcp == null) continue;
-            try {
-                ClassNode node = new ClassNode();
-                new ClassReader(classes.get(name)).accept(node, ClassReader.SKIP_CODE | ClassReader.SKIP_FRAMES);
-                String outer = mcp.substring(mcp.lastIndexOf('/') + 1);
-                int dollar = outer.indexOf('$');
-                if (dollar >= 0) outer = outer.substring(0, dollar);
-                String source = node.sourceFile == null ? "" : node.sourceFile.replaceAll("INNER\\d+(?=\\.java$)", "");
-                if (source.equals(outer + ".java")) {
-                    classes.remove(name);
-                    dropped++;
-                }
-            } catch (RuntimeException ignored) {
-                // unreadable: kept, reported later
+            // an unreadable class is kept and reported later
+            if (vanillaCopy(classes.get(name), mcp)) {
+                classes.remove(name);
+                dropped++;
             }
         }
         return dropped;
