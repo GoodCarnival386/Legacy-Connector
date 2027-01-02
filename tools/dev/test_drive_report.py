@@ -42,6 +42,23 @@ class DriveReportTest(unittest.TestCase):
         parsed = drive_report.parse("\n".join(LOG.splitlines()[:2]))
         self.assertIn("block a:machine", parsed["unfinished"])
 
+    def test_a_failure_the_last_report_did_not_have_comes_first(self):
+        runs = [("drive-mc1201", drive_report.parse(LOG))]
+        ranked = drive_report.rank(runs)
+        first = drive_report.render(ranked, previous={"failures": {}})
+        self.assertIn("1 failures are new", first)
+        self.assertIn("== new failures since the last report", first)
+        second = drive_report.render(ranked, previous=drive_report.state(ranked, runs))
+        self.assertIn("0 failures are new", second)
+
+    def test_a_cause_is_remembered_while_its_run_does_not_finish(self):
+        runs = [("drive-mc1201", drive_report.parse(LOG))]
+        known = drive_report.state(drive_report.rank(runs), runs)
+        crashed = [("drive-mc1201", drive_report.parse(LOG.splitlines()[0]))]
+        self.assertEqual(known, drive_report.state(drive_report.rank(crashed), crashed, known))
+        fixed = [("drive-mc1201", drive_report.parse(LOG.splitlines()[0] + "\nDRIVE DONE: 1"))]
+        self.assertEqual({}, drive_report.state(drive_report.rank(fixed), fixed, known)["failures"])
+
     def test_the_driver_s_own_failure(self):
         parsed = drive_report.parse("DRIVE FAILED: the chunks of the driver's area did not load in 120 s")
         self.assertIn("did not load", parsed["unfinished"])

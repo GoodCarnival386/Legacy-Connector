@@ -197,6 +197,9 @@ their commands are attributed through `core/CommandOwners`.
 not finish, failures (the same cause in one entry, most mods first), then sure gaps and suspects (the same method and occasion in one entry), each with
 mod, version and method.
 
+The workflow **Weekly driver** (`.github/workflows/drive.yml`, Saturdays and by hand) runs every `drive-*` suite on GitHub through `suites.yml` and
+puts `drive_report.py`'s list in the run's summary and its `drive-report` artifact, the failures the last report did not have first. Nothing is committed.
+
 ### The driver in a client
 
 The control command `drive <modid> [minutes] [screens]` (with `screens` the server part is left out, for a mod a `drive-*` suite covers) (a step of a client scenario; no property needed, and only test clients read commands) runs the server
