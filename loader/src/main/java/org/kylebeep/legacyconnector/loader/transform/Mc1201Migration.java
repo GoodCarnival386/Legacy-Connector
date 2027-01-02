@@ -3115,6 +3115,7 @@ public final class Mc1201Migration {
             if (b.ret() != null && (b.ret().startsWith("mark:") || b.ret().startsWith("self:"))) {
                 if (!h.mayInherit(node.name, b.owner())) continue;
                 MethodNode self = viaInterface(node, old, b);
+                if (self != null) onTheSideOf(old, self);
                 // as for the other bridges: a mod's super call of the old method, redirected to a helper that calls the 1.21.1 one on the object, passes
                 // this bridge on to the superclass's 1.21.1 method instead of running the mod's old override again (a 1.18.2 model wrapper's super.getQuads)
                 if (self != null && !isInterface && t.superCallNeedsMark(b.owner(), b.oldName(), b.oldDesc(), h) && !node.superName.startsWith("java/")
@@ -3138,8 +3139,23 @@ public final class Mc1201Migration {
             // and only when the superclass can have the method: an interface owner (BucketPickup) the superclass does not implement has none
             if (!isInterface && t.superCallNeedsMark(b.owner(), b.oldName(), b.oldDesc(), h) && !node.superName.startsWith("java/")
                     && h.mayInherit(node.superName, b.owner())) forwardMarkedSuper(node, bridge, b, h);
+            onTheSideOf(old, bridge);
             node.methods.add(bridge);
             c.bridges++;
+        }
+    }
+
+    /**
+     * A bridge calls the mod's old method, so it is there only where that one is: the dist cleaner removes an {@code @OnlyIn(CLIENT)} method on a dedicated
+     * server, and a bridge left behind failed there with {@code NoSuchMethodError} when the game called it. Without it the game's own method runs, as in the
+     * mod's version, where its method was not there either.
+     */
+    private static void onTheSideOf(MethodNode old, MethodNode bridge) {
+        if (old.visibleAnnotations == null) return;
+        for (var a : old.visibleAnnotations) {
+            if (!a.desc.equals("Lnet/neoforged/api/distmarker/OnlyIn;")) continue;
+            if (bridge.visibleAnnotations == null) bridge.visibleAnnotations = new ArrayList<>();
+            bridge.visibleAnnotations.add(a);
         }
     }
 
