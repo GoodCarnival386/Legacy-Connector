@@ -621,7 +621,7 @@ public final class ReflectiveEventBus {
         Class<?> eventClass = event.getClass();
         if (!POSTED.contains(eventClass)) POSTED.add(eventClass);
         List<Listener> targets = targets(eventClass);
-        if (org.kylebeep.legacyconnector.core.degraded.Gaps.watching()) offer(eventClass, targets);
+        if (org.kylebeep.legacyconnector.core.degraded.Gaps.watching()) offer(event, eventClass, targets);
         HudHook hud = hudHook;
         boolean hudEvent = hud != null && hud.covers(eventClass);
         SomeListeners some = event instanceof SomeListeners s ? s : null;
@@ -654,13 +654,18 @@ public final class ReflectiveEventBus {
     /** The listener lists already told to the gameplay gaps, by event class: a registration makes a new list. */
     private final Map<Class<?>, List<Listener>> offered = new ConcurrentHashMap<>();
 
-    private void offer(Class<?> eventClass, List<Listener> targets) {
-        if (offered.get(eventClass) == targets) return;
-        offered.put(eventClass, targets);
+    private void offer(Object event, Class<?> eventClass, List<Listener> targets) {
+        // an event may leave out listeners by what it carries (a bucket aimed at nothing), so its list is looked at every time
+        SomeListeners some = event instanceof SomeListeners s ? s : null;
+        if (some == null) {
+            if (offered.get(eventClass) == targets) return;
+            offered.put(eventClass, targets);
+        }
         for (Listener l : targets) {
             Method m = l.method;
             // a generic handler takes only events of its type: standing in the list does not say that one came
             if (m == null || l.generic != null) continue;
+            if (some != null && l.owner != null && !some.mcc$reaches(ownerClass(l))) continue;
             try {
                 org.kylebeep.legacyconnector.core.degraded.Gaps.offered(m.getDeclaringClass().getName().replace('.', '/') + "#" + m.getName()
                         + java.lang.invoke.MethodType.methodType(m.getReturnType(), m.getParameterTypes()).toMethodDescriptorString());

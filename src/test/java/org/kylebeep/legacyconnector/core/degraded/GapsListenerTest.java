@@ -22,6 +22,13 @@ class GapsListenerTest {
         public boolean canceled;
     }
 
+    public static class ForNobody extends Ping implements org.kylebeep.legacyconnector.core.event.SomeListeners {
+        @Override
+        public boolean mcc$reaches(Class<?> listener) {
+            return false;
+        }
+    }
+
     public static class Registered {
         @Subscribe
         public void onPing(Ping p) {}
@@ -84,6 +91,33 @@ class GapsListenerTest {
         bus.post(ping);
         List<String> suspects = Gaps.compare(key -> false).findings().stream().map(f -> f.hook().owner()).toList();
         assertEquals(List.of(Registered.class.getName().replace('.', '/')), suspects);
+    }
+
+    @Test
+    void aListenerTheEventLeavesOutIsNotSuspected() {
+        Gaps.add(hook(Registered.class));
+        Gaps.watchEvents();
+        ReflectiveEventBus bus = new ReflectiveEventBus("test", ADAPTER);
+        bus.register(new Registered());
+        Ping ping = new ForNobody();
+        Gaps.postedObject(ping);
+        bus.post(ping);
+        assertEquals(List.of(), Gaps.compare(key -> false).findings());
+    }
+
+    @Test
+    void aFindingLeftOutCountsAsNotTried() {
+        Gaps.add(hook(Registered.class));
+        Gaps.watchEvents();
+        ReflectiveEventBus bus = new ReflectiveEventBus("test", ADAPTER);
+        bus.register(new Registered());
+        Ping ping = new Ping();
+        ping.canceled = true;
+        Gaps.postedObject(ping);
+        bus.post(ping);
+        Gaps.Result result = Gaps.compare(key -> false).leavingOut(h -> h.mod().equals("testmod"));
+        assertEquals(List.of(), result.findings());
+        assertEquals(1, result.notTried().size());
     }
 
     @Test

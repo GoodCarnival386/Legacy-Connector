@@ -95,7 +95,16 @@ public final class Gaps {
         }
     }
 
-    public record Result(List<Finding> findings, List<Hook> notTried, int marked, int reached) {}
+    public record Result(List<Finding> findings, List<Hook> notTried, int marked, int reached) {
+        /** The same result with the findings {@code left} picks counted as not tried. */
+        public Result leavingOut(Predicate<Hook> left) {
+            List<Finding> kept = findings.stream().filter(f -> !left.test(f.hook())).toList();
+            List<Hook> untried = new ArrayList<>(notTried);
+            findings.stream().map(Finding::hook).filter(left).forEach(untried::add);
+            untried.sort(Comparator.comparing(Hook::mod).thenComparing(Hook::shown));
+            return new Result(kept, untried, marked, reached);
+        }
+    }
 
     /** Classes of one subject, the most derived first, as internal names. */
     private record Subject(List<String> chain, String label, AtomicLong count) {}
@@ -397,7 +406,7 @@ public final class Gaps {
         return out;
     }
 
-    private static boolean isListener(String kind) {
+    static boolean isListener(String kind) {
         return kind.equals("listener") || kind.equals("static") || kind.equals("consumer");
     }
 

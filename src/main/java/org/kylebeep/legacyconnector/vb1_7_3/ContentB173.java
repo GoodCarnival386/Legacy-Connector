@@ -327,7 +327,9 @@ public final class ContentB173 {
         }
         for (BaseMod mod : due) {
             if (deadCallback(mod, "OnTickInGame")) continue;
-            org.kylebeep.legacyconnector.core.degraded.Gaps.trigger(org.kylebeep.legacyconnector.core.degraded.Gaps.Trigger.TICK_HANDLER, mod.getClass(), org.kylebeep.legacyconnector.core.degraded.Gaps.label(mod.getClass()));
+            // the client form of the hook is run per player (ServerGameHooksB173): this call says nothing about a mod that has that one alone
+            if (overridesServerTick(mod.getClass())) org.kylebeep.legacyconnector.core.degraded.Gaps.trigger(
+                    org.kylebeep.legacyconnector.core.degraded.Gaps.Trigger.TICK_HANDLER, mod.getClass(), org.kylebeep.legacyconnector.core.degraded.Gaps.label(mod.getClass()));
             try { mod.OnTickInGame(server); }
             catch (RuntimeException | LinkageError error) {
                 noteFailure(mod, "OnTickInGame", error);
@@ -335,6 +337,21 @@ public final class ContentB173 {
                         "Beta server tick hook failed for {} (logged once)", mod.getClass().getName(), error);
             }
         }
+    }
+
+    /** True when {@code mod} has a tick hook of a server build of its own. */
+    static boolean overridesServerTick(Class<? extends BaseMod> mod) {
+        for (Class<?> c = mod; c != BaseMod.class; c = c.getSuperclass()) {
+            try {
+                c.getDeclaredMethod("OnTickInGame", legacyconnector.vb1_7_3.net.minecraft.server.MinecraftServer.class);
+                return true;
+            } catch (NoSuchMethodException e) {
+                // a parent may have it
+            } catch (RuntimeException | LinkageError e) {
+                return false; // a class whose methods name what is not there: nothing is known about it
+            }
+        }
+        return false;
     }
 
     private static final java.util.Set<Class<?>> FAILED_FUELS = new java.util.HashSet<>();

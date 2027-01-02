@@ -263,7 +263,10 @@ public final class GapEvents {
     public static Gaps.Result result() {
         load();
         readRegistrations();
-        return Gaps.compare();
+        // a mod that stopped while loading is reported as that: nothing of one without its content is a gap, nor a handler of one cut short later
+        var failed = org.kylebeep.legacyconnector.core.LegacyLifecycle.failures().keySet().stream().map(m -> m.modernId).collect(java.util.stream.Collectors.toSet());
+        return Gaps.compare().leavingOut(h -> failed.contains(h.mod())
+                && (org.kylebeep.legacyconnector.core.LegacyLifecycle.isFailed(h.mod()) || Gaps.isListener(h.kind())));
     }
 
     /**
