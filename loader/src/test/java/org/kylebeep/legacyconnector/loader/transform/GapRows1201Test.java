@@ -212,4 +212,12 @@ class GapRows1201Test {
         assertEquals("org/kylebeep/legacyconnector/v1_15_2/client/Submodels1152.put(L" + data + ";" + desc.substring(1),
                 translated("1.15.2", Opcodes.INVOKEVIRTUAL, data, "putSubmodelData", desc));
     }
+
+    @Test
+    void mobsMadeWithTheWorldAloneIn113() {
+        String level = "(Lnet/minecraft/world/level/Level;)V";
+        String made = translated("1.13.2", Opcodes.INVOKESPECIAL, "net/minecraft/world/entity/animal/Chicken", "<init>", level);
+        assertEquals("org/kylebeep/legacyconnector/v1_13_2/migrate/MobTypes1132.chicken()Lnet/minecraft/world/entity/EntityType;, "
+                + "net/minecraft/world/entity/animal/Chicken.<init>(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V", made);
+    }
 }
