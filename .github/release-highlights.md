@@ -16,7 +16,7 @@
 - **Old mods and newer game rules:** experience magnets count merged orbs fully, endless effects no longer look almost over, and explosions of mods from before 1.9 have their old strength.
 - **Curios, The One Probe and JEI** work with more 1.13.2 to 1.16.5 mods: slots, trinket tooltips, probe lines and recipe drawings.
 - **More 1.16.5 to 1.20.6 mods load or work:** chat listeners, options lists, ore target lists, glowing model faces, and classes NeoForge has removed since 1.20.2.
-- **Gameplay gap recorder** (1.13.2 to 1.20.6): while you play, the game notes which parts of an old mod never ran although they should have; `/legacyconnector gaps` shows it.
+- **Gameplay gap recorder** (all versions): while you play, the game notes which parts of an old mod never ran although they should have; `/legacyconnector gaps` shows it.
 - **Brewing stands** filled by machines of mods from before 1.9 brew without blaze powder, as they did then. Filling one by hand still needs it.
 - **Zenith Attributes** (Fabric 1.20.1) no longer crashes when you move, and its longer reach works.
 - **More old Fabric mods** (1.16.5, 1.18.2): many missing game features are there again.
@@ -24,3 +24,8 @@
 - **Pets and other owned mobs** of 1.13.2 to 1.15.2 mods keep their owner.
 - **1.2.5 mods:** sneaking and right-clicking a machine with an item in hand works as it did then, for example in IndustrialCraft 2 and Equivalent Exchange 2.
 - **More 1.13.2 to 1.16.5 mods have what they need:** among them Ice and Fire, Rats, Advent of Ascension, CodeChicken Lib and Kingdom Keys.
+- **Mobs of 1.6.4 and 1.7.10 mods walk at their old speed:** those that name no speed of their own were seven times too fast, for example the Clay Soldiers.
+- **Sounds that follow a player** (1.7.10, 1.12.2) play anywhere in the world, for example the medi gun of TF2 Stuff. They were only heard near the world's center.
+- **Vehicles and other special entities of 1.7.10 and 1.12.2 mods** no longer vanish when you go far away, and JointBlock's crafts get their energy back.
+- **Machines of 1.8.9 to 1.10.2 mods with their own storage** take items from hoppers and pipes, and their windows open, for example Storage Drawers, RFTools and Ender Utilities.
+- **SCPCraft** (1.4.6) and other mods that change Minecraft's own classes: more of their changes work, with smoke, armor pictures and sounds.
