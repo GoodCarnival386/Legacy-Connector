@@ -152,3 +152,4 @@ techguns1122-multiblocks
 techguns1122-blocks
 techguns1122-recipes
 techguns1122-keys
+tinkers1211native-mending
