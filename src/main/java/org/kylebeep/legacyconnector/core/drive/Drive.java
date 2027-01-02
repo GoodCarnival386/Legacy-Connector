@@ -61,7 +61,19 @@ public final class Drive {
     public static void register(IEventBus game) {
         if (!Flags.DRIVE.on()) return;
         wanted = true;
+        quietRepeats();
         listen(game);
+    }
+
+    private static LogOnce repeats;
+
+    private static void quietRepeats() {
+        if (repeats != null) return;
+        try {
+            repeats = LogOnce.install();
+        } catch (RuntimeException | LinkageError e) {
+            LOG.warn("DRIVE: repeated exceptions stay in the log: {}", e.toString());
+        }
     }
 
     private static void listen(IEventBus game) {
@@ -82,6 +94,7 @@ public final class Drive {
         quiet = 0;
         waited = 0;
         report = null;
+        quietRepeats();
         listen(net.neoforged.neoforge.common.NeoForge.EVENT_BUS);
     }
 
@@ -218,6 +231,12 @@ public final class Drive {
             if (stage != null) stage.close();
         } catch (RuntimeException | LinkageError e) {
             LOG.error("DRIVE: the tidying up failed", e);
+        }
+        if (repeats != null) {
+            String left = repeats.summary();
+            if (left != null) LOG.info("{}", left);
+            repeats.remove();
+            repeats = null;
         }
         if (server.tickRateManager().isSprinting()) server.tickRateManager().stopSprinting();
         stage = null;
