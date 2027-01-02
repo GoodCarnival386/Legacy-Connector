@@ -7,6 +7,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.lighting.LightEngine;
+import org.kylebeep.legacyconnector.core.DoorHalves;
 import org.kylebeep.legacyconnector.core.LateWrites;
 
 /**
@@ -181,7 +182,16 @@ public final class RawStorageWrites {
         }
     }
 
+    /** Writes the block, and puts the two halves of a door or a double plant together ({@link DoorHalves#paired}). */
     private static void put(ServerLevel sl, LevelChunk chunk, LevelChunkSection section, BlockPos pos, BlockState old, BlockState state) {
+        store(sl, chunk, section, pos, old, state);
+        if (!DoorHalves.halved(state)) return;
+        BlockState made = DoorHalves.paired(pos, state, q -> sl.isOutsideBuildHeight(q) ? null : chunk.getBlockState(q),
+                (q, half) -> store(sl, chunk, chunk.getSection(chunk.getSectionIndex(q.getY())), q, chunk.getBlockState(q), half));
+        if (made != state) store(sl, chunk, section, pos, state, made);
+    }
+
+    private static void store(ServerLevel sl, LevelChunk chunk, LevelChunkSection section, BlockPos pos, BlockState old, BlockState state) {
         listen();
         boolean wasEmpty = section.hasOnlyAir();
         section.setBlockState(pos.getX() & 15, pos.getY() & 15, pos.getZ() & 15, state, false);

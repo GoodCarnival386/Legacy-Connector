@@ -451,6 +451,12 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
         var at = absolute(pos.getX(), pos.getY(), pos.getZ());
         var modernState = org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122.toModern(state);
         var previous = access.setBlockState(at, modernState, false);
+        // the halves of a door or a double plant, written one by one
+        if (previous != null && org.kylebeep.legacyconnector.core.DoorHalves.halved(modernState)) {
+            var made = org.kylebeep.legacyconnector.core.DoorHalves.paired(at, modernState,
+                    q -> access.isOutsideBuildHeight(q) ? null : access.getBlockState(q), (q, half) -> access.setBlockState(q, half, false));
+            if (made != modernState) access.setBlockState(at, made, false);
+        }
         if (previous != null && org.kylebeep.legacyconnector.core.PlacedSpawner.made(previous, modernState)) org.kylebeep.legacyconnector.core.PlacedSpawner.pig(access, at);
         return previous == null ? null : old;
     }
