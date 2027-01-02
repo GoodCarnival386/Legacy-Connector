@@ -676,7 +676,8 @@ public final class ModernViews1710 {
      * game's ({@link #drawDressed}). One that never calls it drew nothing of the game's in 1.7.10 either and is a screen of its own.
      */
     static boolean dresses(GuiScreen screen, GuiScreen original, Screen modern) {
-        if (original instanceof View || original instanceof GuiMainMenu || original instanceof legacyconnector.v1_7_10.net.minecraft.client.gui.GuiChat
+        // FML's list of mods draws itself: a mod's subclass of it is a screen of its own
+        if (original instanceof View || original instanceof GuiMainMenu || original instanceof legacyconnector.v1_7_10.cpw.mods.fml.client.GuiModList || original instanceof legacyconnector.v1_7_10.net.minecraft.client.gui.GuiChat
                 || original instanceof legacyconnector.v1_7_10.net.minecraft.client.gui.inventory.GuiEditSign || !original.getClass().isInstance(screen)) return false;
         boolean container = original instanceof legacyconnector.v1_7_10.net.minecraft.client.gui.inventory.GuiContainer;
         if (container ? ClientGui.overrides(screen, "drawGuiContainerBackgroundLayer", float.class, int.class, int.class)

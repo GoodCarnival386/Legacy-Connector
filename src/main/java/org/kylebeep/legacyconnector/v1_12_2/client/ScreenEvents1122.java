@@ -292,6 +292,9 @@ public final class ScreenEvents1122 {
      */
     static void onOpening(ScreenEvent.Opening e) {
         boolean served = SERVED.remove(e.getNewScreen());
+        var replaced = org.kylebeep.legacyconnector.v1_7_10.client.ScreenGuard.REPLACED;
+        // a replaced screen coming back after the replacement failed is not offered to be replaced again
+        if (replaced.restoring(e.getNewScreen())) return;
         if (legacyHost(e.getNewScreen()) && !served || !wants(GuiOpenEvent.class)) return;
         GuiScreen original = legacyOf(e.getNewScreen());
         GuiOpenEvent legacy = new GuiOpenEvent(original);
@@ -299,17 +302,23 @@ public final class ScreenEvents1122 {
         // 1.12 opened the create-world screen straight from the world list; the modern game shows a loading message in between
         openingFrom = e.getNewScreen() instanceof net.minecraft.client.gui.screens.worldselection.CreateWorldScreen create
                 ? legacyOf(ModernScreens1122.worldListOf(create)) : null;
+        Screen meant = e.getNewScreen();
+        var announcement = replaced.begin(() -> meant);
         try {
             cancelled = MinecraftForge.EVENT_BUS.post(legacy);
         } finally {
+            replaced.end(announcement);
             openingFrom = null;
         }
         if (!cancelled && legacy.getGui() == original && original instanceof ModernScreens1122.CreateWorldView view) view.mcc$applySelection();
         if (cancelled) {
-            e.setCanceled(true);
+            // the mod cancelled to show a screen that failed before, and nothing took its place: the game's opens
+            if (!(announcement.refused() && net.minecraft.client.Minecraft.getInstance().screen == e.getCurrentScreen())) e.setCanceled(true);
         } else if (legacy.getGui() != original && !org.kylebeep.legacyconnector.v1_7_10.client.ScreenGuard.broken(legacy.getGui()) && !(original instanceof legacyconnector.v1_12_2.net.minecraft.client.gui.GuiWorldSelection
                 && legacy.getGui() instanceof legacyconnector.v1_12_2.net.minecraft.client.gui.GuiWorldSelection)) { // the modern world list stays
-            e.setNewScreen(legacy.getGui() == null ? null : inPlaceOf(e.getNewScreen(), ClientGui1122.host(legacy.getGui())));
+            Screen shown = legacy.getGui() == null ? null : inPlaceOf(meant, ClientGui1122.host(legacy.getGui()));
+            replaced.replaces(shown, () -> meant);
+            e.setNewScreen(shown);
         }
     }
 

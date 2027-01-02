@@ -13,6 +13,10 @@ public final class ScreenGuard {
     private static final java.util.Set<String> BROKEN = java.util.concurrent.ConcurrentHashMap.newKeySet();
     private static int failures;
 
+    /** The screens mods' replacements stand in place of, opened again when a replacement fails. */
+    public static final org.kylebeep.legacyconnector.core.client.ReplacedScreens<net.minecraft.client.gui.screens.Screen> REPLACED =
+            new org.kylebeep.legacyconnector.core.client.ReplacedScreens<>();
+
     private ScreenGuard() {}
 
     /** A modern screen showing a legacy one. */
@@ -49,7 +53,16 @@ public final class ScreenGuard {
         return failures;
     }
 
-    /** Runs legacy GUI code; on failure logs it, closes the screen and tells the player. Returns false then. */
+    /** The screen a failed one had replaced comes back, a window with its menu. */
+    private static void restore(Minecraft mc, net.minecraft.client.gui.screens.Screen back) {
+        if (back instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> window && mc.player != null) mc.player.containerMenu = window.getMenu();
+        REPLACED.restore(back, mc::setScreen);
+    }
+
+    /**
+     * Runs legacy GUI code; on failure logs it, closes the screen (showing the one it replaced, if a mod put it in another's place) and tells the
+     * player. Returns false then.
+     */
     public static boolean run(Object screen, Runnable code) {
         try {
             org.kylebeep.legacyconnector.v1_6_4.bridge.SingleWorldUse.inGui(shown(screen), code);
@@ -60,8 +73,12 @@ public final class ScreenGuard {
             LOG.error("The legacy GUI {} failed and was closed", screen.getClass().getName(), e);
             if (screen instanceof Host host && host.mcc$hosted() != null) BROKEN.add(host.mcc$hosted().getClass().getName());
             var mc = Minecraft.getInstance();
+            var back = screen instanceof net.minecraft.client.gui.screens.Screen failed ? REPLACED.failed(failed) : null;
             mc.execute(() -> {
-                if (mc.screen == screen) mc.setScreen(null);
+                if (mc.screen == screen) {
+                    if (back == null) mc.setScreen(null);
+                    else restore(mc, back);
+                }
                 if (mc.player != null) mc.player.displayClientMessage(Component.literal("A legacy GUI failed and was closed: " + e), false);
             });
             return false;
