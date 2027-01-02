@@ -92,6 +92,16 @@ public final class RemovedAfter1204 {
         }
     }
 
+    /** Firework colours, an array before 1.20.5. */
+    public static it.unimi.dsi.fastutil.ints.IntList intList(int[] colors) {
+        return it.unimi.dsi.fastutil.ints.IntArrayList.wrap(colors);
+    }
+
+    /** Forge's {@code CompoundTag.builder()}. */
+    public static legacyconnector.v1_20_1.net.minecraftforge.common.util.INBTBuilder.Builder nbtBuilder() {
+        return new legacyconnector.v1_20_1.net.minecraftforge.common.util.INBTBuilder() {}.nbt();
+    }
+
     /** The list a 20.4 flower's constructor was given, in the record 1.20.5 made of it. */
     public static net.minecraft.world.item.component.SuspiciousStewEffects stewEffects(java.util.List<net.minecraft.world.item.component.SuspiciousStewEffects.Entry> effects) {
         return new net.minecraft.world.item.component.SuspiciousStewEffects(effects);

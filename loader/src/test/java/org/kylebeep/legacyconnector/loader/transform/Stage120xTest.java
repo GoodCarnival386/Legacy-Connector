@@ -75,6 +75,15 @@ class Stage120xTest {
     }
 
     @Test
+    void fireworkColoursTagBuilderAndResultCodec() {
+        assertTrue(calls(ForwardStage.D_1201).contains("net/minecraft/client/particle/FireworkParticles$Starter\tcreateParticleShape\t(D[[D[I[IZZZ)V"));
+        assertTrue(calls(ForwardStage.G_1204).contains("net/minecraft/nbt/CompoundTag\tbuilder\t"));
+        assertEquals("legacyconnector/v1_20_1/net/minecraftforge/common/util/INBTBuilder$Builder",
+                Mc1201Tables.load(ForwardStage.G_1204).classes.get("net/neoforged/neoforge/common/util/INBTBuilder$Builder"));
+        assertTrue(new String(ForwardStage.G_1204.read("mc-fields.tsv"), StandardCharsets.UTF_8).contains("net/minecraft/world/item/ItemStack\tRESULT_CODEC\t"));
+    }
+
+    @Test
     void neoForgeNamesOfA120JarReachTheHostClasses() {
         var classes = Mc1201Tables.load(ForwardStage.G_1206).classes;
         assertEquals("net/neoforged/neoforge/common/ItemAbility", classes.get("net/neoforged/neoforge/common/ToolAction"));

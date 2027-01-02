@@ -3732,3 +3732,8 @@ net/minecraft/client/renderer/block/model/BlockElementFace	<init>	(Lnet/minecraf
 net/minecraft/client/renderer/block/model/BlockElementFace	$get$emissivity	()I	org/kylebeep/legacyconnector/v1_19_2/migrate/Faces1192	emissivity	-
 net/minecraft/client/renderer/block/model/BlockElementFace	$get$hasAmbientOcclusion	()Z	org/kylebeep/legacyconnector/v1_19_2/migrate/Faces1192	hasAmbientOcclusion	-
 net/neoforged/neoforge/client/model/geometry/BlockGeometryBakingContext	getTextureDependencies	(Ljava/util/function/Function;Ljava/util/Set;)Ljava/util/Collection;	org/kylebeep/legacyconnector/v1_19_2/migrate/Faces1192	textureDependencies	-
+# the firework shapes took int[] colours until 1.20.5; CompoundTag.builder() was Forge's
+net/minecraft/client/particle/FireworkParticles$Starter	createParticleShape	(D[[D[I[IZZZ)V	=args	0,1,RemovedAfter1204.intList@2,RemovedAfter1204.intList@3,4,5,6	(D[[DLit/unimi/dsi/fastutil/ints/IntList;Lit/unimi/dsi/fastutil/ints/IntList;ZZZ)V
+net/minecraft/client/particle/FireworkParticles$Starter	createParticleBall	(DI[I[IZZ)V	=args	0,1,RemovedAfter1204.intList@2,RemovedAfter1204.intList@3,4,5	(DILit/unimi/dsi/fastutil/ints/IntList;Lit/unimi/dsi/fastutil/ints/IntList;ZZ)V
+net/minecraft/client/particle/FireworkParticles$Starter	createParticleBurst	([I[IZZ)V	=args	RemovedAfter1204.intList@0,RemovedAfter1204.intList@1,2,3	(Lit/unimi/dsi/fastutil/ints/IntList;Lit/unimi/dsi/fastutil/ints/IntList;ZZ)V
+net/minecraft/nbt/CompoundTag	builder	()Llegacyconnector/v1_20_1/net/minecraftforge/common/util/INBTBuilder$Builder;	RemovedAfter1204	nbtBuilder	-
