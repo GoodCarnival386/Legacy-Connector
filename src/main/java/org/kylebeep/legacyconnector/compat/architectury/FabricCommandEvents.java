@@ -4,6 +4,7 @@ import com.mojang.brigadier.ParseResults;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.CommandEvent;
+import org.kylebeep.legacyconnector.util.Declared;
 
 /**
  * {@code CommandPerformEvent} of a Fabric Architectury (1.16.5 to 1.20.1): its mixin redirected a call commands are no longer run through, so it is fired
@@ -39,10 +40,10 @@ public final class FabricCommandEvents {
             Object made = type.getConstructor(ParseResults.class, Throwable.class).newInstance(parsed, event.getException());
             // EVENT.invoker() is an EventActor (1.16.5: Actor) with one method, act(event)
             Object registered = type.getField("EVENT").get(null);
-            var invoker = registered.getClass().getMethod("invoker");
+            var invoker = Declared.publicMethod(registered.getClass(), "invoker");
             invoker.setAccessible(true);
             Object listeners = invoker.invoke(registered);
-            var act = listeners.getClass().getMethod("act", Object.class);
+            var act = Declared.publicMethod(listeners.getClass(), "act", Object.class);
             act.setAccessible(true);
             Object result = act.invoke(listeners, made);
             if (result == null) return;

@@ -10,6 +10,7 @@ import net.minecraft.world.InteractionResultHolder;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.ServerChatEvent;
+import org.kylebeep.legacyconnector.util.Declared;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -109,7 +110,7 @@ public final class FabricChatEvents {
         }
         try {
             Object event = process.getDeclaringClass().getClassLoader().loadClass(eventClass).getField(field).get(null);
-            Method invoker = event.getClass().getMethod("invoker");
+            Method invoker = Declared.publicMethod(event.getClass(), "invoker");
             invoker.setAccessible(true);
             process.setAccessible(true);
             return process.invoke(invoker.invoke(event), args);
@@ -123,7 +124,7 @@ public final class FabricChatEvents {
 
     static boolean is(Object result, String question) {
         try {
-            return Boolean.TRUE.equals(result.getClass().getMethod(question).invoke(result));
+            return Boolean.TRUE.equals(Declared.publicMethod(result.getClass(), question).invoke(result));
         } catch (ReflectiveOperationException e) {
             return false;
         }
@@ -132,7 +133,7 @@ public final class FabricChatEvents {
     /** {@code CompoundEventResult.object()}. */
     private static Object answered(Object result) {
         try {
-            return result.getClass().getMethod("object").invoke(result);
+            return Declared.publicMethod(result.getClass(), "object").invoke(result);
         } catch (ReflectiveOperationException e) {
             return null;
         }
