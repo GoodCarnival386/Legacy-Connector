@@ -2339,3 +2339,6 @@ net/minecraft/core/Registry	checkRegistry	(Lnet/minecraft/core/Registry;)V	org/k
 net/minecraft/world/effect/MobEffectInstance	$set$noCounter	(Z)V	org/kylebeep/legacyconnector/v1_19_2/migrate/Ctors1192	setNoCounter	(Lnet/minecraft/world/effect/MobEffectInstance;Z)V
 net/minecraft/world/entity/player/Player	canInteractWith	(Lnet/minecraft/world/entity/Entity;D)Z	org/kylebeep/legacyconnector/v1_20_1/migrate/MiddleCompat	canReach	(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/entity/Entity;D)Z
 net/minecraft/client/player/LocalPlayer	canInteractWith	(Lnet/minecraft/world/entity/Entity;D)Z	org/kylebeep/legacyconnector/v1_20_1/migrate/MiddleCompat	canReach	(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/entity/Entity;D)Z
+
+# behaviour changes (docs/wiki/Behaviour-Changes.md): 1.19.4 gave endless effects the duration -1; older mods read it as almost over
+net/minecraft/world/effect/MobEffectInstance	getDuration	()I	org/kylebeep/legacyconnector/core/EndlessEffects	duration	-

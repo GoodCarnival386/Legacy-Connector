@@ -3278,3 +3278,6 @@ net/minecraft/network/chat/Style$Serializer	deserialize	(Lcom/google/gson/JsonEl
 # accessors of fields later versions dropped or retyped: the level's entities by id, the texture of a render type
 net/minecraft/server/level/ServerLevel	$get$entitiesByUuid	()Ljava/util/Map;	org/kylebeep/legacyconnector/v1_20_1/migrate/AccessorValues1201	entitiesByUuid	(Lnet/minecraft/server/level/ServerLevel;)Ljava/util/Map;
 net/minecraft/client/renderer/RenderType$CompositeState	$get$textureState	()Lnet/minecraft/client/renderer/RenderStateShard$TextureStateShard;	org/kylebeep/legacyconnector/v1_20_1/migrate/AccessorValues1201	textureState	-
+
+# behaviour changes (docs/wiki/Behaviour-Changes.md): 1.17 merges equal experience orbs into one with a count; a mod's magnet reads the value of all of them
+net/minecraft/world/entity/ExperienceOrb	getValue	()I	org/kylebeep/legacyconnector/core/MergedOrbs	value	-
