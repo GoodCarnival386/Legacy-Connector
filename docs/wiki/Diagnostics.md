@@ -145,14 +145,14 @@ layer does not call stays not run. Code: `core/drive` (`DrivePlan` order and sha
 
 | Registered | What is done with it |
 |---|---|
-| block | placed by the player; used with empty hand, sneaking, with buckets, tools and up to six items of the mod; something falls and walks on it; neighbour change, redstone, random and scheduled tick, comparator, piston, explosion nearby; broken with a tool, drops picked up |
+| block | placed by the player; used with empty hand, sneaking, with buckets, tools and up to six items of the mod; something falls and walks on it; neighbour change, redstone, redstone dust on its four sides, random and scheduled tick, comparator, piston, explosion nearby; copied through a structure template turned and mirrored; pick block and an outline ray at it; broken with a tool, drops picked up |
 | block entity | items (inputs of the mod's recipe types first), fluids and energy in from every side, 200 ticks, saved and loaded, used, taken out |
 | menu (any that opens) | every slot shift clicked and clicked, a drag, buttons 0 to 7, closed some ticks later |
 | item | used on a block, in the air (held and released), on an entity; attack, mine, craft (at a crafting table), worn or carried, dropped and picked up, worn out |
 | entity | spawned, used with empty hand, food and the mod's items, mounted, saved and loaded, attacked, killed, drops picked up |
 | effect, enchantment, advancement, command | on the player and a pig; on a fitting item; awarded; run without or with simple arguments (none that generates, reloads, stops or deletes) |
 
-Dimensions and structures are not part of it. Screens are the client part (below).
+Dimensions and structure generation are not part of it. Screens are the client part (below).
 
 The area is a floor at 30000, 200, 30000 in the overworld. The player is a server player with no client, takes no harm and is put back before every
 step. Mob spawning is off while it runs, and an entity or block entity that throws while ticking is removed, not a crash (a block tick the game

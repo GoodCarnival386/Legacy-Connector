@@ -19,6 +19,7 @@ import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
+import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -53,16 +54,22 @@ import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DirectionalBlock;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -311,6 +318,39 @@ final class DriveScripts {
             level.setBlock(m.south(), Blocks.COMPARATOR.defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.NORTH), Block.UPDATE_ALL);
         }));
         if (b instanceof EntityBlock) blockEntity(script, place, restore);
+        // a structure that holds it, placed turned and mirrored: what /place, jigsaws and structure mods do
+        script.add(alone("structure turned and mirrored", 4, () -> {
+            stage.clear(place, true);
+            level.setBlock(m, placed[0], Block.UPDATE_ALL);
+            StructureTemplate template = new StructureTemplate();
+            template.fillFromWorld(level, m, new Vec3i(1, 1, 1), false, Blocks.STRUCTURE_VOID);
+            turned(template, m.east(3), Rotation.CLOCKWISE_90, Mirror.LEFT_RIGHT);
+            turned(template, m.south(3), Rotation.COUNTERCLOCKWISE_90, Mirror.FRONT_BACK);
+        }));
+        // dust connects to it (canConnectRedstone) and reads its signal
+        script.add(alone("redstone dust beside it", 4, () -> {
+            stage.clear(place, true);
+            level.setBlock(m, placed[0], Block.UPDATE_ALL);
+            for (Direction d : Direction.Plane.HORIZONTAL) {
+                BlockPos at = m.relative(d);
+                level.setBlock(at, Block.updateFromNeighbourShapes(Blocks.REDSTONE_WIRE.defaultBlockState(), level, at), Block.UPDATE_ALL);
+            }
+            level.updateNeighborsAt(m, b);
+        }));
+        // the middle click of a player, and what its aim finds (the outline and the interaction shape)
+        script.add(player(place, "pick block", 1, () -> {
+            restore.run();
+            BlockState state = level.getBlockState(m);
+            state.getCloneItemStack(new BlockHitResult(Vec3.atCenterOf(m), Direction.WEST, m, false), level, m, stage.player);
+        }));
+        script.add(player(place, "look at it", 1, () -> {
+            restore.run();
+            for (Vec3 from : new Vec3[] {stage.player.getEyePosition(), Vec3.atCenterOf(m.above(2)), Vec3.atCenterOf(m.north(2))}) {
+                // the ray goes on past the middle: a thin or low shape is still met
+                Vec3 to = from.add(Vec3.atCenterOf(m).add(0, -0.4, 0).subtract(from).scale(1.5));
+                level.clip(new ClipContext(from, to, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, stage.player));
+            }
+        }));
         script.add(alone("piston", 6, () -> {
             stage.clear(place, true);
             level.setBlock(m, placed[0], Block.UPDATE_ALL);
@@ -324,6 +364,11 @@ final class DriveScripts {
         }));
         breaking(script, place, b, restore);
         script.add(player(place, "pick up the drops", 1, () -> pickUp(place)));
+    }
+
+    private void turned(StructureTemplate template, BlockPos at, Rotation rotation, Mirror mirror) {
+        template.placeInWorld(stage.level, at, at, new StructurePlaceSettings().setRotation(rotation).setMirror(mirror),
+                RandomSource.create(SEED), Block.UPDATE_ALL);
     }
 
     private void use(int place, ItemStack held, boolean sneak, Runnable restore) {
