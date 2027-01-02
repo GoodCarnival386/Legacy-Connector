@@ -141,3 +141,14 @@ jojo1165-playeranim
 smithing934
 customoregen1122-choice-click
 tinkersenchants1201-native
+techguns1122-guns
+techguns1122-weapons
+techguns1122-looks
+techguns1122-armor
+techguns1122-machines
+techguns1122-mobs
+techguns1122-world
+techguns1122-multiblocks
+techguns1122-blocks
+techguns1122-recipes
+techguns1122-keys
