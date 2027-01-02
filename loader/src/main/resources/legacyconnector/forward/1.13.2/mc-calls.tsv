@@ -651,3 +651,7 @@ net/minecraft/world/level/biome/BiomeSource	func_201535_a	(IIII)[Lnet/minecraft/
 net/minecraft/world/entity/Entity	func_191958_b	(FFFF)V	org/kylebeep/legacyconnector/v1_13_2/migrate/Entity1132	moveRelative	-
 # saveAllWorlds(isSilent): a backup mod saves before it copies
 net/minecraft/server/MinecraftServer	func_71267_a	(Z)V	org/kylebeep/legacyconnector/v1_13_2/migrate/World1132	saveAllWorlds	-
+# 1.13's collision check before placing, movement input update and scrolling list entries
+net/minecraft/world/level/CollisionGetter	func_195584_a	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;)Z	org/kylebeep/legacyconnector/v1_13_2/migrate/World1132	unobstructed	-
+net/minecraft/client/player/Input	func_78898_a	()V	org/kylebeep/legacyconnector/v1_13_2/migrate/World1132	updateMoveState	-
+net/minecraft/client/gui/components/AbstractSelectionList	$get$field_195087_v	()Ljava/util/List;	org/kylebeep/legacyconnector/v1_13_2/migrate/World1132	listEntries	(Lnet/minecraft/client/gui/components/AbstractSelectionList;)Ljava/util/List;

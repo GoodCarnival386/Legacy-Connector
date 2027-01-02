@@ -304,6 +304,22 @@ public final class World1132 {
 
     private static volatile LootContextParamSet anyParams;
 
+    /** {@code world.checkNoEntityCollision(state, pos)} (func_195584_a): no entity stands where the block's shape would be. */
+    public static boolean unobstructed(net.minecraft.world.level.CollisionGetter level, net.minecraft.world.level.block.state.BlockState state,
+            net.minecraft.core.BlockPos pos) {
+        return level.isUnobstructed(state, pos, net.minecraft.world.phys.shapes.CollisionContext.empty());
+    }
+
+    /** {@code movementInput.updatePlayerMoveState()} (func_78898_a): reads the keys, and slows the walk while sneaking. */
+    public static void updateMoveState(net.minecraft.client.player.Input input) {
+        org.kylebeep.legacyconnector.v1_14_4.migrate.Draw1144.inputTick(input, false, false);
+    }
+
+    /** The field {@code eventListeners} of a scrolling list (field_195087_v): the entries, changed in place. */
+    public static java.util.List<?> listEntries(net.minecraft.client.gui.components.AbstractSelectionList<?> list) {
+        return list.children();
+    }
+
     /** {@code lootContextBuilder.build()}: 1.13 checked no parameter set. */
     public static LootContext buildLoot(LegacyLootContextBuilder1192 builder) {
         LootContextParamSet set = anyParams;

@@ -87,6 +87,16 @@ class GapRows1201Test {
     }
 
     @Test
+    void theCollisionCheckAndMoveStateOf113() {
+        String helpers = "org/kylebeep/legacyconnector/v1_13_2/migrate/World1132.";
+        String desc = "Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;)Z";
+        assertEquals(helpers + "unobstructed(Lnet/minecraft/world/level/CollisionGetter;" + desc,
+                translated("1.13.2", Opcodes.INVOKEINTERFACE, "net/minecraft/world/level/CollisionGetter", "func_195584_a", "(" + desc));
+        assertEquals(helpers + "updateMoveState(Lnet/minecraft/client/player/Input;)V",
+                translated("1.13.2", Opcodes.INVOKEVIRTUAL, "net/minecraft/client/player/Input", "func_78898_a", "()V"));
+    }
+
+    @Test
     void theLitItemDrawOf114() {
         String hooks = "net/neoforged/neoforge/client/ClientHooks";
         String desc = "(Lnet/minecraft/client/renderer/entity/ItemRenderer;Lnet/minecraft/client/resources/model/BakedModel;ILnet/minecraft/world/item/ItemStack;)V";
