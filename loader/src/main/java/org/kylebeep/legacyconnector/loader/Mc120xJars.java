@@ -89,7 +89,9 @@ public final class Mc120xJars {
      */
     static String bySrgIds(java.util.zip.ZipFile zip, Path path, String mc, java.util.function.Supplier<java.util.Set<String>> newerIds) {
         if (mc != null && !mc.isBlank() && !mc.contains("${") && !LegacyJarInspector.namesNoVersion(mc)) return null;
-        if (folderOf(path) != null || !enabled("1.20.4")) return null;
+        // a version folder says which release: it is honoured here even beside a Forge bound too low to name one
+        String release = folderOf(path) != null ? folderOf(path) : "1.20.4";
+        if (!enabled(release)) return null;
         java.util.Set<String> ids = null;
         for (var entries = zip.entries(); entries.hasMoreElements();) {
             var entry = entries.nextElement();
@@ -98,7 +100,7 @@ public final class Mc120xJars {
                 var found = SRG_ID.matcher(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.ISO_8859_1));
                 while (found.find()) {
                     if (ids == null) ids = newerIds.get();
-                    if (ids.contains(found.group())) return "1.20.4";
+                    if (ids.contains(found.group())) return release;
                 }
             } catch (java.io.IOException e) {
                 return null; // the translation reports a jar it cannot read

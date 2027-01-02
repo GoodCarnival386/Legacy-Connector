@@ -65,6 +65,7 @@ class Mc120xJarsTest {
         try (var zip = new java.util.zip.ZipFile(file.toFile())) {
             java.util.function.Supplier<java.util.Set<String>> newer = () -> java.util.Set.of("m_308003_");
             assertEquals("1.20.4", Mc120xJars.bySrgIds(zip, IN_MODS, null, newer));
+            assertEquals("1.20.3", Mc120xJars.bySrgIds(zip, Path.of("mods", "1.20.3", "a.jar"), null, newer));
             assertNull(Mc120xJars.bySrgIds(zip, IN_MODS, "[1.20.1]", newer));
             assertNull(Mc120xJars.bySrgIds(zip, IN_MODS, null, java.util.Set::of));
         } finally {
