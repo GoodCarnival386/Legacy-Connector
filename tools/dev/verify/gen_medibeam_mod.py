@@ -76,6 +76,9 @@ STUBS = [
     stub("net/minecraft/client/audio/MovingSound",
          "protected boolean field_147668_j; protected MovingSound(net.minecraft.util.SoundEvent e, net.minecraft.util.SoundCategory c) { super(e, c); }",
          kind="abstract class", extends="net.minecraft.client.audio.PositionedSound", implements="net.minecraft.client.audio.ITickableSound"),
+    stub("net/minecraft/client/audio/PositionedSoundRecord",
+         "public PositionedSoundRecord(net.minecraft.util.SoundEvent e, net.minecraft.util.SoundCategory c, float volume, float pitch, float x, float y, float z)"
+         " { super(e, c); }", extends="net.minecraft.client.audio.PositionedSound"),
     stub("net/minecraft/client/audio/SoundHandler",
          "public void func_147682_a(net.minecraft.client.audio.ISound s) {} public boolean func_147692_c(net.minecraft.client.audio.ISound s) { return false; }"),
     stub("net/minecraft/network/PacketBuffer", "public PacketBuffer(io.netty.buffer.ByteBuf b) {} public int readInt() { return 0; }"
@@ -202,11 +205,13 @@ public class TargetMessage implements IMessage {
 }""",
     "TargetHandler": """
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.audio.PositionedSoundRecord;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.network.datasync.EntityDataManager;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.SoundCategory;
 import net.minecraft.util.SoundEvent;
 import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 import net.minecraftforge.fml.common.network.simpleimpl.IMessageHandler;
@@ -237,6 +242,9 @@ public class TargetHandler implements IMessageHandler<TargetMessage, IMessage> {
         SoundEvent event = ForgeRegistries.SOUND_EVENTS.getValue(new ResourceLocation("lctestmedibeam:heal"));
         if (event == null) { Trace.add("C:no sound event"); return; }
         EntityLivingBase at = (EntityLivingBase) found;
+        // the control beside it: a plain 1.12.2 sound with the same event, category and place, by the same call
+        Minecraft.func_71410_x().func_147118_V().func_147682_a(new PositionedSoundRecord(event, SoundCategory.NEUTRAL, 2.0F, 1.0F,
+                (float) at.field_70165_t, (float) at.field_70163_u, (float) at.field_70161_v));
         Trace.add("C:play");
         Minecraft.func_71410_x().func_147118_V().func_147682_a(new HealSound(event, at));
     }
