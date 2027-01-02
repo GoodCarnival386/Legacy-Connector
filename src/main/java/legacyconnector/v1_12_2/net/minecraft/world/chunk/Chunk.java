@@ -122,9 +122,12 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
                 || !sl.getServer().isSameThread() || !World.mcc$notGenerating()) return null;
         net.minecraft.world.level.chunk.LevelChunk have = sl.getChunkSource().getChunkNow(x, z);
         if (have == null) {
-            if (!load || World.mcc$inChunkLoad.get() != null || org.kylebeep.legacyconnector.core.worldgen.GenerationMonitors.heldHere()
-                    || !org.kylebeep.legacyconnector.core.LegacyChunkRead.ready(sl, x << 4, z << 4)) return null;
+            if (!load || World.mcc$inChunkLoad.get() != null || org.kylebeep.legacyconnector.core.UnloadingChunk.inEvent()
+                    || org.kylebeep.legacyconnector.core.worldgen.GenerationMonitors.heldHere()
+                    || !org.kylebeep.legacyconnector.core.StandInLoads.load(sl, x, z, () -> org.kylebeep.legacyconnector.core.LegacyChunkRead.ready(sl, x << 4, z << 4))) return null;
             have = sl.getChunk(x, z);
+        } else if (load) {
+            org.kylebeep.legacyconnector.core.StandInLoads.written(sl, x, z);
         }
         return mcc$of(world, have);
     }
