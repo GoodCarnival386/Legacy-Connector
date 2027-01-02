@@ -69,3 +69,5 @@ org/kylebeep/legacyconnector/v1_19_2/migrate/LegacySetWalkTargetFromLookTarget11
 org/kylebeep/legacyconnector/v1_19_2/migrate/LegacyDoNothing1192	net/minecraft/world/entity/ai/behavior/Behavior
 org/kylebeep/legacyconnector/v1_19_2/migrate/LegacyAcquirePoi1192	net/minecraft/world/entity/ai/behavior/Behavior
 org/kylebeep/legacyconnector/v1_19_2/migrate/LegacyValidateNearbyPoi1192	net/minecraft/world/entity/ai/behavior/Behavior
+org/kylebeep/legacyconnector/v1_19_2/migrate/LegacyAnimatedTexture1192	net/minecraft/client/renderer/texture/SpriteContents$AnimatedTexture
+org/kylebeep/legacyconnector/v1_19_2/migrate/LegacyOptionsList1192	net/minecraft/client/gui/components/OptionsList
