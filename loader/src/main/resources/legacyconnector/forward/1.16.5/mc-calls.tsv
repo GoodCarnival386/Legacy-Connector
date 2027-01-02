@@ -3285,3 +3285,5 @@ net/minecraft/client/renderer/RenderType$CompositeState	$get$textureState	()Lnet
 
 # behaviour changes (docs/wiki/Behaviour-Changes.md): 1.17 merges equal experience orbs into one with a count; a mod's magnet reads the value of all of them
 net/minecraft/world/entity/ExperienceOrb	getValue	()I	org/kylebeep/legacyconnector/core/MergedOrbs	value	-
+# the player list packet built empty and filled through accessors (a record: Mixin takes final off the fields its accessor setters write)
+net/minecraft/network/protocol/game/ClientboundTabListPacket	<init>	()V	=args	org/kylebeep/legacyconnector/v1_16_5/migrate/EmptyPackets1165.noText@,org/kylebeep/legacyconnector/v1_16_5/migrate/EmptyPackets1165.noText@	(Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/Component;)V
